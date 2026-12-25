@@ -22,6 +22,7 @@ class ChangedFile(NamedTuple):
     names: tuple[str, ...]
     patch: str
     is_clear: bool
+    status: str = "modified"
 
 
 def read_change(client: Client, pull: PullRequest) -> list[ChangedFile]:
@@ -44,7 +45,7 @@ def _from_github(file: Any) -> ChangedFile:
     old_name = file.get("previous_filename")
     patch = file.get("patch") or ""
     names = (parts["filename"], *([old_name] if old_name else []))
-    return ChangedFile(names, patch, _is_clear(parts, patch))
+    return ChangedFile(names, patch, _is_clear(parts, patch), parts["status"])
 
 
 def _is_clear(parts: dict[str, Any], patch: str) -> bool:

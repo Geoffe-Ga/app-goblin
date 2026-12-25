@@ -11,6 +11,7 @@ from typing import NamedTuple
 from goblin.approvals.risks import agreed_kinds
 from goblin.approvals.source import ApprovalError
 from goblin.gate.change import MEDIA, ChangedFile, read_change
+from goblin.gate.check_settings import changed_settings
 from goblin.gate.parts import NO, YES, Answer, PullRequest
 from goblin.gate.rules import closed_issues
 from goblin.github.client import Client
@@ -180,12 +181,12 @@ def no_risky_change(client: Client, pull: PullRequest) -> Answer:
 
 def leaves_the_gate_alone(client: Client, pull: PullRequest) -> Answer:
     """Rule 6: the rules, the workflows and the gate change only by hand."""
+    files = read_change(client, pull)
     guarded = [
-        name
-        for file in read_change(client, pull)
-        for name in file.names
-        if GUARDED.fullmatch(name.lower())
+        name for file in files for name in file.names if GUARDED.fullmatch(name.lower())
     ]
+    # These list the packages too, so what changed inside decides.
+    guarded += changed_settings(client, pull, files)
     if guarded:
         return Answer(NO, f"{WAITS}{_list(guarded)}.")
     return Answer(YES, CLEAR_OF_RULES)
