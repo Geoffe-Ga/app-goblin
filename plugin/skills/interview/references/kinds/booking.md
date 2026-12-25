@@ -6,7 +6,7 @@ People take a time or a place: a haircut, a class, a table, a room.
 
 | Topic | One way to ask | It decides |
 |---|---|---|
-| What it must do first | "What does someone book: a time with one person, a room or a table, or a place in a group?" | What the calendar counts, and what makes a time full |
+| What it must do first | "What does someone book: a time with one person, a table, or a place in a group, and is it once or every week?" | What the calendar counts, what makes a time full, and whether a change moves one visit or all of them |
 | What it must do first | "Does a booking count right away, or does someone say yes to it first?" | Whether there's a waiting list for someone to answer |
 | What it must do first | "Do people pay when they book, when they arrive, or somewhere else?" | Whether the first version takes payments |
 | What it must never do | "How late can someone cancel or move their booking, and what happens if they don't turn up?" | The rules that the page has to keep |
@@ -19,4 +19,4 @@ People take a time or a place: a haircut, a class, a table, a room.
 
 ## Watch for
 
-**Health** when the booking says why someone comes, as at a clinic or with a therapist. **Children** at lessons, camps and sitters. **Money** when it takes payments. See [sensitive data](../sensitive-data.md).
+**Health** when it's for someone who treats people, like a physio or a therapist. There, a name and a time already say something, even if nobody writes down why they come. **Children** at lessons, camps and sitters. **Money** when it takes payments. See [sensitive data](../sensitive-data.md).

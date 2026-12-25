@@ -86,6 +86,9 @@ def test_a_real_persons_details_are_left_out_before_the_first_save(
     assert "`[a name was here]`" in rule
     assert "before you save anything" in rule
     assert "only if they ask you to" in rule
+    assert "`[a child under 10]`" in rule
+    for detail in ("an address", "a birthday", "a child's age", "the full name"):
+        assert detail in rule
     assert "real person's private details left out, as the skill says" in page
 
 
@@ -93,6 +96,32 @@ def test_both_pages_give_the_same_order(skill: str, page: str) -> None:
     """The warning goes alone, because the answer can change the questions."""
     assert "sensitive data to talk about, that message goes first, on its own" in skill
     assert "so the summary and your questions wait" in page
+    assert "Where the page on it says that a line is enough" in skill
+    assert "Say that line at the top of your questions" in page
+
+
+def test_two_sisters_with_a_word_game_arent_sent_to_a_lawyer(page: str) -> None:
+    """Advice that's plainly too much teaches people to skip it."""
+    small = page.split("**A line is enough,**")[1].split("## Then it's their choice")[0]
+
+    assert "A few people who know each other use it" in small
+    assert "a first name and a score" in small
+    assert "It stops being small when strangers can join" in small
+
+
+def test_needing_less_says_at_once_what_still_waits(page: str) -> None:
+    """Someone with no lawyer would hear it after ten questions."""
+    (choice,) = re.findall(r"^- \*\*Need less:\*\*.*$", page, re.MULTILINE)
+
+    assert "no advice is needed" in choice
+    assert "tell them now that no real person's information goes in" in choice
+
+
+def test_the_interview_goes_on_where_it_was(page: str) -> None:
+    """It can come up in any answer, and not only in the first idea."""
+    assert "whenever it comes up" in page
+    assert "go on where you were" in page
+    assert "ask round one" not in page
 
 
 def test_a_try_out_leads_back_to_the_advice(page: str) -> None:

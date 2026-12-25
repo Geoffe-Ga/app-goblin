@@ -8,6 +8,8 @@ Do it as soon as you know what the app has to do first. If their first message s
 
 Search for the job and the kind of person: "booking page for hair salons". Never put in their name, their business, a customer, or the part of the idea that's new. A search goes to another company.
 
+You need a tool that searches the web and one that opens a page. If you can only search, give the names as something to look at, and claim nothing about them. If you can only open pages, ask which products they know.
+
 Try three different searches at least. Use the words a customer would, then the words a seller would, then "alternative to" with the first good name you find.
 
 ## Open every page you use
