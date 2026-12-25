@@ -1,0 +1,14 @@
+{
+  "name": "app-goblin",
+  "owner": { "name": "Geoffe-Ga" },
+  "metadata": {
+    "description": "App Goblin, from an idea to a live, tested app"
+  },
+  "plugins": [
+    {
+      "name": "app-goblin",
+      "source": "./plugin",
+      "description": "Walks you from an idea to a live, tested app"
+    }
+  ]
+}

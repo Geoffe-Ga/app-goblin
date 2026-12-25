@@ -16,6 +16,8 @@ pylint>=3.0.0
 vulture>=2.10
 
 # Security
+# Python 3.11 brings an old setuptools that pip-audit rightly fails.
+setuptools>=84.1.0
 bandit>=1.7.5
 pip-audit>=2.7.0
 

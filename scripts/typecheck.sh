@@ -54,7 +54,7 @@ fi
 echo "=== Type Checking (MyPy) ==="
 
 if command -v mypy &> /dev/null; then
-    mypy app_goblin/ || {
+    mypy app_goblin/ plugin/scripts/ tests/ || {
         echo "✗ Type checking failed" >&2
         exit 1
     }

@@ -26,7 +26,9 @@ pre-commit install
 
 | Folder | What's in it |
 |---|---|
-| `app_goblin/` | The Python package |
+| `plugin/` | What people install: skills and their scripts |
+| `.claude-plugin/` | Lets Claude find the plugin in this repo |
+| `app_goblin/` | The Python package, home of the server later |
 | `tests/` | Tests |
 | `scripts/` | The checks |
 | `.claude/` | Skills and rules for the agents that build this repo |

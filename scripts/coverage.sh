@@ -70,6 +70,7 @@ echo "=== Coverage Report ==="
 PYTEST_ARGS=(
     -v
     --cov=app_goblin
+    --cov=plugin/scripts
     --cov-branch
     --cov-report=term-missing
     --cov-fail-under=90
