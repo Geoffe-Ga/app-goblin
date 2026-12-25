@@ -113,6 +113,13 @@ def edit_issue(
 ) -> dict[str, Any]:
     """Change parts of an issue, and leave a pull request alone."""
     read_issue(client, repo, wanted)
+    return _change(client, repo, wanted, changes)
+
+
+def _change(
+    client: Client, repo: str, wanted: int, changes: dict[str, Any]
+) -> dict[str, Any]:
+    """Change an issue that was read already, so it's known to be one."""
     changed = client.request("PATCH", f"/repos/{repo}/issues/{wanted}", changes)
     return describe(changed)
 
@@ -173,10 +180,10 @@ def _run_list(client: Client, options: argparse.Namespace) -> Any:
 def _run_edit(client: Client, options: argparse.Namespace) -> Any:
     relabel = options.add_label or options.remove_label
     changes = named_changes(options, labels=relabel or None)
+    issue = read_issue(client, options.repo, options.number)
     if relabel:
-        issue = read_issue(client, options.repo, options.number)
         changes["labels"] = _new_labels(issue, options)
-    return edit_issue(client, options.repo, options.number, changes)
+    return _change(client, options.repo, options.number, changes)
 
 
 def _run_comment(client: Client, options: argparse.Namespace) -> Any:

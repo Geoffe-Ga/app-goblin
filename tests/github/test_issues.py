@@ -231,6 +231,8 @@ def test_edit_changes_only_what_was_named(
 
     assert answer == short(7, title="New")
     assert fake.changes() == [("PATCH", f"{ISSUES}/7", changes)]
+    # A second read could miss a change made after the first one.
+    assert [request.method for request in fake.received] == ["GET", "PATCH"]
 
 
 def test_edit_can_empty_the_text(
