@@ -100,6 +100,8 @@ class FakeApp(FakeRepo):
     plan: Path | None = None
     # Where the branches are, for the tests that push for real.
     origin: Repo | None = None
+    # Whether a merge moves the main branch there too.
+    has_real_branches: bool = False
     said: list[dict[str, Any]] = field(default_factory=list)
 
     def pull(self, issue: int, **changes: Any) -> Pull:
@@ -132,6 +134,20 @@ class FakeApp(FakeRepo):
         self.fake.received.append(request)
         return answer
 
+    def _git(self, *arguments: str) -> str:
+        """Run git where the branches are."""
+        assert self.origin
+        return self.origin.git(*arguments)
+
+    def follow_pushes(self) -> None:
+        """Move each open pull request to the newest commit of its branch."""
+        listed = self._git("for-each-ref", "--format=%(refname:lstrip=2) %(objectname)")
+        newest = dict(line.split() for line in listed.splitlines())
+        for pull in self.pulls:
+            commit = newest.get(pull.branch, pull.commit)
+            if pull.sent()["state"] == "open" and commit != pull.commit:
+                pull.push(commit)
+
     def _find(self, number: int) -> Pull:
         return next(pull for pull in self.pulls if pull.number == number)
 
@@ -140,6 +156,8 @@ class FakeApp(FakeRepo):
 
     def _open(self, content: dict[str, Any]) -> Answer:
         made = self._add(content["title"], content["body"], content["head"], {})
+        if self.has_real_branches:
+            made.commit = self._git("rev-parse", f"refs/heads/{made.branch}")
         return Answer(201, made.sent())
 
     def _one(self, request: Received, pull: Pull, part: str) -> Answer:
@@ -175,6 +193,10 @@ class FakeApp(FakeRepo):
             return Answer(409, {"message": "Head branch was modified."})
         merged = {"state": "closed", "merged_at": CHECKED, "merge_commit_sha": MAIN}
         pull.changes |= merged
+        if self.has_real_branches:
+            tree = self._git("merge-tree", "--write-tree", "main", commit)
+            squashed = self._git("commit-tree", tree, "-p", "main", "-m", pull.title)
+            self._git("update-ref", "refs/heads/main", squashed)
         for named in CLOSES.finditer(pull.body):
             closed = {"state": "closed", "state_reason": "completed"}
             self.issues[int(named["number"]) - 1] |= closed
