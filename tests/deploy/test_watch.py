@@ -83,6 +83,24 @@ def test_settles_each_deploy_within_ten_minutes(
     assert clock.time < TEN_MINUTES
 
 
+@pytest.mark.parametrize(
+    ("answer", "outcome"),
+    [
+        (up(""), Outcome.LIVE),
+        (up(OLD), Outcome.LIVE),
+        (up(NEW), Outcome.NEVER_CAME),
+        (DOWN, Outcome.BROKEN),
+    ],
+)
+def test_going_back_can_be_proven_for_a_version_that_doesnt_name_itself(
+    clock: FakeClock, answer: Answer, outcome: Outcome
+) -> None:
+    """It may be from before the app said which version it is."""
+    report = follow(app_that_answers(answer), OLD, 8, clock.as_clock(), going_back=True)
+
+    assert report.outcome is outcome
+
+
 def test_a_broken_version_is_called_out_within_a_minute(clock: FakeClock) -> None:
     """People are looking at an error meanwhile."""
     follow(app_that_answers(up(OLD), BROKEN), NEW, 8, clock.as_clock())
@@ -137,7 +155,7 @@ def test_two_versions_that_take_turns_are_neither() -> None:
         (
             BROKEN,
             "The live app is broken: /health answered 500. Go back to bbbbbbb on "
-            f"Railway now, then run this again with --commit {OLD}.",
+            f"Railway now, then run this again with --commit {OLD} --before {OLD}.",
         ),
     ],
 )
@@ -167,7 +185,9 @@ def watch_command(
 
     def run(answer: Answer) -> int:
         monkeypatch.setattr(
-            deploy, "open_site", {ADDRESS: app_that_answers(answer)}.__getitem__
+            deploy,
+            "open_site",
+            lambda address, _: {ADDRESS: app_that_answers(answer)}[address],
         )
         return deploy.main(["watch", str(planned), "--commit", NEW, "--before", OLD])
 
@@ -179,7 +199,9 @@ def test_only_a_healthy_new_version_ends_well(
 ) -> None:
     """A skill can go by the exit code alone."""
     assert watch(up(NEW)) == 0
-    assert capsys.readouterr().out.startswith("aaaaaaa is live and healthy")
+    assert capsys.readouterr().out == (
+        "aaaaaaa is live and healthy, and it's open to real people.\n"
+    )
 
     assert watch(BROKEN) == 1
     assert "Go back to bbbbbbb" in capsys.readouterr().err

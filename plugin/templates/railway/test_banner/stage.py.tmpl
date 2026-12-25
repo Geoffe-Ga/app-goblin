@@ -13,6 +13,7 @@ from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 LAUNCHED = Path(__file__).with_name("launched.txt")
+MORE_SIGN_UPS = Path(__file__).with_name("sign_ups.txt")
 CLOSED = "This is a test version, so nobody can sign up yet."
 MARK = (
     b'<p role="note" style="position:sticky;top:0;z-index:2147483647;margin:0;'
@@ -22,7 +23,8 @@ MARK = (
 )
 NOINDEX = {"x-robots-tag": "noindex"}
 
-# Name the address that signs people up like one of these, and it stays closed.
+# An address that ends like one of these stays closed. Write any other one that
+# signs people up into sign_ups.txt, one on each line.
 SIGN_UP = re.compile(
     r".*/(?:sign[-_]?up|register|registration|create[-_]?account|accounts|users)/*",
     re.IGNORECASE,
@@ -42,22 +44,41 @@ def is_launched() -> bool:
     return LAUNCHED.is_file()
 
 
+def read_more_sign_ups() -> frozenset[str]:
+    """Return the other addresses that sign people up."""
+    if not MORE_SIGN_UPS.is_file():
+        return frozenset()
+    lines = MORE_SIGN_UPS.read_text(encoding="utf-8").splitlines()
+    return frozenset(line.strip().rstrip("/") for line in lines if line.strip())
+
+
 class UntilLaunch:
     """Mark each page and turn sign-ups away, unless the app has launched."""
 
-    def __init__(self, app: ASGIApp, *, launched: bool) -> None:
-        """Take the app, and whether real people may come in."""
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        launched: bool,
+        more_sign_ups: frozenset[str] = frozenset(),
+    ) -> None:
+        """Take the app, whether real people may come in, and what to close."""
         self.app = app
         self.launched = launched
+        self.more_sign_ups = more_sign_ups
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Answer one request."""
         if self.launched or scope["type"] != "http":
             await self.app(scope, receive, send)
-        elif scope["method"] not in READS and SIGN_UP.fullmatch(scope["path"]):
+        elif scope["method"] not in READS and self.signs_up(scope["path"]):
             await PlainTextResponse(CLOSED, 403, NOINDEX)(scope, receive, send)
         else:
             await self.app(_ask_plainly(scope), receive, _Marker(scope, send))
+
+    def signs_up(self, path: str) -> bool:
+        """Say whether this address could give someone an account."""
+        return bool(SIGN_UP.fullmatch(path)) or path.rstrip("/") in self.more_sign_ups
 
 
 class _Marker:
@@ -73,10 +94,13 @@ class _Marker:
     async def __call__(self, message: Message) -> None:
         """Pass one part of the answer on, or hold it until the page is whole."""
         if message["type"] == "http.response.start":
+            # An answer may leave its headers out.
+            message.setdefault("headers", [])
             headers = MutableHeaders(scope=message)
             headers.update(NOINDEX)
-            kind = headers.get("content-type", "")
-            if self.has_body and kind.startswith("text/html"):
+            is_page = headers.get("content-type", "").startswith("text/html")
+            is_zipped = "content-encoding" in headers
+            if self.has_body and is_page and not is_zipped:
                 self.start = message
                 return
         elif self.start is not None:

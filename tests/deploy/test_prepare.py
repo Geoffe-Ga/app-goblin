@@ -1,5 +1,6 @@
 """A web app gets what it needs to run on Railway, or hears what's missing."""
 
+import os
 import re
 import subprocess  # nosec B404 - runs the sample app's own tests
 import sys
@@ -47,7 +48,7 @@ def test_the_apps_own_tests_pass_with_the_new_files(app: Path) -> None:
     ran = subprocess.run(  # nosec B603 - this Python, on a copy of the sample app
         [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
         cwd=app,
-        env={"PYTHONPATH": str(app)},
+        env=os.environ | {"PYTHONPATH": str(app)},
         capture_output=True,
         text=True,
         check=False,
@@ -143,9 +144,12 @@ def remove(name: str) -> Callable[[Path], object]:
         (write("package.json", "{"), ['no "build" script']),
         (
             write("requirements.txt", "uvicorn-worker\nfastapi-users\n"),
-            ["no uvicorn", "no fastapi or starlette"],
+            ["starts with uvicorn", "starts with fastapi or starlette"],
         ),
-        (write("salon/server.py", "app = None\n"), ["Nothing in salon answers"]),
+        (
+            write("salon/server.py", "app = None\n"),
+            ["No Python file in salon has"],
+        ),
     ],
 )
 def test_names_what_the_container_would_miss(

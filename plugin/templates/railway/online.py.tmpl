@@ -10,7 +10,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from __SERVER_MODULE__ import __SERVER_NAME__ as server
 
-from .stage import UntilLaunch, is_launched
+from .stage import UntilLaunch, is_launched, read_more_sign_ups
 
 PAGES = Path(__file__).resolve().parent.parent / "dist"
 FRONT_PAGE = "index.html"
@@ -31,6 +31,8 @@ class Online:
 
         async def sign(message: Message) -> None:
             if message["type"] == "http.response.start":
+                # An answer may leave its headers out.
+                message.setdefault("headers", [])
                 MutableHeaders(scope=message)["x-app-version"] = VERSION
             await send(message)
 
@@ -41,9 +43,12 @@ class Online:
         """Say whether a request asks for a file that the build made."""
         if scope["type"] != "http" or scope["method"] not in {"GET", "HEAD"}:
             return False
+        # A folder's own address, like /help/, is the server's to answer.
         name = scope["path"].strip("/") or FRONT_PAGE
         _, found = self.pages.lookup_path(name)
         return found is not None and stat.S_ISREG(found.st_mode)
 
 
-app = UntilLaunch(Online(server, PAGES), launched=is_launched())
+app = UntilLaunch(
+    Online(server, PAGES), launched=is_launched(), more_sign_ups=read_more_sign_ups()
+)

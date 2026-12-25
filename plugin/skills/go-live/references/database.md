@@ -13,7 +13,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" prepare PATH_TO_REPO --app-nam
 ```
 
 4. It adds `change_database.py` to the app's `scripts` folder, and changes files that are already there. Show the person what changes, and add `--replace` after their yes.
-5. Set the service's **Pre-deploy Command** to `python ./scripts/change_database.py` and then the same command. Railway runs it before each new version goes live, and keeps the old version up if it fails.
+5. Set the service's **Pre-deploy Command** to `python ./scripts/change_database.py` and then the same command. Railway runs it before each new version goes live, and keeps the old version up if it fails. `.railway/railway.ts` holds the same command, and it only counts once somebody applies that file.
 
 Never run the command that changes the database in any other way, and never let the server run it when it starts.
 
@@ -23,7 +23,12 @@ Never run the command that changes the database in any other way, and never let 
 2. It compares every table by its number of rows and a checksum.
 3. Only if all of them match does it run the change.
 
-It keeps the newest seven copies, named `goblin_backup_` and the time. Each takes as much space as the database, so tell the person when that starts to matter.
+It keeps the newest seven copies, named `goblin_backup_` and the time. Each takes as much space as the database, so tell the person when that starts to matter. A copy that can't be removed is named in the log and stops nothing.
+
+Two things can stop a backup later on:
+
+- **A large database:** copying takes longer as it grows, and each deploy waits for it. Railway ends a pre-deploy command that takes too long, and the person can raise that limit on the service.
+- **A newer Postgres:** the tools in the container have to be at least as new as the server. If the log says that the versions don't match, raise the number in both lines about Postgres in the `Dockerfile`.
 
 After a deploy, save its pre-deploy log to a file, and keep the proof for the launch:
 

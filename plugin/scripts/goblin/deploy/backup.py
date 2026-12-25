@@ -185,8 +185,10 @@ def back_up(server: Server, now: datetime) -> str:
             )
         restored = count(server.lines(name, "pg_dump", "--data-only"))
         compare(kept, restored)
-    except BackupError:
-        server.run(server.database, "psql", *_sql(f"DROP DATABASE {name}"))
+    except BackupError as error:
+        # The first reason is the one that matters, even when this fails as well.
+        if problem := _remove(server, name):
+            raise BackupError(f"{error} {problem}") from error
         raise
     tables = {table: held for table, held in kept.items() if table != OTHER}
     rows = sum(held.rows for held in tables.values())
@@ -208,16 +210,28 @@ def read_proof(log: str) -> dict[str, str]:
     return found[-1].groupdict()
 
 
-def remove_old(server: Server) -> list[str]:
-    """Remove all but the newest backups, and return their names."""
-    listed = server.run(
-        server.database, "psql", *_sql("SELECT datname FROM pg_database")
-    )
-    backups = sorted(filter(BACKUP.fullmatch, listed.split()))
-    old = backups[:-KEPT]
-    for name in old:
+def remove_old(server: Server) -> Iterator[str]:
+    """Remove all but the newest backups, and say how that went.
+
+    The new backup is fine either way, so a problem here stops nothing.
+    """
+    listing = _sql("SELECT datname FROM pg_database")
+    try:
+        listed = server.run(server.database, "psql", *listing).split()
+    except BackupError as error:
+        yield f"Couldn't look for old backups. {error}"
+        return
+    for name in sorted(filter(BACKUP.fullmatch, listed))[:-KEPT]:
+        yield _remove(server, name) or f"Removed the old backup {name}"
+
+
+def _remove(server: Server, name: str) -> str:
+    """Remove one backup, and return what went wrong, if anything did."""
+    try:
         server.run(server.database, "psql", *_sql(f"DROP DATABASE {name}"))
-    return old
+    except BackupError as error:
+        return f"{name} is still there and takes up space. {error}"
+    return ""
 
 
 def _sql(statement: str) -> tuple[str, ...]:
@@ -253,8 +267,8 @@ def main(
     try:
         server = connect(os.environ.get(ADDRESS, ""))
         print(back_up(server, datetime.now(UTC)), flush=True)
-        for name in remove_old(server):
-            print(f"Removed the old backup {name}", flush=True)
+        for line in remove_old(server):
+            print(line, flush=True)
         code = run_change(command)
     except BackupError as error:
         print(f"The database wasn't changed. {error}", file=sys.stderr)

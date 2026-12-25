@@ -225,6 +225,56 @@ def test_a_page_that_changed_after_the_yes_needs_another(
     assert "changed after the launch yes" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("break_it", "missing"),
+    [
+        (change(backup=backup_from(8)), "that's more than a week ago"),
+        (change(address=None), "The app isn't live yet."),
+        (write_idea("Health notes. Advice: not yet."), "Advice: not yet."),
+    ],
+)
+def test_looks_again_right_before_it_opens(
+    salon: Path,
+    capsys: pytest.CaptureFixture[str],
+    break_it: Callable[[Path], None],
+    missing: str,
+) -> None:
+    """Days can go by before a yes."""
+    ready(salon, *KEEPS_PEOPLE)
+    say_yes(salon)
+    break_it(salon)
+
+    assert launch(salon) == 1
+
+    said = capsys.readouterr().err
+    assert said.startswith("Not ready to launch.\n- ")
+    assert missing in said
+    assert not (salon / "salon/launched.txt").exists()
+
+
+def test_the_privacy_page_has_to_stay(
+    salon: Path,
+    answers: dict[tuple[str, str], Answer],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The page that they said yes to names it."""
+    ready(salon, *KEEPS_PEOPLE)
+    say_yes(salon)
+    answers["GET", "/privacy"] = Answer(404)
+
+    assert launch(salon) == 1
+    assert "- The privacy page /privacy answered 404." in capsys.readouterr().err
+
+
+def test_an_app_that_keeps_nothing_opens_without_a_backup(salon: Path) -> None:
+    """Looking again asks for no more than the first look did."""
+    change_live(salon, backup=None)
+    ready(salon)
+    say_yes(salon)
+
+    assert launch(salon) == 0
+
+
 def test_an_app_with_no_mark_to_take_away_is_named(
     salon: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -61,6 +61,14 @@ def test_says_what_the_hard_limit_does_before_they_choose(
             ],
         ),
         (["--no-alert"], Budget(None), ["They don't want an email about the bill."]),
+        (
+            ["--no-alert", "--hard-limit", "20"],
+            Budget(None, 20),
+            [
+                "They don't want an email about the bill.",
+                "Everything in the account goes offline at $20.",
+            ],
+        ),
     ],
 )
 def test_keeps_their_answer_and_the_message_it_came_from(

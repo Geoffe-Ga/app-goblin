@@ -94,6 +94,10 @@ def test_an_app_without_the_mark_doesnt_pass(stage: ModuleType) -> None:
         (fake(Answer(None), WELL, CLOSED), "/health gave no answer. Read the"),
         (fake(Answer(302), WELL, CLOSED), "/health answered 302. Read the"),
         (fake(Answer(200), Answer(500), CLOSED), "The front page answered 500, so"),
+        (
+            fake(Answer(200), Answer(302, leads_to="/login"), CLOSED),
+            "The front page sends people on to /login, so the mark can't be checked.",
+        ),
         (fake(Answer(200), WELL, Answer(404)), "/sign-up answered 404 and not 403."),
     ],
 )
