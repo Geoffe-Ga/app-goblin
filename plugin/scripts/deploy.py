@@ -2,6 +2,7 @@
 
     prepare FOLDER   add the files that a web app needs to run on Railway
     live FOLDER      check the first live version, and remember its address
+    secrets FOLDER   name the keys that are missing on Railway, or left in the code
     watch FOLDER     follow a deploy, and say when to go back to the last good one
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
@@ -15,12 +16,23 @@ from pathlib import Path
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
 from goblin.deploy.record import RecordError, change_live, read_live
+from goblin.deploy.secrets import NAME, Needed, find_in_code, find_needed
 from goblin.deploy.site import BadAddressError, clean_address, open_site
 from goblin.deploy.watch import Clock, Outcome, explain, follow
 from goblin.github.repo import repo_name
+from goblin.safety.secrets import GitError
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
 WRONG_COMMIT = "write the whole commit, all 40 letters and digits"
+IN_CODE = (
+    "Stop. There's a key or a password in the code, so don't put it online yet. "
+    "Replace it where it came from, turn the old one off, and take it out of the "
+    "code. The new one goes into Railway's settings only."
+)
+MISSING = (
+    "Railway doesn't have these yet. The person types each one there, and never in "
+    "chat: open the service, then Variables, then New Variable."
+)
 NOT_LIVE = 'There\'s no address in live.json. Run "deploy.py live" first.'
 
 
@@ -28,8 +40,32 @@ class NotReadyError(Exception):
     """The live app isn't what it should be. The message says how."""
 
 
+def stop_at_secrets(app: Path, settled: list[str]) -> None:
+    """Refuse to go on while a key or a password is in the code."""
+    if found := find_in_code(app, settled):
+        raise NotReadyError("\n".join([IN_CODE, *(f"- {each}" for each in found)]))
+
+
+def run_secrets(options: argparse.Namespace) -> list[str]:
+    """Look for keys in the code, then name the ones that Railway lacks."""
+    stop_at_secrets(options.folder, options.settled)
+    needed = find_needed(options.folder)
+    missing = [each for each in needed if each.name not in options.on_railway]
+    if missing:
+        raise NotReadyError("\n".join([MISSING, *map(_describe, missing)]))
+    if not needed:
+        return ["The app needs no keys or settings."]
+    return ["Railway has everything the app needs:", *map(_describe, needed)]
+
+
+def _describe(needed: Needed) -> str:
+    """Write one setting as a line of a list."""
+    return f"- {needed.name}: {needed.reason}"
+
+
 def run_prepare(options: argparse.Namespace) -> list[str]:
     """Write the files that Railway needs, and say what comes next."""
+    stop_at_secrets(options.folder, options.settled)
     settings = Settings(
         app_name=options.app_name,
         repo=options.repo,
@@ -77,6 +113,25 @@ def commit_name(text: str) -> str:
     return text
 
 
+def setting_name(text: str) -> str:
+    """Accept a name and nothing else, so a value can't be passed by mistake."""
+    if not NAME.fullmatch(text):
+        raise argparse.ArgumentTypeError("give only the name, and never the value")
+    return text
+
+
+def add_settled(command: argparse.ArgumentParser) -> None:
+    """Let the person say that something isn't a secret."""
+    command.add_argument(
+        "--settled",
+        action="append",
+        default=[],
+        metavar="PLACE",
+        help="a place that the person looked at and that holds no secret, as this "
+        "script names it, like salon/server.py:12",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
     parser = argparse.ArgumentParser(
@@ -96,6 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
     preparing.add_argument(
         "--replace", action="store_true", help="replace files that differ"
     )
+    add_settled(preparing)
     preparing.set_defaults(run=run_prepare)
     looking = commands.add_parser(
         "live", help="check the first live version, and remember its address"
@@ -103,6 +159,20 @@ def build_parser() -> argparse.ArgumentParser:
     looking.add_argument("folder", type=Path, help="a clone of the app's repo")
     looking.add_argument("--address", required=True, help="the one Railway gave it")
     looking.set_defaults(run=run_live)
+    keeping = commands.add_parser(
+        "secrets", help="name the keys that Railway lacks, or that are in the code"
+    )
+    keeping.add_argument("folder", type=Path, help="a clone of the app's repo")
+    keeping.add_argument(
+        "--on-railway",
+        type=setting_name,
+        nargs="*",
+        default=[],
+        metavar="NAME",
+        help="the names that Railway has, without their values",
+    )
+    add_settled(keeping)
+    keeping.set_defaults(run=run_secrets)
     watching = commands.add_parser(
         "watch", help="follow a deploy, and say when to go back to the last good one"
     )
@@ -128,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     except CannotPrepareError as error:
         print(f"Nothing was written. {error}", file=sys.stderr)
         return 1
-    except (BadAddressError, NotReadyError, RecordError) as error:
+    except (BadAddressError, GitError, NotReadyError, RecordError) as error:
         print(error, file=sys.stderr)
         return 1
     except OSError as error:
