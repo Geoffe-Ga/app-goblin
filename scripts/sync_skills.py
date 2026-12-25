@@ -11,8 +11,8 @@ SHA-256 for every file. Skills are changed at the source, never here.
 import argparse
 import hashlib
 import json
+import os
 import re
-import shutil
 import subprocess  # nosec B404 - runs git with fixed arguments
 import sys
 import tempfile
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE_FOLDER = ".claude/skills"
 SKILL_NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
-SKILL_FILE, SCRIPT_FILE = "100644", "100755"
+SKILL_FILE, SCRIPT_FILE, SUBMODULE = "100644", "100755", "160000"
 
 
 class SyncError(Exception):
@@ -78,10 +78,22 @@ def read_lock(path: Path) -> Lock:
 
 
 def run_git(repo: Path, *arguments: str) -> bytes:
-    """Run git in a repo and return exactly what it printed."""
-    result = subprocess.run(  # nosec B603 B607 - no shell, checked arguments
-        ["git", f"--git-dir={repo}", *arguments], capture_output=True, check=True
-    )
+    """Run git in a repo and return exactly what it printed.
+
+    Git may fetch over https or from this computer, and in no other way.
+    """
+    try:
+        result = subprocess.run(  # nosec B603 B607 - no shell, checked arguments
+            ["git", f"--git-dir={repo}", *arguments],
+            capture_output=True,
+            check=True,
+            env=os.environ | {"GIT_ALLOW_PROTOCOL": "https:file"},
+        )
+    except subprocess.CalledProcessError as error:
+        reason = error.stderr.decode(errors="replace").strip()
+        raise SyncError(f"git {arguments[0]} failed: {reason}") from error
+    except OSError as error:
+        raise SyncError(f"Can't run git: {error}") from error
     return result.stdout
 
 
@@ -92,9 +104,8 @@ def fetch_commit(repo: Path, source: str, commit: str) -> None:
     run_git(repo, "init", "--quiet", "--bare")
     try:
         run_git(repo, "fetch", "--quiet", "--depth=1", "--", source, commit)
-    except subprocess.CalledProcessError as error:
-        reason = error.stderr.decode(errors="replace").strip()
-        raise SyncError(f"Can't get commit {commit} from {source}: {reason}") from error
+    except SyncError as error:
+        raise SyncError(f"Can't get commit {commit} from {source}: {error}") from error
 
 
 def read_skill(repo: Path, commit: str, name: str) -> Skill:
@@ -107,7 +118,8 @@ def read_skill(repo: Path, commit: str, name: str) -> Skill:
         mode, _, blob = details.split()
         inner = path.removeprefix(folder)
         if mode not in {SKILL_FILE, SCRIPT_FILE}:
-            raise SyncError(f"{name}/{inner} is a link. Only plain files are copied.")
+            kind = "a submodule" if mode == SUBMODULE else "a link"
+            raise SyncError(f"{name}/{inner} is {kind}. Only plain files are copied.")
         content = run_git(repo, "cat-file", "blob", blob)
         skill[inner] = SkillFile(content, mode == SCRIPT_FILE)
     if "SKILL.md" not in skill:
@@ -122,14 +134,21 @@ def list_skills(repo: Path, commit: str) -> set[str]:
 
 
 def write_skill(folder: Path, skill: Skill) -> None:
-    """Replace a skill's folder with these files and nothing else."""
-    if folder.exists():
-        shutil.rmtree(folder)
-    for inner, file in skill.items():
-        path = folder / inner
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(file.content)
-        path.chmod(0o755 if file.is_executable else 0o644)
+    """Replace a skill's folder with these files and nothing else.
+
+    The new folder is written in full beside the old one before they trade
+    places, so a full disk can't leave half a skill.
+    """
+    with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".sync-") as beside:
+        fresh = Path(beside) / "fresh"
+        for inner, file in skill.items():
+            path = fresh / inner
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(file.content)
+            path.chmod(0o755 if file.is_executable else 0o644)
+        if folder.exists():
+            folder.rename(Path(beside) / "old")
+        fresh.rename(folder)
 
 
 def write_lock(path: Path, lock: Lock) -> None:
@@ -179,7 +198,7 @@ def main(arguments: list[str] | None = None, root: Path = ROOT) -> int:
     options = parser.parse_args(arguments)
     try:
         count = sync(root / "plugin", options.commit, options.add, options.source)
-    except SyncError as error:
+    except (SyncError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
     print(f"{count} skills match the source.")
