@@ -12,6 +12,9 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
       "name": "Booking a visit",
       "origin": "asked",
       "quote": "people should be able to book without calling",
+      "asks_for": "Lean",
+      "pick": "Solid",
+      "why": "Without a way to cancel, people call, and that's what they want to stop.",
       "sizes": [
         {
           "adds": ["A form that sends the salon a request for a day and a time."],
@@ -45,6 +48,9 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
       "id": "staff-sign-in",
       "name": "Signing in for staff",
       "origin": "needed",
+      "asks_for": "Lean",
+      "pick": "Solid",
+      "why": "A shared password stays with everyone who ever worked there.",
       "sizes": [
         {
           "adds": [],
@@ -77,6 +83,8 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 
 - **`id`** is small letters, digits and hyphens. Keep it when the name changes, because choices are saved under it.
 - **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words.
+- **`asks_for`** is the size where their ask lands, or the smallest one that works for a `needed` feature. Leave it out when the origin is `added`.
+- **`pick`** is the size you'd build, and **`why`** is the reason in a sentence that would sway them.
 - **`sizes`** are five, from Skeletal to Bloated.
 - **`adds`** is what this size has that the one before hasn't. Only the first may be empty, for "not in the app".
 - **`issues`** is the total up to this size, not only the new ones.

@@ -45,6 +45,8 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 - Count in issues, each about one small pull request. The number is the total up to that size. It's a guess, so say so when you show it.
 - Add a **risk** where a small size leaves out something that protects people or their data.
 
+Then pick the size you'd build, and say why in a sentence. The slider shows it beside the size they asked for, and they decide.
+
 ## 4. Write the data, then make the page
 
 Write `docs/goblin/spec.json` in the form of [this example](references/spec-data.md). Then run:
@@ -63,4 +65,12 @@ Leave out passwords, keys and the names of private people. Everyone who can read
 
 ## 5. Go on to the scope slider
 
-Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet. Then use the `scope-slider` skill.
+Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet.
+
+The slider's input comes from the same data, so don't write it yourself:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" slider --folder path/to/the/app --out sheet.json
+```
+
+Put that file outside the app's folder. Then use the `scope-slider` skill from its step 5, with this file as the sheet.

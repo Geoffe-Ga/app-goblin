@@ -1,6 +1,7 @@
 """Turn an app's spec from data into a page.
 
-    write --folder APP   make docs/goblin/SPEC.md from docs/goblin/spec.json
+    write --folder APP               make SPEC.md from spec.json, in docs/goblin
+    slider --folder APP --out FILE   make the scope slider's input from the same data
 
 APP is the app's repo, or the folder where its planning files wait. The page is
 always made from the data. One that someone changed by hand isn't replaced.
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from goblin.spec.data import SpecError, read_spec
 from goblin.spec.page import save_page
+from goblin.spec.slider_export import save_slider_input
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,13 +23,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Turn an app's spec from data into a page."
     )
-    writing = parser.add_subparsers(required=True).add_parser(
-        "write", help="make SPEC.md from spec.json"
-    )
-    writing.add_argument(
-        "--folder", type=Path, required=True, help="the app's repo or folder"
-    )
+    commands = parser.add_subparsers(required=True)
+    writing = commands.add_parser("write", help="make SPEC.md from spec.json")
     writing.set_defaults(run=run_write)
+    sizing = commands.add_parser("slider", help="make the scope slider's input")
+    sizing.add_argument(
+        "--out", type=Path, required=True, help="a new file outside the app's folder"
+    )
+    sizing.set_defaults(run=run_slider)
+    for command in (writing, sizing):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="the app's repo or folder"
+        )
     return parser
 
 
@@ -39,6 +46,12 @@ def run_write(options: argparse.Namespace) -> str:
         f"Wrote {page}. Features: {len(spec.features)}. "
         f"Issues at the widest: about {spec.widest}."
     )
+
+
+def run_slider(options: argparse.Namespace) -> str:
+    """Make the scope slider's input, and return what to do with it."""
+    save_slider_input(options.folder, read_spec(options.folder), options.out)
+    return f"Wrote {options.out}. Give it to the scope slider's build.py."
 
 
 def main(arguments: list[str] | None = None) -> int:
