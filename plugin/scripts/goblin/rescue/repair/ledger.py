@@ -6,9 +6,9 @@ Turning an old key off can't be undone, so that takes a page and a yes of its ow
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from goblin.approvals.source import ApprovalError
 from goblin.approvals.store import ask, check
@@ -17,6 +17,7 @@ from goblin.rescue.checks.result import Leak
 from goblin.state.look import PLANNING_FOLDER
 
 LEDGER = "repairs.json"
+DRAFT = f"{LEDGER}.new"
 STEP, PAGE = "leaks", "LEAKS.md"
 LEFT_OUT, LEAKS = "left_out", "leaks"
 OLD_KEY, OLD_KEY_PAGE = "old-key", "OLD_KEY_{}.md"
@@ -33,6 +34,10 @@ USED_BEFORE = (
     "ask about it by itself, and give the id of that answer."
 )
 DAMAGED = f"{LEDGER} is damaged. Delete it and run agree again."
+BUSY = (
+    "Another repair command is writing its notes right now, so try again. If none is "
+    f"running, delete {DRAFT} first."
+)
 
 
 class LedgerError(Exception):
@@ -193,13 +198,48 @@ def write_repair(folder: Path, number: int, repair: dict[str, Any]) -> None:
         LedgerError: The file is damaged.
         OSError: It can't be read or written.
     """
-    change(folder, **{LEAKS: read_repairs(folder) | {str(number): repair}})
+
+    def note(held: dict[str, Any]) -> dict[str, Any]:
+        return {LEAKS: held.get(LEAKS, {}) | {str(number): repair}}
+
+    _rewrite(folder, note)
 
 
 def change(folder: Path, **facts: Any) -> None:
-    """Add facts to the file, or replace them, in one move."""
-    held = json.dumps(read(folder) | facts, indent=2, sort_keys=True) + "\n"
-    _write(folder, LEDGER, held)
+    """Add facts to the file, or replace them.
+
+    Raises:
+        LedgerError: The file is damaged, or another command is writing it.
+        OSError: It can't be read or written.
+    """
+    _rewrite(folder, lambda _: facts)
+
+
+def _rewrite(folder: Path, edit: Callable[[dict[str, Any]], dict[str, Any]]) -> None:
+    """Change the file in one move, while no other command does.
+
+    The new file is made before the old one is read. Only one command can make it, so
+    nothing that another one noted gets lost.
+    """
+    path = folder / PLANNING_FOLDER / LEDGER
+    draft = path.with_name(DRAFT)
+    new = _claim(draft)
+    try:
+        with new:
+            held = read(folder)
+            new.write(json.dumps(held | edit(held), indent=2, sort_keys=True) + "\n")
+    except BaseException:
+        draft.unlink()
+        raise
+    draft.replace(path)
+
+
+def _claim(draft: Path) -> TextIO:
+    """Make the file that says that this command is writing."""
+    try:
+        return draft.open("x", encoding="utf-8")
+    except FileExistsError as error:
+        raise LedgerError(BUSY) from error
 
 
 def _write_page(folder: Path, number: int, words: str) -> str:

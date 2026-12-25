@@ -12,7 +12,7 @@ import rescue_repair
 from goblin.rescue.checks.leaks import KINDS, write_data, write_page
 from goblin.rescue.checks.registry_pages import HOLES_ON_NPM
 from goblin.rescue.checks.result import Leak, Result
-from goblin.rescue.repair.closing import HOW
+from goblin.rescue.repair.closing import HOW, OUTSIDE_THE_CODE
 from goblin.rescue.repair.keys import KEY_KINDS
 
 from tests.rescue.sample import (
@@ -360,6 +360,29 @@ def test_a_change_of_the_database_says_its_own_undo(rescue: Rescue) -> None:
     code, said = rescue.finish(2, "--undo", "Run undo.sql on the database.")
     assert code == 0
     assert said.endswith(". Run undo.sql on the database.\n")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "database.rules.json",
+        "firestore.rules",
+        "db/migrate/1_add.rb",
+        "alembic/versions/1_add.py",
+        "server/migrations/1_add.py",
+        "schema.prisma",
+        "supabase/config.toml",
+    ],
+)
+def test_a_file_of_the_database_is_known_by_its_name(name: str) -> None:
+    """Each kind of database keeps its rules and its changes somewhere else."""
+    assert OUTSIDE_THE_CODE.fullmatch(name)
+
+
+@pytest.mark.parametrize("name", ["src/rules.ts", "docs/versions/1.md", "migrate.py"])
+def test_the_code_itself_can_be_reverted(name: str) -> None:
+    """Asking for another way back would only hold people up."""
+    assert not OUTSIDE_THE_CODE.fullmatch(name)
 
 
 def test_a_leak_found_by_trying_needs_the_plan(rescue: Rescue) -> None:

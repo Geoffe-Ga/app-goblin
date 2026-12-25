@@ -10,8 +10,14 @@ from typing import Any
 import pytest
 import rescue_repair
 import yaml
-from goblin.rescue.repair.add_checks import Checks, ChecksError, add_checks, plant
-from goblin.rescue.repair.behavior import record
+from goblin.rescue.repair.add_checks import (
+    Checks,
+    ChecksError,
+    add_checks,
+    find_main,
+    plant,
+)
+from goblin.rescue.repair.behavior import BehaviorError, record
 from goblin.safety.workflows import check_workflows
 
 from tests.github.fake import Answer, FakeGitHub, running, set_pages
@@ -93,7 +99,10 @@ def test_the_new_gate_runs_and_nothing_else_changed(
 
     said = capsys.readouterr().out
     name = ".github/workflows/goblin-checks-2.yml"
-    assert said.startswith(f"The checks are in {name}.\nThe reviewer's files")
+    assert said.startswith(
+        f'The checks are in {name}. GitHub calls them "Goblin checks 2".\n'
+        "The reviewer's files"
+    )
     after = read_all(kiln)
     assert {path: after[path] for path in before} == before
     assert run_workflow(kiln, name) == [0, 0, 0]
@@ -133,8 +142,9 @@ def test_the_workflow_runs_on_every_change_and_holds_no_key(kiln: Path) -> None:
 
 
 def test_the_review_waits_for_the_new_checks(kiln: Path, tmp_path: Path) -> None:
-    """Another workflow can have the same title already."""
-    put(kiln, ".github/workflows/own.yaml", 'name: "Goblin checks"\non: push\n')
+    """A job of another workflow can have the same title already."""
+    own = 'on: push\njobs:\n  one:\n    name: "Goblin checks"\n'
+    put(kiln, ".github/workflows/own.yaml", own)
     backup = back_up(kiln, tmp_path / "waiting")
     options = ["--app", str(kiln), "--backup", str(backup), "--app-name", "Kiln Club"]
 
@@ -158,7 +168,8 @@ def test_a_reviewer_of_their_own_stays(
     assert rescue_repair.main(["add-checks", *options]) == 0
 
     assert capsys.readouterr().out == (
-        "The checks are in .github/workflows/goblin-checks.yml.\n"
+        "The checks are in .github/workflows/goblin-checks.yml. GitHub calls them "
+        '"Goblin checks".\n'
         "The reviewer wasn't added, and nothing of it was written: these files are "
         f"already there and differ: {name}.\n"
     )
@@ -187,6 +198,44 @@ def test_nothing_is_written_on_the_main_branch(kiln: Path) -> None:
         add_checks(kiln, Checks("Kiln Club"))
 
     assert not (kiln / ".github").exists()
+
+
+def test_the_main_branch_is_found_whatever_its_name(
+    kiln: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Many apps still call it master, and some use another name."""
+    git(kiln, "branch", "--move", "main", "master")
+    assert find_main(kiln) == "master"
+    git(kiln, "switch", "--quiet", "master")
+    assert rescue_repair.main(["plant", "--app", str(kiln)]) == 1
+    assert capsys.readouterr().err.startswith("You're on master.")
+
+    git(kiln, "branch", "main")
+    with pytest.raises(ChecksError, match="Say which branch people use"):
+        find_main(kiln)
+
+    git(kiln, "branch", "--move", "master", "trunk")
+    copy = tmp_path / "copy"
+    git(kiln, "clone", "--quiet", str(kiln), str(copy))
+    assert find_main(copy) == "trunk"
+
+
+def test_nothing_is_planted_in_a_file_of_the_apps_own(kiln: Path) -> None:
+    """It could be anything, or lead anywhere."""
+    path = kiln / "tests" / "behavior" / "behavior.json"
+    whole = path.read_text(encoding="utf-8")
+    for held in ("{", "{}", "[]"):
+        path.write_text(held, encoding="utf-8")
+        with pytest.raises(BehaviorError, match="is there already"):
+            plant(kiln, "main")
+    elsewhere = path.with_name("elsewhere.json")
+    elsewhere.write_text(whole, encoding="utf-8")
+    path.unlink()
+    path.symlink_to(elsewhere)
+    with pytest.raises(BehaviorError, match="is there already"):
+        plant(kiln, "main")
+
+    assert elsewhere.read_text(encoding="utf-8") == whole
 
 
 def test_a_folder_that_leads_away_is_refused(kiln: Path, tmp_path: Path) -> None:
@@ -280,16 +329,16 @@ def answer_log(fake: FakeGitHub, text: str) -> None:
     fake.on("GET", f"{JOB}/logs", Answer(body=text))
 
 
-def prove(fake: FakeGitHub) -> int:
+def prove(fake: FakeGitHub, *more: str) -> int:
     """Ask whether the planted check was caught."""
     commits = ["--planted", PLANTED, "--clean", CLEAN]
-    return rescue_repair.main(["prove-checks", "o/r", *commits], fake.url)
+    return rescue_repair.main(["prove-checks", "o/r", *commits, *more], fake.url)
 
 
 CAUGHT = "- a stranger: GET /goblin-planted-this-to-fail answered 404, and it used to"
 OLD = check_run(3, "success", name="Goblin checks")
 STOPPED = check_run(7, "failure", name="Goblin checks")
-PASSED = check_run(8, "success", name="Goblin checks 2")
+PASSED = check_run(8, "success", name="Goblin checks")
 RUNNING = check_run(7, None, name="Goblin checks")
 ANOTHER = check_run(7, "failure", name="Goblin checks and more")
 ANOTHER_APP = check_run(7, "failure", name="Goblin checks", app={"slug": "other"})
@@ -308,6 +357,18 @@ def test_a_gate_that_stops_the_planted_check_is_proved(
         "The gate runs: GitHub stopped abababa for the check that was planted, and "
         "let cdcdcdc through."
     )
+
+
+def test_the_checks_are_found_by_the_name_they_were_given(fake: FakeGitHub) -> None:
+    """The app's own job can be called the same without the number."""
+    theirs = check_run(9, "success", name="Goblin checks")
+    ours = {"name": "Goblin checks 2"}
+    answer(fake, PLANTED, STOPPED | ours, theirs)
+    answer(fake, CLEAN, PASSED | ours, theirs)
+    answer_log(fake, CAUGHT)
+
+    assert prove(fake) == 1
+    assert prove(fake, "--title", "Goblin checks 2") == 0
 
 
 @pytest.mark.parametrize(

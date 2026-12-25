@@ -11,6 +11,7 @@ import approvals
 import pytest
 import rescue_repair
 from goblin.rescue.files import App
+from goblin.rescue.repair import ledger
 from goblin.rescue.repair.behavior import record
 from goblin.rescue.repair.keys import has_phone_app
 
@@ -306,12 +307,44 @@ def test_a_misused_key_needs_the_list_again_once_its_off(rescue: Rescue) -> None
     assert next_step(rescue.finish(MAIL, "new")) == "move"
 
 
+def test_a_key_that_the_code_holds_is_in_use(rescue: Rescue) -> None:
+    """The person may not know what their app still needs."""
+    code, said = rescue.key(MAIL, "--unused")
+
+    assert code == 1
+    assert said.startswith("The code still holds RESEND_API_KEY")
+    assert "run this again with --no-unused" in said
+    assert next_step(rescue.key(MAIL)[1]) == "new"
+
+
+def test_two_commands_never_write_at_once(rescue: Rescue) -> None:
+    """The second would write over what the first one noted."""
+    home = rescue.waiting / "docs" / "goblin"
+    before = (home / "repairs.json").read_bytes()
+    draft = home / "repairs.json.new"
+    draft.write_text("", encoding="utf-8")
+
+    code, said = rescue.key(MAIL)
+
+    assert (code, said[:41]) == (1, "Another repair command is writing its not")
+    assert (home / "repairs.json").read_bytes() == before
+    assert draft.exists()
+    draft.unlink()
+    assert rescue.key(MAIL)[0] == 0
+    assert not draft.exists()
+
+    (home / "repairs.json").write_text("{", encoding="utf-8")
+    with pytest.raises(ledger.LedgerError, match=r"^repairs\.json is damaged\."):
+        ledger.change(rescue.waiting, more=1)
+    assert not draft.exists()
+
+
 def test_what_was_said_about_a_key_can_be_taken_back(rescue: Rescue) -> None:
     """The person looks again, and it's not what they thought."""
     assert next_step(rescue.key(MAIL, "--misused")[1]) == "retire"
     assert next_step(rescue.key(MAIL, "--no-misused")[1]) == "new"
-    assert next_step(rescue.key(MAIL, "--unused")[1]) == "retire"
-    assert next_step(rescue.key(MAIL, "--no-unused")[1]) == "new"
+    assert next_step(rescue.key(IN_HISTORY, "--unused")[1]) == "retire"
+    assert next_step(rescue.key(IN_HISTORY, "--no-unused")[1]) == "new"
 
 
 def test_a_phone_app_is_cut_off_when_a_misused_key_goes(rescue: Rescue) -> None:
