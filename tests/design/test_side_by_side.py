@@ -51,6 +51,14 @@ def launched_app(tmp_path: Path) -> Path:
     return app
 
 
+def give_the_server_a_folder(app: Path) -> Path:
+    """Lay the same app out with its server one folder further down."""
+    (app / "backend").mkdir()
+    for name in ("salon", "tests", "requirements.txt"):
+        (app / name).rename(app / "backend" / name)
+    return app / "backend"
+
+
 def plan(app: Path, **changes: str) -> int:
     """Write the plan, with some of its parts changed."""
     parts = PLAN | {f"--{name}": value for name, value in changes.items()}
@@ -261,6 +269,39 @@ def test_stopping_leaves_the_app_as_it_was(
     assert (trial.started, trial.stopped) == ("2026-12-26", "2027-01-30")
     assert stop(app) == 1
     assert capsys.readouterr().err == "No test is running.\n"
+
+
+def test_works_with_a_folder_for_each_side(app: Path) -> None:
+    """Repo setup lays a new app out that way."""
+    home = give_the_server_a_folder(app)
+    before = files_of(app)
+    assert plan(app) == 0
+    say_yes(app)
+
+    assert start(app) == 0
+    assert (home / "salon/side_by_side.py").is_file()
+    assert (home / "tests/test_side_by_side.py").is_file()
+    assert stop(app) == 0
+
+    assert files_of(app) == before
+
+
+@pytest.mark.parametrize(
+    "name", ["salon/side_by_side.py", "tests/test_side_by_side.py"]
+)
+def test_never_writes_over_someones_file(
+    name: str, app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Stopping would remove it, and it may be the only copy."""
+    (app / name).write_text("# Mine.\n", encoding="utf-8")
+    before = files_of(app)
+    assert plan(app) == 0
+    say_yes(app)
+
+    assert start(app) == 1
+
+    assert capsys.readouterr().err.startswith(f"{name} is there already.")
+    assert files_of(app) == before
 
 
 def test_a_newer_plugin_can_stop_an_older_test(

@@ -101,6 +101,13 @@ def test_the_new_gate_runs_and_nothing_else_changed(
     assert rescue_repair.main(["plant", "--app", str(kiln)]) == 0
     assert "Planted a check that has to fail." in capsys.readouterr().out
     assert run_workflow(kiln, name) == [0, 1]
+    # It fails for the planted reason, which is what prove-checks looks for.
+    assert rescue_repair.main(["check", "--app", str(kiln)]) == 1
+    assert capsys.readouterr().err == (
+        "The app does something else than before:\n"
+        "- a stranger: GET /goblin-planted-this-to-fail answered 404, and it used to "
+        "answer 299.\n"
+    )
 
 
 def test_the_workflow_runs_on_every_change_and_holds_no_key(kiln: Path) -> None:

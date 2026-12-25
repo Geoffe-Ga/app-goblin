@@ -167,6 +167,7 @@ class FakeApp(FakeRepo):
             return Answer(body={"permission": "admin" if is_owner else "read"})
         held = base64.b64encode(ON_PULLS.encode()).decode()
         fixed: dict[str, Any] = {
+            "/commits": [{"sha": MAIN}],
             "/commits/HEAD": {"sha": MAIN, "html_url": "https://github.com/o/r/c"},
             "/contents/.github/workflows": [{"path": WORKFLOW}] * self.has_checks,
             f"/contents/{WORKFLOW}": {"content": held},

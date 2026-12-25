@@ -3,6 +3,7 @@
     step OWNER/REPO [--epic N]        say which step the lane is on, and what to do
     open OWNER/REPO ISSUE --branch NAME --title TEXT --body-file FILE
                                       open the pull request for one issue
+    push OWNER/REPO --folder CLONE    check what goes out, and push the round's fixes
     merge OWNER/REPO NUMBER           merge it, if every rule of the gate agrees
 
 It answers in JSON. The step comes from GitHub alone, so a new thread gets the same
@@ -16,13 +17,16 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 from typing import Any
 
 from check_pr_text import find_problems
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_body, add_command, number
 from goblin.github.repo import find_cause
-from goblin.lane.pulls import RefusedError, merge_through_gate, open_for
+from goblin.lane.pulls import merge_through_gate, open_for
+from goblin.lane.rounds import push_round
+from goblin.lane.rules import RefusedError
 from goblin.lane.where import look
 
 
@@ -37,6 +41,12 @@ def run_open(client: Client, options: argparse.Namespace) -> Any:
         raise RefusedError("\n".join(problems))
     content = {"title": options.title, "body": options.body, "head": options.branch}
     return open_for(client, options.repo, options.issue, content)
+
+
+def run_push(client: Client, options: argparse.Namespace) -> Any:
+    """Push once, with everything that this round needs."""
+    settled = frozenset(options.settled)
+    return push_round(client, options.repo, options.folder, settled)
 
 
 def run_merge(client: Client, options: argparse.Namespace) -> Any:
@@ -59,6 +69,20 @@ def build_parser() -> argparse.ArgumentParser:
     opening.add_argument("--branch", required=True, help="a branch that's been pushed")
     opening.add_argument("--title", required=True)
     add_body(opening, required=True)
+    pushing = add_command(
+        commands, "push", run_push, "check what goes out, and push the round's fixes"
+    )
+    pushing.add_argument(
+        "--folder", type=Path, required=True, help="the clone, on the issue's branch"
+    )
+    pushing.add_argument(
+        "--settled",
+        action="append",
+        default=[],
+        metavar="PLACE",
+        help="a place that the person says is no secret, or is replaced: commit, file "
+        "and line, like 1a2b3c4:app.py:3. Put it in single quotes",
+    )
     merging = add_command(
         commands, "merge", run_merge, "merge it, if every rule of the gate agrees"
     )

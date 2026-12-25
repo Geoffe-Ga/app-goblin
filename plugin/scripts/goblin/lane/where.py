@@ -11,10 +11,10 @@ from goblin.gate.decide import decide
 from goblin.gate.parts import NO, NOT_CHECKED, YES
 from goblin.gate.rules import NO_WORKFLOW
 from goblin.gate.verdict_rule import ASKS_FOR_CHANGES, NOT_FILED, NOT_INSTALLED
-from goblin.github.checks import FAILED, PENDING, SKIPPED, read_checks
+from goblin.github.checks import FAILED, PASSED, PENDING, SKIPPED, read_checks
 from goblin.github.client import Client
 from goblin.github.pulls import list_threads, read_pull
-from goblin.lane.pulls import find_builds
+from goblin.lane.rules import find_builds
 from goblin.state.resume import red_main
 
 # The review shows its verdict as a check too, and rule 3 reads the verdict itself.
@@ -90,6 +90,7 @@ def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, 
         has_question=bool(waiting),
     )
     step, why = _judge(seen)
+    review = {check["state"] for check in checks if check["name"] == REVIEW}
     return _say(
         step,
         f"Pull request #{number} is open. {why}",
@@ -98,6 +99,8 @@ def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, 
         commit=answer["commit"],
         url=build["url"],
         unanswered=waiting,
+        # A push now would throw away what GitHub is still working on.
+        running=step == "wait" and not review & {FAILED, PASSED},
     )
 
 

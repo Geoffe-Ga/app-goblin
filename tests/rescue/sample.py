@@ -18,7 +18,11 @@ from http.server import HTTPServer
 from pathlib import Path
 from typing import Any
 
+import rescue_audit
 import rescue_backup
+from goblin.approvals.source import Source, Yes
+from goblin.approvals.store import ask, record
+from goblin.safety.registries import SILENT, NoAnswerError
 
 HOME = Path(__file__).parent / "sample_app"
 ANSWERS: dict[str, Any] = json.loads((HOME / "answers.json").read_text("utf-8"))
@@ -137,7 +141,7 @@ def write_plan(**parts: Any) -> str:
 
 def back_up(app: Path, waiting: Path) -> Path:
     """Make a whole backup of the sample app."""
-    waiting.mkdir()
+    waiting.mkdir(exist_ok=True)
     data = []
     for table in ANSWERS["parts"]["tables"]:
         path = waiting / f"{table}.csv"
@@ -148,6 +152,24 @@ def back_up(app: Path, waiting: Path) -> Path:
         ["make", "--app", str(app), *data, "--to", str(target)]
     )
     return target
+
+
+def no_answer(_url: str, _body: object = None) -> Any:
+    """Stand in for registries that can't be reached."""
+    raise NoAnswerError(SILENT)
+
+
+def list_leaks(app: Path, waiting: Path, *more: str) -> None:
+    """Make the list of leaks. Without a running copy, it holds the keys alone."""
+    options = ["--app", str(app), "--folder", str(waiting), *more]
+    assert not rescue_audit.main(options, no_answer)
+
+
+def say_yes(waiting: Path) -> str:
+    """Say yes to the list of leaks, and return the message's id."""
+    ask(waiting, "leaks", ["LEAKS.md"])
+    record(waiting, "leaks", Yes("msg_1", Source.CHAT))
+    return "msg_1"
 
 
 @contextmanager

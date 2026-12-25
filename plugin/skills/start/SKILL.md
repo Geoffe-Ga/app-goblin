@@ -80,6 +80,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" show KIND
 
 KIND is a short name you choose for what they want, in small letters and hyphens, like `web-app`, `iphone-app` or `game`. Never paste their own words there. Tell them what it says to say, in your own words, and wait for their answer.
 
+If you can't run it, go by this. App Goblin can build a web app, and no app of that kind has gone from idea to live with it yet. It can only plan every other kind so far, and the ones for Apple's devices need a Mac to build. The limits of each kind are in its `pack.json`, like [the web app's](../../packs/web-app/pack.json).
+
 ## The person decides
 
 You recommend and they choose. Give the case against your pick too, as [the page on recommending](../../references/teaching.md) shows.
