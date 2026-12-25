@@ -76,7 +76,8 @@ def edits_apart(first: str, second: str) -> int:
                 current[column - 1] + 1,
                 above[column - 1] + (letter != other),
             )
-            if first[row - 2 : row] == other + second[column - 2 : column - 1]:
+            swapped = other + second[column - 2 : column - 1]
+            if row > 1 and first[row - 2 : row] == swapped:
                 cost = min(cost, before[column - 2] + 1)
             current.append(cost)
         before, above = above, current

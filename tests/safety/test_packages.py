@@ -212,6 +212,8 @@ def test_honest_names_are_left_alone(registry: str, name: str) -> None:
     "first, second, expected",
     [
         ("", "abc", 3),
+        ("a", "a", 0),
+        ("a", "abc", 2),
         ("abc", "abc", 0),
         ("abc", "acb", 1),
         ("abc", "abd", 1),
