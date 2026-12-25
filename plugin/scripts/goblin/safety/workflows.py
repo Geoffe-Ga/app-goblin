@@ -12,6 +12,7 @@ from pathlib import Path
 
 from goblin.safety.quote import show_hidden
 from goblin.safety.workflow_reader import (
+    FOLD,
     Mapping,
     Node,
     Scalar,
@@ -71,6 +72,15 @@ GIT_MOVES = re.compile(
     r"\bgit\b[^\n;|&]*\b(?:fetch|checkout|switch|pull|clone|merge|reset|worktree)\b"
     r"[^\n]*"
 )
+# What a call handed to this workflow. A bare inputs means all of it.
+INPUT = re.compile(
+    r"(?<![\w.-])inputs\b(?:\s*\.\s*([\w-]+)|\s*\[\s*'([^'\]]*)'\s*\])?",
+    re.IGNORECASE,
+)
+# A call can hand on a stranger's words, the way to a stranger's code, or both.
+# In the called workflow, one of these stands for what came.
+THEIR_TITLE = "github.event.issue.title"
+THEIR_NUMBER = "github.event.pull_request.number"
 KEY = re.compile(r"\bsecrets\b(?!\s*\.\s*github_token\b)")
 # Only work from the repo itself gets past one of these conditions. A branch
 # name isn't one of them, because a stranger can call a branch main too.
@@ -93,6 +103,10 @@ ADVICE = {
         "Then they stay words and can't become a command."
     ),
 }
+
+
+# The names of a workflow's inputs, each with what stands for its value.
+Given = frozenset[tuple[str, str]]
 
 
 @dataclass(frozen=True)
@@ -254,9 +268,55 @@ def jobs_of(workflow: Node) -> list[Node]:
     return list(jobs.items.values()) if isinstance(jobs, Mapping) else []
 
 
-def reached_with_keys(workflows: dict[str, Node]) -> set[str]:
-    """Return the files a stranger can set off with keys, through others too."""
-    reached: set[str] = set()
+def strangers_part(text: str) -> Iterator[str]:
+    """Return what stands for a stranger's part in a text, if it has one."""
+    if any(map(holds_their_words, expressions(text))):
+        yield THEIR_TITLE
+    if mentions(THEIR_CODE, text):
+        yield THEIR_NUMBER
+
+
+def handed_on(values: Node | None) -> Given:
+    """Return the names whose value comes from a stranger, and what it stands for."""
+    named = values.items if isinstance(values, Mapping) else {}
+    return frozenset(
+        (name.lower(), part)
+        for name, value in named.items()
+        for word in words(value)
+        for part in strangers_part(word.text)
+    )
+
+
+def fill(node: Node, given: Given) -> Node:
+    """Put what a call handed over in the place of each input."""
+    if isinstance(node, Mapping):
+        filled = {name: fill(item, given) for name, item in node.items.items()}
+        return Mapping(filled, node.line)
+    if isinstance(node, Sequence):
+        return Sequence([fill(item, given) for item in node.items], node.line)
+
+    def swap(match: re.Match[str]) -> str:
+        name = (match[1] or match[2] or "").lower()
+        parts = sorted(part for known, part in given if name in {"", known})
+        # The line breaks stay, so that every line keeps its number.
+        breaks = re.sub(rf"[^\n{FOLD}]", "", match[0])
+        return " || ".join(parts) + breaks if parts else match[0]
+
+    text = EXPRESSION.sub(lambda match: INPUT.sub(swap, match[0]), node.text)
+    return Scalar(text, node.line)
+
+
+def reached_with_keys(workflows: dict[str, Node]) -> dict[str, Node]:
+    """Return the workflows a stranger can set off with keys, through others too.
+
+    Each one comes back with its inputs filled in. A workflow that's called again
+    with something new is read again, until nothing new comes.
+    """
+    given = {
+        name: handed_on(get(get(get(workflow, "on"), "workflow_call"), "inputs"))
+        for name, workflow in workflows.items()
+    }
+    reached: dict[str, Node] = {}
     waiting = [
         name
         for name, workflow in workflows.items()
@@ -264,14 +324,15 @@ def reached_with_keys(workflows: dict[str, Node]) -> set[str]:
     ]
     while waiting:
         name = waiting.pop()
-        if name in reached or name not in workflows:
-            continue
-        reached.add(name)
-        waiting.extend(
-            text_of(get(job, "uses")).removeprefix(f"./{FOLDER.as_posix()}/")
-            for job in jobs_of(workflows[name])
-            if not only_from_here(job)
-        )
+        reached[name] = fill(workflows[name], given[name])
+        for job in jobs_of(reached[name]):
+            called = text_of(get(job, "uses")).removeprefix(f"./{FOLDER.as_posix()}/")
+            if only_from_here(job) or called not in workflows:
+                continue
+            brought = handed_on(get(job, "with"))
+            if called not in reached or not brought <= given[called]:
+                given[called] |= brought
+                waiting.append(called)
     return reached
 
 
@@ -279,9 +340,9 @@ def find_problems(workflows: dict[str, Node]) -> list[Problem]:
     """Name each place where a stranger could reach a key."""
     return [
         Problem(name, line, reason)
-        for name in sorted(reached_with_keys(workflows))
-        for job in jobs_of(workflows[name])
-        for line, reason in check_job(workflows[name], job)
+        for name, workflow in sorted(reached_with_keys(workflows).items())
+        for job in jobs_of(workflow)
+        for line, reason in check_job(workflow, job)
     ]
 
 
