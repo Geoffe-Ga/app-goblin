@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our app design choices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=DM+Mono:wght@400;500&amp;family=DM+Sans:wght@400;600;700&amp;family=Figtree:wght@400;600&amp;family=Instrument+Sans:wght@400;600&amp;family=Young+Serif&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla">
+<style>
+/* The page around the samples: a plain gallery wall, so only the samples have a look. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f1ee,#171816);--fg:light-dark(#1d1e1b,#f0f1ea);--dim:light-dark(#565850,#b6b8ad);
+--card:light-dark(#fff,#22241f);--edge:light-dark(#7d8075,#85897b);--hair:light-dark(#d9dad3,#393c34);
+--key:light-dark(#1d1e1b,#f6d84c);--onkey:light-dark(#fff,#1d1e1b);--glow:light-dark(#fbeeae,#3f3a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+.main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "aside" "qs" "out";gap:36px;max-width:1360px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 96px}
+.intro{grid-area:intro}.aside{grid-area:aside}.qs{grid-area:qs;display:grid;gap:60px}.out{grid-area:out}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"intro aside" "qs aside" "out aside";column-gap:56px}.aside{position:sticky;top:20px;align-self:start}}
+h1{margin:0 0 12px;font-size:clamp(2rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;max-width:38em;font-size:1.125rem}
+.small{margin:10px 0 0;color:var(--dim);font-size:1rem}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.idx a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-size:1rem}
+.idx b{font-weight:600}.idx span{color:var(--dim)}
+.idx a.done{background:var(--glow)}.idx a.done span{color:var(--fg)}
+.idx a:focus-visible,.key:focus-visible,.opt:has(input:focus-visible),.note input:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;float:left;width:100%}
+.qn{margin:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.01em}
+.why{clear:both;margin:6px 0 18px;color:var(--dim);max-width:44em}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{border-color:var(--edge)}
+.opt:has(input:checked){border-color:var(--fg);box-shadow:0 0 0 1.5px var(--fg);background:var(--glow)}
+.ol{display:flex;align-items:center;gap:10px;min-height:28px;font-weight:600;font-size:1.05rem}
+.ol input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--key)}
+.tag{margin-left:auto;padding:1px 8px;border:1.5px solid var(--edge);border-radius:6px;color:var(--dim);font-size:.8rem;white-space:nowrap}
+.opt:has(input:checked) .tag{color:var(--fg)}
+.od{color:var(--dim);font-size:.95rem;line-height:1.45}
+.opt:has(input:checked) .od{color:var(--fg)}
+.pv{display:block;height:296px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
+.pv>.w{min-height:100%;zoom:.76}
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.note label{color:var(--dim);font-size:1rem}
+.note input{flex:1 1 260px;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card)}
+.key{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1.5px solid var(--key);border-radius:8px;background:var(--key);color:var(--onkey);font-weight:600;text-decoration:none;cursor:pointer}
+.key.plain{background:var(--card);color:var(--fg);border-color:var(--edge)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.tabs .key{padding:6px 14px}
+.phone{width:min(100%,384px);margin:0 auto;padding:10px;border-radius:46px;background:#1d1e1b;box-shadow:0 0 0 1.5px var(--edge)}
+.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px;scrollbar-width:none}
+.cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:16px;color:var(--dim)}
+.out h2{margin:0 0 6px;font-size:1.6rem}
+.out label{display:block;margin-top:16px;color:var(--dim);font-size:1rem}
+textarea{width:100%;min-height:96px;margin-top:8px;padding:14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:16px}
+#spec{min-height:320px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.msg{min-height:1.6em;color:var(--dim)}
+</style>
+<style id="samples">
+/* What every starting point shares. Colors and control sizes come from the "looks" data, and from nowhere else. */
+.w{--r:12px;--rb:12px;--fh:system-ui,sans-serif;--fb:system-ui,sans-serif;--hw:700;
+position:relative;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--fb);text-align:start;overflow-wrap:break-word}
+.w p,.w ul{margin:0;padding:0;list-style:none}
+.w .bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.w .brand{margin-right:auto;font:var(--hw) 1.15em/1.2 var(--fh)}
+.w .pad{display:grid;gap:14px;padding:6px 16px 22px}
+.w .h{font:var(--hw) 1.7em/1.12 var(--fh);text-wrap:balance}
+.w .h3{font:var(--hw) 1.05em/1.3 var(--fh)}
+.w .quiet{color:var(--muted);font-size:.9em;line-height:1.4}
+.w .num{font-variant-numeric:tabular-nums}
+.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--button);padding:8px 20px;border:1.5px solid var(--act);border-radius:var(--rb);background:var(--act);color:var(--on);font:600 1em/1.2 var(--fb);text-align:center}
+.w .btn.second{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.w .btn.wide{width:100%}
+.w .round{display:inline-grid;place-items:center;flex:none;min-width:44px;min-height:var(--tap);border-radius:var(--rb);color:var(--ink)}
+.w .chips{display:flex;flex-wrap:wrap;gap:8px}
+.w .chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:4px 14px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-size:.92em}
+.w .chip.on{border-color:var(--act);background:var(--wash);color:var(--ink);font-weight:600}
+.w .link{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--act);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.w .field{display:grid;gap:4px}
+.w .box{display:flex;align-items:center;gap:8px;min-height:var(--button);padding:8px 14px;border:1.5px solid var(--line);border-radius:min(var(--rb),20px);background:var(--surface);color:var(--ink)}
+.w .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+/* The shop: a striped awning, thick lines and big prices. */
+.w[data-font=signwriter]{--fh:"Bricolage Grotesque",system-ui,sans-serif;--fb:"Instrument Sans",system-ui,sans-serif;--hw:800}
+.w[data-font=storefront]{--fh:"Young Serif",Georgia,serif;--fb:"Figtree",system-ui,sans-serif;--hw:400}
+.w[data-font=receipt]{--fh:"DM Sans",system-ui,sans-serif;--fb:"DM Sans",system-ui,sans-serif;--hw:700}
+.w[data-font=receipt] .price,.w[data-font=receipt] .quiet{font-family:"DM Mono",ui-monospace,monospace}
+.w[data-shape=corner]{--r:4px;--rb:4px}
+.w[data-shape=soft]{--r:14px;--rb:12px}
+.w[data-shape=pill]{--r:22px;--rb:99px}
+.w .price{font:var(--hw) 1.15em/1.2 var(--fh);font-variant-numeric:tabular-nums}
+.w .price.big{font-size:1.6em}
+.w .bag{position:relative}
+.w .bag b{position:absolute;top:2px;right:0;min-width:20px;padding:0 5px;border-radius:10px;background:var(--act);color:var(--on);font-size:.75em;line-height:20px;text-align:center}
+.w .awning{display:none}
+.w[data-front=awning] .awning{display:block;flex:none;height:26px;background:repeating-linear-gradient(90deg,var(--act) 0 24px,var(--wash) 24px 48px);-webkit-mask:radial-gradient(circle at 12px 14px,#000 12px,transparent 12.5px) 0 0/24px 26px,linear-gradient(#000 0 0) 0 0/100% 14px no-repeat;mask:radial-gradient(circle at 12px 14px,#000 12px,transparent 12.5px) 0 0/24px 26px,linear-gradient(#000 0 0) 0 0/100% 14px no-repeat}
+.w[data-front=banner] .bar{padding-bottom:14px;background:var(--act);color:var(--on)}
+.w[data-front=banner] .bar .round{color:var(--on)}
+.w[data-front=banner] .bag b{background:var(--surface);color:var(--ink)}
+.w[data-front=banner] .pad{padding-top:18px}
+.p1{fill:var(--pic1)}.p2{fill:var(--pic2)}.p3{fill:var(--pic3)}
+.p2line{fill:none;stroke:var(--pic2);stroke-width:7;stroke-linecap:round}
+.p1line{fill:none;stroke:var(--pic1);stroke-width:4;stroke-linecap:round}
+.w .pic{display:grid;place-items:center;overflow:hidden;background:var(--panel);border-radius:var(--r);aspect-ratio:1}
+.w .pic svg{width:82%;display:block}
+.w[data-pictures=bare] .pic{background:none}
+.w[data-pictures=bare] .pic svg{width:100%}
+.w[data-pictures=round] .pic{border-radius:50%}
+.w[data-pictures=round] .pic svg{width:70%}
+.w .goods{display:grid;gap:18px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.w .good{display:grid;gap:8px;align-content:start;min-height:var(--row)}
+.w .good .about{display:grid;gap:2px}
+.w .good .name{font-weight:600;line-height:1.3}
+.w[data-window=tall] .goods{grid-template-columns:minmax(0,1fr)}
+.w[data-window=tall] .good .pic{aspect-ratio:4/3}
+.w[data-window=tall] .good .pic svg{width:58%}
+.w[data-window=tall] .good .about{grid-template-columns:1fr auto;align-items:baseline}
+.w[data-window=tall] .good .price{grid-area:1/2}
+.w[data-window=shelf] .goods{grid-template-columns:minmax(0,1fr);gap:0}
+.w[data-window=shelf] .good{grid-template-columns:76px 1fr;align-items:center;align-content:center;gap:14px;padding:10px 0;border-bottom:1.5px solid var(--line)}
+.w[data-window=shelf] .good .about{grid-template-columns:1fr auto;align-items:baseline}
+.w[data-window=shelf] .good .price{grid-area:1/2}
+.w .pic.wide{aspect-ratio:16/11}
+.w .pic.wide svg{width:54%}
+.w[data-pictures=round] .pic.wide{width:72%;aspect-ratio:1;margin:0 auto}
+.w[data-pictures=round] .pic.wide svg{width:70%}
+.w .pic.low{aspect-ratio:5/2}
+.w .pic.low svg{width:36%}
+.w[data-pictures=round] .pic.low{width:46%;aspect-ratio:1;margin:0 auto}
+.w .sides{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.w .step{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink)}
+.w .step b{min-width:20px;text-align:center}
+.w .buy{display:flex;align-items:center;gap:14px}
+.w .buy .btn{flex:1}
+.w[data-buy=dock] .buy{position:sticky;bottom:0;margin-top:auto;padding:12px 16px;border-top:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.w[data-buy=inline] .buy{flex-direction:column;align-items:stretch;padding:0 16px 22px}
+.w .lines{display:grid}
+.w .line{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.w .line .step{margin-top:6px}
+.w .total{display:grid;gap:6px}
+.w[data-font=brand]{--fh:"Rubik", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;--fb:"Karla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;--hw:700}
+.w[data-shape=brand]{--r:12px;--rb:12px}
+.w[data-shape=brand] .pad{gap:16px;padding-inline:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 9.5h17l-1.8 9.3a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9.5l3-5.5M16 9.5l-3-5.5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="p-mug" viewBox="0 0 120 120"><path class="p2line" d="M80 52h6a13 13 0 0 1 0 28h-7"/><path class="p1" d="M30 38h52v44a14 14 0 0 1-14 14H44a14 14 0 0 1-14-14z"/><path class="p2" d="M30 60h52v14H30z"/><ellipse class="p3" cx="56" cy="38" rx="26" ry="7"/></symbol>
+<symbol id="p-stool" viewBox="0 0 120 120"><path class="p2line" d="M42 50l-9 50M78 50l9 50M60 50v44M39 78h42"/><rect class="p1" x="24" y="36" width="72" height="14" rx="7"/><ellipse class="p3" cx="60" cy="36" rx="35" ry="7"/></symbol>
+<symbol id="p-lamp" viewBox="0 0 120 120"><path class="p2line" d="M60 58v36"/><path class="p1" d="M45 20h30l17 40H28z"/><ellipse class="p3" cx="60" cy="60" rx="32" ry="6"/><path class="p2" d="M40 100a20 9 0 0 1 40 0z"/></symbol>
+<symbol id="p-vase" viewBox="0 0 120 120"><path class="p1line" d="M58 52C56 38 48 28 38 22M62 52c0-16 8-26 20-32M60 52V16"/><circle class="p3" cx="37" cy="21" r="8"/><circle class="p3" cx="83" cy="19" r="8"/><circle class="p1" cx="60" cy="14" r="7"/><path class="p2" d="M50 50h20c0 12 14 18 14 34 0 12-8 20-24 20s-24-8-24-20c0-16 14-22 14-34z"/><path class="p1" d="M37 78h46v10H37z"/></symbol>
+</svg>
+<template id="screen-browse">
+<div class="awning"></div>
+<div class="bar"><span class="brand">Our app</span><span class="round"><svg class="ic"><use href="#i-search"/></svg></span><span class="round bag"><svg class="ic"><use href="#i-basket"/></svg><b>2</b></span></div>
+<div class="pad">
+<p class="h">New this week</p>
+<div class="chips"><span class="chip on">All</span><span class="chip">Table</span><span class="chip">Rooms</span></div>
+<ul class="goods">
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></span><span class="about"><span class="name">Oat mug</span><span class="price">$18</span><span class="quiet">Holds 12 oz</span></span></li>
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-lamp"/></svg></span><span class="about"><span class="name">Dusk lamp</span><span class="price">$64</span><span class="quiet">Three left</span></span></li>
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-vase"/></svg></span><span class="about"><span class="name">Garden vase</span><span class="price">$32</span><span class="quiet">Glazed by hand</span></span></li>
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-stool"/></svg></span><span class="about"><span class="name">Pine stool</span><span class="price">$85</span><span class="quiet">Ships flat</span></span></li>
+</ul>
+</div>
+</template>
+<template id="screen-item">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Table</span><span class="round bag"><svg class="ic"><use href="#i-basket"/></svg><b>2</b></span></div>
+<div class="pad">
+<div class="pic wide"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></div>
+<p class="h">Oat mug</p>
+<p>A heavy mug with a wide handle. Fits under most coffee machines, and goes in the dishwasher.</p>
+<p class="h3">Glaze</p>
+<div class="chips"><span class="chip on">Oat</span><span class="chip">Moss</span><span class="chip">Night</span></div>
+<div class="sides"><span class="h3">How many</span><span class="step"><span class="round"><svg class="ic"><use href="#i-minus"/></svg></span><b>1</b><span class="round"><svg class="ic"><use href="#i-plus"/></svg></span></span></div>
+<p class="quiet">Arrives Thursday. Free returns for 30 days.</p>
+</div>
+<div class="buy"><span class="price big">$18</span><span class="btn">Add to basket</span></div>
+</template>
+<template id="screen-basket">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Your basket</span></div>
+<div class="pad">
+<div class="lines">
+<div class="line"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></span><span><b>Oat mug</b><br><span class="quiet">Moss</span><br><span class="step"><span class="round"><svg class="ic"><use href="#i-minus"/></svg></span><b>2</b><span class="round"><svg class="ic"><use href="#i-plus"/></svg></span></span></span><span class="price">$36</span></div>
+<div class="line"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-stool"/></svg></span><span><b>Pine stool</b><br><span class="quiet">Unpainted</span><br><span class="link">Remove</span></span><span class="price">$85</span></div>
+</div>
+<div class="total">
+<p class="sides quiet num"><span>Things</span><span>$121</span></p>
+<p class="sides quiet num"><span>Delivery, Thursday</span><span>$6</span></p>
+<p class="sides"><span class="h3">To pay</span><span class="price big">$127</span></p>
+</div>
+<span class="btn wide">Go to payment</span>
+<span class="btn second wide">Keep looking</span>
+</div>
+</template>
+<template id="screen-words">
+<div class="awning"></div>
+<div class="bar"><span class="brand">Our app</span><span class="round bag"><svg class="ic"><use href="#i-basket"/></svg><b>2</b></span></div>
+<div class="pad">
+<p class="h">Things that last</p>
+<p>Made in small batches, and mended for free.</p>
+<p class="sides"><span class="h3">Garden vase</span><span class="price">$32</span></p>
+<p class="quiet">Glazed by hand. Arrives Thursday.</p>
+<span class="btn">Add to basket</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="pic low"><svg viewBox="0 0 120 120"><use href="#p-lamp"/></svg></div>
+<p class="sides"><span class="h3">Dusk lamp</span><span class="price">$64</span></p>
+<div class="chips"><span class="chip on">Small</span><span class="chip">Tall</span></div>
+<span class="btn wide">Add to basket</span>
+<span class="btn second wide">Save for later</span>
+</div>
+</template>
+<template id="screen-buying">
+<div class="pad" style="padding-top:16px">
+<div class="pic low"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></div>
+<p class="h3">Oat mug</p>
+<div class="chips"><span class="chip on">Oat</span><span class="chip">Moss</span></div>
+<p class="quiet">Arrives Thursday.</p>
+</div>
+<div class="buy"><span class="price big">$18</span><span class="btn">Add to basket</span></div>
+</template>
+
+
+<script type="application/json" id="looks">
+{
+ "looks": [
+  {
+   "when": {},
+   "colors": {
+    "paper": "#fffdf8",
+    "surface": "#ffffff",
+    "wash": "#fde3d6",
+    "panel": "#fbe9dc",
+    "ink": "#261a16",
+    "muted": "#6a5850",
+    "line": "#8f7a71",
+    "act": "#c2371b",
+    "on": "#ffffff",
+    "pic1": "#f0b195",
+    "pic2": "#d9573a",
+    "pic3": "#f7d36b"
+   },
+   "sizes": {
+    "button": 48,
+    "tap": 44,
+    "row": 64
+   }
+  },
+  {
+   "when": {
+    "color": "bottle"
+   },
+   "colors": {
+    "paper": "#f8f4e8",
+    "surface": "#fffdf6",
+    "wash": "#dce8d9",
+    "panel": "#e6eada",
+    "ink": "#17241d",
+    "muted": "#505e4e",
+    "line": "#717f6e",
+    "act": "#1d5a41",
+    "on": "#ffffff",
+    "pic1": "#93b99e",
+    "pic2": "#2f7555",
+    "pic3": "#e8c468"
+   }
+  },
+  {
+   "when": {
+    "color": "harbor"
+   },
+   "colors": {
+    "paper": "#f4f7fd",
+    "surface": "#ffffff",
+    "wash": "#d9e4ff",
+    "panel": "#e3eafb",
+    "ink": "#131b33",
+    "muted": "#515c79",
+    "line": "#7280a0",
+    "act": "#2746c9",
+    "on": "#ffffff",
+    "pic1": "#9db4f2",
+    "pic2": "#3d5be0",
+    "pic3": "#ffc94d"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark"
+   },
+   "colors": {
+    "paper": "#1c1412",
+    "surface": "#2a1f1b",
+    "wash": "#4a2a20",
+    "panel": "#36261f",
+    "ink": "#fbeee8",
+    "muted": "#cfb6ac",
+    "line": "#98796d",
+    "act": "#ff9478",
+    "on": "#2b0d05",
+    "pic1": "#a85a42",
+    "pic2": "#f07a5c",
+    "pic3": "#e9c25c"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "bottle"
+   },
+   "colors": {
+    "paper": "#101a15",
+    "surface": "#19271f",
+    "wash": "#25432f",
+    "panel": "#203228",
+    "ink": "#ecf4ea",
+    "muted": "#afc3b2",
+    "line": "#71917d",
+    "act": "#8ad6a9",
+    "on": "#06281a",
+    "pic1": "#4c7f62",
+    "pic2": "#86c49f",
+    "pic3": "#dcb85c"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "harbor"
+   },
+   "colors": {
+    "paper": "#0f1424",
+    "surface": "#19213a",
+    "wash": "#273768",
+    "panel": "#1e2949",
+    "ink": "#eaf0ff",
+    "muted": "#aebad9",
+    "line": "#7386b8",
+    "act": "#a3b9ff",
+    "on": "#0a1a52",
+    "pic1": "#4a62b8",
+    "pic2": "#8ba3f5",
+    "pic3": "#f3c257"
+   }
+  },
+  {
+   "when": {
+    "color": "brand"
+   },
+   "colors": {
+    "paper": "#fffdf5",
+    "surface": "#ffffff",
+    "wash": "#fff6cc",
+    "panel": "#fffae3",
+    "ink": "#1f1900",
+    "muted": "#676352",
+    "line": "#8f8c80",
+    "act": "#866f00",
+    "on": "#ffffff",
+    "pic2": "#ffd400",
+    "pic1": "#ffec8c",
+    "pic3": "#0a2540"
+   }
+  },
+  {
+   "when": {
+    "color": "brand",
+    "theme": "dark"
+   },
+   "colors": {
+    "paper": "#1e1c0f",
+    "surface": "#2d280e",
+    "wash": "#40370d",
+    "panel": "#39310d",
+    "ink": "#fffae0",
+    "muted": "#b3af9d",
+    "line": "#888578",
+    "act": "#ffd400",
+    "on": "#000000",
+    "pic2": "#ffd400",
+    "pic1": "#7c6809",
+    "pic3": "#0a2540"
+   }
+  },
+  {
+   "when": {
+    "shape": "brand"
+   },
+   "sizes": {
+    "button": 48
+   }
+  }
+ ],
+ "text": [
+  [
+   "ink",
+   "paper"
+  ],
+  [
+   "ink",
+   "surface"
+  ],
+  [
+   "ink",
+   "wash"
+  ],
+  [
+   "ink",
+   "panel"
+  ],
+  [
+   "muted",
+   "paper"
+  ],
+  [
+   "muted",
+   "surface"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "on",
+   "act"
+  ]
+ ],
+ "shapes": [
+  [
+   "line",
+   "paper"
+  ],
+  [
+   "line",
+   "surface"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "act",
+   "wash"
+  ]
+ ],
+ "controls": {
+  "btn": "button",
+  "box": "button",
+  "round": "tap",
+  "chip": "tap",
+  "link": "tap",
+  "good": "row"
+ }
+}
+</script>
+<script type="application/json" id="questions">
+{
+ "app": "Our app",
+ "kind": "shop",
+ "intro": "A starting point for an app that sells things: a shop window, one thing up close, and the basket. Pick one sample for each question. The phone puts your picks together as you go.",
+ "screens": [
+  {
+   "id": "browse",
+   "name": "Window"
+  },
+  {
+   "id": "item",
+   "name": "One thing"
+  },
+  {
+   "id": "basket",
+   "name": "Basket"
+  }
+ ],
+ "questions": [
+  {
+   "id": "font",
+   "name": "Letters",
+   "ask": "What should its voice look like?",
+   "why": "The letters say more about a shop than its logo does. All of these are free to use.",
+   "sample": "words",
+   "screen": "browse",
+   "options": [
+    {
+     "id": "brand",
+     "name": "Your letters",
+     "about": "The fonts of your brand. A plain one stands in where the page can't get them.",
+     "spec": "The letters in docs/goblin/kit.json."
+    },
+    {
+     "id": "signwriter",
+     "name": "Painted sign",
+     "about": "Big, wide and a little uneven, like a hand-painted sign.",
+     "spec": "Headings and prices in Bricolage Grotesque 800, the rest in Instrument Sans 400 and 600."
+    },
+    {
+     "id": "storefront",
+     "name": "Old storefront",
+     "about": "A round, dark serif from over a bakery door.",
+     "spec": "Headings and prices in Young Serif 400, the rest in Figtree 400 and 600."
+    },
+    {
+     "id": "receipt",
+     "name": "Till receipt",
+     "about": "Plain letters, with prices and small print like a receipt.",
+     "spec": "Headings in DM Sans 700, prices and small print in DM Mono 400 and 500, the rest in DM Sans 400 and 600."
+    },
+    {
+     "id": "device",
+     "name": "The device's own",
+     "about": "No fonts to load. It looks at home on every phone.",
+     "spec": "The system-ui font stack for everything, headings at 700. No font files."
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "name": "Colors",
+   "ask": "Which colors should it wear?",
+   "why": "One strong color for what people press, and quiet ones around it, so the things for sale stand out.",
+   "sample": "piece",
+   "screen": "browse",
+   "options": [
+    {
+     "id": "brand",
+     "name": "Your brand",
+     "about": "Your own colors, with one that's easy to read for words and buttons.",
+     "spec": "The colors in docs/goblin/kit.json."
+    },
+    {
+     "id": "tomato",
+     "name": "Tomato",
+     "about": "Warm white and tomato red, with a little butter yellow.",
+     "spec": "A warm white page, with tomato red only for what people press."
+    },
+    {
+     "id": "bottle",
+     "name": "Bottle green",
+     "about": "Cream paper and dark green, like a grocer's apron.",
+     "spec": "A cream page, with bottle green only for what people press."
+    },
+    {
+     "id": "harbor",
+     "name": "Harbor blue",
+     "about": "Cool white and a bright blue, with a yellow buoy.",
+     "spec": "A cool white page, with bright blue only for what people press."
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "name": "Shop front",
+   "ask": "What do people see at the top?",
+   "why": "It's the first thing on the first screen, so it's how people know they're in the right place.",
+   "sample": "words",
+   "screen": "browse",
+   "options": [
+    {
+     "id": "awning",
+     "name": "Striped awning",
+     "about": "Stripes over the door, on the first screen only.",
+     "spec": "A 26px awning above the top bar of the first screen: 24px stripes in act and wash, with a round scallop under each."
+    },
+    {
+     "id": "plain",
+     "name": "Just the name",
+     "about": "Your name and the basket. Nothing else.",
+     "spec": "A plain top bar: the name on the left, search and basket on the right."
+    },
+    {
+     "id": "banner",
+     "name": "Full color",
+     "about": "The top bar filled with the main color, on every screen.",
+     "spec": "The top bar filled with act on every screen, with its words and icons in on."
+    }
+   ]
+  },
+  {
+   "id": "window",
+   "name": "Shop window",
+   "ask": "How should things be laid out?",
+   "why": "Two in a row shows more at once. One in a row sells each thing harder.",
+   "sample": "browse",
+   "screen": "browse",
+   "options": [
+    {
+     "id": "pair",
+     "name": "Two in a row",
+     "about": "A picture over its name and price.",
+     "spec": "A grid of two columns, 12px apart. Each thing has a square picture, then its name, price and one detail."
+    },
+    {
+     "id": "tall",
+     "name": "One in a row",
+     "about": "Big pictures, one after another.",
+     "spec": "One column. Each thing has a 4 by 3 picture, then its name and price on one line, and one detail."
+    },
+    {
+     "id": "shelf",
+     "name": "A list",
+     "about": "Small pictures on the left. Best for a long list.",
+     "spec": "One column of rows with a line between. A 76px picture, then the name and price on one line, and one detail."
+    }
+   ]
+  },
+  {
+   "id": "pictures",
+   "name": "Pictures",
+   "ask": "How should pictures sit on the page?",
+   "why": "It has to work for every picture you'll ever add, the bad ones too.",
+   "sample": "browse",
+   "screen": "browse",
+   "options": [
+    {
+     "id": "panel",
+     "name": "On a panel",
+     "about": "Each on the same soft color, so mixed pictures look alike.",
+     "spec": "Pictures sit on a panel in the panel color, with room around them. Cut out their backgrounds."
+    },
+    {
+     "id": "bare",
+     "name": "Straight on the page",
+     "about": "No edges. It needs pictures with a clean background.",
+     "spec": "Pictures sit on the page with no panel. Every picture needs its background cut out."
+    },
+    {
+     "id": "round",
+     "name": "In a circle",
+     "about": "Friendly, and good for small things.",
+     "spec": "Pictures sit in a circle in the panel color."
+    }
+   ]
+  },
+  {
+   "id": "shape",
+   "name": "Buttons and corners",
+   "ask": "How should the things people press look?",
+   "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+   "sample": "piece",
+   "screen": "item",
+   "options": [
+    {
+     "id": "brand",
+     "name": "Your buttons",
+     "about": "The size, the corners and the room around things from your kit.",
+     "spec": "The buttons and the spacing in docs/goblin/kit.json."
+    },
+    {
+     "id": "corner",
+     "name": "Square corners",
+     "about": "Barely rounded. Plain and sure of itself.",
+     "spec": "Radius 4px on buttons, chips and pictures."
+    },
+    {
+     "id": "soft",
+     "name": "Soft corners",
+     "about": "Rounded a little, like most apps people know.",
+     "spec": "Radius 12px on buttons and chips, 14px on cards and pictures."
+    },
+    {
+     "id": "pill",
+     "name": "Round ends",
+     "about": "Buttons and chips like pebbles.",
+     "spec": "Radius 99px on buttons and chips, 22px on cards and pictures."
+    }
+   ]
+  },
+  {
+   "id": "buy",
+   "name": "Add to basket",
+   "ask": "Where should the buy button be?",
+   "why": "It's the most important button in the app.",
+   "sample": "buying",
+   "screen": "item",
+   "options": [
+    {
+     "id": "dock",
+     "name": "Always in reach",
+     "about": "Stays at the bottom of the screen, with the price beside it.",
+     "spec": "A bar that sticks to the bottom of the screen, with the price on the left and the button filling the rest."
+    },
+    {
+     "id": "inline",
+     "name": "After the details",
+     "about": "People reach it once they've read about the thing.",
+     "spec": "The price and a full-width button after the details. It scrolls with the page."
+    }
+   ]
+  },
+  {
+   "id": "theme",
+   "name": "Light and dark",
+   "ask": "Should it have a dark look too?",
+   "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+   "sample": "piece",
+   "screen": "browse",
+   "options": [
+    {
+     "id": "light",
+     "name": "Light only",
+     "about": "One look, day and night.",
+     "spec": "One light theme, whatever the device is set to."
+    },
+    {
+     "id": "dark",
+     "name": "Follow the device",
+     "about": "Light by day, and this one when the device is set to dark.",
+     "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+    }
+   ]
+  }
+ ],
+ "keep": [
+  "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+  "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+  "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+  "The app serves its own font files, and works without them.",
+  "The price is always beside the thing it belongs to, and the total with delivery shows before anyone pays."
+ ]
+}
+</script>
+
+<script>{const D=JSON.parse(document.getElementById('questions').textContent),L=JSON.parse(document.getElementById('looks').textContent);
+const base=Object.fromEntries(D.questions.map(q=>[q.id,q.options[0].id]));
+const rows=[['s',{}],['d',{theme:'dark'}]];const n=1;
+for(let i=1;i<n;i++)rows.push(['option '+(i+1)+(i%2?' dark':''),Object.fromEntries(D.questions.map(q=>[q.id,q.id==='theme'?(i%2?'dark':'light'):q.options[i%q.options.length].id]))]);
+const w=document.createElement('div');w.setAttribute('role','img');w.setAttribute('aria-label','sheet');w.style.cssText='display:grid;grid-template-columns:repeat('+D.screens.length+',340px);gap:16px;padding:16px';
+for(const[t,p]of rows)for(const s of D.screens){const el=document.createElement('div');el.className='w';el.style.minHeight='640px';el.style.width='340px';const k={...base,...p};
+Object.entries(k).forEach(([a,b])=>el.setAttribute('data-'+a,b));L.looks.filter(l=>Object.entries(l.when||{}).every(([a,b])=>k[a]===b)).forEach(l=>{Object.entries(l.colors||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b));Object.entries(l.sizes||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b+'px'))});
+el.innerHTML=document.getElementById('screen-'+s.id).innerHTML;w.append(el)}
+document.body.append(w)}</script></body>
+</html>
