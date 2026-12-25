@@ -35,7 +35,7 @@ STARTS_WITH_KEYS = frozenset(
 )
 
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.DOTALL)
-IN_BRACKETS = re.compile(r"\s*\[\s*'([^']*)'\s*\]")
+IN_BRACKETS = re.compile(r"\s*\[\s*'?([^'\]]*?)'?\s*\]")
 # What leads to a stranger's code.
 THEIR_CODE = re.compile(
     r"github\.head_ref"
@@ -44,15 +44,19 @@ THEIR_CODE = re.compile(
     r"|github\.event\.pull_request\.(?:head|number|merge_commit_sha)"
     r"|github\.event\.workflow_run\.(?:head_|pull_requests)"
 )
-# What a stranger can write. A script that holds one runs whatever it says.
-THEIR_WORDS = re.compile(
-    r"github\.head_ref"
-    r"|github\.event\.(?:issue|pull_request|comment|review|discussion)\.(?:title|body)"
-    r"|github\.event\.pull_request\.head\.(?:ref|label|repo)"
-    r"|github\.event\.workflow_run\.(?:head_branch|head_commit|display_title)"
-    # Everything at once, like toJSON(github.event).
-    r"|github(?:\.event(?:\.[a-z_]+)?)?\s*\)"
+# What a stranger can write runs as a command when it's put into a script. So
+# only these parts of an event are fine there: numbers, fixed words, commits and
+# names that GitHub limits to plain letters.
+EVENT_PART = re.compile(r"\bgithub\.event((?:\.[\w*-]+)*)")
+WHOLE = re.compile(r"\bgithub\.head_ref\b|\bgithub\s*\)")
+PLAIN_PARTS = re.compile(
+    r"\.(?:repository|pull_request\.base)\..+"
+    r"|.*\.(?:number|id|sha|head_sha|merge_commit_sha|before|after|login|full_name"
+    r"|action|state|status|conclusion|event|author_association|draft|merged|fork"
+    r"|run_number|run_attempt|created_at|updated_at)"
 )
+# These only answer true or false.
+YES_OR_NO = re.compile(r"\b(?:contains|startswith|endswith)\([^()]*\)")
 # What a checkout can name and still get the owner's own code.
 OWN_CODE = re.compile(
     r"\s*github\.(?:sha|ref|ref_name|base_ref|repository|event\.repository\.[\w.]+"
@@ -130,14 +134,28 @@ def words(node: Node | None) -> Iterator[Scalar]:
             yield from words(item)
 
 
-def expressions(text: str) -> list[str]:
-    """Return what stands in ${{ }}, in the one spelling the patterns know.
+def located(text: str) -> Iterator[tuple[int, str]]:
+    """Return each ${{ }}, with how many lines down it starts.
 
-    GitHub doesn't mind capitals, and reads github['head_ref'] like
-    github.head_ref.
+    They come back in the one spelling that the patterns know. GitHub doesn't
+    mind capitals, and reads github['head_ref'] like github.head_ref.
     """
-    found = EXPRESSION.findall(text)
-    return [IN_BRACKETS.sub(r".\1", expression).lower() for expression in found]
+    for match in EXPRESSION.finditer(text):
+        dotted = IN_BRACKETS.sub(r".\1", match[1])
+        spelled = re.sub(r"\s*\.\s*", ".", dotted).lower()
+        yield text.count("\n", 0, match.start()), spelled
+
+
+def expressions(text: str) -> list[str]:
+    """Return what stands in each ${{ }}."""
+    return [expression for _, expression in located(text)]
+
+
+def holds_their_words(expression: str) -> bool:
+    """Say whether an expression could turn into words a stranger picked."""
+    left = YES_OR_NO.sub("", expression)
+    parts = EVENT_PART.findall(left)
+    return WHOLE.search(left) is not None or not all(map(PLAIN_PARTS.fullmatch, parts))
 
 
 def mentions(pattern: re.Pattern[str], text: str) -> bool:
@@ -212,9 +230,9 @@ def check_step(step: Node, settings: list[str]) -> Iterator[tuple[int, str]]:
     if isinstance(script, Scalar):
         if script_gets_code(script.text, settings):
             yield script.line, RUNS_CODE
-        for number, line in enumerate(script.text.split("\n")):
-            if mentions(THEIR_WORDS, line):
-                yield script.line + number, RUNS_WORDS
+        for down, expression in located(script.text):
+            if holds_their_words(expression):
+                yield script.line + down, RUNS_WORDS
 
 
 def check_job(workflow: Node, job: Node) -> Iterator[tuple[int, str]]:

@@ -60,7 +60,10 @@ def test_a_strangers_code_in_a_job_with_a_key_is_flagged(tmp_path: Path) -> None
 
 
 def test_this_repo_passes() -> None:
-    """The goblin keeps its own rule."""
+    """The goblin keeps its own rule.
+
+    When this fails, a workflow here changed, and that's what needs the fix.
+    """
     report = check_workflows(ROOT)
 
     assert not report.problems
@@ -228,6 +231,14 @@ def test_commands_that_only_name_their_code_are_fine(
         "github['event']['issue'].title",
         "toJSON(github.event)",
         "toJSON( github.event.issue )",
+        "toJSON(github)",
+        "github . event . issue . title",
+        "github.event.workflow_run.pull_requests[0].head.ref",
+        "github.event.workflow_run.head_commit.message",
+        "github.event.commits.*.message",
+        "github.event.issue.labels.*.name",
+        "github.event.discussion.title",
+        "contains(github.event.issue.title, 'x') && github.event.issue.title",
     ],
 )
 def test_their_words_in_a_script_are_flagged(tmp_path: Path, words: str) -> None:
@@ -246,13 +257,35 @@ def test_their_words_in_a_script_are_flagged(tmp_path: Path, words: str) -> None
 
 
 @pytest.mark.parametrize(
-    "words", ["github.event.issue.number", "github.actor", "toJSON(matrix)"]
+    "words",
+    [
+        "github.event.issue.number",
+        "github.event.comment.user.login",
+        "github.event.workflow_run.pull_requests[0].number",
+        "github.event.pull_request.base.ref",
+        "github.event.repository.name",
+        "contains(github.event.issue.labels.*.name, 'bug')",
+        "github.actor",
+        "toJSON(matrix)",
+    ],
 )
 def test_words_that_no_stranger_picks_are_fine(tmp_path: Path, words: str) -> None:
-    """A number can't hold a command."""
+    """A number can't hold a command, and neither can a yes or a no."""
     step = f"      - run: echo ${{{{ {words} }}}}\n"
 
     assert not checked_step(tmp_path, step, on="issues").problems
+
+
+def test_words_split_over_lines_are_still_found(tmp_path: Path) -> None:
+    """GitHub reads the whole of it, however it's laid out."""
+    step = (
+        "      - run: |\n          echo hi\n          echo ${{\n"
+        "            github.event.issue.title }}\n"
+    )
+
+    report = checked_step(tmp_path, step, on="issues")
+
+    assert [problem.line for problem in report.problems] == [7]
 
 
 def test_a_script_for_the_github_action_counts_too(tmp_path: Path) -> None:
