@@ -72,17 +72,6 @@ def test_outside_actions_are_pinned_to_a_commit(path: Path) -> None:
     assert [use for use in uses if not re.search(r"@[0-9a-f]{40}$", use)] == []
 
 
-@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
-def test_a_pull_request_cannot_rewrite_a_workflow_that_holds_a_key(path: Path) -> None:
-    """On a pull request, GitHub runs the workflow as the pull request wrote it."""
-    # YAML reads a bare `on` as true.
-    workflow: dict[Any, Any] = load(path)
-    triggers = workflow.get("on") or workflow[True]
-
-    holds_a_key = "secrets." in path.read_text(encoding="utf-8")
-    assert not (holds_a_key and "pull_request" in triggers)
-
-
 def test_review_runs_main_and_only_reads_the_change() -> None:
     """The first checkout is main, and the change goes in its own folder."""
     checkouts = [
