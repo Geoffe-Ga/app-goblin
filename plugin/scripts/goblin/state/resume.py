@@ -6,10 +6,12 @@ outside.
 """
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 
+from goblin.epic.ready import why_not
 from goblin.github.checks import FAILED, read_checks
 from goblin.github.client import Client, GitHubError, pick
 from goblin.github.issues import is_trusted
@@ -38,7 +40,7 @@ def started_work(client: Client, repo: str) -> Task | None:
 
 
 def next_issue(client: Client, repo: str, work: list[Any]) -> Task:
-    """Return the first open issue of the first epic that isn't finished.
+    """Return the first open issue that can be built now, epic by epic.
 
     Args:
         client: Sends the requests.
@@ -48,20 +50,30 @@ def next_issue(client: Client, repo: str, work: list[Any]) -> Task:
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
-    backlog = _Backlog(client, repo, work)
-    for number in backlog.issues:
-        if found := backlog.first_inside(number, frozenset({number})):
-            epic, issue = found
+    backlog = Backlog(client, repo, work)
+    is_waiting = False
+    for epic, issue in backlog.in_order():
+        if backlog.why_not(issue):
+            is_waiting = True
+        elif epic:
             why = f"Issue #{issue} is next in epic #{epic}."
             return _build(backlog.issues[issue], why)
-    return _outside_epics(backlog)
+        else:
+            why = f"No issue in an epic can be built, and issue #{issue} is open."
+            return _build(backlog.issues[issue], why)
+    finished = _find_finished(backlog)
+    if is_waiting and finished is None:
+        return _all_wait(backlog)
+    # Epics that only list each other are never finished, so take the first.
+    return _close(backlog, finished or next(iter(backlog.issues)))
 
 
-class _Backlog:
+class Backlog:
     """The open issues, and the ones that each epic among them lists."""
 
     def __init__(self, client: Client, repo: str, work: list[Any]) -> None:
         """Keep the open ones, in the order they were filed."""
+        self.work = {each["number"]: each for each in work}
         self.issues = {each["number"]: each for each in work if each["state"] == "open"}
         self._where = (client, repo)
         self._read: dict[int, list[int]] = {}
@@ -77,33 +89,63 @@ class _Backlog:
         self.inside(number)
         return bool(self._read[number])
 
-    def first_inside(self, epic: int, seen: frozenset[int]) -> tuple[int, int] | None:
-        """Return the first issue to build and its epic, going down into epics.
+    def why_not(self, number: int) -> str | None:
+        """Return why an open issue has to wait, or None when it doesn't."""
+        return why_not(self.issues[number], self.work)
+
+    def in_order(self) -> Iterator[tuple[int | None, int]]:
+        """Yield each issue to build with its epic, and last the ones without one."""
+        yielded = set()
+        for number in self.issues:
+            for epic, issue in self.under(number):
+                if issue not in yielded:
+                    yielded.add(issue)
+                    yield epic, issue
+        for number in self.issues:
+            if number not in yielded and not self.is_epic(number):
+                yield None, number
+
+    def under(
+        self, epic: int, seen: frozenset[int] = frozenset()
+    ) -> Iterator[tuple[int, int]]:
+        """Yield each issue to build under an epic, going down into the epics in it.
 
         Two epics can list each other, so one that was seen on the way is passed.
         """
         for child in self.inside(epic):
             if not self.is_epic(child):
-                return epic, child
-            if child not in seen and (
-                found := self.first_inside(child, seen | {child})
-            ):
-                return found
-        return None
+                yield epic, child
+            elif child not in seen | {epic}:
+                yield from self.under(child, seen | {epic})
 
 
-def _outside_epics(backlog: _Backlog) -> Task:
-    """Return what's left when no epic has an open issue: a loose one, or an epic."""
-    for number, issue in backlog.issues.items():
-        if not backlog.is_epic(number):
-            why = f"No epic has an open issue, and issue #{number} is open."
-            return _build(issue, why)
-    # An epic that holds nothing open can be closed. Then the one around it can.
-    empty = (number for number in backlog.issues if not backlog.inside(number))
-    done = next(empty, next(iter(backlog.issues)))
+def _all_wait(backlog: Backlog) -> Task:
+    """Return what to do when every open issue is blocked or waits for another."""
+    first = next(issue for _, issue in backlog.in_order())
     return _build(
-        backlog.issues[done],
-        f"Epic #{done} is open, and no issue in it is.",
+        backlog.issues[first],
+        "Every open issue is blocked or waits for another one.",
+        "Say what each one waits for, and ask what to do about the first.",
+    )
+
+
+def _find_finished(backlog: Backlog) -> int | None:
+    """Return an epic with nothing open in it. Then the one around it can close."""
+    return next(
+        (
+            number
+            for number in backlog.issues
+            if backlog.is_epic(number) and not backlog.inside(number)
+        ),
+        None,
+    )
+
+
+def _close(backlog: Backlog, epic: int) -> Task:
+    """Return what's left to do with an epic whose issues are all closed."""
+    return _build(
+        backlog.issues[epic],
+        f"Epic #{epic} is open, and no issue in it is.",
         "Check what the epic says done means, write its handoff note and close it.",
     )
 

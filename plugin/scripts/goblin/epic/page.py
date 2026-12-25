@@ -5,6 +5,7 @@ from pathlib import Path
 
 from goblin.decide.page import write_together
 from goblin.epic.data import Epic, Issue, epic_path
+from goblin.epic.ready import FIRST
 from goblin.scope.choices import Choice, Scope
 from goblin.spec.page import check_page, finish_page, plain
 from goblin.state.look import PLANNING_FOLDER
@@ -119,7 +120,7 @@ def _list_facts(issue: Issue, epic: Epic, names: Names) -> str:
     waits_for = ", ".join(map(names, issue.waits_for))
     facts = {
         "Epic": f"{names(epic.id)}, {plain(epic.title)}",
-        "Must be merged first": waits_for or "nothing, because this one comes first",
+        FIRST: waits_for or "nothing, because this one comes first",
         "Files it reads or changes": _code(issue.files),
         "Files it makes": _code(issue.makes),
         "The plan": _code(

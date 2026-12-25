@@ -27,7 +27,6 @@ Read `SPEC.md`, `SCOPE.md` and `DECISIONS.md` in `docs/goblin`, and look through
 
 **Settle what doesn't fit before you split.** If `SPEC.md` and `DECISIONS.md` disagree, or something is too open to say when it's done, ask the person now. A small gap that's easy to change later needs no question: choose, and tell them with the list.
 
-
 - **A working skeleton first.** The first issue makes one small action work all the way, from the screen to the saved data and back, with made-up answers for the rest. For a web app, build what [this skeleton](../../packs/web-app/skeleton.md) says. After that, one real part at a time.
 - **Only what's in the plan.** What's under "Not in this version" gets no issue, however useful it looks. If something is missing, say so to the person instead.
 - **One small pull request each.** If you can't say in a sentence how anyone would check it, split it.
@@ -100,3 +99,13 @@ Tell the person what it prints, in your own words. Two of its lines need an answ
 
 - **Changed by hand on GitHub:** somebody gave an issue other words than the plan has. Show both, and ask which ones hold.
 - **Not in the plan anymore:** an issue is still open that the plan dropped. Ask before you close it.
+
+## 8. Say what comes first
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_issue.py" owner/name
+```
+
+It names the first open issue that they agreed to and that waits for nothing. Each one before it that has to wait comes with a reason, like a `blocked` label or an issue that isn't merged. An issue by a stranger is never next, whatever its labels say.
+
+Tell the person which one gets built first, by what it does and not by its number alone.
