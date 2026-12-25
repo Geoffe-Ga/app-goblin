@@ -54,8 +54,8 @@ class Clone:
                 "PATH": os.environ["PATH"],
                 "GIT_CONFIG_GLOBAL": os.devnull,
                 "GIT_CONFIG_NOSYSTEM": "1",
-                **identity,
-            },
+            }
+            | identity,
             capture_output=True,
             text=True,
             check=False,
@@ -178,7 +178,7 @@ def test_version_that_is_not_higher_is_refused(
 
     assert result.returncode == 1
     assert f"{asked} isn't higher than {current}" in result.stderr
-    assert clone.changed_files() == []
+    assert not clone.changed_files()
 
 
 @pytest.mark.parametrize(
@@ -190,7 +190,7 @@ def test_text_that_is_not_a_version_is_refused(clone: Clone, asked: str) -> None
 
     assert result.returncode == 1
     assert "isn't a version" in result.stderr
-    assert clone.changed_files() == []
+    assert not clone.changed_files()
 
 
 def test_versions_that_disagree_are_refused(clone: Clone) -> None:
@@ -201,7 +201,7 @@ def test_versions_that_disagree_are_refused(clone: Clone) -> None:
 
     assert result.returncode == 1
     assert 'the plugin says 0.1.0 and the package says "0.1.5"' in result.stderr
-    assert clone.changed_files() == []
+    assert not clone.changed_files()
 
 
 def test_uncommitted_changelog_is_refused(clone: Clone) -> None:
