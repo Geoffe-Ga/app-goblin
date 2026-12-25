@@ -183,8 +183,10 @@ def test_claude_can_run_only_the_plugins_scripts(ready: Path, claude: Claude) ->
     plugin = first[first.index("--plugin-dir") + 1]
     assert first[first.index("--add-dir") + 1] == plugin
     assert first[first.index("--allowedTools") + 1 :] == [
-        f"Bash(python3 {plugin}/*)",
-        f'Bash(python3 "{plugin}/*)',
+        f"Bash(python3 {plugin}/scripts/greet.py *)",
+        f'Bash(python3 "{plugin}/scripts/greet.py" *)',
+        f"Bash(python3 -I {plugin}/scripts/greet.py *)",
+        f'Bash(python3 -I "{plugin}/scripts/greet.py" *)',
         "--disallowedTools",
         f"Edit(/{plugin}/**)",
     ]
@@ -387,6 +389,26 @@ def test_the_workflow_starts_only_by_hand_and_on_main() -> None:
     assert workflow["jobs"]["try"]["permissions"] == {"contents": "read"}
 
 
+def run_workflow(
+    repo: Path, skills: str = "", spend: str = ""
+) -> subprocess.CompletedProcess[str]:
+    """Run the workflow's last step with a python3 that only prints its words."""
+    python = repo / "tools" / "python3"
+    python.parent.mkdir()
+    python.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8")
+    python.chmod(0o755)
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["try"]["steps"]
+    path = f"{python.parent}{os.pathsep}{os.environ['PATH']}"
+    return subprocess.run(  # nosec B603 B607 - this repo's own step
+        ["bash", "-e", "-c", steps[-1]["run"]],
+        cwd=repo,
+        env={"PATH": path, "SKILLS": skills, "SPEND": spend},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
 @pytest.mark.parametrize(
     ("skills", "spend", "expected"),
     [
@@ -406,26 +428,23 @@ def test_the_workflow_passes_on_what_was_typed(
     release = commit(tmp_path)
     manifest.write_text('{\n  "version": "0.1.0",\n  "name": "b"\n}\n')
     commit(tmp_path)
-    python = tmp_path / "tools" / "python3"
-    python.parent.mkdir()
-    python.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8")
-    python.chmod(0o755)
-    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["try"]["steps"]
 
-    result = subprocess.run(  # nosec B603 B607 - this repo's own step
-        ["bash", "-e", "-c", steps[-1]["run"]],
-        cwd=tmp_path,
-        env={
-            "PATH": f"{python.parent}{os.pathsep}{os.environ['PATH']}",
-            "SKILLS": skills,
-            "SPEND": spend,
-        },
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    result = run_workflow(tmp_path, skills, spend)
 
+    assert result.returncode == 0
     assert result.stdout.splitlines() == [
         "scripts/try_situations.py",
         *(word.format(release=release) for word in expected),
     ]
+
+
+def test_the_workflow_says_when_there_was_no_release(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text("Hello\n", encoding="utf-8")
+    git(tmp_path, "init", "--quiet")
+    commit(tmp_path)
+
+    result = run_workflow(tmp_path, spend="5")
+
+    assert result.returncode == 1
+    assert "No release was found. Name the skills to try." in result.stdout
+    assert "try_situations.py" not in result.stdout

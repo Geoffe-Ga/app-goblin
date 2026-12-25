@@ -46,6 +46,11 @@ jobs:
           read -ra which <<< "$SKILLS"
           if [ -z "$SKILLS" ]; then
             manifest=plugin/.claude-plugin/plugin.json
-            which=(--since "$(git log -1 --format=%H -G'^  "version":' -- "$manifest")")
+            release="$(git log -1 --format=%H -G'^  "version":' -- "$manifest")"
+            if [ -z "$release" ]; then
+              echo "::error::No release was found. Name the skills to try."
+              exit 1
+            fi
+            which=(--since "$release")
           fi
           python3 scripts/try_situations.py "${which[@]}" ${SPEND:+--spend "$SPEND"}

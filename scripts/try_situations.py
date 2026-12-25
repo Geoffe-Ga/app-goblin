@@ -181,6 +181,20 @@ def ask(prompt: str, folder: Path, money: float, options: list[str]) -> Answer:
     return read_answer(result.stdout, result.stderr)
 
 
+def allow_scripts(plugin: Path) -> list[str]:
+    """Return a rule for each way a skill may run each script of the plugin.
+
+    Each path is named in full. A star in it would match a path that leads out.
+    """
+    scripts = [*plugin.glob("scripts/*.py"), *plugin.glob("skills/*/scripts/*.py")]
+    return [
+        f"Bash(python3 {option}{quote}{script}{quote} *)"
+        for script in sorted(scripts)
+        for option in ("", "-I ")
+        for quote in ("", '"')
+    ]
+
+
 def follow(situation: Situation, skill: Path, money: float) -> Answer:
     """Let Claude use the skill in a fresh copy of the folder.
 
@@ -202,10 +216,8 @@ def follow(situation: Situation, skill: Path, money: float) -> Answer:
                 *("--plugin-dir", str(plugin), "--add-dir", str(plugin)),
                 *("--permission-mode", "acceptEdits"),
                 *("--tools", "Bash,Read,Write,Edit,Glob,Grep,Skill"),
-                # The plugin's own scripts, with and without quotes, and no others.
-                *("--allowedTools", f"Bash(python3 {plugin}/*)"),
-                f'Bash(python3 "{plugin}/*)',
-                # Or it could write a script there and run that. "//" is a full path.
+                *("--allowedTools", *allow_scripts(plugin)),
+                # Or it could write over a script and run that. "//" is a full path.
                 *("--disallowedTools", f"Edit(/{plugin}/**)"),
             ],
         )
