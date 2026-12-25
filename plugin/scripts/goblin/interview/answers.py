@@ -23,12 +23,16 @@ TOPICS = (
     "What done looks like",
 )
 GUESS = " *(App Goblin's guess)*"
+# Later steps read this topic, and its last words say how far the advice is.
+SENSITIVE = "Sensitive data"
+ADVICE = ("had", "not yet", "not needed", "declined")
 DROPPED = "Dropped."
 
 NOT_A_LIST = "The answers have to be a list."
 FIELDS = "Give each answer a topic, a text and a guess, and nothing else."
 NOT_WORDS = "A topic and its text have to be words."
 NAME = "Give each topic a name, with no * or colon in it."
+HOW_FAR = f"Say how far the advice on {SENSITIVE} is: {', '.join(ADVICE)}."
 NONE_WAIT = "No answers wait for a yes. Play them back first."
 SOMEONE_ELSES = (
     "IDEA.md already has interview answers that App Goblin didn't write. "
@@ -106,12 +110,9 @@ def reopen(idea: str) -> str:
     return AGREED.sub(WAITING, idea)
 
 
-def _read_answer(entry: Any) -> Answer:
+def _read_answer(given: Any) -> Answer:
     """Read one answer, as one line that can't end its part of the file."""
-    if not isinstance(entry, dict) or entry.keys() != {*Answer._fields}:
-        raise AnswersError(FIELDS)
-    if not isinstance(entry["topic"], str) or not isinstance(entry["text"], str):
-        raise AnswersError(NOT_WORDS)
+    entry = _read_fields(given)
     topic, text = (" ".join(entry[field].split()) for field in ("topic", "text"))
     if not topic or set(topic) & set("*:"):
         raise AnswersError(NAME)
@@ -119,7 +120,23 @@ def _read_answer(entry: Any) -> Answer:
         raise AnswersError(f"{topic} needs an answer. Put in your guess, and mark it.")
     if not isinstance(entry["guess"], bool):
         raise AnswersError(f"Say whether {topic} is a guess: true or false.")
+    if topic == SENSITIVE:
+        text = f"{text} Advice: {entry['advice']}."
     return Answer(topic, text, entry["guess"])
+
+
+def _read_fields(given: Any) -> dict[str, Any]:
+    """Check that an answer has its fields, and nothing a reader would miss."""
+    if not isinstance(given, dict):
+        raise AnswersError(FIELDS)
+    sensitive = str(given.get("topic")).split() == SENSITIVE.split()
+    if sensitive and given.get("advice") not in ADVICE:
+        raise AnswersError(HOW_FAR)
+    if given.keys() != {*Answer._fields, *(["advice"] if sensitive else [])}:
+        raise AnswersError(FIELDS)
+    if not isinstance(given["topic"], str) or not isinstance(given["text"], str):
+        raise AnswersError(NOT_WORDS)
+    return given
 
 
 def _take_out(idea: str) -> tuple[str, dict[str, int]]:

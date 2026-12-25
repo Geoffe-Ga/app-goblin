@@ -78,7 +78,13 @@ Put what you'll take into the next step in a JSON file, in the temporary folder.
 ]
 ```
 
-`guess` is true for everything they didn't say, and for "you choose". If the app would hold sensitive data, add a topic for it: which kind, what they chose, and whether they've had the advice.
+`guess` is true for everything they didn't say, and for "you choose". If the app would hold sensitive data, add a topic for it, with which kind and what they chose:
+
+```json
+{"topic": "Sensitive data", "text": "Children's health. They start with a parent's account.", "guess": false, "advice": "not yet"}
+```
+
+`advice` is `had`, `not yet`, `not needed` where a line was enough, or `declined` if they'd rather go on without it. Later steps read it. When they've had the advice, that's a correction: save what they say and play the answers back again.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" playback --folder path/to/the/app --answers answers.json

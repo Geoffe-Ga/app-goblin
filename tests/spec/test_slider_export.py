@@ -8,20 +8,20 @@ from typing import Any
 import pytest
 import spec
 
+from tests.spec.conftest import ANSWERS
+
 BUILDER = Path(__file__).parents[2] / "plugin/skills/scope-slider/scripts/build.py"
 STOPS = ("Skeletal", "Lean", "Solid", "Thorough", "Bloated")
-IDEA = "# The idea\n\n> no more phone calls, pls \U0001f4de\n"
 
 
 @pytest.fixture(name="planned")
-def make_planned_app(app: Path, held: dict[str, Any]) -> Path:
+def make_planned_app(settled: Path, held: dict[str, Any]) -> Path:
     """Make an app whose spec was written."""
     added = json.loads(json.dumps(held["features"][0])) | {"id": "x", "origin": "added"}
-    del added["quote"], added["asks_for"]
+    del added["quote"], added["asks_for"], added["carries_out"]
     held["features"].append(added | {"pick": "Skeletal"})
-    (app / "docs/goblin/IDEA.md").write_text(IDEA, encoding="utf-8")
-    save(app, held)
-    return app
+    save(settled, held)
+    return settled
 
 
 def save(app: Path, held: dict[str, Any]) -> None:
@@ -69,7 +69,7 @@ def test_the_sheet_says_what_was_asked_and_how_big_it_is(planned: Path) -> None:
     make_sheet(planned)
 
     sheet = read_sheet(planned)
-    assert sheet["ask"] == IDEA
+    assert sheet["ask"] == ANSWERS
     assert (sheet["id"], sheet["stage"]) == ("salon-calls-scope", "planned")
     assert "starts at Bloated: about 39 issues." in sheet["summary"]
     assert sheet["summary"].endswith("App Goblin's picks come to about 13.")
@@ -149,11 +149,13 @@ def test_a_page_that_is_behind_stops_it(
     assert not (planned.parent / "sheet.json").exists()
 
 
-def test_a_missing_idea_stops_it(
-    planned: Path, capsys: pytest.CaptureFixture[str]
+def test_an_answer_without_a_feature_stops_it(
+    planned: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The slider sets each size beside what was asked."""
-    (planned / "docs/goblin/IDEA.md").unlink()
+    """The person can only size what's in the spec."""
+    held["features"][0]["carries_out"].remove("A2")
+    save(planned, held)
 
     assert make_sheet(planned) == 1
-    assert "IDEA.md, and the slider shows what was asked." in capsys.readouterr().err
+    assert "No feature carries out A2. " in capsys.readouterr().err
+    assert not (planned.parent / "sheet.json").exists()

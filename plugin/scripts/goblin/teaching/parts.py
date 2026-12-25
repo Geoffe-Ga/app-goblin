@@ -5,6 +5,9 @@ borrow the words of whatever comes after it.
 """
 
 import re
+import sys
+from collections.abc import Callable, Iterable
+from pathlib import Path
 
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 NOT_WORDS = re.compile(r"[^\w/]+")
@@ -34,3 +37,16 @@ def read_parts(text: str, names: tuple[str, ...]) -> list[tuple[str, str]]:
 def says_something(words: str) -> bool:
     """Say whether words do more than fill the place."""
     return NOT_WORDS.sub(" ", words).strip().casefold() not in FILLERS
+
+
+def check_file(path: Path, find: Callable[[str], Iterable[str]], fine: str) -> int:
+    """Print every problem in a file, or that it's fine, and return the exit code."""
+    try:
+        problems = [*find(path.read_bytes().decode("utf-8", "replace"))]
+    except OSError as error:
+        problems = [str(error)]
+    if problems:
+        print(*problems, sep="\n", file=sys.stderr)
+        return 1
+    print(fine)
+    return 0

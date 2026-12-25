@@ -57,6 +57,16 @@ def test_every_page_the_skill_points_to_exists() -> None:
     assert [link for link in links if not (SKILL.parent / link).is_file()] == []
 
 
+def test_sensitive_data_is_carried_into_every_step() -> None:
+    """What the person chose in the interview would be forgotten by launch day."""
+    carry_on = SKILL.read_text(encoding="utf-8").partition("## 3. Carry on")[2]
+    (rule,) = re.findall(r"^- \*\*`sensitive` has words:.*$", carry_on, re.MULTILINE)
+
+    assert "name it in the decision sheet and the spec" in rule
+    assert "Before any real person's data goes in" in rule
+    assert '/scripts/interview.py" advice --folder' in carry_on
+
+
 def test_a_new_app_hears_its_limits_before_the_plan_goes_on() -> None:
     """Nobody should find out halfway that their kind of app can't be built."""
     carry_on = SKILL.read_text(encoding="utf-8").partition("## 3. Carry on")[2]

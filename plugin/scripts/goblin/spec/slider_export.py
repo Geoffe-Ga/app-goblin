@@ -27,8 +27,8 @@ def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
     """Write the file that the scope slider's builder reads.
 
     Raises:
-        SpecError: The page isn't made from this data, the draft wasn't attacked
-            from every side, or there's no idea file.
+        SpecError: The page isn't made from this data, or the draft wasn't attacked
+            from every side.
         OSError: A file can't be read or written.
     """
     page = write_page(spec)
@@ -43,10 +43,8 @@ def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
             f"Nobody has looked yet for: {', '.join(missing)}. Attack the draft from "
             'each side first, and put what stays open in "gaps".'
         )
-    idea = path.with_name("IDEA.md")
-    if not idea.is_file():
-        raise SpecError(f"There's no {idea}, and the slider shows what was asked.")
-    held = export(spec, idea.read_text(encoding="utf-8"), version_of(page))
+    idea = path.with_name("IDEA.md").read_text(encoding="utf-8")
+    held = export(spec, idea, version_of(page))
     out.write_text(json.dumps(held, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
