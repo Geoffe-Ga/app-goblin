@@ -1,6 +1,7 @@
 """Say how a person's apps are doing, and keep the list of them, in JSON.
 
 Exit codes: 0 done, 1 GitHub failed or no key, 2 wrong command, 3 repo out of reach.
+When the list can be read and an app on it can't, the answer names that app.
 """
 
 import argparse
@@ -20,7 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(required=True)
     about = "give one line for each app on the person's private list"
     show = commands.add_parser("show", help=about, description=about)
-    show.set_defaults(run=lambda client, _: {"apps": report(client, read_apps(client))})
+    show.set_defaults(run=lambda client, _: report(client, read_apps(client)))
     add_command(
         commands,
         "add",

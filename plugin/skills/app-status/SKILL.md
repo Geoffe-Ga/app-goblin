@@ -16,18 +16,18 @@ Tell the person how each of their apps is doing, in one line each. Go by what th
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" show
 ```
 
-Pass on each `line` as it is, one bullet for each app, in the order you get them. The ones that need the person come first. Don't add an app from memory, and don't round "no check has run" up to "fine".
+Open with the `summary`. Then pass on each `line` as it is, one bullet for each app, in the order you get them: first `apps`, where the ones that need the person come first, then `unreadable`. Don't add an app from memory, and don't round "no check has run" up to "fine".
 
 Then, if something waits on the person, ask about the first one. To carry on with an app, use the `start` skill with its repo.
 
-If `apps` is empty, say that there's no app on the list yet, and offer to add one.
+If `apps` and `unreadable` are both empty, say that there's no app on the list yet, and offer to add one.
 
 ## If something is out of reach
 
-The script stops with exit code 3 and names the repo. In Duet, a session sees only the repos it was given:
+An app that can't be read is in `unreadable`, with the reason in `why`. If the list itself can't be read, the script stops with exit code 3. In Duet, a session sees only the repos it was given:
 
-1. If you have a tool that adds a repo to this session, ask it for the repo that was named, with write access for `app-goblin-apps` and for any app you'll work on. Then run the script again.
-2. If the repo still can't be reached, say which one, and that you don't know how that app is doing. An app you can't read isn't a quiet one.
+1. If you have a tool that adds a repo to this session, ask it for each repo that was named, with write access for `app-goblin-apps` and for any app you'll work on. Then run the script again.
+2. If an app still can't be read, say so. Never call it quiet or fine, because it could be the one that needs help.
 3. If it's the list itself and the person never set up an app, there's no list yet. Offer to add their first app.
 
 For any other failure, pass on the reason. Don't guess a line.

@@ -10,9 +10,10 @@ from http import HTTPStatus
 from typing import Any
 
 from goblin.github.checks import FAILED, NONE, PASSED, PENDING, read_checks
-from goblin.github.client import Client, GitHubError
+from goblin.github.client import Client, GitHubError, HelperError
 from goblin.github.issues import is_trusted
 from goblin.github.pages import read_all
+from goblin.github.repo import OutOfReachError
 from goblin.state.github_state import read_work, sum_up
 from goblin.state.look import look_in_repo
 from goblin.state.resume import LISTED
@@ -42,16 +43,42 @@ MAIN = {
 NO_COMMIT = (HTTPStatus.CONFLICT, HTTPStatus.UNPROCESSABLE_ENTITY)
 
 
-def report(client: Client, repos: Iterable[str]) -> list[dict[str, Any]]:
+def report(client: Client, repos: Iterable[str]) -> dict[str, Any]:
     """Describe each app, with the ones that need the person first.
 
-    Raises:
-        HelperError: An app can't be read, so it can't be called quiet either.
+    An app that can't be read gets a place of its own, because calling it quiet
+    could hide the one that needs help.
     """
-    apps = [read_app(client, repo) for repo in repos]
-    return sorted(
-        apps, key=lambda app: (app["main"] != FAILED, not app["waits_on_you"])
+    apps, unreadable = [], []
+    for repo in repos:
+        try:
+            apps.append(read_app(client, repo))
+        except HelperError as error:
+            unreadable.append(_unread(repo, error))
+    apps.sort(key=lambda app: (app["main"] != FAILED, not app["waits_on_you"]))
+    summary = _sum_up(len(apps), [app["repo"] for app in unreadable])
+    return {"summary": summary, "apps": apps, "unreadable": unreadable}
+
+
+def _sum_up(read: int, unreadable: list[str]) -> str:
+    """Say how many apps were read, and name the others."""
+    if not read and not unreadable:
+        return "There's no app on the list yet."
+    was_read = f"{read or 'No'} app{'s' if read > 1 else ''} read"
+    if not unreadable:
+        return f"{was_read}."
+    return f"{was_read}, {len(unreadable)} not: {', '.join(unreadable)}."
+
+
+def _unread(repo: str, error: HelperError) -> dict[str, str]:
+    """Say that nobody knows how an app is doing, and why."""
+    reason = (
+        "It doesn't exist, or this session has no access to it."
+        if isinstance(error, OutOfReachError)
+        else "GitHub didn't give a full answer."
     )
+    line = f"{repo}: couldn't be read, so its state is unknown. {reason}"
+    return {"repo": repo, "why": str(error), "line": line}
 
 
 def read_app(client: Client, repo: str) -> dict[str, Any]:
