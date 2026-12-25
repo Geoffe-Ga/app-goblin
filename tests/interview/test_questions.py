@@ -45,7 +45,7 @@ def read_questions(parts: dict[str, str]) -> list[str]:
     """Return every question the page would put to a person."""
     ways = [row[2] for row in rows(parts["Find what's still open"])]
     return ways + re.findall(
-        r'(?:^\d\. |is one question: )(".*")$', parts["An example"], re.M
+        r'(?:^\d\. |is one question: )(".*")$', parts["An example"], re.MULTILINE
     )
 
 

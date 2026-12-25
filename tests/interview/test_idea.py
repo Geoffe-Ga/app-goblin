@@ -81,7 +81,7 @@ def test_the_words_sit_beside_a_short_summary(
 @pytest.mark.parametrize(
     "words",
     [
-        pytest.param("one\n\n\ntwo\n", id="empty lines and a last line break"),
+        pytest.param("\none\n\n\ntwo", id="empty lines"),
         pytest.param("  indented,  two spaces  \n\tand a tab ", id="spaces"),
         pytest.param("one\r\ntwo", id="line breaks from Windows"),
         pytest.param("> a quote\n>\n>> in a quote", id="its own quote marks"),
@@ -97,6 +97,13 @@ def test_the_words_come_back_byte_for_byte(app: Path, words: str | bytes) -> Non
     assert keep(app, words) == 0
 
     assert quoted(idea_in(app).read_bytes()) == held
+
+
+def test_a_last_line_break_adds_no_empty_line(app: Path) -> None:
+    """Most tools end a file with one, and the person didn't type it."""
+    assert keep(app, SAID + "\n") == 0
+
+    assert idea_in(app).read_text(encoding="utf-8").endswith(f"\n\n> {SAID}\n")
 
 
 def test_a_second_run_adds_and_changes_nothing_before_it(app: Path) -> None:

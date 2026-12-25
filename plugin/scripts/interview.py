@@ -80,8 +80,12 @@ def read_input(path: Path) -> bytes:
 
 
 def quote(words: bytes) -> bytes:
-    """Put a quote mark in front of each line, and leave it alone after that."""
-    return b"".join(b"> " + line + b"\n" for line in words.split(b"\n"))
+    """Put a quote mark in front of each line, and leave it alone after that.
+
+    A line break at the very end closes the last line. It doesn't start another.
+    """
+    lines = words.removesuffix(b"\n").split(b"\n")
+    return b"".join(b"> " + line + b"\n" for line in lines)
 
 
 def entry(
