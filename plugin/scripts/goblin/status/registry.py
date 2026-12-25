@@ -3,13 +3,13 @@
 A label on each app wouldn't do, because a repo that can't be read can't show it.
 """
 
-import base64
 import json
 from http import HTTPStatus
 from typing import Any
 
 from goblin.github.client import Client, GitHubError, HelperError, pick
 from goblin.github.repo import NAME, OutOfReachError, look_at_repo
+from goblin.status.files import read_file, save_file
 
 LIST_REPO = "app-goblin-apps"
 LIST_FILE = "apps.json"
@@ -136,24 +136,20 @@ def _make(client: Client, home: str) -> None:
 
 def _read(client: Client, home: str) -> tuple[list[dict[str, Any]], str | None]:
     """Return what the list holds, and the version that a change has to name."""
-    try:
-        found = client.request("GET", _address(home))
-    except GitHubError as error:
-        # The repo was reached a moment ago, so only the file is missing.
-        if error.status == HTTPStatus.NOT_FOUND:
-            return [], None
-        raise
-    file = pick(found, "content", "sha")
-    entries = _understand(file["content"])
+    found = read_file(client, home, LIST_FILE)
+    if found is None:
+        return [], None
+    held, version = found
+    entries = _understand(held)
     if entries is None:
         raise DamagedListError(home)
-    return entries, file["sha"]
+    return entries, version
 
 
-def _understand(content: Any) -> list[dict[str, Any]] | None:
+def _understand(held: bytes) -> list[dict[str, Any]] | None:
     """Return the entries in the list, or None when any part of it is wrong."""
     try:
-        entries = json.loads(base64.b64decode(content))["apps"]
+        entries = json.loads(held)["apps"]
         is_sound = all(NAME.fullmatch(entry["repo"]) for entry in entries)
     except (KeyError, TypeError, ValueError, RecursionError):
         return None
@@ -163,17 +159,7 @@ def _understand(content: Any) -> list[dict[str, Any]] | None:
 def _save(
     client: Client, home: str, entries: list[dict[str, Any]], version: str | None
 ) -> None:
-    """Save the list. GitHub refuses when someone else changed it meanwhile."""
+    """Save the list."""
     text = json.dumps({"apps": entries}, indent=2) + "\n"
-    change = {
-        "message": f"Add {entries[-1]['repo']}",
-        "content": base64.b64encode(text.encode()).decode(),
-    }
-    if version:
-        change["sha"] = version
-    client.request("PUT", _address(home), change)
-
-
-def _address(home: str) -> str:
-    """Return where the list is."""
-    return f"/repos/{home}/contents/{LIST_FILE}"
+    why = f"Add {entries[-1]['repo']}"
+    save_file(client, home, LIST_FILE, text.encode(), version, why)

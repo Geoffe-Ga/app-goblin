@@ -1,6 +1,7 @@
 """Say how a person's apps are doing, and keep the list of them, in JSON.
 
-Exit codes: 0 done, 1 GitHub failed or no key, 2 wrong command, 3 repo out of reach.
+Exit codes: 0 done, 1 GitHub failed, no key or no yes to go by, 2 wrong command,
+3 repo out of reach.
 When the list can be read and an app on it can't, the answer names that app.
 """
 
@@ -9,10 +10,19 @@ import json
 import os
 import sys
 
+from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_command
+from goblin.status.act import approve, list_waiting
 from goblin.status.registry import add_app, read_apps
 from goblin.status.report import report
+
+
+def take_yes(client: Client, options: argparse.Namespace) -> dict[str, str]:
+    """Store the person's yes, if it can only mean one thing."""
+    yes = Yes(options.message, options.source)
+    others = () if options.named else read_apps(client)
+    return {"done": approve(client, options.code, yes, others)}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,6 +32,26 @@ def build_parser() -> argparse.ArgumentParser:
     about = "give one line for each app on the person's private list"
     show = commands.add_parser("show", help=about, description=about)
     show.set_defaults(run=lambda client, _: report(client, read_apps(client)))
+    about = "list what waits for a yes in each app"
+    waiting = commands.add_parser("waiting", help=about, description=about)
+    waiting.set_defaults(run=lambda client, _: list_waiting(client, read_apps(client)))
+
+    about = "store the person's yes to one thing that waited"
+    saying = commands.add_parser("yes", help=about, description=about)
+    saying.set_defaults(run=take_yes)
+    saying.add_argument("code", help="what they were shown, as 'waiting' named it")
+    saying.add_argument("--message", required=True, help="its id, or its time")
+    saying.add_argument(
+        "--from",
+        dest="source",
+        type=Source,
+        required=True,
+        help="where you read the yes. Only the person's own message in chat counts.",
+    )
+    saying.add_argument(
+        "--named", action="store_true", help="their message says which one they mean"
+    )
+
     add_command(
         commands,
         "add",
@@ -43,6 +73,9 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
     except HelperError as error:
         print(error, file=sys.stderr)
         return error.exit_code
+    except ApprovalError as error:
+        print(error, file=sys.stderr)
+        return 1
     print(json.dumps(answer, indent=2))
     return 0
 

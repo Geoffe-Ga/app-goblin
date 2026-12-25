@@ -52,7 +52,7 @@ def put_list(fake: FakeGitHub, text: str) -> None:
     """Pretend that the list of apps holds this text."""
     # GitHub breaks long text into lines, as this does.
     content = base64.encodebytes(text.encode()).decode()
-    fake.on("GET", FILE, Answer(body={"content": content, "sha": "old"}))
+    fake.on("GET", f"{FILE}?ref=HEAD", Answer(body={"content": content, "sha": "old"}))
 
 
 def sign_in(fake: FakeGitHub, *listed: str) -> None:
