@@ -15,7 +15,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Scope Slider
@@ -46,6 +46,8 @@ Write a concrete `scope` for each stop, because Claude will later build or cut t
 
 - `asked`: where the ask lands. It is always 1 for a `surfaced` feature.
 - `now`: where the plan or the work stands today.
+
+Then set `pick` to the stop you'd build, and say why in `basis`. The slider starts there, and one button takes all your picks. Until the user presses it or touches a slider, the page marks that size as not chosen yet, and so does the brief.
 
 Add a `risk` to every stop that drops something the ask needs, or that removes a security, privacy or data-loss guard. The user has to see that cost when the slider lands there.
 
@@ -89,7 +91,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder <project> --brie
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" change --folder <project> --feature <id> --size Lean
 ```
 
-Everywhere else, apply it yourself. If it has a part called "Cuts that break something kept", ask which way out to take for each line first. Then follow its "How to apply this" section:
+Everywhere else, apply it yourself. If it has a part called "Cuts that break something kept", ask which way out to take for each line first. Ask about the features under "Not touched by the reviewer" too: they stand where they started, and nobody chose that. Then follow its "How to apply this" section:
 
 - `planned`: make the plan or spec match the chosen stops, list what was cut under "Not in this version", and stop for the user's confirmation before building.
 - `built`: make the cuts and additions, run the project's checks, and report estimated against actual size. Don't commit or push until the user says so.

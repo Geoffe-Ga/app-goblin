@@ -65,9 +65,8 @@ def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:
         "unit": "issues",
         "ask": idea,
         "summary": (
-            f"{spec.summary} The spec is wide on purpose, so every slider starts at "
-            f"{STOPS[-1]}: about {spec.widest} issues. App Goblin's picks come to "
-            f"about {spec.picked}."
+            f"{spec.summary} The spec is wide on purpose, about {spec.widest} issues. "
+            f"Every slider starts at App Goblin's pick, about {spec.picked} in all."
         ),
         "unsure": [
             "Every size is a guess. Nothing is built yet.",
@@ -86,6 +85,7 @@ def _export_feature(feature: Feature) -> dict[str, Any]:
         "origin": ORIGINS[feature.origin],
         "asked": STOPS.index(feature.asks_for) + 1,
         "now": len(STOPS),
+        "pick": STOPS.index(feature.pick) + 1,
         "basis": f"{say_pick(feature)} Each size is a guess, counted in issues.",
         "needs": [
             {

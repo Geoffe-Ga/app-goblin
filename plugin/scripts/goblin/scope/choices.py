@@ -12,11 +12,15 @@ from goblin.spec.stops import STOPS
 
 @dataclass(frozen=True)
 class Choice:
-    """The size that one feature gets, and what the person wrote beside it."""
+    """The size that one feature gets, and what the person wrote beside it.
+
+    Nobody touched it while is_chosen is false. It stands at the goblin's pick then.
+    """
 
     feature: Feature
     stop: str
     note: str = ""
+    is_chosen: bool = True
 
     @property
     def size(self) -> Size:
@@ -59,7 +63,12 @@ def as_data(scope: Scope) -> dict[str, Any]:
     return {
         "spec": scope.version,
         "features": [
-            {"id": choice.feature.id, "size": choice.stop, "note": choice.note}
+            {
+                "id": choice.feature.id,
+                "size": choice.stop,
+                "chosen": choice.is_chosen,
+                "note": choice.note,
+            }
             for choice in scope.choices
         ],
         "note": scope.note,
@@ -82,7 +91,12 @@ def read_scope(app: Path, spec: Spec) -> Scope:
             spec=spec,
             version=held["spec"],
             choices=tuple(
-                Choice(features[each["id"]], _known(each["size"]), str(each["note"]))
+                Choice(
+                    feature=features[each["id"]],
+                    stop=_known(each["size"]),
+                    note=str(each["note"]),
+                    is_chosen=each["chosen"] is True,
+                )
                 for each in held["features"]
             ),
             note=str(held["note"]),
@@ -111,7 +125,7 @@ def change(scope: Scope, feature: str, stop: str) -> Scope:
             f"No feature is called {feature}. There are: {', '.join(known)}."
         )
     choices = tuple(
-        replace(each, stop=stop) if each.feature.id == feature else each
+        replace(each, stop=stop, is_chosen=True) if each.feature.id == feature else each
         for each in scope.choices
     )
     return replace(scope, choices=choices)

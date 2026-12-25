@@ -59,6 +59,19 @@ def test_either_way_out_settles_it(
     assert "break" not in capsys.readouterr().out + page(scoped, "SCOPE.md")
 
 
+def test_a_size_they_give_in_the_chat_is_their_choice(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Also when it's the size that the goblin had picked."""
+    assert "| Printing | Bloated, App Goblin's pick |" in page(scoped, "SCOPE.md")
+
+    change(scoped, "print", "Bloated")
+
+    assert "| Printing | Bloated |" in page(scoped, "SCOPE.md")
+    assert "- Printing (print)" not in capsys.readouterr().out
+    assert data(scoped, "scope.json")["features"][3]["chosen"] is True
+
+
 def test_a_change_keeps_every_other_choice_and_note(scoped: Path) -> None:
     """The plan is made again from the same choices, with one size changed."""
     before = data(scoped, "scope.json")
@@ -102,8 +115,14 @@ def test_a_brief_that_carries_the_pages_warning_reads_the_same(
         (None, "Nobody chose the sizes yet."),
         ({"spec": "0"}, "is about another version of the spec."),
         ({"features": []}, "is about another version of the spec."),
-        ({"features": [{"id": "songs", "size": "Big", "note": ""}]}, "can't be read"),
-        ({"features": [{"id": "gone", "size": "Lean", "note": ""}]}, "can't be read"),
+        (
+            {"features": [{"id": "songs", "size": "Big", "chosen": True, "note": ""}]},
+            "can't be read",
+        ),
+        (
+            {"features": [{"id": "gone", "size": "Lean", "chosen": True, "note": ""}]},
+            "can't be read",
+        ),
         ({"features": 3}, "can't be read"),
     ],
 )
@@ -138,3 +157,19 @@ def test_an_unknown_feature_names_the_ones_there_are(
     said = capsys.readouterr().err
     assert "called song. There are: songs, sign-in, practice, print." in said
     assert sizes(scoped) == before
+
+
+def test_a_line_about_an_untouched_slider_has_to_fit(
+    app: Path, brief: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One that names another size than the brief itself is handed back."""
+    line = "- Printing: Bloated (5 of 5)\n"
+    assert line in brief
+
+    assert apply(app, brief.replace(line, "- Printing: Lean (2 of 5)\n")) == 0
+
+    assert (
+        "isn't saved anywhere:\n- - Printing: Lean (2 of 5)\n"
+        in capsys.readouterr().out
+    )
+    assert data(app, "scope.json")["features"][3]["chosen"] is True
