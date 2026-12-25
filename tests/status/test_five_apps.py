@@ -29,7 +29,7 @@ PASSES = "The main branch passes its checks."
 # What needs the person first is at the top.
 LINES = [
     f"o/blocked: Build. Open: 2 issues. {PASSES} "
-    "Waits on you: issue #3, stuck after three tries.",
+    "Waits on you: issue #3, put aside until you decide.",
     f"o/planning: Scope. Nothing is open. {PASSES} "
     "Waits on you: your stops on the scope slider.",
     f"o/building: Build. Open: 2 issues and 1 pull request. {PASSES} "

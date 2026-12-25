@@ -5,7 +5,7 @@ description: Use after the yes to an epic, to build and merge its issues, or on 
 
 # Drain the lane
 
-Build one epic, one issue at a time, until every issue in it is merged. The person said yes to the whole list, so don't ask about single issues. You only stop where the script says to ask.
+Build one epic, one issue at a time, until every issue in it is merged. The person said yes to the whole list, so don't ask about single issues. What needs them gets put aside, and the rest goes on.
 
 One thread takes one epic, and it does the work itself. Don't start a second issue beside the first.
 
@@ -110,15 +110,34 @@ Then bring your main branch up to date, and look after the version that people o
 
 Ask for the next step after that. Tell the person nothing about a single merge unless they asked to hear of each.
 
-## ask
+## park
 
-Something here is the person's to decide, like a risky change that wasn't on the list they said yes to. Tell them what would change in their app, the worst that could happen, and whether it can be undone. Give the address of the pull request, and ask whether to merge it.
-
-Only their own message in chat is a yes. With it, merge the commit they were asked about:
+Three rounds failed on this issue, so a fourth guess won't help. Write down what you tried, what happened each time and what you think is in the way, so that the person can decide something. Then put it aside:
 
 ```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" park owner/name NUMBER --because tries --body-file FILE
+```
+
+The pull request becomes a draft, and its issue gets the label `blocked` and your words. Everyone who can see the repo can read them, so leave out names and anything private. Issues that build on this one wait too. Tell the person in a sentence or two, and ask for the next step: everything else goes on.
+
+## ask
+
+Something here is the person's to decide, like a risky change that wasn't on the list they said yes to. Put it aside the same way, with `--because person`, and write what would change in their app, the worst that could happen, and whether it can be undone. Tell them the same in chat, with the address of the pull request, and ask whether to merge it. Then ask for the next step, and don't wait for the answer.
+
+Only their own message in chat is a yes. With it, merge the commit they were asked about, as soon as no other pull request is under way:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" pull ready owner/name NUMBER
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" merge owner/name NUMBER --commit COMMIT --person-asked
 ```
+
+If they want something changed first, or decided how a parked issue should go on, take it up again and ask for the step:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" unpark owner/name ISSUE
+```
+
+It gets three new tries.
 
 The pull request that brings the plan into the repo closes no issue and holds the yes itself, so it always goes this way. The lane never merges it.
 
@@ -132,7 +151,7 @@ Tell the person that the app is paused, and begin nothing. A pull request that w
 
 ## stuck
 
-Every open issue is blocked or waits for another one. Tell the person what the first one waits for, and ask what to do.
+Every open issue was put aside or waits for one that was. Tell the person what the first one waits for, and ask what to do.
 
 ## hand over
 

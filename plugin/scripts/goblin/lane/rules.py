@@ -38,29 +38,41 @@ def closes(pull: Any, repo: str) -> set[int]:
 def find_builds(client: Client, repo: str) -> list[dict[str, Any]]:
     """Return the open pull requests that build an issue, the oldest first.
 
-    A draft is parked. A stranger's, or one from a copy of the repo, isn't the lane's.
+    A draft is parked, so it doesn't count.
+    """
+    return [pull for pull in _find_ours(client, repo) if not pull["draft"]]
+
+
+def find_parked(client: Client, repo: str, issue: int) -> list[dict[str, Any]]:
+    """Return the drafts that hold the work on an issue which was put aside."""
+    return [
+        pull
+        for pull in _find_ours(client, repo)
+        if pull["draft"] and issue in pull["closes"]
+    ]
+
+
+def _find_ours(client: Client, repo: str) -> list[dict[str, Any]]:
+    """Return every open pull request for an issue, the oldest first.
+
+    A stranger's, or one from a copy of the repo, isn't the lane's.
     """
     found: list[dict[str, Any]] = [
         describe(pull) | {"closes": sorted(closes(pull, repo))}
         for pull in read_all(client, f"/repos/{repo}/pulls", state="open")
         if is_trusted(pull) and closes(pull, repo)
     ]
-    ours = (
-        pull
-        for pull in found
-        if not pull["draft"] and (pull["from"] or "").lower() == repo.lower()
-    )
+    ours = (pull for pull in found if (pull["from"] or "").lower() == repo.lower())
     return sorted(ours, key=lambda pull: int(pull["number"]))
 
 
-def refuse_unbuildable(client: Client, repo: str, issue: int) -> None:
-    """Stop before an issue is built that can't be, or not now.
+def refuse_new_work(client: Client, repo: str, issue: int) -> None:
+    """Stop when something else is under way, or when nothing new may start.
 
     What has a pull request already gets finished, even in a paused app.
 
     Raises:
-        RefusedError: Another one is open, the app is paused, or the issue isn't open
-            work that somebody agreed to and that waits for nothing.
+        RefusedError: Another pull request is open, or the app is paused.
         HelperError: GitHub failed, so nobody knows.
     """
     builds = find_builds(client, repo)
@@ -73,6 +85,17 @@ def refuse_unbuildable(client: Client, repo: str, issue: int) -> None:
         )
     if not builds and read_pause(client, repo):
         raise RefusedError(PAUSED)
+
+
+def refuse_unbuildable(client: Client, repo: str, issue: int) -> None:
+    """Stop before an issue is built that can't be, or not now.
+
+    Raises:
+        RefusedError: Something else is under way, the app is paused, or the issue
+            isn't open work that somebody agreed to and that waits for nothing.
+        HelperError: GitHub failed, so nobody knows.
+    """
+    refuse_new_work(client, repo, issue)
     backlog = Backlog(client, repo, read_work(client, repo))
     if issue not in backlog.issues or backlog.is_epic(issue):
         raise RefusedError(

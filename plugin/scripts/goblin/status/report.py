@@ -127,7 +127,7 @@ def _waits(step: str, stuck: list[int]) -> list[str]:
     if stuck:
         kind = "issue" if len(stuck) == 1 else "issues"
         numbers = ", ".join(f"#{number}" for number in stuck)
-        waits.append(f"{kind} {numbers}, stuck after three tries")
+        waits.append(f"{kind} {numbers}, put aside until you decide")
     return waits
 
 
