@@ -39,8 +39,9 @@ PAGES_OWN = {
     TOP: r"# Resize the scope of: .*|The reviewer compared .*|- (Source|Work): .*",
     ASK: "",
     TOTALS: r"These are estimates.*|\|.*\|",
-    MOVED: r"None\. The reviewer .*|- (Estimated impact|Origin|Against the ask"
-    r"|What the plan has|Risk the reviewer accepted|Risk at this size): .*",
+    MOVED: r"None\. The reviewer .*|- (Estimated impact|Origin|Against the ask|Where"
+    r"|What the plan has|What exists now|Risk the reviewer accepted"
+    r"|Risk at this size): .*",
     # Which cuts break something is worked out again from the spec.
     BROKEN: r"Ask the reviewer which way out .*|- .* Ways out: .*",
     KEPT: "",
@@ -165,12 +166,14 @@ def _check_version(top: _Part, version: str) -> None:
 
 
 def _read_moved(lines: list[str], spec: Spec, found: _Reading) -> None:
-    """Read each feature that isn't at its biggest size anymore."""
+    """Read each feature that doesn't stay at the size it has now."""
     headings = {
-        f"CUT {feature.name}: {_place(STOPS[-1])} to {_place(stop)}": (feature, stop)
+        _heading(feature, spec.now(feature), stop): (feature, stop)
         for feature in spec.features
-        for stop in STOPS[:-1]
+        for stop in STOPS
+        if stop != spec.now(feature)
     }
+    after = "What must exist after" if spec.is_in_code else "What the plan must have"
     for block in _blocks(lines):
         heading = MOVED_FEATURE.fullmatch(block[0])
         own: set[str] = set()
@@ -179,10 +182,16 @@ def _read_moved(lines: list[str], spec: Spec, found: _Reading) -> None:
                 raise SpecError(f'The spec has nothing that fits "{block[0]}".')
             choice = _read_block(block, *headings[heading[1]])
             found.add(choice)
-            words = f"- What the plan must have: {_scope(choice.feature, choice.stop)}"
+            words = f"- {after}: {_scope(choice.feature, choice.stop)}"
             own = {block[0], f"- {NOTE}{choice.note}", words}
         rest = [line for line in block if line not in own]
         found.rest += _not_the_pages(MOVED, rest)
+
+
+def _heading(feature: Feature, now: str, stop: str) -> str:
+    """Return the page's heading for a feature that gets another size."""
+    verb = "CUT" if STOPS.index(stop) < STOPS.index(now) else "EXPAND"
+    return f"{verb} {feature.name}: {_place(now)} to {_place(stop)}"
 
 
 def _read_block(block: list[str], feature: Feature, stop: str) -> Choice:
@@ -204,11 +213,11 @@ def _blocks(lines: list[str]) -> Iterator[list[str]]:
 
 
 def _read_kept(lines: list[str], spec: Spec, found: _Reading) -> None:
-    """Read each feature that stays at its biggest size."""
-    stop = STOPS[-1]
+    """Read each feature that stays at the size it has now."""
     known = {
-        f"- {feature.name}: {_place(stop)}. {_scope(feature, stop)}": feature
+        f"- {feature.name}: {_place(stop)}. {_scope(feature, stop)}": (feature, stop)
         for feature in spec.features
+        for stop in [spec.now(feature)]
     }
     for line in lines:
         # The words before it are looked up whole, so a note can hold this too.
@@ -218,7 +227,7 @@ def _read_kept(lines: list[str], spec: Spec, found: _Reading) -> None:
             found.rest.append(line)
         else:
             note = line.removeprefix(start).removeprefix(f" {NOTE}")
-            found.add(Choice(known[start], stop, note))
+            found.add(Choice(*known[start], note))
 
 
 def _read_untouched(lines: list[str], found: _Reading) -> None:

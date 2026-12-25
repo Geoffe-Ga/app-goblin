@@ -39,6 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     sizing.add_argument(
         "--out", type=Path, required=True, help="a new file outside the app's folder"
     )
+    sizing.add_argument(
+        "--code", type=Path, help="a half-built app's code, if it isn't in the folder"
+    )
     sizing.set_defaults(run=run_slider)
     going = commands.add_parser("ready", help="say whether building may start")
     going.add_argument("--message", help="their yes to the scope, by its id or time")
@@ -72,7 +75,7 @@ def run_slider(options: argparse.Namespace) -> str:
     """Make the scope slider's input, and return what to do with it."""
     spec = read_spec(options.folder)
     trace(options.folder, spec)
-    save_slider_input(options.folder, spec, options.out)
+    save_slider_input(options.folder, spec, options.out, options.code or options.folder)
     return f"Wrote {options.out}. Give it to the scope slider's build.py."
 
 

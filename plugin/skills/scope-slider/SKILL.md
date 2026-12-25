@@ -15,7 +15,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 # Scope Slider
@@ -47,7 +47,7 @@ Write a concrete `scope` for each stop, because Claude will later build or cut t
 - `asked`: where the ask lands. It is always 1 for a `surfaced` feature.
 - `now`: where the plan or the work stands today.
 
-Then set `pick` to the stop you'd build, and say why in `basis`. The slider starts there, and one button takes all your picks. Until the user presses it or touches a slider, the page marks that size as not chosen yet, and so does the brief.
+Then set `pick` to the stop you'd build, and say why in `basis`. One button takes all your picks. A plan's sliders start there too, and work that exists starts at `now`, so nothing gets cut because nobody looked. Until the user presses it or touches a slider, the page marks that size as not chosen yet, and so does the brief.
 
 Add a `risk` to every stop that drops something the ask needs, or that removes a security, privacy or data-loss guard. The user has to see that cost when the slider lands there.
 

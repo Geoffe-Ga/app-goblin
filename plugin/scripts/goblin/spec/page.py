@@ -168,6 +168,9 @@ def _write_feature(feature: Feature) -> Iterator[str]:
     yield f"## {plain(feature.name)}"
     yield say_origin(feature)
     yield plain(say_pick(feature))
+    if feature.today:
+        files = ", ".join(f"`{plain(each)}`" for each in feature.today.seen_in)
+        yield f"In the app today: {feature.today.size}, as {files} shows."
     if feature.needs:
         yield "\n".join(_write_need(feature, need) for need in feature.needs)
     yield "\n".join(

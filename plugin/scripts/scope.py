@@ -18,10 +18,12 @@ from goblin.scope.brief import read_brief
 from goblin.scope.choices import Scope, change, read_scope
 from goblin.scope.pages import (
     list_breaks,
+    list_leaving,
     list_notes,
     list_risks,
     list_untouched,
     save_plan,
+    say_start,
 )
 from goblin.scope.words import count
 from goblin.spec.data import SpecError, read_spec
@@ -76,8 +78,10 @@ def report(scope: Scope, rest: tuple[str, ...] = ()) -> str:
         f"the full spec was about {scope.spec.widest}."
     )
     parts = {
-        "Nobody touched these sliders, so they stand at your picks. Say so when you "
-        "ask for the yes:": list_untouched(scope),
+        f"Nobody touched these sliders, so each size is {say_start(scope)}. Say so "
+        "when you ask for the yes:": list_untouched(scope),
+        "The app does this today, and it would go. Name each one when you ask for the "
+        "yes:": list_leaving(scope),
         "These cuts break something they keep. Ask which way out they want, and set it "
         "with the change command:": list_breaks(scope),
         "Tell them what these sizes leave open:": list_risks(scope),

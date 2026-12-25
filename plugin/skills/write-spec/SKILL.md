@@ -50,6 +50,8 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 - Add a **risk** where a small size leaves out something that protects people or their data.
 - Say what it **needs** from another feature, like merging by itself needs a review. A cut that breaks that then brings up a warning.
 
+**If the app is there already,** read its code and say for each feature which size it has `today`, and in which files you saw it. Go by what the code does, not by its README or its button labels: a size counts only when all of it works. A feature the app hasn't got has no `today`, and its Skeletal size adds nothing. The script looks the files up.
+
 Then pick the size you'd build, and say why in a sentence. The slider shows it beside the size they asked for, and they decide.
 
 ## 5. Write the data, then make the page
@@ -82,7 +84,7 @@ A draft always reads better to whoever wrote it. Attack it from three sides, as 
 
 ## 7. Go on to the scope slider
 
-Tell the person how many features there are and that it's wide on purpose. The sliders start at your picks, and one button takes them all. This step needs no yes, because nothing gets built from it yet.
+Tell the person how many features there are and that it's wide on purpose. The sliders start at your picks, and for an app that's there already at what it does today. One button takes all your picks. This step needs no yes, because nothing gets built from it yet.
 
 The slider's input comes from the same data, so don't write it yourself:
 
@@ -90,7 +92,7 @@ The slider's input comes from the same data, so don't write it yourself:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" slider --folder path/to/the/app --out sheet.json
 ```
 
-Put that file outside the app's folder. Then use the `scope-slider` skill from its step 5, with this file as the sheet.
+Put that file outside the app's folder. If a half-built app's code is somewhere else, add `--code path/to/the/code`. Then use the `scope-slider` skill from its step 5, with this file as the sheet.
 
 ## 8. Save the choices
 
@@ -102,7 +104,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app 
 
 `SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
 
-Read them everything it prints. A size that nobody touched is your pick and not their choice, so name those when you ask for the yes. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
+Read them everything it prints. A size that nobody touched is your pick, or what the app does today, and not their choice, so name those when you ask for the yes. Name each thing that would leave the app too: someone may be using it. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
 
 Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
 

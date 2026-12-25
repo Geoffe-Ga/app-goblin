@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from goblin.decide.sheet import ID
+from goblin.scope.from_code import Today, build_today, check_not_there, check_today
 from goblin.scope.words import names_only_technology
 from goblin.spec.facts import Fact, build_fact, check_facts
 from goblin.spec.gaps import Gaps, build_gaps, check_gaps
@@ -54,6 +55,7 @@ class Feature:
     why: str
     needs: tuple[Need, ...]
     carries_out: tuple[str, ...]
+    today: Today | None
     sizes: tuple[Size, ...]
 
 
@@ -66,6 +68,20 @@ class Spec:
     facts: tuple[Fact, ...]
     gaps: Gaps
     features: tuple[Feature, ...]
+
+    @property
+    def is_in_code(self) -> bool:
+        """Say whether this is about an app that's already there."""
+        return any(feature.today for feature in self.features)
+
+    def now(self, feature: Feature) -> str:
+        """Return the size a feature has before anyone chooses one.
+
+        A new app has nothing yet, so it's the biggest one, which the spec holds.
+        """
+        if feature.today:
+            return feature.today.size
+        return STOPS[0] if self.is_in_code else STOPS[-1]
 
     @property
     def widest(self) -> int:
@@ -124,6 +140,7 @@ def _build(held: dict[str, Any]) -> Spec:
                 why=one_line(each["why"]),
                 needs=tuple(map(build_need, each.get("needs", []))),
                 carries_out=tuple(each.get("carries_out", ())),
+                today=build_today(each.get("today")),
                 sizes=tuple(
                     Size(
                         adds=tuple(map(one_line, size["adds"])),
@@ -164,6 +181,7 @@ def _check_spec(held: Any) -> Iterator[str]:
         for each, n in _twice(features, "name")
     )
     yield from check_needed(features)
+    yield from check_not_there(features)
 
 
 def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:
@@ -181,7 +199,16 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         where,
         words=("name", "why"),
         may=("quote",),
-        others=("id", "origin", "asks_for", "pick", "carries_out", "needs", "sizes"),
+        others=(
+            "id",
+            "origin",
+            "asks_for",
+            "pick",
+            "carries_out",
+            "needs",
+            "today",
+            "sizes",
+        ),
     )
     if not re.fullmatch(ID, str(part_of(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
@@ -192,6 +219,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         yield f'{where} was asked for, so it needs the "quote" that asks for it.'
     yield from _check_stops(held, where)
     yield from check_needs(part_of(held, "needs", []), where)
+    yield from check_today(part_of(held, "today"), where)
     yield from check_lines(part_of(held, "carries_out", []), "carries_out", where)
     sizes = part_of(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
