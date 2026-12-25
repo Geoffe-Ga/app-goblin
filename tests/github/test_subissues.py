@@ -146,6 +146,20 @@ def test_a_child_that_somebody_else_adds_goes_last(
     assert numbers(answer) == epic.children == [2, 7]
 
 
+def test_a_child_that_somebody_else_unlinks_stays_out(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Their change stands, and it doesn't stop this one."""
+    epic = LateEpic(fake, [3, 4, 5], listed=[2, 3, 5])
+    monkeypatch.setattr(fake, "answer", epic.answer)
+
+    answer = run(fake, capsys, "epic", "add", "o/r", "1", "2")
+
+    assert numbers(answer) == epic.children == [3, 5, 2]
+
+
 def test_a_child_that_github_does_not_show_yet_is_a_failure(
     fake: FakeGitHub,
     capsys: pytest.CaptureFixture[str],
