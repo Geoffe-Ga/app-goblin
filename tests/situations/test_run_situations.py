@@ -8,6 +8,8 @@ from typing import Any
 import pytest
 import run_situations
 
+from tests.test_skill_bundle import commit, git
+
 ROOT = Path(__file__).parents[2]
 SCRIPT = "plugin/scripts/greet.py"
 HELLO = "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/greet.py"
@@ -421,3 +423,86 @@ def test_a_script_beside_the_skill_can_be_replayed(app: Path) -> None:
     record(app, with_run(command=command))
 
     assert run_situations.main([], app) == 0
+
+
+@pytest.fixture(name="two")
+def make_two_skills(app: Path) -> Path:
+    """Make a repo with two skills and two situations, all of it committed."""
+    write(app / "plugin/skills/wave/SKILL.md", SKILL)
+    record(app, GREET_ADA, "wave/ada")
+    write(app / "plugin/skills/hum/SKILL.md", "Hum.")
+    git(app, "init", "--quiet", "--initial-branch=main")
+    commit(app)
+    return app
+
+
+@pytest.mark.parametrize(
+    ("changed", "printed"),
+    [
+        ("plugin/skills/wave/SKILL.md", ["wave/ada: passed"]),
+        ("plugin/skills/wave/references/more.md", ["wave/ada: passed"]),
+        ("plugin/skills/hum/SKILL.md", ["Changed, with no situations: hum"]),
+        ("docs/notes.md", []),
+        (
+            "plugin/references/shared.md",
+            [
+                "Changed, with no situations: hum",
+                "greet/ada: passed",
+                "wave/ada: passed",
+            ],
+        ),
+    ],
+)
+def test_only_what_changed_is_replayed(
+    two: Path, capsys: pytest.CaptureFixture[str], changed: str, printed: list[str]
+) -> None:
+    """A change to one skill is that skill's. Any skill may use a shared file."""
+    before = git(two, "rev-parse", "HEAD")
+    path = two / changed
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    write(path, text + "\nOne more line.\n")
+    commit(two)
+
+    assert run_situations.main(["--since", before], two) == 0
+
+    passed = sum(line.endswith("passed") for line in printed)
+    last = f"{passed} of {passed} situations passed."
+    assert capsys.readouterr().out.splitlines() == [
+        *printed,
+        last if passed else "No skill with a situation changed.",
+    ]
+
+
+def test_a_changed_skill_that_fails_is_a_failure(two: Path) -> None:
+    """Even when nobody committed the change yet."""
+    write(two / "plugin/skills/wave/SKILL.md", "Wave.")
+
+    assert run_situations.main(["--since", "HEAD"], two) == 1
+
+
+def test_a_skill_that_was_removed_needs_no_replay(
+    two: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its situations went with it."""
+    shutil.rmtree(two / "plugin/skills/wave")
+    shutil.rmtree(two / "tests/situations/wave")
+
+    assert run_situations.main(["--since", "HEAD"], two) == 0
+    assert "wave" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("since", ["", "nothing-like-this", "--output=stolen"])
+def test_an_unknown_commit_is_never_a_pass(
+    two: Path, capsys: pytest.CaptureFixture[str], since: str
+) -> None:
+    """A slip here would let every skill through."""
+    assert run_situations.main([f"--since={since}"], two) == 1
+    assert capsys.readouterr().err == f"Git can't compare with {since}.\n"
+    assert not (two / "stolen").exists()
+
+
+def test_names_and_a_commit_dont_mix(two: Path) -> None:
+    """Which one counts would be a guess."""
+    with pytest.raises(SystemExit) as stopped:
+        run_situations.main(["greet", "--since", "HEAD"], two)
+    assert stopped.value.code == 2

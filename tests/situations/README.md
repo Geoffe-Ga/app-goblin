@@ -5,6 +5,7 @@ Each file here is something that happened once with a skill, written down so it 
 ```bash
 python3 scripts/run_situations.py            # every skill
 python3 scripts/run_situations.py version    # only the skills you name
+python3 scripts/run_situations.py --since COMMIT    # only what changed since then
 ```
 
 It's free and needs no network. No AI model takes part, so a pass means that the skill's scripts and sentences still fit the situation. It doesn't mean that Claude would follow them.

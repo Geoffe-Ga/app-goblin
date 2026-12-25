@@ -18,6 +18,8 @@ Also run `./scripts/check_directory.sh`. It lists what Claude's directory would 
 
 The script raises the number in the plugin and the package, and writes the entry in `CHANGELOG.md` from the titles of the pull requests merged since the last release. It refuses a number that isn't higher, and it commits nothing.
 
+It also refuses while a skill that changed fails one of its [recorded situations](../tests/situations/README.md). Fix the skill, or change the recording if the new answer is the right one. It names each changed skill that has no situations, and those need a look by hand. A replay is free. It can't show whether Claude would follow a skill, because no AI model takes part.
+
 Read the entry and fix any line a newcomer wouldn't follow. Then commit, and open a pull request titled `chore(release): 0.2.0`. It passes the same gates as any other. The release is out when it merges.
 
 ## Undo a bad release
