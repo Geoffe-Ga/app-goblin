@@ -1,9 +1,11 @@
 """The server answers over MCP, and says whether it's up."""
 
 import asyncio
+import itertools
 import logging
-from collections.abc import Awaitable, Callable
-from typing import Any, TypeVar
+import re
+from collections.abc import Awaitable, Callable, Iterator
+from typing import Any, TypeVar, get_args
 
 import httpx2
 import pytest
@@ -15,9 +17,14 @@ from starlette.testclient import TestClient
 
 import app_goblin
 from app_goblin import server
+from app_goblin.steps import PlanningFile, State, next_step
 
 # The address a host would give it. Nothing here opens a connection.
 BASE_URL = "https://goblin.example"
+
+ASKS_FOR_SUPPORT = (
+    r"\b(?:support|sponsor|donat|tips?\b|pay|paid|buy|price|money|coffee)|\$\d"
+)
 
 Answer = TypeVar("Answer")
 
@@ -42,9 +49,14 @@ def test_lists_two_read_only_tools() -> None:
     """Claude can see that asking changes nothing."""
     tools = ask(lambda client: client.list_tools()).tools
 
-    assert [tool.name for tool in tools] == ["current_version", "next_step"]
+    assert {tool.name: tool.title for tool in tools} == {
+        "current_version": "Current version",
+        "next_step": "Next step",
+    }
     for tool in tools:
+        # Claude's directory wants what a tool does, and when it's useful.
         assert tool.description
+        assert re.fullmatch(r"[^.\n]+\. Useful [^.\n]+\.", tool.description)
         assert tool.input_schema["additionalProperties"] is False
         assert tool.annotations is not None
         assert tool.annotations.read_only_hint is True
@@ -58,8 +70,9 @@ def test_make_tool_still_reaches_the_library() -> None:
     It replaces the library's own model of the arguments, and edits the schema
     that the library publishes.
     """
-    tool = server.make_tool(server.current_version, "Current version")
+    tool = server.make_tool(server.current_version, "Current version", "A number.")
 
+    assert tool.description == "A number."
     assert tool.parameters["additionalProperties"] is False
     assert tool.fn_metadata.validate_arguments({}) == {}
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
@@ -111,6 +124,50 @@ def test_refuses_what_it_does_not_know_and_never_logs_it(
 def test_the_library_logs_errors_only() -> None:
     """This is what keeps callers' words out, whatever the library logs below it."""
     assert logging.getLogger("mcp").level == logging.ERROR
+
+
+def every_state() -> Iterator[State]:
+    """Return each state that an app can be in."""
+    names = get_args(PlanningFile)
+    choices: dict[str, list[Any]] = {
+        "planning_files": [
+            some
+            for count in range(len(names) + 1)
+            for some in itertools.combinations(names, count)
+        ],
+        "interview_done": [False, True],
+        "main_branch": ["missing", "red", "green"],
+        "open_pull_request": [False, True],
+        "issues": ["none", "open", "closed"],
+        "launched": [False, True],
+    }
+    assert set(choices) == set(State.model_fields)
+    for picks in itertools.product(*choices.values()):
+        yield State.model_validate(dict(zip(choices, picks, strict=True)))
+
+
+def test_no_words_from_the_server_ask_for_support_or_money() -> None:
+    """Claude's directory bars ads, so the request for support lives elsewhere."""
+    listed = ask(lambda client: client.list_tools()).model_dump_json()
+    refused = ask(lambda client: client.call_tool("next_step", {})).model_dump_json()
+    steps = {next_step(state) for state in every_state()}
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        slowed = [call_with(http, {}) for _ in range(61)][-1]
+
+    # Every step of the path and the last one, so no answer goes unread.
+    assert len(steps) == 13
+    assert slowed["isError"] is True
+    said = f"{listed} {refused} {steps} {slowed}"
+    assert re.findall(ASKS_FOR_SUPPORT, said, re.IGNORECASE) == []
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["Support App Goblin", "Leave a tip", "Donations welcome", "$5", "a sponsor"],
+)
+def test_a_request_for_support_would_be_caught(words: str) -> None:
+    """The test above would notice one."""
+    assert re.search(ASKS_FOR_SUPPORT, words, re.IGNORECASE)
 
 
 CALL = {
