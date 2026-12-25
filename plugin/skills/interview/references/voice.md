@@ -23,7 +23,7 @@ Clear up a number or a name when it comes up, in the way people do on the phone.
 - "Was that fifteen, one five, or fifty, five zero?"
 - "Is that Marlow, M, A, R, L, O, W?"
 
-Save their words at the pause, at the end and whenever they stop early. Run the `voice` command from the skill on each answer by itself, or two of them run together. Ask only about what you haven't cleared up yet, and leave out the names everyone knows, like Instagram.
+Save their words at the pause, at the end and whenever they stop early, with `--from voice`. Run the `voice` command from the skill on each answer by itself, or two of them run together. Ask only about what you haven't cleared up yet, and leave out the names everyone knows, like Instagram.
 
 Never go on with a number you aren't sure of. If you still can't tell after asking once, ask them to type it.
 

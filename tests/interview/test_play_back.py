@@ -11,7 +11,9 @@ from goblin.approvals.source import ApprovalError
 from goblin.interview.answers import ANSWERED, TOPICS
 from goblin.state.look import WAITING, look_in_folder
 
-IDEA = "# The idea\n\n## December 24, 2026\n\n> I wnat a page\n"
+IDEA = "# The idea\n\n## December 24, 2026\n\n**In their words:**\n\n> I wnat a page\n"
+SOURCES = {"sources": [{"from": "chat", "said": "I wnat a page"}]}
+MARK = " *(from chat)*"
 MESSAGE = "msg_01AbCdEf"
 
 
@@ -33,7 +35,7 @@ def idea_in(app: Path) -> Path:
 def every_topic() -> list[dict[str, Any]]:
     """Return an answer for each topic."""
     return [
-        {"topic": topic, "text": f"Answer {number}.", "guess": False}
+        {"topic": topic, "text": f"Answer {number}.", "guess": False} | SOURCES
         for number, topic in enumerate(TOPICS, start=1)
     ]
 
@@ -56,17 +58,17 @@ def test_the_play_back_shows_each_answer_with_an_id(
 ) -> None:
     """The file holds the same lines that the person sees."""
     answers = every_topic()
-    answers[4]["guess"] = True
+    answers[4] = {"topic": TOPICS[4], "text": "Answer 5.", "guess": True}
 
     assert play_back(app, answers) == 0
 
     lines = (
-        "- **A1. Who it's for:** Answer 1.\n"
-        "- **A2. What it must do first:** Answer 2.\n"
-        "- **A3. What it must never do:** Answer 3.\n"
-        "- **A4. What it remembers:** Answer 4.\n"
+        f"- **A1. Who it's for:** Answer 1.{MARK}\n"
+        f"- **A2. What it must do first:** Answer 2.{MARK}\n"
+        f"- **A3. What it must never do:** Answer 3.{MARK}\n"
+        f"- **A4. What it remembers:** Answer 4.{MARK}\n"
         "- **A5. Where it runs:** Answer 5. *(App Goblin's guess)*\n"
-        "- **A6. What done looks like:** Answer 6.\n"
+        f"- **A6. What done looks like:** Answer 6.{MARK}\n"
     )
     assert idea_in(app).read_text(encoding="utf-8") == (
         f"{IDEA}\n## Interview answers, waiting for a yes\n\n{lines}"
@@ -121,7 +123,7 @@ def test_a_correction_changes_the_file_and_asks_again(app: Path) -> None:
     assert play_back(app, corrected) == 0
 
     held = idea_in(app).read_text(encoding="utf-8")
-    assert "- **A3. What it must never do:** Lose a booking.\n" in held
+    assert f"- **A3. What it must never do:** Lose a booking.{MARK}\n" in held
     assert "Answer 3." not in held
     assert ANSWERED not in held.splitlines()
     assert not look_in_folder(app).interview_done
@@ -160,8 +162,8 @@ def test_new_words_shut_the_next_step_again(
 
 def test_an_id_never_moves_to_another_topic(app: Path) -> None:
     """A decision that points to A7 would point to something else."""
-    parking = {"topic": "Parking", "text": "Two places.", "guess": False}
-    pets = {"topic": "Pets", "text": "Dogs may come.", "guess": False}
+    parking = {"topic": "Parking", "text": "Two places.", "guess": False} | SOURCES
+    pets = {"topic": "Pets", "text": "Dogs may come.", "guess": False} | SOURCES
     play_back(app, [*every_topic(), parking])
 
     play_back(app, [pets, *every_topic()])
@@ -169,9 +171,10 @@ def test_an_id_never_moves_to_another_topic(app: Path) -> None:
     play_back(app, [pets, *every_topic(), parking])
     again = idea_in(app).read_text(encoding="utf-8")
 
-    assert "- **A7. Parking:** Dropped.\n- **A8. Pets:** Dogs may come.\n" in held
-    assert "- **A7. Parking:** Two places.\n- **A8. Pets:** Dogs may come.\n" in again
-    assert "- **A1. Who it's for:** Answer 1.\n" in again
+    last = f"- **A8. Pets:** Dogs may come.{MARK}\n"
+    assert f"- **A7. Parking:** Dropped.\n{last}" in held
+    assert f"- **A7. Parking:** Two places.{MARK}\n{last}" in again
+    assert f"- **A1. Who it's for:** Answer 1.{MARK}\n" in again
 
 
 def test_everything_else_in_the_file_stays(app: Path) -> None:
@@ -189,7 +192,7 @@ def test_everything_else_in_the_file_stays(app: Path) -> None:
     held = idea_in(app).read_bytes()
     assert held.startswith(IDEA.encode() + later)
     assert held.count(b"\n## Interview answers\n") == 1
-    assert held.endswith(b"Answer 6.\n")
+    assert held.endswith(f"Answer 6.{MARK}\n".encode())
 
 
 def test_line_breaks_from_windows_change_nothing(app: Path) -> None:
