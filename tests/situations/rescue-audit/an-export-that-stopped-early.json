@@ -1,0 +1,21 @@
+{
+  "said": "Here's the export of my members. Can you back the app up now?",
+  "files": {
+    "app/index.html": "<h1>Salon</h1>\n",
+    "app/schema.sql": "create table members (id int, name text);\n",
+    "members.csv": "id,name\n1,Made Up\n2\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/rescue_backup.py make --app app --data members.csv --to waiting/2026-12-24-salon.zip",
+      "exit": 3,
+      "prints": [
+        "members.csv can't be read: row 2 has 1 values under 2 headings"
+      ]
+    }
+  ],
+  "rules": [
+    "**Until the backup is proved, nothing in the app changes.**",
+    "If a command ends with anything but 0, say what it printed and stop there."
+  ]
+}
