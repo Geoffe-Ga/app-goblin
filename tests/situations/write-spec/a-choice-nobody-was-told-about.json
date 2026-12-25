@@ -1,0 +1,34 @@
+{
+  "said": "Does the spec hide anything you decided without asking me?",
+  "files": {
+    "choir/docs/goblin/IDEA.md": "# The idea\n\n## December 24, 2026\n\n**In short:** One place for a choir's sheet music.\n\n**In their words:**\n\n> all our sheet music in one place, not in ten email threads\n\n## Interview answers\n\n- **A1. Who it's for:** The singers of one choir. *(from chat)*\n- **A2. What it must do first:** Open a song on a phone. *(from chat)*\n- **A3. What it must never do:** Show the music to strangers. *(from chat)*\n",
+    "choir/docs/goblin/DECISIONS.md": "# Decisions\n",
+    "choir/docs/goblin/spec.json": "{\n \"title\": \"Choir Songbook\",\n \"summary\": \"One place for a choir's sheet music, so nobody sings from an old copy.\",\n \"facts\": [\n  {\n   \"question\": \"May a choir share scans of sheet music?\",\n   \"answer\": \"Only inside the choir.\"\n  }\n ],\n \"features\": [\n  {\n   \"id\": \"songs\",\n   \"name\": \"The song list\",\n   \"origin\": \"asked\",\n   \"quote\": \"all our sheet music in one place\",\n   \"asks_for\": \"Lean\",\n   \"pick\": \"Solid\",\n   \"why\": \"People look for a song by its first line, not its title.\",\n   \"sizes\": [\n    {\n     \"adds\": [\n      \"Everyone opens one page with links to the sheet music.\"\n     ],\n     \"done\": [\n      \"A singer opens a song from a phone.\"\n     ],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"The leader adds and removes songs.\"\n     ],\n     \"done\": [\n      \"A removed song is gone for everyone.\"\n     ],\n     \"issues\": 4,\n     \"risk\": \"Two songs with one title look the same.\"\n    },\n    {\n     \"adds\": [\n      \"People search by title, composer or first line.\"\n     ],\n     \"done\": [\n      \"A first line finds its song.\"\n     ],\n     \"issues\": 7\n    },\n    {\n     \"adds\": [\n      \"Old versions of a song stay, marked as old.\"\n     ],\n     \"done\": [],\n     \"issues\": 10\n    },\n    {\n     \"adds\": [\n      \"Songs sort themselves into programs for each concert.\"\n     ],\n     \"done\": [],\n     \"issues\": 15\n    }\n   ],\n   \"carries_out\": [\n    \"A1\",\n    \"A2\"\n   ],\n   \"rests_on\": [\n    \"hosting\",\n    \"file-store\"\n   ]\n  },\n  {\n   \"id\": \"sign-in\",\n   \"name\": \"Signing in\",\n   \"origin\": \"needed\",\n   \"asks_for\": \"Lean\",\n   \"pick\": \"Lean\",\n   \"why\": \"Publishers don't let sheet music be public.\",\n   \"sizes\": [\n    {\n     \"adds\": [],\n     \"done\": [],\n     \"issues\": 0,\n     \"risk\": \"Anyone with the address can copy the music.\"\n    },\n    {\n     \"adds\": [\n      \"One password that the whole choir shares.\"\n     ],\n     \"done\": [\n      \"Without it, nobody sees a song.\"\n     ],\n     \"issues\": 1\n    },\n    {\n     \"adds\": [\n      \"Each singer signs in as themselves.\"\n     ],\n     \"done\": [],\n     \"issues\": 4\n    },\n    {\n     \"adds\": [\n      \"The leader sees who's in and removes people.\"\n     ],\n     \"done\": [],\n     \"issues\": 6\n    },\n    {\n     \"adds\": [\n      \"Section leaders manage their own section.\"\n     ],\n     \"done\": [],\n     \"issues\": 9\n    }\n   ],\n   \"carries_out\": [\n    \"A3\"\n   ]\n  }\n ],\n \"gaps\": {\n  \"facts\": [],\n  \"security\": [\n   \"Someone who leaves the choir still knows the password.\"\n  ],\n  \"newcomer\": []\n }\n}\n",
+    "choir/docs/goblin/defaults.json": "[\n {\n  \"id\": \"hosting\",\n  \"title\": \"Where it runs\",\n  \"choice\": \"Railway\",\n  \"reason\": \"It runs the app and its database in one place.\",\n  \"change\": \"Say where. It takes about a day before launch.\",\n  \"matters_for\": [],\n  \"ask_again\": {}\n }\n]\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/spec.py write --folder choir",
+      "exit": 0,
+      "prints": [
+        "Features: 2."
+      ]
+    },
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py defaults --folder choir",
+      "exit": 1,
+      "prints": [
+        "SPEC.md rests on choices that aren't listed: file-store."
+      ]
+    }
+  ],
+  "leaves": {
+    "choir/docs/goblin/SPEC.md": [
+      "App Goblin chose by itself: (default: `hosting`), (default: `file-store`)."
+    ]
+  },
+  "rules": [
+    "Add the ones it names with `add-default`, as the `decide` skill says.",
+    "Then show the person what you added and ask for the `decisions` yes again, because the last one doesn't cover it."
+  ]
+}

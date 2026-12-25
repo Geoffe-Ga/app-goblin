@@ -8,6 +8,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+import decisions
 import pytest
 import spec
 import yaml
@@ -77,6 +78,42 @@ def test_the_page_holds_everything_in_the_data(
     assert capsys.readouterr().out == (
         f"Wrote {page_of(app)}. Features: 2. Issues at the widest: about 24.\n"
     )
+
+
+def test_a_feature_names_the_choices_that_the_goblin_made(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The person can find each one on the list, and one that isn't there stops it."""
+    held["features"] = held["features"][:1]
+    held["features"][0] |= {"carries_out": ["A1"], "needs": []}
+    assert write(app, held) == 0
+    assert "(DECISIONS.md)" not in page_of(app).read_text(encoding="utf-8")
+
+    held["features"][0]["rests_on"] = ["hosting", "language"]
+    assert write(app, held) == 0
+
+    page = page_of(app).read_text(encoding="utf-8")
+    assert (
+        "It carries out `A1`. App Goblin chose by itself: (default: `hosting`), "
+        "(default: `language`).\n\n"
+    ) in page
+    assert "It builds on [the idea](IDEA.md) and [the decisions](DECISIONS.md)." in page
+    capsys.readouterr()
+    assert decisions.main(["defaults", "--folder", str(app)]) == 1
+    assert "that aren't listed: hosting, language." in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("names", ["hosting", ["Where it runs"], [""], [3], None])
+def test_a_name_that_no_choice_can_have_is_refused(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str], names: object
+) -> None:
+    """On the page, nothing would see that it isn't on the list."""
+    held["features"][0]["rests_on"] = names
+
+    assert write(app, held) == 1
+    said = 'Booking a visit needs "rests_on" to be a list of IDs, like "hosting".'
+    assert said in capsys.readouterr().err
+    assert not page_of(app).exists()
 
 
 def test_every_word_in_the_data_reaches_the_page(
@@ -349,6 +386,17 @@ def test_the_command_in_the_skill_is_one_the_script_takes(skill: str) -> None:
         spec.run_slider,
     ]
     assert {each.folder for each in options} == {Path("path/to/the/app")}
+
+
+def test_the_skill_checks_the_choices_with_the_right_command(skill: str) -> None:
+    """The list is looked at after the page is made, and before the slider."""
+    (command,) = re.findall(r'decisions\.py" (.*)\n', skill)
+
+    options = decisions.build_parser().parse_args(shlex.split(command))
+
+    assert options.run is decisions.run_defaults
+    order = [skill.index(each) for each in ('spec.py" write', command, "slider --")]
+    assert order == sorted(order)
 
 
 def test_two_features_cannot_share_a_name(
