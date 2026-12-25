@@ -142,10 +142,22 @@ def _check_spec(held: Any) -> Iterator[str]:
         return
     for number, feature in enumerate(features, 1):
         yield from _check_feature(feature, _name_of(feature, number))
-    ids = Counter(filter(_has_words, (_part(each, "id") for each in features)))
     yield from (
-        f"{each} is the ID of {n} features." for each, n in ids.items() if n > 1
+        f"{each} is the ID of {n} features." for each, n in _twice(features, "id")
     )
+    # The choices from the slider come back under the names people see.
+    yield from (
+        f"{n} features are called {each}. Give each its own name."
+        for each, n in _twice(features, "name")
+    )
+
+
+def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:
+    """Yield the words that more than one feature has in a part, and how many do."""
+    held = filter(_has_words, (_part(each, part) for each in features))
+    for words, times in Counter(map(_one_line, held)).items():
+        if times > 1:
+            yield words, times
 
 
 def _check_feature(held: Any, where: str) -> Iterator[str]:

@@ -64,12 +64,12 @@ def _export_feature(feature: Feature) -> dict[str, Any]:
         "asked": STOPS.index(feature.asks_for) + 1,
         "now": len(STOPS),
         "basis": f"{say_pick(feature)} Each size is a guess, counted in issues.",
-        "levels": _export_sizes(feature),
+        "levels": export_sizes(feature),
     }
     return held | {"quote": feature.quote} if feature.quote else held
 
 
-def _export_sizes(feature: Feature) -> list[dict[str, Any]]:
+def export_sizes(feature: Feature) -> list[dict[str, Any]]:
     """Return the five sizes. Each one says that it holds the smaller ones."""
     levels = []
     before = ""

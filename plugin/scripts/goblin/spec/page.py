@@ -11,7 +11,10 @@ from pathlib import Path
 
 from goblin.spec.data import STOPS, Feature, Size, Spec, SpecError, spec_path
 
-LAST_LINE = "<!-- made from {} by spec.py, fingerprint {} -->"
+LAST_LINE = "<!-- made from {} by {}, fingerprint {} -->"
+MADE = re.compile(
+    LAST_LINE.format(r"[\w. ]+", r"\w+\.py", "(?P<fingerprint>[0-9a-f]{16})")
+)
 INTRO = """\
 **This isn't the plan yet.** It's the widest useful version, written that way on \
 purpose. The scope slider trims it next, and nothing gets built before that.
@@ -45,11 +48,7 @@ def save_page(app: Path, spec: Spec) -> Path:
         OSError: A file can't be read or written.
     """
     path = page_path(app)
-    if path.exists() and not is_as_made(path.read_bytes().decode("utf-8")):
-        raise SpecError(
-            f"{path} was written or changed by hand, so it wasn't replaced. Put what "
-            f"it says in {spec_path(app).name}, delete it and run this again."
-        )
+    check_page(path, spec_path(app).name)
     # Half a page would look like one that was changed by hand.
     fresh = path.with_name(f".{path.name}.new")
     try:
@@ -60,12 +59,26 @@ def save_page(app: Path, spec: Spec) -> Path:
     return path
 
 
+def check_page(path: Path, source: str) -> None:
+    """Refuse to replace a page that someone changed by hand.
+
+    Raises:
+        SpecError: The page there now wasn't made from data, or was changed since.
+        OSError: It can't be read.
+    """
+    if path.exists() and not is_as_made(path.read_bytes().decode("utf-8")):
+        raise SpecError(
+            f"{path} was written or changed by hand, so it wasn't replaced. Put what "
+            f"it says in {source}, delete it and run this again."
+        )
+
+
 def write_page(spec: Spec) -> str:
     """Return the whole page."""
     parts = [
-        f"# {_plain(spec.title)}: the full spec",
+        f"# {plain(spec.title)}: the full spec",
         INTRO.format(
-            summary=_plain(spec.summary),
+            summary=plain(spec.summary),
             count=len(spec.features),
             issues=spec.widest,
             picked=spec.picked,
@@ -73,8 +86,13 @@ def write_page(spec: Spec) -> str:
     ]
     for feature in spec.features:
         parts += _write_feature(feature)
+    return finish_page(parts, "spec.json", "spec.py")
+
+
+def finish_page(parts: list[str], source: str, script: str) -> str:
+    """Put a page together, with its fingerprint in the last line."""
     page = "\n\n".join(parts)
-    return f"{page}\n\n{LAST_LINE.format('spec.json', _fingerprint(page))}\n"
+    return f"{page}\n\n{LAST_LINE.format(source, script, _fingerprint(page))}\n"
 
 
 def version_of(page: str) -> str:
@@ -90,17 +108,23 @@ def say_pick(feature: Feature) -> str:
 def is_as_made(text: str) -> bool:
     """Say whether a page is still just as the script wrote it."""
     page, _, last = text.replace("\r\n", "\n").strip().rpartition("\n\n")
-    return last == LAST_LINE.format("spec.json", _fingerprint(page))
+    made = MADE.fullmatch(last)
+    return made is not None and made["fingerprint"] == _fingerprint(page)
+
+
+def say_origin(feature: Feature) -> str:
+    """Say where a feature came from, and which size was asked for."""
+    origin = ORIGIN_WORDS[feature.origin].format(plain(feature.quote))
+    if feature.origin != "added":
+        origin += f" That lands at {feature.asks_for}."
+    return f"{origin} Its ID is `{feature.id}`."
 
 
 def _write_feature(feature: Feature) -> Iterator[str]:
     """Yield the parts of the page about one feature."""
-    origin = ORIGIN_WORDS[feature.origin].format(_plain(feature.quote))
-    yield f"## {_plain(feature.name)}"
-    if feature.origin != "added":
-        origin += f" That lands at {feature.asks_for}."
-    yield f"{origin} Its ID is `{feature.id}`."
-    yield _plain(say_pick(feature))
+    yield f"## {plain(feature.name)}"
+    yield say_origin(feature)
+    yield plain(say_pick(feature))
     yield "\n".join(
         line
         for stop, size in zip(STOPS, feature.sizes, strict=True)
@@ -110,13 +134,13 @@ def _write_feature(feature: Feature) -> Iterator[str]:
 
 def _write_size(stop: str, size: Size) -> Iterator[str]:
     """Yield the lines about one size."""
-    yield f"- **{stop}, {size.issues}:** {_plain(' '.join(size.adds) or NOTHING)}"
-    yield from (f"  - Done means: {_plain(line)}" for line in size.done)
+    yield f"- **{stop}, {size.issues}:** {plain(' '.join(size.adds) or NOTHING)}"
+    yield from (f"  - Done means: {plain(line)}" for line in size.done)
     if size.risk:
-        yield f"  - Risk: {_plain(size.risk)}"
+        yield f"  - Risk: {plain(size.risk)}"
 
 
-def _plain(words: str) -> str:
+def plain(words: str) -> str:
     """Keep words from opening a comment, which would hide the rest of the page."""
     return re.sub(r"<(?=[!?/a-zA-Z])", r"\\<", words)
 

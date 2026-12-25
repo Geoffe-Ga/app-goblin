@@ -1,0 +1,139 @@
+"""Write the plan: the spec at the chosen sizes, and a page about the choices."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+from goblin.decide.page import write_data, write_together
+from goblin.scope.choices import Choice, Scope, as_data, scope_path
+from goblin.spec.page import (
+    check_page,
+    finish_page,
+    page_path,
+    plain,
+    say_origin,
+)
+
+SCRIPT = "scope.py"
+PLAN_INTRO = """\
+**This is the plan.** It holds the size chosen for each feature on the scope slider, \
+about {issues} in all. An issue is one small piece of work, and every number \
+is a guess. Nothing outside this page gets built.
+
+{summary}
+
+It builds on [the idea](IDEA.md), [the decisions](DECISIONS.md) and \
+[the scope](SCOPE.md)."""
+CUT_INTRO = "These are cut on purpose. Nobody adds one back without your yes."
+SCOPE_INTRO = """\
+The size chosen for each feature on the scope slider. [The spec](SPEC.md) says what \
+each one holds, and what isn't in this version."""
+
+
+def save_plan(app: Path, scope: Scope) -> None:
+    """Write SPEC.md, SCOPE.md and the choices as data.
+
+    Raises:
+        SpecError: Someone changed one of the pages by hand.
+        OSError: A file can't be read or written.
+    """
+    spec_page = page_path(app)
+    scope_page = spec_page.with_name("SCOPE.md")
+    check_page(spec_page, "spec.json")
+    check_page(scope_page, "the slider")
+    write_together(
+        {
+            spec_page: write_plan(scope),
+            scope_page: write_scope(scope),
+            scope_path(app): write_data(as_data(scope)),
+        }
+    )
+
+
+def write_plan(scope: Scope) -> str:
+    """Return the spec with only the chosen sizes in it."""
+    parts = [
+        f"# {plain(scope.spec.title)}: the spec",
+        PLAN_INTRO.format(
+            issues=count(scope.issues), summary=plain(scope.spec.summary)
+        ),
+    ]
+    for choice in scope.choices:
+        if _is_in(choice):
+            parts += _write_feature(choice)
+    if cuts := "\n".join(_write_cuts(scope)):
+        parts += ["## Not in this version", CUT_INTRO, cuts]
+    return finish_page(parts, "spec.json and scope.json", SCRIPT)
+
+
+def write_scope(scope: Scope) -> str:
+    """Return the page with the choices, their risks and the person's notes."""
+    rows = [
+        f"| {_cell(each.feature.name)} | {each.stop} | {each.size.issues} |"
+        for each in scope.choices
+    ]
+    table = ["| Feature | Size | Issues |", "|---|---|---|", *rows]
+    parts = [
+        f"# {plain(scope.spec.title)}: the scope",
+        SCOPE_INTRO,
+        "\n".join([*table, f"| **Total, about** |  | **{scope.issues}** |"]),
+    ]
+    if risks := list_risks(scope):
+        parts += ["## What these sizes leave open", _bullets(risks)]
+    quoted = [f"> {plain(line)}".rstrip() for line in scope.note.splitlines()]
+    if notes := [*filter(None, (_bullets(list_notes(scope)), "\n".join(quoted)))]:
+        parts += ["## What you wrote", *notes]
+    return finish_page(parts, "spec.json and scope.json", SCRIPT)
+
+
+def count(issues: int) -> str:
+    """Say how many issues something takes."""
+    return "1 issue" if issues == 1 else f"{issues} issues"
+
+
+def list_risks(scope: Scope) -> list[str]:
+    """Say what each chosen size leaves open."""
+    return [
+        f"{each.feature.name} at {each.stop}: {each.size.risk}"
+        for each in scope.choices
+        if each.size.risk
+    ]
+
+
+def list_notes(scope: Scope) -> list[str]:
+    """Return the notes beside the sliders, each with its feature."""
+    return [f"{each.feature.name}: {each.note}" for each in scope.choices if each.note]
+
+
+def _is_in(choice: Choice) -> bool:
+    """Say whether anything of a feature is in the app."""
+    return any(size.adds for size in choice.kept)
+
+
+def _write_feature(choice: Choice) -> Iterator[str]:
+    """Yield the parts about one feature that's in the plan."""
+    yield f"## {plain(choice.feature.name)}"
+    size = f"**{choice.stop}, about {count(choice.size.issues)}.**"
+    yield f"{size} {say_origin(choice.feature)}"
+    yield _bullets([line for size in choice.kept for line in size.adds])
+    yield "**Done means:**"
+    yield _bullets([line for size in choice.kept for line in size.done])
+    if choice.size.risk:
+        yield f"**What this leaves open:** {plain(choice.size.risk)}"
+
+
+def _write_cuts(scope: Scope) -> Iterator[str]:
+    """Yield what each bigger size would have added, one line for each feature."""
+    for choice in scope.choices:
+        if adds := " ".join(line for size in choice.cut for line in size.adds):
+            whole = "" if _is_in(choice) else ", all of it"
+            yield f"- **{plain(choice.feature.name)}**{whole}: {plain(adds)}"
+
+
+def _bullets(lines: list[str]) -> str:
+    """Return a list for people to read."""
+    return "\n".join(f"- {plain(line)}" for line in lines)
+
+
+def _cell(words: str) -> str:
+    """Keep words from starting another column."""
+    return plain(words).replace("|", "\\|")

@@ -16,7 +16,8 @@ IDEA = "# The idea\n\n> no more phone calls, pls \U0001f4de\n"
 @pytest.fixture(name="planned")
 def make_planned_app(app: Path, held: dict[str, Any]) -> Path:
     """Make an app whose spec was written."""
-    added = json.loads(json.dumps(held["features"][0])) | {"id": "x", "origin": "added"}
+    added = json.loads(json.dumps(held["features"][0]))
+    added |= {"id": "x", "name": "Extra", "origin": "added"}
     del added["quote"], added["asks_for"]
     held["features"].append(added | {"pick": "Skeletal"})
     (app / "docs/goblin/IDEA.md").write_text(IDEA, encoding="utf-8")

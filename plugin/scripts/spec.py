@@ -42,10 +42,13 @@ def run_write(options: argparse.Namespace) -> str:
     """Make the page, and return what to tell the person."""
     spec = read_spec(options.folder)
     page = save_page(options.folder, spec)
-    return (
+    said = (
         f"Wrote {page}. Features: {len(spec.features)}. "
         f"Issues at the widest: about {spec.widest}."
     )
+    if page.with_name("SCOPE.md").exists():
+        said += " It holds every size again, so make the slider and ask for the scope."
+    return said
 
 
 def run_slider(options: argparse.Namespace) -> str:
