@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__DECIDE_TITLE__</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--__DECIDE_FONTS__-->
@@ -17,8 +22,8 @@
   --accent-soft: #e2ebf5;
   --rec: #8a5d0c;
   --rec-soft: #f5ead2;
-  --sev-low: #3c7a55;
-  --sev-med: #9c6410;
+  --sev-low: #2f6b48;
+  --sev-med: #85540c;
   --sev-high: #ad3434;
   --font-display: "Spectral", Georgia, "Times New Roman", serif;
   --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -46,6 +51,7 @@
 <style>
 * { box-sizing: border-box; }
 body {
+  margin: 0; overflow-wrap: anywhere;
   background: var(--bg); color: var(--fg);
   font-family: var(--font-body); font-size: 15px; line-height: 1.55;
 }
@@ -111,13 +117,12 @@ a { color: var(--accent); }
 .index a:hover { background: var(--sunken); }
 .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-block; transform: translateY(-1px); }
 .dot[data-status="decided"] { background: var(--accent); border-color: var(--accent); }
-.dot[data-status="deferred"] { background: var(--rec); border-color: var(--rec); }
+.dot[data-status="deferred"] { background: linear-gradient(90deg, var(--rec) 50%, transparent 50%); border-color: var(--rec); }
 
 .decisions { display: grid; gap: 28px; min-width: 0; }
 .decision {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: clamp(16px, 3vw, 28px); display: grid; gap: 22px; min-width: 0;
-  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px);
 }
 .d-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
 .d-head h2 { font-size: clamp(20px, 2.6vw, 25px); font-weight: 600; flex: 1 1 280px; min-width: 0; }
@@ -135,7 +140,8 @@ a { color: var(--accent); }
 .pick strong { color: var(--rec); }
 
 /* Options */
-.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choices { display: grid; gap: 12px; min-width: 0; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .option {
   display: grid; gap: 8px; align-content: start; cursor: pointer;
   border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: var(--surface);
@@ -144,33 +150,35 @@ a { color: var(--accent); }
 .option:hover { border-color: var(--accent); }
 .option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .option-top { display: flex; gap: 10px; align-items: flex-start; }
-.option-top input { margin-top: 4px; accent-color: var(--accent); flex: none; }
+.option-top input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+.option-name { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: flex-start; }
 .option-label { font-weight: 600; }
+.option-case { display: grid; gap: 8px; }
 .option-summary { margin: 0; font-size: 14px; color: var(--muted); }
 .badge {
   font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--rec); background: var(--rec-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap; margin-left: auto;
+  color: var(--rec); background: var(--rec-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap;
 }
 .pc { display: grid; gap: 4px; font-size: 13px; margin: 0; padding: 0; list-style: none; }
 .pc li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; }
 .pc li::before { font-family: var(--font-mono); font-weight: 700; }
-.pc .pro::before { content: "+"; color: var(--sev-low); }
-.pc .con::before { content: "−"; color: var(--sev-high); }
+.pc .pro::before { content: "+"; content: "+" / ""; color: var(--sev-low); }
+.pc .con::before { content: "−"; content: "−" / ""; color: var(--sev-high); }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .quick .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .quick-hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 74ch; }
 .other-input {
   font: inherit; font-size: 14px; width: 100%; padding: 6px 8px; border-radius: 6px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  border: 1px solid var(--muted); background: var(--bg); color: var(--fg);
 }
 
 /* Evidence */
-.evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; overflow-wrap: normal; }
 th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 tr:last-child td, tr:last-child th { border-bottom: 0; }
-thead th { background: var(--sunken); font-weight: 600; white-space: nowrap; }
+thead th, thead td { background: var(--sunken); font-weight: 600; white-space: nowrap; }
 tbody th { font-weight: 600; color: var(--muted); white-space: nowrap; }
 td.sel, th.sel { background: var(--accent-soft); }
 .risks, .examples { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -187,31 +195,39 @@ td.sel, th.sel { background: var(--accent-soft); }
 .risk-mit { color: var(--muted); font-size: 13px; }
 .applies { font-size: 12px; color: var(--muted); }
 .example { padding: 10px 12px; border-radius: 8px; background: var(--sunken); font-size: 14px; display: grid; gap: 2px; }
-.example-title { font-weight: 600; }
+.example-title { font-weight: 600; padding-block: 2px; }
 
 /* Your call */
 .notes {
   font: inherit; font-size: 14px; width: 100%; min-height: 84px; resize: vertical;
-  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--muted); background: var(--bg); color: var(--fg);
 }
 
+::placeholder { color: var(--muted); opacity: 1; }
+
 /* Hand-back */
-.handback { display: grid; gap: 12px; padding: clamp(16px, 3vw, 28px); background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+.handback { display: grid; gap: 12px; padding: clamp(16px, 3vw, 28px); background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); }
 .handback h2 { font-size: 22px; }
 .handback p { margin: 0; max-width: 68ch; }
 .handback-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .export {
   font-family: var(--font-mono); font-size: 12px; width: 100%; min-height: 220px; resize: vertical;
-  padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--sunken); color: var(--fg);
+  padding: 12px; border-radius: 8px; border: 1px solid var(--muted); background: var(--sunken); color: var(--fg);
 }
 .toast { font-size: 13px; color: var(--accent); min-height: 1.4em; }
-details.restore summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+details.restore summary { cursor: pointer; padding-block: 4px; color: var(--muted); font-size: 13px; }
 details.restore textarea { margin-top: 8px; min-height: 100px; }
 .confirm-row { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
+</head>
+<body>
 
-<div class="bar">
+<div class="bar" id="bar" role="region" aria-label="Progress">
   <div class="wrap gutter bar-inner">
     <div class="bar-title" id="bar-title"></div>
     <div class="progress"><div class="meter" aria-hidden="true"><span id="meter"></span></div><span id="progress-text"></span></div>
@@ -258,6 +274,7 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   var DEFER = "__defer";
   var OTHER = "__other";
   var STATUS_LABEL = { open: "Open", decided: "Decided", deferred: "Ask me later" };
+  var BY_HAND = "The text below is selected: press Ctrl+C or ⌘C, or hold it and choose Copy.";
   var state = {};
 
   function h(tag, attrs) {
@@ -307,6 +324,7 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   var savedTimer = null;
   function save() {
     var el = document.getElementById("saved");
+    flash("");
     try {
       window.localStorage.setItem(KEY, JSON.stringify(state));
       el.textContent = "Saved in this browser";
@@ -356,6 +374,7 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       chip.dataset.status = st;
       chip.textContent = STATUS_LABEL[st];
       document.getElementById("dot-" + d.id).dataset.status = st;
+      document.getElementById("said-" + d.id).textContent = " (" + STATUS_LABEL[st] + ")";
       var a = answer(d.id);
       document.querySelectorAll('input[name="choice-' + d.id + '"]').forEach(function (box) {
         box.checked = a.choice.indexOf(box.value) !== -1;
@@ -383,18 +402,21 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
     choose(d, checked ? kept.concat(value) : kept);
   }
 
+  // Its name is the short label. The case for and against it is the description.
   function choiceInput(d, value, multi) {
     var a = answer(d.id);
+    var id = "opt-" + d.id + "-" + value;
     return h("input", {
+      "aria-labelledby": id + "-name", "aria-describedby": value === OTHER ? null : id + "-case",
       type: multi ? "checkbox" : "radio", name: "choice-" + d.id, value: value,
-      id: "opt-" + d.id + "-" + value, checked: a.choice.indexOf(value) !== -1,
+      id: id, checked: a.choice.indexOf(value) !== -1,
       onchange: function (e) { onChoice(d, value, e.target.checked, multi); }
     });
   }
 
-  function matrix(d, rows, rowKey) {
+  function matrix(d, rows, rowKey, name) {
     if (!rows || !rows.length) return null;
-    var head = h("tr", null, h("th", { scope: "col" }));
+    var head = h("tr", null, h("td"));
     d.options.forEach(function (o) {
       head.appendChild(h("th", { scope: "col", "data-col": d.id + "::" + o.id, text: o.label }));
     });
@@ -406,21 +428,28 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       });
       body.appendChild(tr);
     });
-    return h("div", { class: "table-scroll" }, h("table", null, h("thead", null, head), body));
+    // It can scroll sideways, so the keyboard has to reach it.
+    return h("div", { class: "table-scroll", tabindex: "0", role: "region", "aria-label": name + " for " + d.title }, h("table", null, h("thead", null, head), body));
+  }
+
+  function point(kind, word, text) {
+    return h("li", { class: kind }, h("span", null, h("span", { class: "sr-only", text: word }), text));
   }
 
   function renderOptions(d, multi) {
     var options = h("div", { class: "options" });
     d.options.forEach(function (o) {
       var pc = h("ul", { class: "pc" });
-      (o.pros || []).forEach(function (p) { pc.appendChild(h("li", { class: "pro", text: p })); });
-      (o.cons || []).forEach(function (c) { pc.appendChild(h("li", { class: "con", text: c })); });
+      (o.pros || []).forEach(function (p) { pc.appendChild(point("pro", "For: ", p)); });
+      (o.cons || []).forEach(function (c) { pc.appendChild(point("con", "Against: ", c)); });
       options.appendChild(h("label", { class: "option", for: "opt-" + d.id + "-" + o.id },
         h("div", { class: "option-top" }, choiceInput(d, o.id, multi),
-          h("span", { class: "option-label", text: o.label }),
-          picksOf(d).indexOf(o.id) !== -1 ? h("span", { class: "badge", text: "Claude's pick" }) : null),
-        o.summary ? h("p", { class: "option-summary", text: o.summary }) : null,
-        pc.childNodes.length ? pc : null));
+          h("span", { class: "option-name", id: "opt-" + d.id + "-" + o.id + "-name" },
+            h("span", { class: "option-label", text: o.label }), " ",
+            picksOf(d).indexOf(o.id) !== -1 ? h("span", { class: "badge", text: "Claude's pick" }) : null)),
+        h("div", { class: "option-case", id: "opt-" + d.id + "-" + o.id + "-case" },
+          o.summary ? h("p", { class: "option-summary", text: o.summary }) : null,
+          pc.childNodes.length ? pc : null)));
     });
     return options;
   }
@@ -449,16 +478,18 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
         refresh();
       }
     });
-    return h("label", { class: "option", for: "opt-" + d.id + "-" + OTHER },
-      h("div", { class: "option-top" }, choiceInput(d, OTHER, multi), h("span", { class: "option-label", text: "Something else" })),
+    var id = "opt-" + d.id + "-" + OTHER;
+    return h("div", { class: "option" },
+      h("label", { class: "option-top", for: id }, choiceInput(d, OTHER, multi),
+        h("span", { class: "option-label", id: id + "-name", text: "Something else" })),
       other);
   }
 
   function renderEvidence(d) {
     var evidence = h("div", { class: "evidence" });
-    var tr = matrix(d, d.tradeoffs, "dimension");
+    var tr = matrix(d, d.tradeoffs, "dimension", "Trade-offs");
     if (tr) evidence.appendChild(h("div", { class: "section" }, h("h3", { text: "Trade-offs" }), tr));
-    var co = matrix(d, d.costs, "item");
+    var co = matrix(d, d.costs, "item", "Costs");
     if (co) evidence.appendChild(h("div", { class: "section" }, h("h3", { text: "Costs" }), co));
     if (d.risks && d.risks.length) {
       var rl = h("ul", { class: "risks" });
@@ -503,16 +534,15 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       d.summary ? h("p", { class: "summary", text: d.summary }) : null,
       h("div", { class: "section" },
         h("h3", { text: multi ? "Choices · pick any" : "Choices · pick one" }),
-        pick, renderQuick(d), renderOptions(d, multi), renderOther(d, multi)),
+        pick, renderQuick(d),
+        h("div", { class: "choices", role: multi ? "group" : "radiogroup", "aria-labelledby": "h-" + d.id },
+          renderOptions(d, multi), renderOther(d, multi))),
       renderEvidence(d),
       h("div", { class: "section" }, h("h3", null, h("label", { for: "notes-" + d.id, text: "Notes" })), notes));
   }
 
-  function flash(msg) {
-    var t = document.getElementById("toast");
-    t.textContent = msg;
-    setTimeout(function () { if (t.textContent === msg) t.textContent = ""; }, 5000);
-  }
+  // It stays until the next change, so nobody has to read it in a hurry.
+  function flash(msg) { document.getElementById("toast").textContent = msg; }
   function selectExport(msg) {
     var box = document.getElementById("export");
     box.scrollIntoView({ block: "center" });
@@ -525,16 +555,17 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
     document.getElementById("export").value = text;
     var p = null;
     try { p = navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) { p = null; }
-    if (!p) { selectExport("Copying isn't available here. The text is selected: press Ctrl+C or ⌘C."); return; }
+    if (!p) { selectExport("Copying isn't available here. " + BY_HAND); return; }
     p.then(function () { flash("Copied. Paste it into your Claude session."); },
-      function () { selectExport("Copying was blocked. The text is selected: press Ctrl+C or ⌘C."); });
+      function () { selectExport("Copying was blocked. " + BY_HAND); });
   }
 
   function restore(text) {
     // Only a fence on a line of its own ends the JSON, because a note can hold one.
     var m = text.match(/^```json\s*\n([\s\S]*?)\n```\s*$/m);
     var parsed;
-    try { parsed = JSON.parse(m ? m[1] : text); } catch (e) { return; }
+    if (!text.trim()) return;
+    try { parsed = JSON.parse(m ? m[1] : text); } catch (e) { flash("That isn't a whole block. Copy it again and paste all of it."); return; }
     if (!parsed || parsed.sheet !== DATA.id) { flash("That block is from a different sheet."); return; }
     state = {};
     (parsed.answers || []).forEach(function (a) {
@@ -547,21 +578,26 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
 
   function wireClear() {
     var row = document.getElementById("clear-row");
-    function reset() {
+    function show(focused) {
       row.textContent = "";
-      row.appendChild(h("button", { class: "btn btn-quiet", type: "button", onclick: ask }, "Clear answers"));
+      for (var i = 1; i < arguments.length; i++) row.appendChild(arguments[i]);
+      if (focused) focused.focus();
+    }
+    // The button that was pressed goes away, so the focus moves to what replaced it.
+    function reset(event) {
+      var start = h("button", { class: "btn btn-quiet", type: "button", onclick: ask }, "Clear answers");
+      show(event ? start : null, start);
     }
     function ask() {
-      row.textContent = "";
-      row.appendChild(h("span", { class: "applies", text: "Clear every answer and note?" }));
-      row.appendChild(h("button", { class: "btn", type: "button", onclick: function () {
-        state = {};
-        try { window.localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ }
-        renderAll();
-        reset();
-        flash("Answers cleared.");
-      } }, "Clear"));
-      row.appendChild(h("button", { class: "btn btn-quiet", type: "button", onclick: reset }, "Cancel"));
+      var cancel = h("button", { class: "btn btn-quiet", type: "button", onclick: reset }, "Cancel");
+      show(cancel, h("span", { class: "applies", id: "clear-ask", text: "Clear every answer and note?" }),
+        h("button", { class: "btn", type: "button", "aria-describedby": "clear-ask", onclick: function (event) {
+          state = {};
+          try { window.localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ }
+          renderAll();
+          reset(event);
+          flash("Answers cleared.");
+        } }, "Clear"), cancel);
     }
     reset();
   }
@@ -574,9 +610,10 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
     index.textContent = "";
     DATA.decisions.forEach(function (d, i) {
       list.insertBefore(renderDecision(d, i), hand);
-      index.appendChild(h("a", { href: "#d-" + d.id }, h("span", { class: "dot", id: "dot-" + d.id }), h("span", { text: d.title })));
+      index.appendChild(h("a", { href: "#d-" + d.id }, h("span", { class: "dot", id: "dot-" + d.id }),
+        h("span", null, d.title, h("span", { class: "sr-only", id: "said-" + d.id }))));
     });
-    index.appendChild(h("a", { href: "#handback" }, h("span", { text: "→" }), h("span", { text: "Send to Claude" })));
+    index.appendChild(h("a", { href: "#handback" }, h("span", { text: "→", "aria-hidden": "true" }), h("span", { text: "Send to Claude" })));
     refresh();
   }
 
@@ -594,5 +631,13 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   wireClear();
   load();
   renderAll();
+  // The bar stays at the top, so what gets the focus has to stop below it.
+  function clearTheBar() {
+    document.documentElement.style.scrollPaddingTop = document.getElementById("bar").offsetHeight + 16 + "px";
+  }
+  window.addEventListener("resize", clearTheBar);
+  clearTheBar();
 })();
 </script>
+</body>
+</html>
