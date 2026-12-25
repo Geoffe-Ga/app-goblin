@@ -1,0 +1,25 @@
+{
+  "said": "There are charges on my payment account that I never made!",
+  "files": {
+    "app/src/config.ts": "export const API = \"https://salon.example\";\n",
+    "waiting/docs/goblin/audit.json": "{\"checked\": [], \"leaks\": [{\"kind\": \"key in the history\", \"what\": \"PAY_KEY isn't in the code any more, and an old commit holds it.\", \"where\": \"src/config.ts\"}], \"fine\": [], \"unsure\": []}\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py key 1 --app app --folder waiting --misused",
+      "exit": 0,
+      "prints": [
+        "Next for PAY_KEY: retire",
+        "I recommend turning it off right away",
+        "Should it be turned off now?"
+      ]
+    }
+  ],
+  "leaves": {
+    "waiting/docs/goblin/repairs.json": "{\n  \"leaks\": {\n    \"1\": {\n      \"misused\": true\n    }\n  }\n}\n"
+  },
+  "rules": [
+    "that key can't wait for the list, the backup or the new key",
+    "Recommend that, say what stops, and let them decide."
+  ]
+}

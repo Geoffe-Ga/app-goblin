@@ -4,7 +4,6 @@ import json
 import re
 import shlex
 from pathlib import Path
-from typing import Any
 
 import approvals
 import pytest
@@ -12,9 +11,8 @@ import rescue_audit
 from goblin.rescue.checks.leaks import rank, write_page
 from goblin.rescue.checks.plan import read_plan
 from goblin.rescue.checks.result import Leak, Result
-from goblin.safety.registries import SILENT, NoAnswerError
 
-from tests.rescue.sample import ANSWERS, Backend, build_app, git
+from tests.rescue.sample import ANSWERS, Backend, build_app, git, no_answer
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "rescue-audit"
 PLANTED = [
@@ -27,11 +25,6 @@ PLANTED = [
     "RESEND_API_KEY",
     "WRITING_HELPER_KEY",
 ]
-
-
-def no_answer(_url: str, _body: object = None) -> Any:
-    """Stand in for registries that can't be reached."""
-    raise NoAnswerError(SILENT)
 
 
 @pytest.fixture(name="waiting")

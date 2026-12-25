@@ -55,20 +55,26 @@ def test_the_commands_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     commands = re.findall(r"rescue_repair\.py\" (.+)", text)
     parser = rescue_repair.build_parser()
 
-    read = [
-        parser.parse_args(shlex.split(command.replace("COMMIT", "ab" * 20)))
+    read = {
+        shlex.split(command)[0]: parser.parse_args(
+            shlex.split(command.replace("COMMIT", "ab" * 20))
+        )
         for command in commands
-    ]
+    }
 
-    assert [each.run for each in read] == [
-        rescue_repair.run_record,
-        rescue_repair.run_check,
-        rescue_repair.run_add_checks,
-        rescue_repair.run_plant,
-        rescue_repair.run_prove_checks,
-    ]
-    assert (read[2].install, read[2].also) == (["npm ci"], ["npm test"])
-    assert not read[0].folder.is_relative_to(read[0].app)
+    assert {name: each.run for name, each in read.items()} == {
+        "agree": rescue_repair.run_agree,
+        "record": rescue_repair.run_record,
+        "check": rescue_repair.run_check,
+        "add-checks": rescue_repair.run_add_checks,
+        "plant": rescue_repair.run_plant,
+        "prove-checks": rescue_repair.run_prove_checks,
+        "key": rescue_repair.run_key,
+    }
+    assert read["add-checks"].install == ["npm ci"]
+    assert read["add-checks"].also == ["npm test"]
+    assert (read["key"].done, read["key"].message) == ("retire", "ANSWER_ID")
+    assert not read["record"].folder.is_relative_to(read["record"].app)
 
 
 def test_the_plan_in_the_skill_can_be_read(text: str) -> None:
