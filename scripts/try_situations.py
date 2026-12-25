@@ -15,6 +15,7 @@ a failure before you change a skill. Needs Claude Code, signed in.
 import argparse
 import json
 import os
+import shutil
 import subprocess  # nosec B404
 import sys
 import tempfile
@@ -114,7 +115,7 @@ def read_events(output: str) -> list[dict[str, Any]]:
             events.append(json.loads(line))
         except ValueError:
             continue
-    return events
+    return [event for event in events if isinstance(event, dict)]
 
 
 def read_record(events: list[dict[str, Any]]) -> str:
@@ -181,21 +182,31 @@ def ask(prompt: str, folder: Path, money: float, options: list[str]) -> Answer:
 
 
 def follow(situation: Situation, skill: Path, money: float) -> Answer:
-    """Let Claude use the skill in a fresh copy of the folder."""
-    plugin = skill.parent.parent
-    name = json.loads((plugin / ".claude-plugin/plugin.json").read_text("utf-8"))
-    with tempfile.TemporaryDirectory() as folder:
-        run_situations.write_files(Path(folder), situation.files)
+    """Let Claude use the skill in a fresh copy of the folder.
+
+    The plugin is a copy too, so nothing a trial does can reach the real one.
+    """
+    manifest = skill.parent.parent / ".claude-plugin/plugin.json"
+    name = json.loads(manifest.read_text("utf-8"))["name"]
+    with tempfile.TemporaryDirectory() as made:
+        # Claude Code compares real paths, and a computer's own can be a link.
+        folder, plugin = Path(made).resolve() / "app", Path(made).resolve() / "plugin"
+        folder.mkdir()
+        shutil.copytree(skill.parent.parent, plugin)
+        run_situations.write_files(folder, situation.files)
         return ask(
-            f"/{name['name']}:{skill.name} {situation.said}",
-            Path(folder),
+            f"/{name}:{skill.name} {situation.said}",
+            folder,
             money,
             [
-                *("--plugin-dir", str(plugin), "--permission-mode", "acceptEdits"),
+                *("--plugin-dir", str(plugin), "--add-dir", str(plugin)),
+                *("--permission-mode", "acceptEdits"),
                 *("--tools", "Bash,Read,Write,Edit,Glob,Grep,Skill"),
                 # The plugin's own scripts, with and without quotes, and no others.
                 *("--allowedTools", f"Bash(python3 {plugin}/*)"),
                 f'Bash(python3 "{plugin}/*)',
+                # Or it could write a script there and run that. "//" is a full path.
+                *("--disallowedTools", f"Edit(/{plugin}/**)"),
             ],
         )
 

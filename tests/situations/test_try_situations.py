@@ -28,6 +28,10 @@ calls = json.loads((home / "calls.json").read_text())
 calls.append(dict(
     words=sys.argv[1:], prompt=sys.stdin.read(), env=dict(os.environ),
     files=sorted(path.name for path in pathlib.Path().rglob("*") if path.is_file()),
+    plugin=[
+        sorted(path.name for path in pathlib.Path(folder).rglob("*") if path.is_file())
+        for word, folder in zip(sys.argv, sys.argv[1:]) if word == "--plugin-dir"
+    ],
 ))
 (home / "calls.json").write_text(json.dumps(calls))
 print((home / f"reply-{{len(calls)}}.txt").read_text())
@@ -65,6 +69,7 @@ class Claude:
         words = {"type": "text", "text": "Ada was greeted."}
         self.will_print(
             {"type": "system", "subtype": "init"},
+            "5",
             {"type": "assistant", "message": {"content": [block]}},
             {"type": "user", "message": {"content": [answer]}},
             {"type": "assistant", "message": {"content": [{"type": "thinking"}]}},
@@ -175,15 +180,30 @@ def test_claude_can_run_only_the_plugins_scripts(ready: Path, claude: Claude) ->
     try_situations.main(["greet", "--spend", "2"], ready)
 
     first, second = (call["words"] for call in claude.calls())
-    plugin = ready / "plugin"
+    plugin = first[first.index("--plugin-dir") + 1]
+    assert first[first.index("--add-dir") + 1] == plugin
     assert first[first.index("--allowedTools") + 1 :] == [
         f"Bash(python3 {plugin}/*)",
         f'Bash(python3 "{plugin}/*)',
+        "--disallowedTools",
+        f"Edit(/{plugin}/**)",
     ]
     assert "--allowedTools" not in second
     assert second[second.index("--tools") + 1] == ""
     for words in (first, second):
         assert {"--restricted", "--strict-mcp-config"} <= {*words}
+
+
+def test_claude_works_on_a_copy_of_the_plugin(ready: Path, claude: Claude) -> None:
+    claude.will_do()
+    claude.will_judge("kept", "kept", "kept")
+
+    try_situations.main(["greet", "--spend", "2"], ready)
+
+    first, second = claude.calls()
+    assert first["plugin"] == [["SKILL.md", "greet.py", "plugin.json"]]
+    assert str(ready) not in " ".join(first["words"])
+    assert "--add-dir" not in second["words"]
 
 
 def test_claude_gets_no_other_key(
