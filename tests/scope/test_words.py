@@ -22,6 +22,10 @@ from tests.scope.conftest import data, page
         "next js on the front",
         "Start a Docker server and show the API",
         "Set up Redis and Docker for you",
+        "Redis for users",
+        "A Postgres database, for the members.",
+        # Fair, and refused. The message asks for a line that says who does what.
+        "A database of plants.",
     ],
 )
 def test_a_line_that_only_names_technology_is_caught(line: str) -> None:
@@ -37,6 +41,10 @@ def test_a_line_that_only_names_technology_is_caught(line: str) -> None:
         "The bookings survive a crash, because Postgres keeps them.",
         "An API key that each member can take back.",
         "Songs open from an XML file.",
+        "Members sign in with OAuth, for a safer list.",
+        # Only technology, and missed. Refusing these would refuse fair lines too.
+        "A Docker image that the team runs.",
+        "Redis for users who search.",
         # Everyday words that are also technology.
         "Tables for two.",
         "New jobs.",
