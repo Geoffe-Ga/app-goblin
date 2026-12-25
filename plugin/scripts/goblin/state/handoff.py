@@ -1,17 +1,23 @@
-"""Write what a thread leaves behind for the next one, in a note without secrets.
+"""Write what a thread leaves behind for the next one, and check it on arrival.
 
 An app is built one thread at a time, so it has one note. The newest replaces the
-one before, and git keeps the old ones.
+one before, and git keeps the old ones. A note can be old, wrong or written by
+anybody, so the next thread reads it as claims and compares them with GitHub.
 """
 
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from enum import Enum
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
+from goblin.github.client import Client, GitHubError, pick
 from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import find_secrets
+from goblin.safety.trusted_read import NotOnMainError, read_from_main
+from goblin.state.github_state import DROPPED
 from goblin.state.look import PLANNING_FOLDER
 
 HANDOFF_FILE = "HANDOFF.md"
@@ -33,6 +39,12 @@ PHONE = re.compile(
     r"|\d{3}([ .-])\d{3}\1\d{4})(?!\w)"
 )
 PRIVATE = (("an email address", EMAIL), ("a phone number", PHONE))
+
+# An issue or a pull request, by its number. #12 in a web address isn't one.
+NAMED = re.compile(r"(?<![\w/&#])#([1-9]\d{0,9})\b")
+# Each one costs a request, and anybody's note can hold any number of them.
+MOST_CHECKED = 30
+GONE = frozenset({HTTPStatus.NOT_FOUND, HTTPStatus.GONE})
 
 FIELDS = 'A note has "done", "open" and "tried" as lists, "next" as text, and no more.'
 
@@ -91,22 +103,126 @@ def save_note(app: Path, note: Note) -> Path:
     return path
 
 
-def _place(app: Path) -> Path:
-    """Find where the note belongs, whether or not there's one yet."""
+class Stand(Enum):
+    """How far an issue or a pull request is."""
+
+    OPEN = "open"
+    DONE = "done"
+    LEFT = "left undone"
+
+
+def find_note(app: Path) -> str | None:
+    """Return the note in a folder, or None when there isn't one.
+
+    Raises:
+        HandoffError: The folder isn't there, or a link leads out of it.
+        OSError: The note can't be read.
+    """
+    path = _path(app)
+    if not path.is_file():
+        return None
+    return path.read_bytes().decode("utf-8", errors="replace")
+
+
+def find_note_on_main(client: Client, repo: str) -> str | None:
+    """Return the note on the repo's main branch, or None when there isn't one.
+
+    Raises:
+        OutOfReachError: There is no such repo, or no access to it.
+        GitHubError: GitHub failed.
+    """
+    try:
+        return read_from_main(client, repo, f"{PLANNING_FOLDER}/{HANDOFF_FILE}")
+    except NotOnMainError:
+        return None
+
+
+def compare(client: Client, repo: str, text: str) -> list[str]:
+    """Say how each issue and pull request that a note names really stands.
+
+    Raises:
+        GitHubError: GitHub failed, so the note isn't checked.
+    """
+    claims = _read_claims(text)
+    numbers = list(dict.fromkeys(number for _, number in claims))[:MOST_CHECKED]
+    found = {number: _look_up(client, repo, number) for number in numbers}
+    said = [_judge(part, number, found) for part, number in claims if number in found]
+    if any(number not in found for _, number in claims):
+        said.append(f"Only the first {MOST_CHECKED} numbers were checked.")
+    return said
+
+
+def _read_claims(text: str) -> list[tuple[str, int]]:
+    """Return each number under Done, Open and Next, with the part that names it.
+
+    What was tried says nothing about how a number stands.
+    """
+    part = ""
+    claims: dict[tuple[str, int], None] = {}
+    for line in text.splitlines():
+        if line.startswith("## "):
+            part = line[3:].strip().lower()
+        elif part in ("done", "open", NEXT):
+            claims.update({(part, int(each)): None for each in NAMED.findall(line)})
+    return list(claims)
+
+
+def _look_up(client: Client, repo: str, number: int) -> tuple[Stand, str] | None:
+    """Return how a number stands and what it is, or None when nothing has it."""
+    try:
+        found = client.request("GET", f"/repos/{repo}/issues/{number}")
+    except GitHubError as error:
+        if error.status in GONE:
+            return None
+        raise
+    is_open = pick(found, "state")["state"] == "open"
+    if (pull := found.get("pull_request")) is None:
+        if is_open:
+            return Stand.OPEN, "an open issue"
+        if found.get("state_reason") in DROPPED:
+            return Stand.LEFT, "an issue that was closed without being done"
+        return Stand.DONE, "a closed issue"
+    if is_open:
+        kind = "a draft pull request" if found.get("draft") else "an open pull request"
+        return Stand.OPEN, kind
+    if pull.get("merged_at"):
+        return Stand.DONE, "a merged pull request"
+    return Stand.LEFT, "a pull request that was closed without a merge"
+
+
+def _judge(part: str, number: int, found: dict[int, tuple[Stand, str] | None]) -> str:
+    """Hold one claim against what GitHub says."""
+    names = f'"{part.capitalize()}" names #{number}'
+    if (seen := found[number]) is None:
+        return f"{names}, and there's no such issue or pull request here."
+    stand, what = seen
+    claimed = Stand.DONE if part == "done" else Stand.OPEN
+    if stand is claimed:
+        return f"{names}. It's {what}, so that fits."
+    return f"{names}, but it isn't {claimed.value}. It's {what}."
+
+
+def _path(app: Path) -> Path:
+    """Return where an app's note is, or would be."""
     if not app.is_dir():
         raise HandoffError(f"{app} isn't a folder.")
-    folder = app / PLANNING_FOLDER
+    path = app / PLANNING_FOLDER / HANDOFF_FILE
+    if path.resolve() != app.resolve() / PLANNING_FOLDER / HANDOFF_FILE:
+        raise HandoffError(f"{path} is behind a link.")
+    return path
+
+
+def _place(app: Path) -> Path:
+    """Return where a new note goes."""
+    path = _path(app)
     # A plan can lie loose in its folder. A new docs/goblin would hide it.
-    if not folder.is_dir() and any(
+    if not path.parent.is_dir() and any(
         (app / name).is_file() for name in ("IDEA.md", "DECISIONS.md")
     ):
         raise HandoffError(
             f"The plan lies loose in {app}. Move its files to {PLANNING_FOLDER} "
             "in there first."
         )
-    path = folder / HANDOFF_FILE
-    if path.resolve() != app.resolve() / PLANNING_FOLDER / HANDOFF_FILE:
-        raise HandoffError(f"{path} is behind a link.")
     return path
 
 
