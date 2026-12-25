@@ -14,6 +14,7 @@ size each class of button uses. The styles for the samples have the id "samples"
 """
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -89,7 +90,7 @@ def read_page(markup: str) -> Page:
             raise PageError(f'The page has no "{name}" block, so nothing was checked.')
     try:
         page = _read_looks(json.loads(blocks.held[LOOKS]), blocks.held[SAMPLES], markup)
-    except (ValueError, TypeError, KeyError, AttributeError) as error:
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
         raise PageError(f'The "{LOOKS}" block is damaged: {error!r}') from error
     if not (page.pairs[TEXT] and page.controls):
         raise PageError(f'The "{LOOKS}" block names no {TEXT} pairs or no controls.')
@@ -101,20 +102,40 @@ def _read_looks(held: Any, styles: str, markup: str) -> Page:
     return Page(
         looks=tuple(
             Look(
-                when=dict(look.get("when", {})),
+                when=_words(look.get("when", {})),
                 colors={name: _hex(it) for name, it in look.get("colors", {}).items()},
-                sizes={name: float(it) for name, it in look.get("sizes", {}).items()},
+                sizes={name: _size(it) for name, it in look.get("sizes", {}).items()},
             )
             for look in held["looks"]
         ),
         pairs={
-            kind: tuple((front, back) for front, back in held[kind])
+            kind: tuple((_word(front), _word(back)) for front, back in held[kind])
             for kind in (TEXT, SHAPES)
         },
-        controls=dict(held["controls"]),
+        controls=_words(held["controls"]),
         styles=COMMENT.sub("", styles),
         markup=markup,
     )
+
+
+def _word(value: Any) -> str:
+    """Return a name, and refuse a list or a number in its place."""
+    if not isinstance(value, str):
+        raise TypeError(f"{value!r} isn't a name")
+    return value
+
+
+def _words(held: Any) -> dict[str, str]:
+    """Return names that lead to names."""
+    return {name: _word(value) for name, value in held.items()}
+
+
+def _size(value: Any) -> float:
+    """Return a size in pixels. "Not a number" would pass every comparison."""
+    size = float(value)
+    if not math.isfinite(size):
+        raise ValueError(f"{value!r} isn't a size")
+    return size
 
 
 def _hex(value: Any) -> str:
