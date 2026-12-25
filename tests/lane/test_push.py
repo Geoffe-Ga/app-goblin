@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from goblin.lane.clone import refuse_other_repo
 
-from tests.gate.test_rules import check_run, line_comment
+from tests.gate.answers import check_run, line_comment
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import FakeApp
-from tests.safety.test_secrets import STRIPE, Repo
+from tests.safety.git_repo import STRIPE, Repo
 
 PINNED = f"actions/checkout@{'ab' * 20} # v7.0.1"
 WORKFLOW = """\

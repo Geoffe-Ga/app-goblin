@@ -9,7 +9,7 @@ from tests.lane.fake_app import FakeApp
 from tests.lane.test_open_and_merge import TEXT, options
 from tests.lane.test_push import on_github
 from tests.lane.test_step import PAUSE
-from tests.safety.test_secrets import STRIPE, Repo
+from tests.safety.git_repo import STRIPE, Repo
 
 
 def new_machine(clone: Repo, name: str = "second") -> Repo:

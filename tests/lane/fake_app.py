@@ -10,11 +10,11 @@ from urllib.parse import parse_qs
 from goblin.gate.rules import CLOSES
 
 from tests.epic.fake_repo import REPO, FakeRepo
-from tests.gate.test_rules import ON_PULLS, check_run
+from tests.gate.answers import ON_PULLS, check_run
 from tests.github.fake import Answer, Received
-from tests.review.test_trust import comment as verdict
-from tests.review.test_trust import run
-from tests.safety.test_secrets import Repo
+from tests.review.answers import comment as verdict
+from tests.review.answers import run
+from tests.safety.git_repo import Repo
 
 MAIN = "c0" * 20
 OWNER = {"login": "o", "type": "User"}

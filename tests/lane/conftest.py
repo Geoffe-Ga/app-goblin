@@ -13,7 +13,7 @@ from tests.epic.conftest import MESSAGE, agree, file, make_app
 from tests.github.conftest import fake_github, key
 from tests.github.fake import FakeGitHub
 from tests.lane.fake_app import OWNER, FakeApp
-from tests.safety.test_secrets import Repo
+from tests.safety.git_repo import Repo
 
 __all__ = ["fake_github", "key", "make_app"]
 

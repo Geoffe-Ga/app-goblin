@@ -9,7 +9,7 @@ import pytest
 
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import OWNER, FakeApp
-from tests.safety.test_secrets import STRIPE
+from tests.safety.git_repo import STRIPE
 
 NOTE = {
     "done": ["The booking form saves a visit (#2)."],
