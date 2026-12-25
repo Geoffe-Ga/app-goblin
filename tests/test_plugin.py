@@ -90,7 +90,8 @@ def test_main_prints_the_version_and_succeeds(
 
 
 @pytest.mark.parametrize(
-    "manifest", ["not json", "[]", "{}", '{"version": ""}', '{"version": 1}']
+    "manifest",
+    ["not json", "[]", "{}", '{"version": ""}', '{"version": 1}', '{"version": "9"}'],
 )
 def test_main_explains_a_damaged_manifest(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], manifest: str
