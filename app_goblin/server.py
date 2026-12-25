@@ -5,17 +5,25 @@ stored questions and no log of what a caller sent.
 """
 
 import logging
+import time
+import types
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
-from mcp.server import MCPServer
+from mcp.server import MCPServer, ServerRequestContext
+from mcp.server.context import CallNext, HandlerResult, ServerMiddleware
+from mcp.server.mcpserver.tools import Tool
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp_types import ToolAnnotations
+from mcp_types import CallToolResult, TextContent, ToolAnnotations
 from starlette.applications import Starlette
 from starlette.datastructures import State
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from app_goblin import __version__
+from app_goblin.limits import RateLimit
+from app_goblin.steps import next_step
 
 # Questions are a few hundred bytes. The library would accept 4 MB.
 MAX_REQUEST_BYTES = 64 * 1024
@@ -50,12 +58,66 @@ async def health(_request: Request[State]) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-def create_app() -> Starlette:
+def make_tool(answer: Callable[..., Any], title: str) -> Tool:
+    """Make a read-only tool that refuses fields it doesn't know.
+
+    The library drops unknown fields, so a misspelled one would get a wrong
+    answer and no warning.
+    """
+    tool = Tool.from_function(answer, title=title, annotations=READ_ONLY)
+    tool.fn_metadata.arg_model = types.new_class(
+        "Arguments", (tool.fn_metadata.arg_model,), {"extra": "forbid"}
+    )
+    tool.parameters["additionalProperties"] = False
+    return tool
+
+
+def caller_of(request: Request[State] | None) -> str:
+    """Tell callers apart by their network address.
+
+    Railway's edge puts the address in X-Real-IP. Everyone who asks through
+    claude.ai may share a few of Anthropic's addresses, so a busy minute there
+    can slow somebody else down. The plugin works without an answer.
+    """
+    if request is None:
+        return "unknown"
+    direct = request.client.host if request.client else "unknown"
+    return request.headers.get("x-real-ip", direct)
+
+
+def slow_down(limit: RateLimit) -> ServerMiddleware[Any]:
+    """Answer a flood of tool calls with a wait, before any work is done."""
+
+    async def check(
+        ctx: ServerRequestContext[Any, Any], call_next: CallNext
+    ) -> HandlerResult:
+        if ctx.method != "tools/call":
+            return await call_next(ctx)
+        wait = limit.seconds_to_wait(caller_of(ctx.request))
+        if not wait:
+            return await call_next(ctx)
+        text = f"Slow down: too many calls in a minute. Free in {wait} seconds."
+        return CallToolResult(
+            content=[TextContent(type="text", text=text)], is_error=True
+        )
+
+    return check
+
+
+def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
     """Build the web app: the tools at /mcp and a health check at /health."""
     # Below ERROR, the library logs names that a caller sent.
     logging.getLogger("mcp").setLevel(logging.ERROR)
-    server = MCPServer("App Goblin", version=__version__, log_level="ERROR")
-    server.add_tool(current_version, title="Current version", annotations=READ_ONLY)
+    server = MCPServer(
+        "App Goblin",
+        version=__version__,
+        log_level="ERROR",
+        tools=[
+            make_tool(current_version, "Current version"),
+            make_tool(next_step, "Next step"),
+        ],
+        middleware=[slow_down(RateLimit(clock=clock))],
+    )
     server.custom_route("/health", methods=["GET"])(health)
     # Stateless, so any copy of the server can answer and none remembers a caller.
     return server.streamable_http_app(
