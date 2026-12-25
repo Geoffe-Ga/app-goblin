@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warmly design choices</title>
+<title>Fireside design choices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Figtree:wght@400;600;700&family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Instrument+Sans:wght@400;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;600&family=Newsreader:opsz,wght@6..72,400..600&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 /* VOICE  everyday and tender: a stationery sample book, calm and exact
    IDEA   a paper-sample swatch book: each question is a page of real samples you can hold up to the light
-   PICTURE a live phone showing the Warmly home screen, rebuilt from every pick as you make it
-   COLOUR Warmly's own: pink paper, warm ink, wine-coral; samples stay on paper even at night
-   TYPE   the page itself keeps Warmly's system face, so the samples are the only new voices
+   PICTURE a live phone showing the Fireside home screen, rebuilt from every pick as you make it
+   COLOUR Fireside's own: pink paper, warm ink, wine-coral; samples stay on paper even at night
+   TYPE   the page itself keeps Fireside's system face, so the samples are the only new voices
    LAYOUT laptop: questions left, sticky phone right; phone: title, phone, questions, copy */
 :root{color-scheme:light dark;
 --bg:light-dark(#fff7f8,#1b1517);--ink:light-dark(#2e2a2b,#f6e8eb);--muted:light-dark(#5c5356,#c7b3b9);
@@ -66,21 +66,17 @@ legend{padding:0;float:left;width:100%}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 .msg{min-height:1.6em;font-size:1rem;color:var(--muted)}
 
-/* ===== The Warmly sample (light paper, the product's own tokens) ===== */
-.w{--paper:#fff7f8;--ink:#2e2a2b;--muted:#5c5356;--coral:#e35d7a;--blush:#fde4e8;--soft:#f7a7b5;--strong:#a8324e;--line:#a8687a;--surface:#fff;--on:#fff;--a2:#a8324e;--a2f:#fbd6de;--art2:#e35d7a;--r:12px;--rb:12px;
+</style>
+<style id="samples">
+/* The Fireside sample. Its colors and sizes come from the "looks" data below, and from nowhere else. */
+.w{--r:12px;--rb:12px;
 --fh:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fb:var(--fh);--hw:700;--hz:1;
 color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--fb);text-align:start;overflow-wrap:anywhere}
 .w[data-font=letterpress]{--fh:"Fraunces",Georgia,serif;--fb:"Figtree",system-ui,sans-serif;--hw:600}
 .w[data-font=editorial]{--fh:"Newsreader",Georgia,serif;--fb:"Inter Tight",system-ui,sans-serif;--hw:500;--hz:1.08}
 .w[data-font=rounded]{--fh:"Nunito",system-ui,sans-serif;--fb:"Nunito",system-ui,sans-serif;--hw:800}
 .w[data-font=contrast]{--fh:"Instrument Serif",Georgia,serif;--fb:"Instrument Sans",system-ui,sans-serif;--hw:400;--hz:1.2}
-.w[data-accent=plum]{--a2:#6d3b63;--a2f:#ecdbe8;--art2:#8c5a80}
-.w[data-accent=sage]{--a2:#3f6b55;--a2f:#dcebe2;--art2:#6f9a83}
-.w[data-accent=apricot]{--a2:#8a4b14;--a2f:#f9e2cc;--art2:#e0925a}
-.w[data-eve=on]{color-scheme:dark;--paper:#221b1e;--ink:#f7ebee;--muted:#cdb9bf;--surface:#2d2428;--blush:#3a2a30;--soft:#6b4552;--strong:#f08ca2;--line:#b58796;--on:#2a1016;--a2:#f08ca2;--a2f:#4a2f38;--art2:#c45a74}
-.w[data-eve=on][data-accent=plum]{--a2:#dcaad0;--a2f:#43303f;--art2:#a77399}
-.w[data-eve=on][data-accent=sage]{--a2:#a3d2b8;--a2f:#2c3d34;--art2:#6f9a83}
-.w[data-eve=on][data-accent=apricot]{--a2:#f2b483;--a2f:#47331f;--art2:#c7834f}
+.w[data-eve=on]{color-scheme:dark}
 .w[data-shape=pill]{--r:22px;--rb:999px}
 .w[data-shape=pressed]{--r:14px;--rb:12px}
 .w[data-shape=stamp]{--r:4px;--rb:4px}
@@ -98,9 +94,9 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
 .w[data-head=swash] .h{color:var(--ink);font-size:calc(2em*var(--hz));letter-spacing:-.02em;text-decoration:underline wavy var(--coral) 2px;text-underline-offset:.22em;text-decoration-skip-ink:none}
 .w[data-head=script] .greet{display:block}
 .w[data-head=script] .h{color:var(--ink)}
-.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:6px 18px;border:2px solid var(--strong);border-radius:var(--rb);background:var(--strong);color:var(--on);font:600 .95em/1.2 var(--fb);text-align:center}
+.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--button);padding:6px 18px;border:2px solid var(--strong);border-radius:var(--rb);background:var(--strong);color:var(--on);font:600 .95em/1.2 var(--fb);text-align:center}
 .w .btn.s2{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.w .btn.sm{min-height:30px;padding:2px 10px;font-size:.92em;border-radius:min(var(--rb),10px)}
+.w .btn.sm{padding:2px 10px;font-size:.92em;border-radius:min(var(--rb),10px)}
 .w[data-shape=pill] .btn.sm{border-radius:999px}
 .w .btn .ic{width:16px;height:16px}
 .w[data-shape=pressed] .btn{box-shadow:0 3px 0 color-mix(in srgb,var(--strong),#000 38%);margin-bottom:3px}
@@ -109,12 +105,12 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
 .w[data-shape=stamp] .btn.s2{box-shadow:3px 3px 0 var(--soft)}
 .w .wide{width:100%}
 .w .chips{display:flex;flex-wrap:wrap;gap:6px}
-.w .chip{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:2px 10px;border:2px solid var(--line);border-radius:min(var(--rb),10px);background:var(--surface);font-size:.85em}
+.w .chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--chip);padding:2px 12px;border:2px solid var(--line);border-radius:min(var(--rb),10px);background:var(--surface);font-size:.85em}
 .w[data-shape=pill] .chip{border-radius:999px}
 .w .chip.on{background:var(--blush)}
 .w .chip .ic{width:14px;height:14px;display:inline;stroke-width:2.5}
 .w .tiles{display:grid;gap:10px}
-.w .tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:var(--r);background:var(--blush);color:var(--ink)}
+.w .tile{display:flex;align-items:center;gap:12px;min-height:var(--tile);padding:12px 14px;border:2px solid var(--line);border-radius:var(--r);background:var(--blush);color:var(--ink)}
 .w .tile b{display:block;font-weight:600;line-height:1.3}
 .w .tile small{display:block;color:var(--muted);font-size:.85em;line-height:1.35}
 .w .trio{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -131,9 +127,9 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
 .w[data-layout=focus] .hb{text-align:center}
 .w[data-surface=lifted] .tile,.w[data-surface=lifted] .card{border-color:transparent;background:var(--surface);box-shadow:0 1px 2px rgb(46 42 43/.07),0 8px 20px -8px rgb(168 50 78/.28)}
 .w[data-surface=tinted] .tile{border-color:transparent;background:var(--blush);border-radius:calc(var(--r) + 6px)}
-.w[data-surface=tinted] .card{border-color:transparent;background:color-mix(in srgb,var(--blush) 55%,var(--surface));border-radius:calc(var(--r) + 6px)}
+.w[data-surface=tinted] .card{border-color:transparent;background:var(--tint);border-radius:calc(var(--r) + 6px)}
 .w[data-surface=stationery] .tile{background:var(--surface);outline:1.5px dashed var(--soft);outline-offset:-7px}
-.w[data-surface=stationery] .card{padding-left:30px;line-height:26px;background:linear-gradient(90deg,transparent 18px,var(--soft) 18px 20px,transparent 20px),repeating-linear-gradient(transparent 0 25px,color-mix(in srgb,var(--soft) 60%,transparent) 25px 26px) 0 13px,var(--surface)}
+.w[data-surface=stationery] .card{padding-left:30px;line-height:26px;background:linear-gradient(90deg,transparent 18px,var(--soft) 18px 20px,transparent 20px),repeating-linear-gradient(transparent 0 25px,var(--rule) 25px 26px) 0 13px,var(--surface)}
 .w .ico{display:grid;place-items:center;flex:none;color:var(--a2)}
 .w .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
 .w .ic.brand{stroke:none;fill:var(--coral)}
@@ -151,7 +147,7 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
 .w .art .st1,.w .art .st2{fill:none;stroke-width:3.5;stroke-linecap:round}
 .w .art .st1{stroke:var(--strong)}.w .art .st2{stroke:var(--art2)}
 .w .art .hf{fill:var(--strong);stroke:var(--paper);stroke-width:3}
-.w .art .sh{fill:rgb(46 42 43/.12)}
+.w .art .sh{fill:var(--ink);fill-opacity:.12}
 .w .art .fs{fill:var(--soft)}.w .art .fc{fill:var(--art2)}.w .art .fa{fill:var(--strong)}.w .art .fsun{fill:var(--coral);opacity:.55}
 .w .art .stem{fill:none;stroke:var(--a2);stroke-width:2;stroke-linecap:round}
 .w .art .leaf{fill:var(--a2f);stroke:var(--a2);stroke-width:1.5}
@@ -179,7 +175,7 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter></svg>
 <main class="main">
   <header class="intro">
-    <h1>How should Warmly look?</h1>
+    <h1>How should Fireside look?</h1>
     <p class="lede">Ten choices about type, icons, pictures, layout and feel. Pick one sample on each page; the phone puts your picks together as you go. When you're done, copy them back to Claude to build.</p>
     <p class="small">Every sample uses made-up journal entries. Whatever you pick, fonts and pictures ship inside the app, text keeps AA contrast and controls stay 44px.</p>
     <ul class="idx" id="idx"></ul>
@@ -191,7 +187,7 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
   <div class="qs" id="qs"></div>
   <section class="out" id="out" aria-labelledby="out-h">
     <h2 id="out-h">Your picks, ready for Claude</h2>
-    <p class="small">Copy this and paste it to Claude. Anything you didn't pick stays as Warmly is today.</p>
+    <p class="small">Copy this and paste it to Claude. Anything you didn't pick stays as Fireside is today.</p>
     <div class="note" style="display:block"><label for="overall">Anything else Claude should know?</label>
       <textarea id="overall" placeholder="For example: keep the home screen calm, I love the threads but thinner"></textarea></div>
     <div class="row"><button class="btnx" id="copy" type="button">Copy for Claude</button><button class="btnx s" id="reset" type="button">Start over</button><span class="msg" id="msg" role="status"></span></div>
@@ -199,10 +195,27 @@ color-scheme:light;background:var(--paper);color:var(--ink);font:400 15px/1.55 v
     <textarea id="spec" readonly></textarea>
   </section>
 </main>
+<script type="application/json" id="looks">
+{
+"looks":[
+ {"when":{},"colors":{"paper":"#fff7f8","ink":"#2e2a2b","muted":"#5c5356","coral":"#e35d7a","blush":"#fde4e8","soft":"#f7a7b5","strong":"#a8324e","line":"#a8687a","surface":"#ffffff","on":"#ffffff","a2":"#a8324e","a2f":"#fbd6de","art2":"#e35d7a","tint":"#fef0f2","rule":"#facad3"},"sizes":{"button":44,"chip":44,"tile":56}},
+ {"when":{"accent":"plum"},"colors":{"a2":"#6d3b63","a2f":"#ecdbe8","art2":"#8c5a80"}},
+ {"when":{"accent":"sage"},"colors":{"a2":"#3f6b55","a2f":"#dcebe2","art2":"#6f9a83"}},
+ {"when":{"accent":"apricot"},"colors":{"a2":"#8a4b14","a2f":"#f9e2cc","art2":"#e0925a"}},
+ {"when":{"eve":"on"},"colors":{"paper":"#221b1e","ink":"#f7ebee","muted":"#cdb9bf","surface":"#2d2428","blush":"#3a2a30","soft":"#6b4552","strong":"#f08ca2","line":"#b58796","on":"#2a1016","a2":"#f08ca2","a2f":"#4a2f38","art2":"#c45a74","tint":"#34272c","rule":"#523841"}},
+ {"when":{"eve":"on","accent":"plum"},"colors":{"a2":"#dcaad0","a2f":"#43303f","art2":"#a77399"}},
+ {"when":{"eve":"on","accent":"sage"},"colors":{"a2":"#a3d2b8","a2f":"#2c3d34","art2":"#6f9a83"}},
+ {"when":{"eve":"on","accent":"apricot"},"colors":{"a2":"#f2b483","a2f":"#47331f","art2":"#c7834f"}}
+],
+"text":[["ink","paper"],["muted","paper"],["strong","paper"],["a2","paper"],["on","strong"],["ink","surface"],["muted","surface"],["a2","surface"],["ink","blush"],["muted","blush"],["ink","tint"],["a2","tint"],["ink","soft"],["ink","rule"],["surface","a2"]],
+"shapes":[["line","paper"],["line","surface"],["line","blush"],["a2","blush"]],
+"controls":{"btn":"button","chip":"chip","tile":"tile"}
+}
+</script>
 <script>
 {
 const Q=[
-{id:'font',name:'Typeface',ask:'Which typefaces should Warmly speak in?',why:'Fonts would be bundled with the app (all are open-licensed), so nothing is fetched from a font service and it still works offline.',opts:[
+{id:'font',name:'Typeface',ask:'Which typefaces should Fireside speak in?',why:'Fonts would be bundled with the app (all are open-licensed), so nothing is fetched from a font service and it still works offline.',opts:[
  {v:'system',n:'The device’s own',d:'Today: San Francisco on Apple, Segoe on Windows, Roboto on Android.',today:1,spec:'Keep the system-ui stack; no font files.'},
  {v:'letterpress',n:'Letterpress',d:'Fraunces, a soft old-style serif with rounded ends, over Figtree.',spec:'Headings Fraunces (variable, SOFT 100, opsz auto) at 600; body and controls Figtree 400/600. Self-host Latin-subset woff2.'},
  {v:'editorial',n:'Quiet editorial',d:'Newsreader, a book serif made for reading, with Inter Tight for controls.',spec:'Headings Newsreader 500 (opsz auto); body and controls Inter Tight 400/600. Self-host Latin-subset woff2.'},
@@ -219,7 +232,7 @@ const Q=[
  {v:'duo',n:'Duotone',d:'Line icons with a pale wash inside each shape.',spec:'Duotone: line icons plus a pale accent fill on closed shapes.'},
  {v:'medal',n:'Medallions',d:'White line icons in a solid accent circle.',spec:'Medallions: line icons in surface colour inside a 44px accent circle (52px on home tiles).'},
  {v:'sketch',n:'Hand-drawn',d:'The same set, slightly wobbly, like pen on paper.',spec:'Hand-drawn: line icons with a fixed SVG roughen filter (feTurbulence 0.9 + displacement 1.8) and a pale wash fill. Static, no animation.'}]},
-{id:'art',name:'Pictures',ask:'Which pictures should Warmly have?',why:'Drawn for Warmly as inline SVG in its own colours, for the home screen, empty states and sign-in. No photos and nothing loaded from elsewhere.',opts:[
+{id:'art',name:'Pictures',ask:'Which pictures should Fireside have?',why:'Drawn for Fireside as inline SVG in its own colours, for the home screen, empty states and sign-in. No photos and nothing loaded from elsewhere.',opts:[
  {v:'none',n:'No pictures',d:'Today: type and colour only.',today:1,spec:'No illustrations.'},
  {v:'threads',n:'Two threads',d:'Two lines that wind and meet at a small heart: two people, their own paths.',spec:'“Two threads”: two 3.5px strokes (wine and second accent) crossing at a heart on blush; vary the curves per screen.'},
  {v:'papercut',n:'Paper cut',d:'Layered hills cut from pink paper, each with a soft drop shadow, and a low sun.',spec:'“Paper cut”: 3 layered hill shapes (soft pink, accent, wine) with 3px offset shadows at 12% ink, and a sun disc.'},
@@ -249,12 +262,12 @@ const Q=[
  {v:'still',n:'Still',d:'Today: nothing moves.',today:1,spec:'No motion.'},
  {v:'gentle',n:'Gentle arrival',d:'Each part of a new screen rises into place, 70ms apart.',spec:'On route change: fade and rise 12px, 450ms, 70ms stagger. Off under prefers-reduced-motion.'},
  {v:'tender',n:'Tender',d:'A slower arrival, pictures that draw themselves and a heartbeat on the logo.',spec:'Rise 700ms with 110ms stagger; picture strokes draw in over 1.8s; logo heart beats twice after saving. All off under prefers-reduced-motion.'}]},
-{id:'eve',name:'Evening',ask:'Should Warmly have an evening theme?',why:'The PRD (UI-001) says light only. Choosing an evening theme means amending the PRD first.',opts:[
+{id:'eve',name:'Evening',ask:'Should Fireside have an evening theme?',why:'The PRD (UI-001) says light only. Choosing an evening theme means amending the PRD first.',opts:[
  {v:'light',n:'Light only',d:'Today: always pink paper.',today:1,spec:'Stay light-only (PRD UI-001).'},
  {v:'on',n:'Evening theme',d:'Deep rose-brown paper with light ink, following the device setting.',spec:'Add an evening theme following prefers-color-scheme (paper #221b1e, ink #f7ebee, wine #f08ca2). Needs a PRD UI-001 amendment first.'}]}
 ];
 const DEF={};Q.forEach(q=>DEF[q.id]=q.opts.find(o=>o.today).v);
-const KEY='warmly-decide-v1';
+const KEY='fireside-decide-v1';
 let st={picks:{},notes:{},overall:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.picks)st=Object.assign(st,s)}catch(e){}
 if(window.claude?.hot?.data?.picks)st=window.claude.hot.data;
@@ -284,7 +297,7 @@ papercut:`<rect width="320" height="130" class="bgp"/><circle cx="236" cy="46" r
 botanical:`<rect width="320" height="130" class="bgp"/><circle cx="160" cy="68" r="34" class="ring"/>${heartAt(160,68,1.6,'hf')}<g>${sprig}</g><g transform="translate(320 0) scale(-1 1)">${sprig}</g>`,
 letters:`<rect width="320" height="130" class="bgb"/><path class="dash" d="M26 112C52 78 70 64 96 58"/>${heartAt(20,118,.7,'hf')}<g transform="rotate(-8 166 56)"><rect class="paper" x="118" y="18" width="96" height="72" rx="4"/><path class="rule" d="M132 36h62M132 48h54M132 60h40"/></g><rect class="env" x="104" y="52" width="116" height="70" rx="6"/><path class="fl" d="M106 56l56 36 56-36"/><circle class="seal" cx="162" cy="92" r="12"/>${heartAt(162,92,.8,'wh')}`};
 const art=o=>o.art==='none'?'':`<div class="art rise" style="--i:0"><svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice">${ART[o.art]}</svg></div>`;
-const bar=()=>`<div class="bar"><span class="logo">${I('heart','brand')}<span>Warmly</span></span><span class="sync">All saved</span><span class="btn s2 sm">${I('lock')}Lock</span><span class="btn s2 sm">Menu</span></div>`;
+const bar=()=>`<div class="bar"><span class="logo">${I('heart','brand')}<span>Fireside</span></span><span class="sync">All saved</span><span class="btn s2 sm">${I('lock')}Lock</span><span class="btn s2 sm">Menu</span></div>`;
 const hb=(i=1)=>`<div class="hb rise" style="--i:${i}"><p class="greet">Good evening,</p><p class="h">Your journal</p><p class="lead">A private place to write about your relationship and get ready to talk.</p></div>`;
 const ENTRIES=[['Tue 3 Dec','We talked about the holidays and it went better than I expected.','Hopeful'],['Sat 30 Nov','I felt unheard when our plans changed at the last minute.','Hurt'],['Wed 27 Nov','A quiet evening. We cooked together and laughed a lot.','Close']];
 const entry=(e,i)=>`<div class="card rise" style="--i:${i}"><span class="d">${e[0]}</span><p>${e[1]}</p><div class="chips"><span class="chip on">${I('check')}${e[2]}</span></div></div>`;
@@ -308,6 +321,13 @@ const FR={
  motion:()=>bar()+`<div class="pad">${hb(1)}<div class="tiles">${T3.slice(0,2).map((t,i)=>`<span class="tile rise" style="--i:${i+2}">${ICO(t[0])}<b>${t[1]}</b></span>`).join('')}</div></div>`,
  eve:o=>bar()+art(o)+`<div class="pad">${hb()}<div class="tiles"><span class="tile">${ICO('journal')}<b>Write in your journal</b></span></div><span class="btn">Write a new entry</span></div>`
 };
+const DATA=JSON.parse(document.getElementById('looks').textContent);
+// Set the picks on a sample, with the colors and sizes they lead to. A later look wins.
+const dress=(el,o)=>{
+ Object.keys(o).forEach(k=>el.setAttribute('data-'+k,o[k]));
+ DATA.looks.filter(l=>Object.keys(l.when).every(k=>o[k]===l.when[k])).forEach(l=>{
+  Object.entries(l.colors).forEach(([k,v])=>el.style.setProperty('--'+k,v));
+  Object.entries(l.sizes||{}).forEach(([k,v])=>el.style.setProperty('--'+k,v+'px'))})};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qs=document.getElementById('qs');
 qs.innerHTML=Q.map((q,qi)=>`<section id="q-${q.id}" aria-labelledby="l-${q.id}"><fieldset><legend><div class="qh"><h2 class="qn" id="l-${q.id}"><span>${qi+1}</span>${q.ask}</h2>${q.replay?`<button type="button" class="btnx s" id="replay">Play again</button>`:''}</div></legend><p class="why">${q.why}</p><div class="opts">${q.opts.map(o=>`<label class="opt" for="${q.id}-${o.v}"><span class="ol"><input type="radio" name="${q.id}" id="${q.id}-${o.v}" value="${o.v}">${o.n}${o.today?'<span class="tag">Today</span>':''}</span><span class="od">${o.d}</span><span class="pv"><span class="w" data-q="${q.id}" data-v="${o.v}" aria-hidden="true"></span></span></label>`).join('')}</div></fieldset><div class="note"><label for="note-${q.id}">Note on ${q.name.toLowerCase()} (optional)</label><input id="note-${q.id}" type="text" autocomplete="off"></div></section>`).join('');
@@ -316,7 +336,7 @@ const phone=document.getElementById('phone');
 function spec(){
  const c=cur(),d=new Date();
  const date=d.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
- let t=`# Warmly design overhaul: my picks\n\nPicked on ${date} in the Warmly design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
+ let t=`# Fireside design overhaul: my picks\n\nPicked on ${date} in the Fireside design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
  Q.forEach((q,i)=>{const o=q.opts.find(x=>x.v===c[q.id]);const picked=st.picks[q.id]!==undefined;
   t+=`${i+1}. ${q.name}: ${o.n}${o.today?' (unchanged)':''}${picked?'':' (not picked, keep today)'}\n   ${o.spec}\n`;
   const n=(st.notes[q.id]||'').trim();if(n)t+=`   My note: ${n}\n`;});
@@ -325,8 +345,8 @@ function spec(){
  return t;}
 function render(){
  const c=cur();
- Object.keys(c).forEach(k=>phone.setAttribute('data-'+k,c[k]));phone.innerHTML=home(c);play(phone);
- document.querySelectorAll('.pv>.w').forEach(el=>{const o=Object.assign({},c,{[el.dataset.q]:el.dataset.v});Object.keys(o).forEach(k=>el.setAttribute('data-'+k,o[k]));el.innerHTML=FR[el.dataset.q](o);if(el.dataset.q==='motion')play(el)});
+ dress(phone,c);phone.innerHTML=home(c);play(phone);
+ document.querySelectorAll('.pv>.w').forEach(el=>{const o=Object.assign({},c,{[el.dataset.q]:el.dataset.v});dress(el,o);el.innerHTML=FR[el.dataset.q](o);if(el.dataset.q==='motion')play(el)});
  Q.forEach(q=>{q.opts.forEach(o=>{document.getElementById(`${q.id}-${o.v}`).checked=st.picks[q.id]===o.v});const ni=document.getElementById('note-'+q.id);if(document.activeElement!==ni)ni.value=st.notes[q.id]||''});
  const n=Object.keys(st.picks).length;
  document.getElementById('cnt').textContent=`${n} of ${Q.length} picked`;
