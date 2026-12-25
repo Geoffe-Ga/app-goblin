@@ -19,7 +19,9 @@ from itertools import chain
 from pathlib import Path
 
 from goblin.approvals.source import ApprovalError
-from goblin.epic.checks import check_files, check_order, check_scope
+from goblin.design.parts import read_look
+from goblin.design.picks import PicksError
+from goblin.epic.checks import check_files, check_look, check_order, check_scope
 from goblin.epic.data import Epic, count, read_epics, refuse
 from goblin.epic.filer import Filed, Filer, StoppedError, check_yes, report
 from goblin.epic.page import make_pages, pages_folder, save_pages
@@ -105,6 +107,7 @@ def read_plan(app: Path) -> tuple[tuple[Epic, ...], Scope]:
 
     Raises:
         SpecError: Something is wrong with them. It lists every problem.
+        PicksError: The design is behind a link that leads out of the app.
         OSError: A file can't be read.
     """
     if not (app / ".git").exists():
@@ -112,7 +115,10 @@ def read_plan(app: Path) -> tuple[tuple[Epic, ...], Scope]:
     scope = read_scope(app, read_spec(app))
     epics = read_epics(app)
     problems = chain(
-        check_scope(epics, scope), check_order(epics), check_files(epics, app)
+        check_scope(epics, scope),
+        check_look(epics, read_look(app)),
+        check_order(epics),
+        check_files(epics, app),
     )
     refuse(app, list(problems))
     return epics, scope
@@ -132,7 +138,7 @@ def main(arguments: list[str] | None = None, api: str = API) -> int:
         cause = find_cause(client, options.repo, error)
         print(cause, file=sys.stderr)
         return cause.exit_code
-    except (SpecError, ApprovalError, OSError, UnicodeError) as error:
+    except (SpecError, PicksError, ApprovalError, OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
