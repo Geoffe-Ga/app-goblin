@@ -9,6 +9,8 @@ The skills that App Goblin ships come from [well-worn-tools](https://github.com/
 - **Your other repos:** each one on [the list](../scripts/skill_updates/repos.json) gets one pull request with the new files. It says what changed. Merge it to take them. Close it to keep what you have, and it won't ask again until the skill changes once more.
 - **A skill you changed in a repo** stays as you wrote it. The pull request shows both versions and names each file that needs a decision. You're asked once when the repo goes on the list, and then only when the source changes.
 
+Two jobs on GitHub do this every Monday: `skill-drift.yml` compares the copies at 09:41 UTC, and `skill-updates.yml` offers the new versions at 10:11 UTC. The second doesn't wait for the first. GitHub can start either one later when it's busy.
+
 ## Put a repo on the list
 
 Add a line to `scripts/skill_updates/repos.json` in a pull request:
