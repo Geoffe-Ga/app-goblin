@@ -9,7 +9,7 @@ description: >-
   decide), or for polishing one screen in a look that's already set.
 metadata:
   author: Geoff
-  version: 1.3.0
+  version: 1.4.0
 ---
 
 # Decide Design
@@ -94,30 +94,50 @@ Then:
 2. Before building anything, check that the default branch's CI is green. If every PR fails the same way on code it did not touch (for example a new dependency advisory), fix that shared cause first in its own PR.
 3. Check for open issues the picks supersede, and say on them which parts the picks replace.
 
-### Step 5: File the build as an ordered epic
+### Step 5: File the build as one epic
 
-File one epic holding the picks table, and sub-issues in dependency order. Write each in the six-part prompt format: role, goal, context, output format, acceptance criteria, constraints. Name each color by its token, like `var(--color-act)`, and never by its value. A value that's written out stays behind when the look changes. With App Goblin's `design.py`, check the text of every issue, and what every branch adds before it's pushed:
+One epic holds the picks, and its issues come in the order to build them. Each is one small PR, names its part of `DESIGN.md`, and can be built from its own text and the files it names.
+
+1. **Foundation:** the token-level picks (fonts, colours, type, buttons, cards) become the project's design system. `DESIGN.md` marks the rest "built in #N", which keeps it honest and its token-sync test green.
+2. **Components:** the icon set, then the illustrations.
+3. **Layouts** that use them, such as the home screen.
+4. **Motion**, after the parts it animates exist.
+5. **Ratified-record changes**, such as a new theme the spec forbids: the amendment and the ADR go in the same PR as the code, and that PR waits for the owner's approval. They come last, so nothing else waits with them.
+
+Leave out what stays as it is today, unless there's a note on it. What the owner wrote after "Also:" goes into the issue it's about.
+
+**An issue points to a pick and doesn't copy it.** Name each colour by its token, like `var(--color-act)`, and never by its value. A value that's written out stays behind when the look changes.
+
+**With App Goblin,** the look is one more epic of the app's plan. That's so when `${CLAUDE_PLUGIN_ROOT}/scripts/file_epic.py` and the project's `docs/goblin/epic.json` both exist. Use its `file-epic` skill from step 3 on, with these differences:
+
+- **Add to the plan that's there.** Give the epic the next ID that nobody has used, like E5, with issues E5.1 and on. Never start a file of its own or use E1 again, because the ID is what stops a second filing. A later round of picks gets a new epic too.
+- **Name the picks in `builds`,** by the element's name in small letters with hyphens: `"builds": ["design:typeface", "design:home-layout"]`. The script stops at a part nobody picked, and at a pick without an issue.
+- **Say what has to come first in `after`.** Every issue waits for the foundation by itself. A layout that needs the new icons waits for those only if you say so.
+- **Leave the older epics as they are.** If one names a file that has moved since, correct that path. Issues that are closed on GitHub aren't touched.
+- **Check for colours** once the pages are made, on each page of the new epic. `design.py` names every value that should be a token:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" raw --folder <project> --issue <issue>.md
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" raw --folder <project> --issue <project>/docs/goblin/epic/E5.1.md
+```
+
+- **Ask for one yes to the list.** The list shows the whole plan, so tell the owner that only the last epic is new.
+
+**Without App Goblin,** file the epic with the picks table in it, and its issues under it in the same order. Write each in the six-part prompt format: role, goal, context, output format, acceptance criteria, constraints. Start the context with the pick, like "Pick 5, Home layout, in `DESIGN.md`".
+
+### Step 6: Build one issue at a time
+
+Every issue of a new look changes the same styles and tokens. Side by side they'd conflict, and each would be tested against a look that's about to change. So there's one lane, and only one PR open in it.
+
+1. Free the shared resources first: a preview or dev server you left on the end-to-end test port makes the browser tests run against the wrong build.
+2. Take the first open issue that waits for nothing. With App Goblin, its `start` skill finds it. Start from the newest default branch.
+3. Build it, and check it against the words of its pick in `DESIGN.md` before you push. With App Goblin's `design.py`, also check that the branch writes no colour out:
+
+```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" raw --folder <project> --base origin/main
 ```
 
-The order:
-
-1. **Foundation:** turn the picks into the project's design system in `DESIGN.md`, build the token-level ones (fonts, colours, type, buttons, cards), and mark the rest "built in #N". This keeps `DESIGN.md` honest and its token-sync test green.
-2. **Components:** the icon set, then the illustrations. These can run in parallel once the foundation has merged.
-3. **Layouts** that use them, such as the home screen.
-4. **Motion**, after the parts it animates exist.
-5. **Ratified-record changes**, such as a new theme the spec forbids: the amendment and the ADR go in the same PR as the code, and that PR waits for the owner's approval.
-
-### Step 6: Build: pilot one lane, then waves
-
-1. Before starting any lane, free shared resources: a preview or dev server you left on the end-to-end test port will make every lane's browser tests run against the wrong build.
-2. Pilot the foundation lane end to end, through CI and review, and merge it before starting any other lane. Every later lane rebases onto it.
-3. Then run lanes in small waves, capped by available RAM (roughly cores ÷ 2, fewer if RAM is tight), each in its own git worktree. A lane brief names the issue, the files to read first, the gates, the test-database and port setup, and "drive to LGTM and green CI, do not merge".
-4. Merge a lane when every required check is green and the latest review verdict for its HEAD is LGTM. A lane that changes a ratified record is merged only by the owner.
-5. When a lane merges, tell the running lanes so they rebase.
+4. Merge it when every required check is green and the latest review verdict for its HEAD is LGTM. Only the owner merges one that changes a ratified record.
+5. Take the next one. If an issue is stuck or waits for the owner, go on with one that doesn't wait for it.
 
 ### Step 7: Report
 
@@ -127,11 +147,11 @@ Give each PR with its state, what changed in `DESIGN.md`, any value you had to a
 
 ### Example 1: Full overhaul (Fireside, December 2026)
 
-The owner asked for "a font, more icons and images, centring, modern and beautiful". The sheet asked ten questions. They picked Instrument Serif and Sans, a wavy-underlined heading, hand-drawn icons, the "Letters" illustration, three square home tiles, pressed-paper buttons, tinted cards, plum, tender motion and an evening theme. The evening theme contradicted the PRD's "light only" rule, so the sheet flagged it and its issue carries the PRD amendment and waits for the owner. Before building, every PR was red on a new `cross-spawn` advisory; it was fixed first in its own PR. The foundation issue was piloted alone.
+The owner asked for "a font, more icons and images, centring, modern and beautiful". The sheet asked ten questions. They picked Instrument Serif and Sans, a wavy-underlined heading, hand-drawn icons, the "Letters" illustration, three square home tiles, pressed-paper buttons, tinted cards, plum, tender motion and an evening theme. The evening theme contradicted the PRD's "light only" rule, so the sheet flagged it and its issue carries the PRD amendment and waits for the owner. Before building, every PR was red on a new `cross-spawn` advisory; it was fixed first in its own PR. The foundation was merged before the next issue began.
 
 ### Example 2: A narrower question
 
-The owner says "help me pick a button style and a card style". Build a two-question sheet with the same structure: still rendered samples, still a combined preview of one screen and still the copy block. There is no epic: one issue, one PR.
+The owner says "help me pick a button style and a card style". Build a two-question sheet with the same structure: still rendered samples, still a combined preview of one screen and still the copy block. It's one issue and one PR. With App Goblin that issue still gets an epic of its own, so it's filed and built like the rest.
 
 ### Example 3: The owner says "write my answers to DESIGN.md" but pasted nothing
 
@@ -143,7 +163,7 @@ The picks live in their browser. Ask them to press **Copy for Claude** and paste
 
 Each sample root needs every `data-*` attribute set (the current picks merged with the option being shown). If one is missing, the CSS selectors for that element don't match. In the example, `render()` sets them all.
 
-### A lane's end-to-end tests fail on CSP or header checks it didn't touch
+### An issue's end-to-end tests fail on CSP or header checks it didn't touch
 
 Something else is serving on the test port (often a preview you started for the owner). Playwright reuses whatever is already listening there. Move your server to another port and rerun.
 

@@ -10,6 +10,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from goblin.deploy import backup
 from goblin.deploy.first_look import HEALTH
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "templates" / "railway"
@@ -20,6 +21,11 @@ SERVER = re.compile(
 )
 APP_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,49}")
 BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
+CHANGE = re.compile(r"[\w./=:-]+(?: [\w./=:-]+)*", re.ASCII)
+# A line of a template that's only for an app with a database, or one without.
+CHOICE = re.compile(r"(?m)^(?:#|//)db(?P<sign>[+-])(?: |(?=\n))(?P<line>.*\n)")
+CHANGER = "scripts/change_database.py"
+PRETTIER_WIDTH = 80
 RUNS_IT = re.compile(r"(?im)^(?:uvicorn|fastapi\[standard\])(?![\w-])")
 SERVES_FILES = re.compile(r"(?im)^(?:starlette|fastapi)(?![\w-])")
 
@@ -36,6 +42,8 @@ class Settings:
     repo: str
     server: str
     branch: str = "main"
+    # What changes the database, like "alembic upgrade head". Empty without one.
+    change: str = ""
 
     def __post_init__(self) -> None:
         """Refuse what could change the meaning of a file it's written into."""
@@ -43,6 +51,7 @@ class Settings:
             (SERVER, self.server, "Write the server like salon.server:app."),
             (APP_NAME, self.app_name, "Use letters, digits and spaces in the name."),
             (BRANCH, self.branch, "The main branch has a name this can't use."),
+            (CHANGE, self.change or "none", "Write one plain command, with no quotes."),
         ):
             if not pattern.fullmatch(value):
                 raise CannotPrepareError(problem)
@@ -67,6 +76,7 @@ def render(settings: Settings) -> dict[str, str]:
         "__PACKAGE__": settings.package,
         "__SERVER_MODULE__": settings.module,
         "__SERVER_NAME__": settings.server.partition(":")[2],
+        "__PRE_DEPLOY__": _pre_deploy(settings.change),
     }
     places = {
         "Dockerfile.tmpl": "Dockerfile",
@@ -78,17 +88,37 @@ def render(settings: Settings) -> dict[str, str]:
     }
     # One pass, so a value that looks like a blank is never filled in itself.
     blank = re.compile("|".join(values))
-    return {
+    files = {
         place: blank.sub(
             lambda found: values[found[0]],
-            (TEMPLATES / template).read_text(encoding="utf-8"),
+            _choose((TEMPLATES / template).read_text("utf-8"), bool(settings.change)),
         )
         for template, place in places.items()
     }
+    if settings.change:
+        files[CHANGER] = Path(backup.__file__).read_text(encoding="utf-8")
+    return files
+
+
+def _choose(template: str, has_database: bool) -> str:
+    """Keep the lines that are for this app, and drop the ones that aren't."""
+    kept = "+" if has_database else "-"
+    return CHOICE.sub(
+        lambda found: found["line"] if found["sign"] == kept else "", template
+    )
+
+
+def _pre_deploy(change: str) -> str:
+    """Return the setting's value, on a line of its own where prettier wants that."""
+    value = f'"python {CHANGER} {change}"'
+    fits = len(f"    preDeploy: {value},") <= PRETTIER_WIDTH
+    return f" {value}" if fits else f"\n      {value}"
 
 
 def find_gaps(app: Path, settings: Settings) -> Iterator[str]:
     """Name each thing that the container would miss."""
+    if (app / CHANGER).exists() and not settings.change:
+        yield f"This app has a {CHANGER}. Say what changes its database."
     missing = [name for name in NEEDED if not (app / name).is_file()]
     for name in missing:
         yield f"There's no {name}."
@@ -96,6 +126,11 @@ def find_gaps(app: Path, settings: Settings) -> Iterator[str]:
         yield 'package.json has no "build" script, so there are no pages to show.'
     if "requirements.txt" not in missing:
         yield from _missing_packages(app / "requirements.txt")
+    yield from _missing_server(app, settings)
+
+
+def _missing_server(app: Path, settings: Settings) -> Iterator[str]:
+    """Name what the server lacks."""
     module = app / settings.module.replace(".", "/")
     if not (module.with_suffix(".py").is_file() or (module / "__init__.py").is_file()):
         yield f"There's no {settings.module} to run."

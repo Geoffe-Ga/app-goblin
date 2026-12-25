@@ -6,14 +6,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import approvals
 import file_epic
 import pytest
 from goblin.scope.choices import Choice, Scope
 from goblin.scope.pages import save_plan
 from goblin.spec.data import read_spec
 
+from tests.epic.fake_repo import FakeRepo
 from tests.github.conftest import fake_github, key
+from tests.github.fake import FakeGitHub
 
+MESSAGE = "msg_01AbCdEf"
 SKILLS = Path(__file__).parents[2] / "plugin/skills"
 IN_THE_REPO = ("server/main.py", "page/index.html", "scripts/check-all.sh")
 
@@ -79,3 +83,29 @@ def issue(held: dict[str, Any], name: str) -> dict[str, Any]:
 def write(app: Path) -> int:
     """Run the script the way the skill does."""
     return file_epic.main(["write", "--folder", str(app)])
+
+
+@pytest.fixture(name="repo")
+def make_repo(fake: FakeGitHub, app: Path, monkeypatch: pytest.MonkeyPatch) -> FakeRepo:
+    """Make a repo that holds the plan, after the person said yes to it."""
+    repo = FakeRepo(fake)
+    monkeypatch.setattr(fake, "answer", repo.answer)
+    agree(app, repo)
+    return repo
+
+
+def agree(app: Path, repo: FakeRepo) -> None:
+    """Show the list as it is now, take a yes to it and merge it."""
+    folder = ["--folder", str(app)]
+    said = ["--message", MESSAGE, "--from", "chat"]
+    assert write(app) == 0
+    assert file_epic.main(["show", *folder]) == 0
+    assert approvals.main(["record", "epic", *folder, *said]) == 0
+    repo.hold(app)
+
+
+def file(app: Path, repo: FakeRepo, message: str = MESSAGE) -> int:
+    """Run the script the way the skill does."""
+    repo.fake.received.clear()
+    command = ["file", "o/r", "--folder", str(app), "--message", message]
+    return file_epic.main(command, api=repo.fake.url)

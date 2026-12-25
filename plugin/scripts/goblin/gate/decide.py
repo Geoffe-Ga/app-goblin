@@ -8,6 +8,11 @@ from typing import Any
 
 from goblin.gate.parts import NOT_CHECKED, YES, Answer, PullRequest, Rule
 from goblin.gate.risk import leaves_the_gate_alone, no_risky_change
+from goblin.gate.rules import (
+    closes_an_approved_issue,
+    every_check_passed,
+    nothing_is_in_the_way,
+)
 from goblin.github.client import Client, HelperError, pick
 
 NOT_BUILT = "App Goblin can't check this rule yet."
@@ -19,10 +24,13 @@ def not_built(_client: Client, _pull: PullRequest) -> Answer:
 
 
 RULES: tuple[tuple[str, Rule], ...] = (
-    ("It closes an approved issue.", not_built),
-    ("Every check passed on this commit.", not_built),
+    ("It closes an approved issue.", closes_an_approved_issue),
+    ("Every check passed on this commit.", every_check_passed),
     ("The newest review of this commit agrees.", not_built),
-    ("It has no conflict, and every comment on the code has an answer.", not_built),
+    (
+        "It has no conflict, and every comment on the code has an answer.",
+        nothing_is_in_the_way,
+    ),
     ("It makes no risky change that nobody agreed to.", no_risky_change),
     ("It leaves the rules, the workflows and the gate alone.", leaves_the_gate_alone),
 )

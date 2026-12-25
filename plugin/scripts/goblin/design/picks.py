@@ -17,8 +17,13 @@ FIRST_LINE = re.compile(r"# .+ design overhaul: my picks")
 PICK = re.compile(r"(\d+)\. [^:]+: .+")
 THEIR_WORDS = "Also: "
 LAST_PART = "Keep while building:"
+LAST_LINE = "End of my picks."
 WRONG_START = (
     'The first line should be the one that ends in "design overhaul: my picks".'
+)
+CUT_OFF = (
+    f'The end is missing: the last line should be "{LAST_LINE}" '
+    "Ask them to copy it again."
 )
 NO_PICKS = "There are no picks in it."
 
@@ -47,7 +52,7 @@ def check_whole(block: bytes) -> None:
     Raises:
         PicksError: The message says what's missing.
     """
-    lines = block.decode(errors="replace").splitlines()
+    lines = block.decode(errors="replace").rstrip().splitlines()
     if not lines or not FIRST_LINE.fullmatch(lines[0].rstrip()):
         raise PicksError(WRONG_START)
     numbers = _pick_numbers(lines)
@@ -56,8 +61,8 @@ def check_whole(block: bytes) -> None:
     # A note can hold a numbered list too, so an extra number is no problem.
     if missing := {*range(1, max(numbers))} - {*numbers}:
         raise PicksError(f"Pick {min(missing)} is missing.")
-    if LAST_PART not in lines[:-1]:
-        raise PicksError(f'The end is missing, from "{LAST_PART}" on.')
+    if LAST_PART not in lines or lines[-1] != LAST_LINE:
+        raise PicksError(CUT_OFF)
 
 
 def add_picks(path: Path, block: bytes, picked_on: date) -> bool:
@@ -75,6 +80,8 @@ def add_picks(path: Path, block: bytes, picked_on: date) -> bool:
     if held.endswith(fenced):
         return False
     before = TITLE if not held else b"" if held.endswith(b"\n") else b"\n"
+    # The month is always in English: Python takes up the computer's language for
+    # dates only when a program calls setlocale, and this one never does.
     heading = f"## {picked_on:%B} {picked_on.day}, {picked_on.year}\n".encode()
     words = b"The picks, word for word:\n"
     append(path, b"\n".join((before, heading, words, fenced)))

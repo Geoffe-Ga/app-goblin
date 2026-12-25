@@ -26,6 +26,8 @@ Also: 1. my café is über-pink
 
 Keep while building:
 - Every text pairing passes WCAG 2.2 AA.
+
+End of my picks.
 """
 KEPT = """\
 # How it looks
@@ -134,6 +136,9 @@ def test_the_same_picks_twice_are_kept_once(
         (PASTED.replace("2. Icons", "3. Icons"), "Pick 2 is missing."),
         (PASTED[: PASTED.index("Keep while")], "The end is missing"),
         (PASTED[: PASTED.index("- Every")], "The end is missing"),
+        (PASTED[: PASTED.index(" WCAG")], "The end is missing"),
+        (PASTED[: PASTED.index("End of")], "Ask them to copy it again."),
+        (PASTED[: PASTED.index(" my picks.\n")], "The end is missing"),
         (PASTED[: PASTED.index("1. Type")], "There are no picks in it."),
     ],
 )

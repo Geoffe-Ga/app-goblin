@@ -333,7 +333,6 @@ def test_a_package_from_somewhere_else_isnt_looked_up(tmp_path: Path) -> None:
                 "a-git": "git+https://git.example/a.git",
                 "a-short": "someone/a",
                 "a-file": "file:../a",
-                "an-alias": "npm:other@1.0.0",
             }
         },
         "requirements.txt": "Glaze_Kit @ https://files.example/glaze.whl",
@@ -346,7 +345,7 @@ def test_a_package_from_somewhere_else_isnt_looked_up(tmp_path: Path) -> None:
     assert result.unsure == [
         *(
             f"{name} isn't from npm, so it wasn't looked up."
-            for name in ("a-file", "a-git", "a-short", "an-alias")
+            for name in ("a-file", "a-git", "a-short")
         ),
         "Glaze_Kit isn't from PyPI, so it wasn't looked up.",
     ]
@@ -548,4 +547,27 @@ def test_an_app_that_installs_through_a_mirror_gets_one_line(tmp_path: Path) -> 
             "pot-c, pot-d, pot-e and 1 more, because the mirror's packages can be "
             "different."
         ]
+    )
+
+
+def test_an_alias_is_looked_up_by_its_real_name(tmp_path: Path) -> None:
+    """Its license and its holes are the real package's."""
+    held = {
+        "dependencies": {"pots": "npm:glaze@1.0.0", "ui": "npm:@kiln/ui@^2.0.0"},
+        "devDependencies": {"tool": "npm:wheel", "wheel": "3.0.0"},
+    }
+    pages = {"glaze/1.0.0": MIT, "@kiln%2Fui/latest": MIT, "wheel/latest": MIT}
+    registries = Registries(pages)
+
+    result = check(tmp_path, {"package.json": held}, registries)
+
+    assert sorted(registries.asked) == sorted(pages)
+    assert registries.versions == [{"glaze": ["1.0.0"]}]
+    assert result == Result(
+        fine=[f"3 of 3 packages from npm {GOOD}"],
+        unsure=[
+            "No exact version is written down for @kiln/ui, so no published hole was "
+            "looked for.",
+            TOOLS,
+        ],
     )

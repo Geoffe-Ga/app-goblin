@@ -147,6 +147,7 @@ def test_what_the_page_copies_can_be_saved() -> None:
     assert "`# ${PAGE.app} design overhaul: my picks\\n" in frame
     assert f"\\n{picks.THEIR_WORDS}${{" in frame
     assert f"\\n{picks.LAST_PART}\\n" in frame
+    assert f"\\n{picks.LAST_LINE}\\n`;\n}}" in frame
 
 
 def test_the_app_gets_its_own_name_and_the_name_stays_words() -> None:

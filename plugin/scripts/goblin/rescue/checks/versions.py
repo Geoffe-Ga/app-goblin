@@ -20,6 +20,8 @@ PINNED = re.compile(
 FROM_ADDRESS = re.compile(r"\s*([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]]*\])?\s*@\s*\S+")
 # The same for npm: a repo, a file, an address or another package's name.
 NOT_FROM_NPM = re.compile(r"[a-z+]+:|[\w.-]+/")
+# Another name for a package that is on npm, like npm:glaze@1.0.0.
+ALIAS = re.compile(r"npm:(@?[^@]+)(?:@(.*))?")
 # How a registry of any company hands out a package: .../name/-/name-1.0.0.tgz
 FROM_MIRROR = re.compile(r"https?://\S+/-/\S+\.tgz")
 PYTHON_LOCKS = frozenset({"poetry.lock", "uv.lock", "pdm.lock"})
@@ -33,6 +35,8 @@ class Versions:
     installed: dict[str, dict[str, Place]] = field(default_factory=dict)
     # Packages that come from somewhere other than the registry.
     elsewhere: set[str] = field(default_factory=set)
+    # The real name behind each name that the app gave a package of its own.
+    aliases: dict[str, str] = field(default_factory=dict)
     # Packages that a company's own copy of the registry hands out.
     mirrored: set[str] = field(default_factory=set)
     # Packages that only the person building the app runs.
@@ -61,9 +65,10 @@ def read_npm(app: App) -> Versions:
                 _note_locked(found, str(package.get("name", name)), package, place)
     locked = found.installed.keys() | found.tools | found.mirrored
     for place, held in _read_files(app, {"package.json"}, json.loads):
-        found.tools |= _part(held, "devDependencies").keys()
+        tools = _real_names(found, _part(held, "devDependencies"))
+        found.tools |= tools.keys()
         wanted = _part(held, "dependencies") | _part(held, "optionalDependencies")
-        for name, version in wanted.items():
+        for name, version in _real_names(found, wanted).items():
             if NOT_FROM_NPM.match(str(version)):
                 found.elsewhere.add(name)
             elif name not in locked:
@@ -89,6 +94,18 @@ def read_pypi(app: App) -> Versions:
                 name = tidy(str(package.get("name")))
                 found.add("pypi", name, package.get("version"), place)
     return found
+
+
+def _real_names(found: Versions, wanted: dict[str, Any]) -> dict[str, Any]:
+    """Put each package's real name and version in place of an alias."""
+    real = {}
+    for name, version in wanted.items():
+        if alias := ALIAS.fullmatch(str(version)):
+            found.aliases[name] = alias[1]
+            real[alias[1]] = alias[2] or ""
+        else:
+            real[name] = version
+    return real
 
 
 def _note_locked(

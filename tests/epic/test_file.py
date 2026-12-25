@@ -4,42 +4,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-import approvals
-import file_epic
 import pytest
 
-from tests.epic.conftest import change, issue, planning, write
+from tests.epic.conftest import agree, change, file, issue, planning, write
 from tests.epic.fake_repo import FakeRepo
 from tests.github.fake import FakeGitHub
 
-MESSAGE = "msg_01AbCdEf"
 IN_ORDER = ["E1", "E1.1", "E1.2", "E2", "E2.1"]
-
-
-@pytest.fixture(name="repo")
-def make_repo(fake: FakeGitHub, app: Path, monkeypatch: pytest.MonkeyPatch) -> FakeRepo:
-    """Make a repo that holds the plan, after the person said yes to it."""
-    repo = FakeRepo(fake)
-    monkeypatch.setattr(fake, "answer", repo.answer)
-    agree(app, repo)
-    return repo
-
-
-def agree(app: Path, repo: FakeRepo) -> None:
-    """Show the list as it is now, take a yes to it and merge it."""
-    folder = ["--folder", str(app)]
-    said = ["--message", MESSAGE, "--from", "chat"]
-    assert write(app) == 0
-    assert file_epic.main(["show", *folder]) == 0
-    assert approvals.main(["record", "epic", *folder, *said]) == 0
-    repo.hold(app)
-
-
-def file(app: Path, repo: FakeRepo, message: str = MESSAGE) -> int:
-    """Run the script the way the skill does."""
-    repo.fake.received.clear()
-    command = ["file", "o/r", "--folder", str(app), "--message", message]
-    return file_epic.main(command, api=repo.fake.url)
 
 
 def ids(repo: FakeRepo) -> list[str]:
