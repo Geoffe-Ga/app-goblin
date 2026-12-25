@@ -92,6 +92,7 @@ def test_todays_version_can_win_too() -> None:
 
     assert said[0] == "Today's version did better."
     assert "between 2.1 and 7.9 more people in 100" in said[2]
+    assert LUCK in said
 
 
 def test_no_clear_difference_is_an_answer() -> None:
@@ -101,6 +102,7 @@ def test_no_clear_difference_is_an_answer() -> None:
     assert said[0] == "No clear difference."
     assert "anywhere from 1.7 worse to 3.7 better in 100" in said[2]
     assert "Keep the one you like best." in said[2]
+    assert LUCK not in said
 
 
 def test_a_split_that_luck_doesnt_make_is_a_mistake() -> None:
@@ -169,6 +171,33 @@ def test_each_start_of_the_server_adds_its_own_people() -> None:
     assert add_log(once, log) == once
     assert add_up(add_log(once, counted(10, 2, 8, 1))) == Totals(14, 3, 13, 4)
     assert not STARTED.runs
+
+
+@pytest.mark.parametrize(
+    "around",
+    [
+        "{}",
+        "{}\r",
+        "2027-01-05T10:11:12.345Z {}",
+        "2027-01-05 10:11:12,345  {}",
+        '{{"time": "10:11:12", "message": "{}"}}',
+        '{{"msg":"{}\\n","level":"info"}}',
+    ],
+)
+def test_reads_a_count_the_way_a_host_shows_it(around: str) -> None:
+    """Some hosts put the time in front, and some wrap each line in JSON."""
+    line = around.format(counted(5, 1, 5, 2).strip())
+
+    assert add_up(add_log(STARTED, f"Started.\n{line}\nGET / 200\n")) == (5, 1, 5, 2)
+
+
+@pytest.mark.parametrize("around", ["GET /{} 200", "{}x", "{} and more", "note: {}"])
+def test_the_same_words_in_other_text_are_no_count(around: str) -> None:
+    """A number that isn't the app's would stay in the test for good."""
+    line = around.format(counted(5, 1, 5, 2).strip())
+
+    with pytest.raises(TrialError, match="holds no numbers"):
+        add_log(STARTED, line)
 
 
 def test_says_when_the_log_is_the_wrong_one() -> None:

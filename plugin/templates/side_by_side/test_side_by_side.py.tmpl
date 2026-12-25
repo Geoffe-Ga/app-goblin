@@ -145,6 +145,31 @@ def test_only_what_worked_counts(capsys: pytest.CaptureFixture[str]) -> None:
     assert len(counted(capsys)) == 1
 
 
+def test_a_slash_at_the_end_makes_no_difference() -> None:
+    """Some servers send people to the same address with one."""
+    mark = {"cookie": f"side-by-side={TEST}.a"}
+    method, path = GOAL
+
+    done, _ = answer(in_test(page()), (method, path.rstrip("/") + "/"), mark)
+    other, _ = answer(in_test(page()), (method, path.rstrip("/") + "/x"), mark)
+
+    assert cookie_of(done).endswith("a.done")
+    assert not cookie_of(other)
+
+
+def test_an_answer_may_leave_its_headers_out() -> None:
+    """The servers' own rules allow it, so it can't break the app."""
+
+    async def bare(scope: Scope, receive: Receive, send: Send) -> None:
+        del scope, receive
+        await send({"type": "http.response.start", "status": 200})
+        await send({"type": "http.response.body", "body": b"<html>"})
+
+    assert answer(in_test(bare), ("GET", PAGE), OPENS)[1] == b"<html>"
+    mark = {"cookie": f"side-by-side={TEST}.a"}
+    assert cookie_of(answer(in_test(bare), GOAL, mark)[0]).endswith("a.done")
+
+
 @pytest.mark.parametrize("cookie", ["", "side-by-side=older.a", "side-by-side=b"])
 def test_someone_who_never_saw_the_page_doesnt_count(
     cookie: str, capsys: pytest.CaptureFixture[str]

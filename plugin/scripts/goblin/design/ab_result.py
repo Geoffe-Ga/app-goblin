@@ -15,9 +15,14 @@ from typing import NamedTuple
 
 from goblin.design.ab import ALARM, Trial, TrialError
 
+# The app writes this as a line of its own. A host may put the time in front, or wrap
+# it in JSON. The same words in the middle of something else aren't the app's.
 LINE = re.compile(
+    r"(?:^(?:[\dTZ:.,+-]+[ \t]+){0,2}|\":[ \t]*\")"
     r"side-by-side (?P<name>[a-z][a-z0-9-]*) (?P<start>[0-9a-f]{8})"
-    r" saw-a=(\d{1,9}) did-a=(\d{1,9}) saw-b=(\d{1,9}) did-b=(\d{1,9})(?!\d)"
+    r" saw-a=(\d{1,9}) did-a=(\d{1,9}) saw-b=(\d{1,9}) did-b=(\d{1,9})"
+    r"(?=[ \t\r]*$|(?:\\n)?\")",
+    re.MULTILINE,
 )
 NAMES = ("saw-a", "did-a", "saw-b", "did-b")
 # Weekends bring other people than Mondays do.
@@ -134,7 +139,7 @@ def read_result(trial: Trial, day: date) -> list[str]:
         return [*_explain_wait(trial, totals, is_short=is_short)]
     if _is_uneven(totals):
         return [UNEVEN_SPLIT]
-    lines = [*_explain_difference(totals), LUCK]
+    lines = _explain_difference(totals)
     return [*lines, *([] if trial.stopped else [STOP_NOW]), "", *LIMITS]
 
 
@@ -190,6 +195,8 @@ def _explain_difference(totals: Totals) -> Iterator[str]:
     if low <= 0 <= high:
         yield from (NO_WINNER, shares, NO_WINNER_RANGE.format(-low, high))
     elif low > 0:
-        yield from (WINNER.format("The new version"), shares, RANGE.format(low, high))
+        far = RANGE.format(low, high)
+        yield from (WINNER.format("The new version"), shares, far, LUCK)
     else:
-        yield from (WINNER.format("Today's version"), shares, RANGE.format(-high, -low))
+        far = RANGE.format(-high, -low)
+        yield from (WINNER.format("Today's version"), shares, far, LUCK)

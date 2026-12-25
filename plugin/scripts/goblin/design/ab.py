@@ -20,6 +20,7 @@ from typing import Any
 from goblin.approvals.store import check, fingerprint
 from goblin.deploy.launch import LAUNCHED, STAGE
 from goblin.deploy.record import read_live
+from goblin.deploy.shared import find_in_package
 from goblin.design.raw import LOOKS
 from goblin.safety.secrets import git
 from goblin.state.look import PLANNING_FOLDER
@@ -68,6 +69,7 @@ OTHER_ONLINE = (
     "online.py isn't the way App Goblin wrote it. Change it by hand: SideBySide has to "
     "go {}."
 )
+IN_THE_WAY = "{} is there already. Move it or give it another name first."
 CHANGED = "{} was changed since the start, so it stays. Look at it, then remove it."
 
 PAGE_TEXT = """\
@@ -236,6 +238,8 @@ def start(app: Path, message: str, day: date) -> list[str]:
         raise TrialError(NO_SECOND)
     online = _put_in((home / ONLINE).read_text(encoding="utf-8"))
     files = _render(home, trial.plan)
+    if there := [str(path.relative_to(app)) for path in files if path.exists()]:
+        raise TrialError(IN_THE_WAY.format(", ".join(there)))
     for path, text in (*files.items(), (home / ONLINE, online)):
         path.parent.mkdir(exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -261,7 +265,8 @@ def stop(app: Path, day: date) -> list[str]:
         raise TrialError(NOT_RUNNING)
     path = _find_package(app) / ONLINE
     online = _take_out(path.read_text(encoding="utf-8"))
-    if not {*trial.files} <= {f"{path.parent.name}/{CODE}", TESTS}:
+    ours = {str(each.relative_to(app)) for each in _places(path.parent)}
+    if not {*trial.files} <= ours:
         raise TrialError(DAMAGED)
     # By fingerprint, because a newer plugin may write these files another way.
     for name, was in trial.files.items():
@@ -342,7 +347,7 @@ def _find_server(app: Path) -> Path:
 
 def _find_package(app: Path) -> Path:
     """Return the folder that holds what runs online."""
-    found = [path.parent for path in app.glob(f"*/{STAGE}")]
+    found = [path.parent for path in find_in_package(app, STAGE)]
     homes = [home for home in found if (home / ONLINE).is_file()]
     if len(homes) != 1:
         raise TrialError(NOT_LAUNCHED)
@@ -381,8 +386,13 @@ def _render(home: Path, plan: Plan) -> dict[Path, str]:
             lambda found: values[found[0]],
             (TEMPLATES / f"{place.name}.tmpl").read_text(encoding="utf-8"),
         )
-        for place in (home / CODE, home.parent / TESTS)
+        for place in _places(home)
     }
+
+
+def _places(home: Path) -> tuple[Path, Path]:
+    """Return where a test's code goes, and the tests of that code."""
+    return home / CODE, home.parent / TESTS
 
 
 def _put_in(text: str) -> str:
