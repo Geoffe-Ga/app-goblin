@@ -1,7 +1,9 @@
 """Every starting point is whole, can be read and pressed, and is safe to build on."""
 
 import json
+import math
 import re
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -36,9 +38,32 @@ def options(kind: str) -> dict[str, list[str]]:
     }
 
 
-def test_a_shop_and_a_booking_app_have_a_starting_point() -> None:
+def suggested_look(kind: str) -> dict[str, str]:
+    """Return the colors of a kind before anyone picks, and its heading font."""
+    font = options(kind)["font"][0]
+    heading = re.search(rf'\[data-font={font}\]{{--fh:"([^"]+)"', styles(kind))
+    assert heading
+    return {**held(kind)["looks"][0]["colors"], "heading": heading[1]}
+
+
+def distance(one: str, other: str) -> float:
+    """Return how far apart two colors are, from 0 to 441."""
+    return math.dist(bytes.fromhex(one[1:]), bytes.fromhex(other[1:]))
+
+
+def test_the_common_kinds_of_apps_have_a_starting_point() -> None:
     """Each kind is a folder of its own."""
-    assert {"shop", "booking"} <= {*KINDS}
+    assert ["booking", "community", "content", "shop", "tool"] == KINDS
+
+
+@pytest.mark.parametrize(("one", "other"), combinations(KINDS, 2))
+def test_no_two_look_alike_side_by_side(one: str, other: str) -> None:
+    """Each suggests its own page, its own button color and its own letters."""
+    first, second = suggested_look(one), suggested_look(other)
+
+    assert first["heading"] != second["heading"]
+    assert first["paper"] != second["paper"]
+    assert distance(first["act"], second["act"]) > 60
 
 
 @pytest.mark.parametrize("kind", KINDS)

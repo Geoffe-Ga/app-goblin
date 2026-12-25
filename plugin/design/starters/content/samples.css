@@ -1,0 +1,45 @@
+/* Something to read: a wide margin, a big serif and drawings like cut paper. */
+.w[data-font=bookish]{--fh:"Newsreader",Georgia,serif;--fb:"Newsreader",Georgia,serif;--hw:500}
+.w[data-font=modern]{--fh:"Schibsted Grotesk",system-ui,sans-serif;--fb:"Source Serif 4",Georgia,serif;--hw:700}
+.w[data-font=clear]{--fh:"Atkinson Hyperlegible",system-ui,sans-serif;--fb:"Atkinson Hyperlegible",system-ui,sans-serif;--hw:700}
+.w[data-shape=corner]{--r:0;--rb:0}
+.w[data-shape=soft]{--r:8px;--rb:8px}
+.w[data-shape=pill]{--r:18px;--rb:99px}
+.w{font-size:16px}
+.w .bar{border-bottom:1.5px solid var(--ink);margin:0 20px;padding:14px 0 8px}
+.w .brand{font-size:1.25em}
+.w .pad{gap:16px;padding:16px 20px 26px}
+.w .h{font-size:2.1em;line-height:1.05;letter-spacing:-.015em}
+.w .h3{font-size:1.2em;line-height:1.2}
+.w .kind{color:var(--act);font-weight:600;font-size:.88em}
+.w .art{display:block;overflow:hidden;border-radius:var(--r);background:var(--panel);color:var(--ink);aspect-ratio:3/2}
+.w .art svg{display:block;width:100%}
+.w[data-pictures=wide] .lead .art,.w[data-pictures=wide] .art.open{margin:0 -20px;border-radius:0}
+.w[data-pictures=none] .art{display:none}
+.w[data-pictures=framed] .art{border:7px solid var(--surface);box-shadow:0 0 0 1.5px var(--line)}
+.sky1{fill:var(--panel)}.far{fill:var(--pic1)}.near{fill:var(--pic2)}.glow{fill:var(--pic3)}
+.puff{fill:var(--surface)}
+.w .lead{display:grid;gap:10px}
+.w .more{display:grid}
+.w .story{display:grid;grid-template-columns:1fr 92px;gap:4px 14px;align-content:center;min-height:var(--row);padding:12px 0;border-top:1px solid var(--line)}
+.w .story .art{grid-area:1/2/4;align-self:center;aspect-ratio:1}
+.w .story .art svg{width:150%;margin-left:-25%}
+.w[data-pictures=none] .story{grid-template-columns:minmax(0,1fr)}
+.w[data-front=even] .lead{display:none}
+.w[data-front=even] .story.first{display:grid}
+.w .story.first{display:none}
+.w[data-front=tiles] .more{grid-template-columns:1fr 1fr;gap:18px 14px}
+.w[data-front=tiles] .story{grid-template-columns:minmax(0,1fr);align-content:start;padding:0;border-top:0}
+.w[data-front=tiles] .story .art{grid-area:auto;order:-1;aspect-ratio:4/3}
+.w[data-front=tiles] .story .art svg{width:100%;margin:0}
+.w .text{display:grid;gap:12px;font-size:1.12em;line-height:1.6}
+.w[data-text=large] .text{font-size:1.32em;line-height:1.55}
+.w[data-start=dropcap] .text .first::first-letter{float:left;margin:.06em .1em 0 0;font:var(--hw) 3.5em/.76 var(--fh);color:var(--act)}
+.w[data-start=lines] .text .first{font-size:1.18em;line-height:1.45;font-style:italic}
+.w .place{display:flex;align-items:center;gap:10px}
+.w .place .track{flex:1;overflow:hidden;border-radius:2px;background:var(--panel);color:var(--ink)}
+.w .place .track::before{content:"";display:block;width:38%;padding:2px;background:var(--act)}
+.w[data-progress=line] .place .left{display:none}
+.w[data-progress=words] .place .track{display:none}
+.w .keep{display:flex;gap:10px;flex-wrap:wrap}
+.w .kept{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--row);padding:10px 0;border-top:1px solid var(--line)}
