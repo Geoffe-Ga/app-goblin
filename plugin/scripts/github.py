@@ -8,17 +8,24 @@ import json
 import os
 import sys
 
-from goblin.github.client import API, Client, GitHubError
-from goblin.github.repo import OutOfReachError, look_at_repo, repo_name
+from goblin.github.client import API, Client, HelperError
+from goblin.github.commands import add_command
+from goblin.github.issues import add_issue_commands, add_label_commands
+from goblin.github.repo import find_cause, look_at_repo
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Describe every command."""
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser(
-        "repo", help="say whether a repo is there or empty"
-    ).add_argument("repo", type=repo_name, help="owner/name")
+    commands = parser.add_subparsers(required=True)
+    add_command(
+        commands,
+        "repo",
+        lambda client, options: look_at_repo(client, options.repo),
+        "say whether a repo is there or empty",
+    )
+    add_issue_commands(commands.add_parser("issue", help="work on issues"))
+    add_label_commands(commands.add_parser("label", help="work on labels"))
     return parser
 
 
@@ -29,14 +36,13 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
     if not key:
         print("No GitHub key. Set GH_TOKEN first.", file=sys.stderr)
         return 1
+    client = Client(key, api)
     try:
-        answer = look_at_repo(Client(key, api), options.repo)
-    except OutOfReachError as error:
-        print(error, file=sys.stderr)
-        return 3
-    except GitHubError as error:
-        print(error, file=sys.stderr)
-        return 1
+        answer = options.run(client, options)
+    except HelperError as error:
+        cause = find_cause(client, options.repo, error)
+        print(cause, file=sys.stderr)
+        return cause.exit_code
     print(json.dumps(answer, indent=2))
     return 0
 

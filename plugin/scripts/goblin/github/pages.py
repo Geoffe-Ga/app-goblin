@@ -5,13 +5,13 @@ import re
 from typing import Any
 from urllib.parse import urlencode
 
-from goblin.github.client import Client, GitHubError, Reply
+from goblin.github.client import Client, GitHubError, HelperError, Reply
 
 PAGE_SIZE = 100
 SAYS_MORE = re.compile(r'rel="next"')
 
 
-class IncompleteListError(Exception):
+class IncompleteListError(HelperError):
     """Part of a list is missing or came twice, so none of it can be used."""
 
     def __init__(self, path: str, problem: str) -> None:

@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from email.message import Message
+from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
 from urllib.parse import urlsplit
@@ -15,7 +16,13 @@ TIMEOUT_SECONDS = 30
 BROKEN_CONNECTION = (OSError, HTTPException)
 
 
-class GitHubError(Exception):
+class HelperError(Exception):
+    """A job wasn't done, for a reason the person or a script should see."""
+
+    exit_code = 1
+
+
+class GitHubError(HelperError):
     """GitHub refused a request, or gave an answer that can't be used."""
 
     def __init__(self, status: int | None, reason: str) -> None:
@@ -74,6 +81,19 @@ class Reply:
             return json.loads(self.raw)
         except ValueError as error:
             raise GitHubError(self.status, "not valid JSON") from error
+
+
+def pick(found: Any, *names: str) -> dict[str, Any]:
+    """Return the named parts of something GitHub sent.
+
+    Raises:
+        GitHubError: One of them isn't there.
+    """
+    parts = found if isinstance(found, dict) else {}
+    try:
+        return {name: parts[name] for name in names}
+    except KeyError as error:
+        raise GitHubError(HTTPStatus.OK, f"no {error.args[0]} in it") from error
 
 
 @dataclass(frozen=True)
