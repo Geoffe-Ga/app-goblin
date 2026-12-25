@@ -2,19 +2,26 @@
 
     prepare FOLDER   add the files that a web app needs to run on Railway
     live FOLDER      check the first live version, and remember its address
+    watch FOLDER     follow a deploy, and say when to go back to the last good one
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
 """
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
-from goblin.deploy.record import RecordError, change_live
+from goblin.deploy.record import RecordError, change_live, read_live
 from goblin.deploy.site import BadAddressError, clean_address, open_site
+from goblin.deploy.watch import Clock, Outcome, explain, follow
 from goblin.github.repo import repo_name
+
+COMMIT = re.compile(r"[0-9a-f]{40}")
+WRONG_COMMIT = "write the whole commit, all 40 letters and digits"
+NOT_LIVE = 'There\'s no address in live.json. Run "deploy.py live" first.'
 
 
 class NotReadyError(Exception):
@@ -50,6 +57,26 @@ def run_live(options: argparse.Namespace) -> list[str]:
     ]
 
 
+def run_watch(options: argparse.Namespace) -> list[str]:
+    """Follow the deploy of one commit until it's settled."""
+    address = read_live(options.folder).get("address")
+    if not address:
+        raise NotReadyError(NOT_LIVE)
+    ask = open_site(clean_address(str(address)))
+    report = follow(ask, options.commit, options.minutes, Clock())
+    said = explain(report, options.commit, options.before)
+    if report.outcome is not Outcome.LIVE:
+        raise NotReadyError(said)
+    return [said]
+
+
+def commit_name(text: str) -> str:
+    """Accept a whole commit, because a short one can fit two."""
+    if not COMMIT.fullmatch(text):
+        raise argparse.ArgumentTypeError(WRONG_COMMIT)
+    return text
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
     parser = argparse.ArgumentParser(
@@ -76,6 +103,20 @@ def build_parser() -> argparse.ArgumentParser:
     looking.add_argument("folder", type=Path, help="a clone of the app's repo")
     looking.add_argument("--address", required=True, help="the one Railway gave it")
     looking.set_defaults(run=run_live)
+    watching = commands.add_parser(
+        "watch", help="follow a deploy, and say when to go back to the last good one"
+    )
+    watching.add_argument("folder", type=Path, help="a clone of the app's repo")
+    watching.add_argument(
+        "--commit", type=commit_name, required=True, help="the one that was merged"
+    )
+    watching.add_argument(
+        "--before", type=commit_name, required=True, help="the last good one"
+    )
+    watching.add_argument(
+        "--minutes", type=int, default=8, help="how long to look, 8 if left out"
+    )
+    watching.set_defaults(run=run_watch)
     return parser
 
 

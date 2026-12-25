@@ -76,3 +76,22 @@ Give them the link and ask them to open it on their phone. Tell them:
 - It's a test version, and everything in it is made up.
 - They can show it to people, and nobody should type in anything real.
 - Each merged change goes live there by itself.
+
+## 6. Watch every new version
+
+Railway puts each merge online by itself. After a merge, follow it until it's settled, and give the command ten minutes to run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" watch PATH_TO_REPO --commit NEW_COMMIT --before LAST_GOOD_COMMIT
+```
+
+`NEW_COMMIT` is the merge on the main branch, and `LAST_GOOD_COMMIT` is the last one that this command called healthy. It exits with 0 when the new version is live and healthy. Otherwise do what it says:
+
+- **It didn't go live.** Railway kept the old version up. Read the deploy's log, fix the cause and merge the fix.
+- **The live app is broken.** Go back first and look for the cause after that. Don't wait for the person.
+  1. Go back to the last good version. With tools for Railway, list the service's deployments, and deploy the last good one again by its id. Without them, ask the person to open that deployment's three dots on Railway and choose **Rollback**.
+  2. Run the command again, with the last good commit as `--commit`, to prove that it's back.
+  3. Take the broken change out of the main branch with a pull request that reverts it, or the next merge puts it online again.
+  4. Tell the person what happened: what broke, for how long, that the last good version is back, and what you'll do about the cause.
+
+If the broken version changed the shape of the database, don't go back by yourself. The old version may not understand the new shape, so say that and ask.
