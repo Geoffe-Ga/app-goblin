@@ -1,6 +1,7 @@
 """Print which version of App Goblin is installed."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -12,12 +13,12 @@ def read_version(plugin_root: Path) -> str:
 
     Raises:
         OSError: The manifest can't be opened.
-        ValueError: The manifest isn't JSON, or holds no version.
+        ValueError: The manifest isn't JSON, or holds no x.y.z version.
     """
     path = plugin_root / ".claude-plugin" / "plugin.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
     version = manifest.get("version") if isinstance(manifest, dict) else None
-    if not isinstance(version, str) or not version:
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError(f"no version in {path}")
     return version
 
