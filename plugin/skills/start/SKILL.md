@@ -16,10 +16,16 @@ Find the step their app is really on, and carry on from there. Go by what the sc
 ## 1. Find the app
 
 - **They named a repo, or the folder you're in is a clone of one:** use the repo.
-- **There's no repo yet:** use the app's own folder. In Duet that's a folder with the app's name under `/mnt/project-files`, never `/mnt/project-files` itself.
-- **They want a new app and it has no folder:** make an empty one with a short name.
+- **There's no repo yet:** use the app's own folder. In Duet it's under `/mnt/project-files`, with the app's name.
+- **There's a repo, and the plan still waits in a folder:** give the script both.
+- **They want a new app:** ask the script below where its files wait. It makes the folder, or says to keep them in the chat.
+- **The files are in the chat:** save them to an empty folder of their own, and use that.
 - **More than one app fits:** ask which one.
 - **"Where were we" and you find no app:** say where you looked, and ask for the repo or the folder. Don't start a new app.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/planning_files.py" place salon-booking
+```
 
 ## 2. Ask the script
 
@@ -30,7 +36,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py" --folder path/to/the/app
 
 If it exits with anything but 0, tell the person what it couldn't read and stop there. An app you can't reach isn't a new app.
 
-If you can't run code here, say so, and ask for the planning files they have. The first one missing from this list names the step: IDEA.md, the interview's answers inside it, DECISIONS.md, SPEC.md, SCOPE.md.
+If you can't run code here, say so, and ask for the planning files they have. Attach each file you make, so they can keep it. The first one missing from this list names the step: IDEA.md, the interview's answers inside it, DECISIONS.md, SPEC.md, SCOPE.md.
 
 ## 3. Carry on
 
