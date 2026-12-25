@@ -44,10 +44,13 @@ THEN = {
 def run_save(options: argparse.Namespace) -> tuple[int, str]:
     """Keep the day and their words."""
     yes = Yes(options.message, options.source)
-    path = save_day(options.folder, options.on, options.worth, yes, options.today)
+    path, replaced = save_day(
+        options.folder, options.on, options.worth, yes, options.today
+    )
+    instead = f" It replaces {replaced} and their words then." if replaced else ""
     return DONE, (
-        f"Wrote {path.name}. Send it in a pull request, and set a reminder for "
-        f"{options.on}."
+        f"Wrote {path.name}.{instead} Send it in a pull request, and set a reminder "
+        f"for {options.on}."
     )
 
 

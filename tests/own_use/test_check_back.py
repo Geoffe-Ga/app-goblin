@@ -129,12 +129,13 @@ def test_the_answer_is_kept_with_its_date(
 
 def test_a_new_day_comes_after_an_answer(app: Path, run: Run, save: Run) -> None:
     """Before the answer it replaces the old one, because they changed their mind."""
-    save()
-    save(on="2027-02-01", worth="Five bookings.")
+    assert "replaces" not in save()
+    said = save(on="2027-02-01", worth="Five bookings.")
+    assert "It replaces 2027-03-25 and their words then." in said
     assert [each["on"] for each in held(app)] == ["2027-02-01"]
 
     run("answer", "keep-going", *IN_CHAT, today="2027-02-01")
-    save(on="2027-08-01", today="2027-02-01")
+    assert "replaces" not in save(on="2027-08-01", today="2027-02-01")
 
     assert [each["on"] for each in held(app)] == ["2027-02-01", "2027-08-01"]
     assert held(app)[0]["answer"]["choice"] == "keep-going"
@@ -158,6 +159,25 @@ def test_some_days_arent_kept(
     """A day that has passed would never come, and the words have to be theirs."""
     assert problem in save(code=1, **given)
     assert not (app / HELD).exists()
+
+
+def test_they_can_decide_before_the_day(app: Path, run: Run, save: Run) -> None:
+    """Somebody who knows already doesn't have to wait."""
+    save()
+
+    run("answer", "leave-it", *IN_CHAT, today="2027-01-10")
+
+    assert held(app)[0]["answer"]["on"] == "2027-01-10"
+
+
+def test_a_write_that_fails_leaves_nothing_behind(app: Path, save: Run) -> None:
+    """A stray file would end up in the pull request."""
+    (app / HELD).mkdir()
+    (app / HELD / "x").touch()
+
+    save(code=1)
+
+    assert [path.name for path in (app / HELD).parent.iterdir()] == ["check_back.json"]
 
 
 def test_only_the_person_answers(app: Path, run: Run, save: Run) -> None:
