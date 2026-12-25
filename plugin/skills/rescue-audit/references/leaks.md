@@ -72,3 +72,19 @@ Show the whole list, with the first one said in a sentence of your own. Recommen
 - **They ask, or want to wait:** answer, and close nothing. Waiting is theirs to choose. Say once what stays open in the meantime.
 
 **Nothing is closed before that yes.** The one exception is a key that someone is misusing, which the skill's part on keys covers.
+
+## 6. Write the report
+
+Write it once the leaks are closed, or when the person decides to stop. Name the pull request that closed each number on the list:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_report.py" write --folder path/to/the/waiting/folder --fixed 1=12 --fixed 2=13
+```
+
+It says what was checked, found, fixed and not checked, in that order, and saves `docs/goblin/RESCUE.md` in the waiting folder. If you change its words, check them:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_report.py" check path/to/the/waiting/folder/docs/goblin/RESCUE.md
+```
+
+**Never call the app secure or compliant,** in the report or in chat, and never say that it has no vulnerabilities. No check can show that. Read "Still open" and "Not checked" to the person, because those are what they still have to decide about. While something is still open, the report stays as private as the list.

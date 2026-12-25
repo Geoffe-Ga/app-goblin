@@ -13,6 +13,7 @@ audit.json. Exit codes: 0 done, 1 something couldn't be read or isn't allowed,
 
 import argparse
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 from goblin.rescue.checks.access import Copy, check_access
@@ -20,10 +21,10 @@ from goblin.rescue.checks.keys import check_keys
 from goblin.rescue.checks.leaks import write_data, write_page
 from goblin.rescue.checks.packages import check_packages
 from goblin.rescue.checks.plan import read_plan
-from goblin.rescue.checks.result import Result
-from goblin.rescue.files import read_app
+from goblin.rescue.checks.result import Result, join
+from goblin.rescue.files import App, read_app
 from goblin.rescue.parts import Places, draw_map
-from goblin.safety.registries import Fetch, fetch_json
+from goblin.safety.registries import REGISTRIES, Fetch, fetch_json
 from goblin.state.look import PLANNING_FOLDER
 
 INSIDE = (
@@ -39,16 +40,12 @@ def audit(options: argparse.Namespace, fetch: Fetch) -> Result:
     """Run every check, and put what they found together."""
     app = read_app(options.app)
     found = draw_map(app)
-    results = (
+    return join(
+        Result(checked=list(name_checks(app, found.packages))),
         check_keys(app, options.app),
         try_copy(options.address, options.plan, found.tables),
         check_packages(app, found.packages, fetch),
-    )
-    unread = [f"Not looked at: {what}." for what in found.unread]
-    return Result(
-        leaks=[leak for each in results for leak in each.leaks],
-        fine=[words for each in results for words in each.fine],
-        unsure=[words for each in results for words in each.unsure] + unread,
+        Result(unsure=[f"Not looked at: {what}." for what in found.unread]),
     )
 
 
@@ -57,7 +54,25 @@ def try_copy(address: str | None, plan: Path | None, tables: Places) -> Result:
     if not address or not plan:
         return Result(unsure=[NOT_TRIED])
     wanted = read_plan(plan.read_text(encoding="utf-8"))
-    return check_access(Copy(address, wanted), wanted, tables)
+    result = check_access(Copy(address, wanted), wanted, tables)
+    tried = (wanted.tables, wanted.records, wanted.admin)
+    result.checked.append(
+        "Who can open {} tables, {} records and {} admin requests, on a copy with "
+        "made-up data.".format(*map(len, tried))
+    )
+    return result
+
+
+def name_checks(app: App, packages: dict[str, Places]) -> Iterator[str]:
+    """Say what was looked at in the code, so nobody takes the rest for checked."""
+    past = ", in their history" if app.history else ""
+    yield f"Keys, in {len(app.names)} files{past} and in what visitors download."
+    for registry, places in packages.items():
+        if places:
+            yield (
+                f"{len(places)} packages from {REGISTRIES[registry].label}: whether "
+                "they exist, their names, their licenses and their published holes."
+            )
 
 
 def build_parser() -> argparse.ArgumentParser:
