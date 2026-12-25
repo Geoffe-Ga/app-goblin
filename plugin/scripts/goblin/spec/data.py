@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from goblin.decide.sheet import ID
+from goblin.scope.words import names_only_technology
 from goblin.spec.facts import Fact, build_fact, check_facts
 from goblin.spec.gaps import Gaps, build_gaps, check_gaps
 from goblin.spec.needs import Need, build_need, check_needed, check_needs
@@ -224,6 +225,7 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
         adds, done = part_of(size, "adds", []), part_of(size, "done", [])
         yield from check_lines(adds, "adds", spot)
         yield from check_lines(done, "done", spot)
+        yield from _check_words(adds, spot)
         if not adds and stop != STOPS[0]:
             yield f"{spot} adds nothing. Say what it has that the size before hasn't."
         # Any size may be the one they pick, so the smallest needs a line already.
@@ -237,6 +239,16 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
             yield f'{spot} needs "issues", a whole number of {before} or more.'
         else:
             before = issues
+
+
+def _check_words(adds: Any, spot: str) -> Iterator[str]:
+    """Say which lines tell what a size is made of, and not what it's good for."""
+    for line in adds if isinstance(adds, list) else []:
+        if has_words(line) and names_only_technology(line):
+            yield (
+                f'{spot} only names technology: "{one_line(line)}" '
+                "Say what someone could do or see then."
+            )
 
 
 def _name_of(feature: Any, number: int) -> str:

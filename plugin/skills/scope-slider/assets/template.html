@@ -104,6 +104,7 @@ main { display: grid; gap: 20px; padding-block: 20px 64px; }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: clamp(16px, 3vw, 24px); display: grid; gap: 14px; min-width: 0;
 }
+.group { font-size: 22px; margin-top: 8px; }
 .card.moved { border-color: var(--accent); }
 .head { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 .head h2 { font-size: 20px; }
@@ -590,7 +591,13 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   $("unsure").hidden = !(DATA.unsure && DATA.unsure.length);
 
   load();
-  DATA.features.forEach(function (f) { $("features").appendChild(renderFeature(f)); });
+  var first = DATA.first < DATA.features.length ? DATA.first : 0;
+  function heading(text) { $("features").appendChild(h("h2", { class: "group", text: text })); }
+  DATA.features.forEach(function (f, i) {
+    if (first && i === 0) heading(first === 1 ? "Start with this one" : "Start with these " + first);
+    if (first && i === first) heading("Everything else, " + (DATA.features.length - first) + " more");
+    $("features").appendChild(renderFeature(f));
+  });
   $("notes").value = state.notes;
   $("notes").addEventListener("input", function () { state.notes = $("notes").value; changed(); });
   $("picks").hidden = !hasPicks;

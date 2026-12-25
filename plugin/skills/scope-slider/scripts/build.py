@@ -40,7 +40,20 @@ LENGTH_RE = re.compile(r"[0-9]{1,3}(\.[0-9]{1,2})?(px|rem|em)")
 FONTS_URL_RE = re.compile(r"https://fonts\.googleapis\.com/css2\?[A-Za-z0-9=&:;,@+.%_-]{1,600}")
 MARKER_RE = re.compile(r"<!--__SCOPE_FONTS__-->|/\*__SCOPE_THEME__\*/|__SCOPE_TITLE__|__SCOPE_DATA__")
 
-SHEET_KEYS = {"id", "title", "stage", "source", "work", "unit", "ask", "summary", "unsure", "features", "theme"}
+SHEET_KEYS = {
+    "id",
+    "title",
+    "stage",
+    "source",
+    "work",
+    "unit",
+    "ask",
+    "summary",
+    "unsure",
+    "first",
+    "features",
+    "theme",
+}
 FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "pick", "unit", "basis", "refs", "needs", "levels"}
 NEED_KEYS = {"id", "from", "at", "why"}
 LEVEL_KEYS = {"scope", "size", "risk"}
@@ -286,6 +299,9 @@ def validate(sheet: object) -> None:
     if not isinstance(features, list) or not features:
         problems.append("sheet: 'features' must be a non-empty list")
         features = []
+    first = sheet.get("first", 1)
+    if type(first) is not int or first < 1:
+        problems.append("sheet: 'first' must be a whole number, 1 or more")
     seen: set[str] = set()
     for i, feature in enumerate(features):
         _check_feature(feature, i, seen, problems)
