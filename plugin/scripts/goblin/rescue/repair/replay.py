@@ -30,8 +30,9 @@ CHANGES = "(changes every time)"
 # The app says no, sends people to sign in, or says there's nothing there.
 TURNED_AWAY = frozenset({301, 302, 303, 307, 308, 401, 403, 404})
 PORT_MARK = "{port}"
-# No system hands these out by itself. Any other port could be given to another program
-# before the copy listens there, and that one would answer in its place.
+# Linux, macOS and Windows don't hand these out by themselves, unless someone changed
+# that. Any other port could be given to another program before the copy listens there,
+# and that one would answer in its place.
 PORTS = range(20000, 32768)
 NOTHING = "nothing"
 # The copy gets a minute to start, and one look for each pause.

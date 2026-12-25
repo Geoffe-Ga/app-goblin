@@ -59,7 +59,15 @@ from goblin.rescue.repair.add_checks import (
 )
 from goblin.rescue.repair.behavior import HOLES, HOME, BehaviorError, Found, save_holes
 from goblin.rescue.repair.closing import DOORS, Job
-from goblin.rescue.repair.keys import MOVE, RETIRE, STEPS, finish, read_key
+from goblin.rescue.repair.keys import (
+    MOVE,
+    RETIRE,
+    STEPS,
+    Replacing,
+    finish,
+    read_key,
+    refuse_in_use,
+)
 from goblin.rescue.repair.ledger import LedgerError
 from goblin.rescue.repair.replay import CopyError
 from goblin.safety.registries import Fetch, fetch_json
@@ -192,20 +200,30 @@ def run_key(options: argparse.Namespace) -> str:
     said = {name: getattr(options, name) for name in ("misused", "unused", "phones")}
     known |= {name: answer for name, answer in said.items() if answer is not None}
     leak = find_key(options, known)
-    key = read_key(options.number, leak, read_app(options.app), known)
+    app = read_app(options.app)
+    key = read_key(options.number, leak, app, known)
+    refuse_in_use(key, app, options.app)
     if options.done:
-        page = key.page()
-        key = finish(key, options.done, options.app, options.message)
-        if options.done == MOVE:
-            run_check(options)
-        if options.done == RETIRE:
-            ledger.check_old_key(options.folder, key.number, page, options.message)
-            known[ledger.TURNED_OFF] = options.message
-        known[ledger.DONE] = [*key.done]
+        key = finish_step(options, key, known)
     ledger.write_repair(options.folder, options.number, known)
     if key.next == RETIRE:
         ledger.show_old_key(options.folder, key.number, key.page())
     return key.describe()
+
+
+def finish_step(
+    options: argparse.Namespace, key: Replacing, known: dict[str, Any]
+) -> Replacing:
+    """Check the step that was done, and note it."""
+    after = finish(key, options.done, options.app, options.message)
+    if options.done == MOVE:
+        run_check(options)
+    if options.done == RETIRE:
+        words = key.page()
+        ledger.check_old_key(options.folder, key.number, words, options.message)
+        known[ledger.TURNED_OFF] = options.message
+    known[ledger.DONE] = [*after.done]
+    return after
 
 
 def find_key(options: argparse.Namespace, known: dict[str, Any]) -> Leak:

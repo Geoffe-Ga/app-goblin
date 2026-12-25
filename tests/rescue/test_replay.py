@@ -16,6 +16,8 @@ from goblin.rescue.repair.replay import (
     run_copy,
 )
 
+# The first port that a system gives to a program that asks for any.
+LINUX_HANDS_OUT, OTHERS_HAND_OUT = 32768, 49152
 RUN = ("python3", "app.py", "{port}")
 
 
@@ -67,16 +69,15 @@ def test_a_port_can_be_fixed(small: Path) -> None:
         assert found == free
 
 
-def test_no_other_program_is_given_the_port_of_a_copy(small: Path) -> None:
-    """It would answer in the copy's place while the copy still starts."""
-    with run_copy(small, Start(RUN)) as port, socket.socket() as given:
-        given.bind(("127.0.0.1", 0))
-
+def test_a_copy_gets_a_port_that_no_system_hands_out(small: Path) -> None:
+    """Another program could be given it, and answer in the copy's place."""
+    with run_copy(small, Start(RUN)) as port:
         assert port in PORTS
-        assert given.getsockname()[1] not in PORTS
+
+    assert max(PORTS) < min(LINUX_HANDS_OUT, OTHERS_HAND_OUT)
 
 
-def test_two_copies_that_start_at_once_get_their_own_port(
+def test_a_port_that_is_held_is_passed_by(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Nothing listens there yet, and each one has to know that it's taken."""

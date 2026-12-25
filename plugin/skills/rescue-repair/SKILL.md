@@ -126,7 +126,9 @@ It says what to do, how to undo it and what follows. Do that one step, or ask th
 
 - **The person makes, saves and turns off every key,** at the service it belongs to. Never ask for one, and never repeat one that you see.
 - **`--phones`** when people have a phone app that isn't in this code, and **`--no-phones`** when there's a folder for one and it was never released. Ask, if you don't know.
-- **`--unused`** when the person says that nothing uses the key any more. Then it needs no new one. `--no-unused` takes that back.
+- **`--unused`** when the person says that nothing uses the key any more. Then it needs no new one, as long as the code doesn't hold it any more. `--no-unused` takes that back.
+
+What you say with these is remembered the next time, and so is `--misused` below.
 
 **Turning the old key off can't be undone,** so it needs a yes of its own, and the yes to the list isn't it. When its turn comes, the script writes `OLD_KEY_1.md` in the waiting folder, which says who would be cut off. Show the person that page, with the number of old phone versions from the store, and ask its one question. When they say yes, keep that answer:
 
