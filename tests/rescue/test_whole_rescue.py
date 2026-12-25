@@ -224,3 +224,13 @@ def test_people_notice_a_broken_version(host: Host, people: People) -> None:
     people.wait_for_a_round()
 
     assert "a member: GET /api/bookings/1 got 404" in people.failed
+
+
+def test_a_visitor_that_breaks_says_why(host: Host, people: People) -> None:
+    """Waiting for them until the time is up would only say that it's late."""
+    people.wait_for_a_round()
+    with host.turn:
+        del host.keys
+
+    with pytest.raises(AttributeError, match="keys"):
+        people.wait_for_a_round()

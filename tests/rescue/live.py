@@ -7,6 +7,7 @@ old one, waits until it answers, and only then sends visitors there.
 import re
 import threading
 from collections.abc import Iterator
+from concurrent.futures import Executor, Future, ThreadPoolExecutor, wait
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from http.client import HTTPConnection
@@ -86,6 +87,17 @@ class People:
     failed: list[str] = field(default_factory=list)
     done: threading.Event = field(default_factory=threading.Event)
     went: threading.Condition = field(default_factory=threading.Condition)
+    visits: "Future[None]" = field(default_factory=Future)
+
+    def start(self, pool: Executor) -> None:
+        """Let everyone in, and remember who's going round."""
+        self.visits = pool.submit(self.visit)
+        self.visits.add_done_callback(lambda _: self.wake())
+
+    def wake(self) -> None:
+        """Tell whoever waits to look again."""
+        with self.went:
+            self.went.notify_all()
 
     def visit(self) -> None:
         """Use the app until it's over."""
@@ -99,16 +111,19 @@ class People:
                 for name in USED:
                     if self.host.keys.get(name) not in self.host.opens:
                         self.failed.append(f"{name} opens nothing")
-            with self.went:
-                self.rounds += 1
-                self.went.notify_all()
+            self.rounds += 1
+            self.wake()
 
     def wait_for_a_round(self) -> None:
-        """Wait until everyone has used what's live now."""
+        """Wait until everyone has used what's live now, or say why they stopped."""
         with self.went:
             # The round that's under way may have begun before the last change.
             enough = self.rounds + 2
-            assert self.went.wait_for(lambda: self.rounds >= enough, timeout=60)
+            assert self.went.wait_for(
+                lambda: self.rounds >= enough or self.visits.done(), timeout=60
+            )
+        if self.visits.done():
+            self.visits.result()
 
 
 @contextmanager
@@ -139,19 +154,17 @@ def keep_live(host: Host) -> Iterator[People]:
 
     for method in ("GET", "POST"):
         setattr(Door, f"do_{method}", Door.answer)
-    with ThreadingHTTPServer(("localhost", 0), Door) as server:
+    with (
+        ThreadingHTTPServer(("localhost", 0), Door) as server,
+        ThreadPoolExecutor(2) as pool,
+    ):
         people = People(server.server_port, host)
-        threads = [
-            threading.Thread(target=server.serve_forever, args=(0.01,)),
-            threading.Thread(target=people.visit),
-        ]
-        for thread in threads:
-            thread.start()
+        pool.submit(server.serve_forever, 0.01)
+        people.start(pool)
         try:
             yield people
         finally:
             people.done.set()
-            threads[1].join()
+            wait([people.visits])
             server.shutdown()
-            threads[0].join()
             host.stop()

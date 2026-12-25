@@ -160,7 +160,10 @@ def read(folder: Path) -> dict[str, Any]:
         return {}
     except (ValueError, RecursionError) as error:
         raise LedgerError(DAMAGED) from error
-    if not isinstance(held, dict) or not isinstance(held.get(LEAKS, {}), dict):
+    if not isinstance(held, dict):
+        raise LedgerError(DAMAGED)
+    repairs = held.get(LEAKS, {})
+    if not isinstance(repairs, dict) or not all(map(_is_whole, repairs.values())):
         raise LedgerError(DAMAGED)
     return held
 
@@ -183,11 +186,6 @@ def read_repairs(folder: Path) -> dict[str, dict[str, Any]]:
         OSError: It can't be read.
     """
     held: dict[str, dict[str, Any]] = read(folder).get(LEAKS, {})
-    if not all(
-        isinstance(repair, dict) and isinstance(repair.get(DONE, []), list)
-        for repair in held.values()
-    ):
-        raise LedgerError(DAMAGED)
     return held
 
 
@@ -232,6 +230,11 @@ def _rewrite(folder: Path, edit: Callable[[dict[str, Any]], dict[str, Any]]) -> 
         draft.unlink()
         raise
     draft.replace(path)
+
+
+def _is_whole(repair: object) -> bool:
+    """Say whether the notes about one leak are the kind that this file writes."""
+    return isinstance(repair, dict) and isinstance(repair.get(DONE, []), list)
 
 
 def _claim(draft: Path) -> TextIO:
