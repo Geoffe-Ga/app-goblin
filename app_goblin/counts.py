@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS calls (
 """
 ADD = """
 INSERT INTO calls VALUES (?, ?, ?, 1)
-ON CONFLICT DO UPDATE SET number = number + 1
+ON CONFLICT (tool, version, day) DO UPDATE SET number = number + 1
 """
 FORGET = "DELETE FROM calls WHERE day < ?"
 READ = "SELECT day, tool, version, number FROM calls ORDER BY day, tool, version"
@@ -68,9 +68,15 @@ class Counts:
         self._tools = tools
         self._version = version
         self._day = day
+        self._is_failing = False
 
     def add(self, tool: object) -> None:
-        """Count one call. If that fails, the caller still gets an answer."""
+        """Count one call. If that fails, the caller still gets an answer.
+
+        It's counted before the tool runs, so it counts even if the tool then fails.
+        The log says once that the file can't be written, and again only after it
+        worked in between.
+        """
         if not isinstance(tool, str) or tool not in self._tools:
             return
         now = self._day()
@@ -80,7 +86,11 @@ class Counts:
                 held.execute(ADD, (tool, self._version, now.isoformat()))
                 held.execute(FORGET, ((now - KEEP).isoformat(),))
         except sqlite3.Error:
-            logger.exception(NOT_SAVED)
+            if not self._is_failing:
+                logger.exception(NOT_SAVED)
+            self._is_failing = True
+        else:
+            self._is_failing = False
 
     def _open(self) -> sqlite3.Connection:
         """Open the file. The caller waits a second at most when it's busy."""
