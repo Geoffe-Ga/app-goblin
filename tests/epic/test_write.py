@@ -36,6 +36,18 @@ def test_the_skills_own_example_becomes_a_page_for_each(
     )
 
 
+def test_one_issue_is_counted_as_one(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A tiny plan reads like one."""
+    set_scope(app, **{"staff-sign-in": "Skeletal"})
+    change(app, lambda held: held["epics"].pop())
+    change(app, lambda held: held["epics"][0]["issues"].pop())
+
+    assert write(app) == 0
+    assert capsys.readouterr().out.startswith("Wrote 1 issue in 1 epic, in ")
+
+
 def test_an_issue_says_all_a_stranger_needs(app: Path) -> None:
     """Six parts, where it belongs, what was chosen and what was left out."""
     write(app)
@@ -79,6 +91,14 @@ def test_an_issue_says_all_a_stranger_needs(app: Path) -> None:
         "merges.\n"
         "- Build only the part named in the goal. "
     ) in page
+
+
+def test_a_feature_at_its_biggest_leaves_nothing_out(app: Path) -> None:
+    """An empty list of cuts would only raise a question."""
+    set_scope(app, booking="Bloated")
+    write(app)
+
+    assert "Not in this version" not in read(app, "E1.1")
 
 
 def test_the_first_issue_waits_for_nothing_and_opens_the_epic(app: Path) -> None:
