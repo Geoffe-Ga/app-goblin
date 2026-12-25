@@ -9,7 +9,7 @@ Take someone from an email address to an app's repo that's ready to build in. On
 
 ## Before step one
 
-Show what it costs and what a public repo lets people see, as [the page for that](references/costs.md) says. Then ask whether they want to go on, and wait. Do this even when the first steps are done already. If they ask what they need, that's the whole answer: a Claude plan, a free GitHub account and Claude's app on it, one at a time and with your help.
+Show what it costs and what a public repo lets people see, as [the page for that](references/costs.md) says. Then ask whether they want to go on, and wait. Do this even when the first steps are done already. If they ask what they need, that's the whole answer: a Claude plan, a free GitHub account and Claude's app on it, one at a time and with your help. Add that a later step, connecting the reviewer, takes a computer for a few minutes. Until that's done, they press **Merge** themselves.
 
 ## Find the step
 
@@ -24,7 +24,7 @@ If you can't run code here, say so. Planning works without any of this, so carry
 
 ## Do that step
 
-Say the step in a sentence, with why it's needed. Then:
+Say the step in a sentence, with why it's needed. The first time a word like this comes up, say what it means: a **repo** is the app's folder on GitHub, with every version of it. A **pull request** is a change that waits beside the app until somebody lets it in. **Checks** are the tests that GitHub runs on each change. Then:
 
 | Step | Whose it is | What to do |
 |---|---|---|
@@ -54,13 +54,20 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app -
 
 If it exits with anything but 0, make no repo. Say what it says, and go back to planning. An app that already has a repo skips this check.
 
-This is the setup stop, so it takes a yes in their own message. They've seen both notes from "Before step one". If you're not sure, show them now. Then show the repo's name and whether it's private. Recommend one the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them. Just before you write that message, get the one idea to explain with it:
+This is the setup stop, so it takes a yes in their own message. They've seen both notes from "Before step one". If you're not sure, show them now. Then write what you're asking about in `docs/goblin/SETUP.md`: the repo's name, who can read it, and that you'll make it. Show them that. Recommend one the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them. Just before you write that message, get the one idea to explain with it:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" setup --folder path/to/the/app
 ```
 
-If it gives none or can't run, ask without one. After their yes, make the repo if you can here. If not, they make it at https://github.com/new.
+If it gives none or can't run, ask without one. Tie their yes to what they saw:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" ask setup --folder path/to/the/app --file SETUP.md
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record setup --folder path/to/the/app --message ID --from chat
+```
+
+Run `ask` just before you show it, and `record` when they say yes. Then make the repo if you can here. If not, they make it at https://github.com/new.
 
 ## When the repo is ready
 
