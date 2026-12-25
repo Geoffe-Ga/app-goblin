@@ -13,7 +13,6 @@ from goblin.decide.sheet import ID
 from goblin.scope.choices import Choice, Scope
 from goblin.scope.words import UNIT
 from goblin.spec.data import Feature, Spec, SpecError
-from goblin.spec.page import version_of, write_page
 from goblin.spec.slider_export import export_sizes
 from goblin.spec.stops import STOPS
 
@@ -97,8 +96,7 @@ def read_brief(text: str, spec: Spec) -> Brief:
     """
     before, lines = _find_start(text)
     parts = _split(lines)
-    version = version_of(write_page(spec))
-    _check_version(parts[TOP], version)
+    _check_version(parts[TOP], spec.version)
     found = _Reading()
     _read_moved(parts.get(MOVED, _Part()).lines, spec, found)
     _read_kept(parts.get(KEPT, _Part()).lines, spec, found)
@@ -107,7 +105,7 @@ def read_brief(text: str, spec: Spec) -> Brief:
         raise SpecError(f"The brief says nothing about {_list(missing)}. {COPY_AGAIN}")
     scope = Scope(
         spec=spec,
-        version=version,
+        version=spec.version,
         choices=tuple(found.choices[each.id] for each in spec.features),
         note="\n".join(parts.get(NOTES, _Part()).fenced).strip(),
     )

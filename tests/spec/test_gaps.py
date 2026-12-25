@@ -35,7 +35,7 @@ def test_what_stays_open_is_on_the_page_and_the_slider(app: Path, held: Any) -> 
     made = read_spec(app)
 
     assert gaps_on(write_page(made)) == "- Old data stays \\<!-- on.\n- Odd."
-    assert export(made, "", "")["unsure"][-2:] == ["Old data stays <!-- on.", "Odd."]
+    assert export(made, "")["unsure"][-2:] == ["Old data stays <!-- on.", "Odd."]
 
 
 def test_an_attack_that_found_nothing_leaves_no_trace(app: Path, held: Any) -> None:

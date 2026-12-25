@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import spec
+from goblin.spec.data import read_spec
 
 from tests.scope.conftest import apply, data, page
 
@@ -63,7 +64,7 @@ def test_the_scope_page_lists_sizes_risks_and_notes(app: Path, brief: str) -> No
         "| Skeletal, App Goblin's pick | 0 |\n"
         "| Printing | Bloated, App Goblin's pick | 3 |\n"
         "| **Total, about** |  | **8** |\n\n"
-        "Where it says App Goblin's pick, nobody touched that slider. A yes to this "
+        'Where it says "App Goblin\'s pick", nobody touched that slider. A yes to this '
         "page covers those sizes too.\n\n"
         "## What these sizes leave open\n\n"
         "- The song list at Lean: Two songs with one title look the same.\n\n"
@@ -80,11 +81,10 @@ def test_the_scope_page_lists_sizes_risks_and_notes(app: Path, brief: str) -> No
 def test_the_choices_are_kept_as_data(app: Path, brief: str) -> None:
     """The next steps read them, and the full spec stays as it was."""
     full = page(app, "spec.json")
-    version = page(app, "SPEC.md").rsplit(" ", 2)[1]
     apply(app, brief)
 
     held = data(app, "scope.json")
-    assert held["spec"] == version
+    assert held["spec"] == read_spec(app).version
     assert [(e["id"], e["size"], e["chosen"]) for e in held["features"]] == [
         ("songs", "Lean", True),
         ("sign-in", "Lean", True),
@@ -226,6 +226,19 @@ def test_a_brief_for_an_older_spec_is_refused(
     assert "so make the slider again and ask them" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("part", ["why", "quote"])
+def test_other_words_in_the_spec_keep_the_choices(
+    app: Path, brief: str, part: str
+) -> None:
+    """A better reason doesn't change what any size means."""
+    held = data(app, "spec.json")
+    held["features"][0][part] = "Other words."
+    held["facts"] = []
+    (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
+
+    assert apply(app, brief) == 0
+
+
 def test_a_brief_with_no_end_or_two_starts_is_refused(
     app: Path, brief: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -290,7 +303,7 @@ def test_words_from_the_spec_stay_words(app: Path, brief: str) -> None:
     held["features"][0]["name"] = "Songs | more"
     (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
     assert spec.main(["write", "--folder", str(app)]) == 0
-    version = page(app, "SPEC.md").rsplit(" ", 2)[1]
+    version = read_spec(app).version
     old = data(app, "scope.json")["spec"]
     renamed = brief.replace("The song list", "Songs | more").replace(old, version)
     assert apply(app, renamed) == 0
