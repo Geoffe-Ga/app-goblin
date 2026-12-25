@@ -93,7 +93,7 @@ This is a whole `epic.json`, for the salon app in the spec's example. It's cut s
 - **`id`** starts with its epic's: `E1.1`, `E1.2`. It stays with the issue for good, because it's how a second run knows what was filed. Give a new issue a number nobody has used, wherever it goes in the order. Never number the others again.
 - **`plain`** is one sentence for the person: what they or their users could see or do afterwards. No code, no file names, nothing they'd have to look up.
 - **`risks`** lists each risky change in it. It's empty when there's none. The kinds are `sign-in`, `permissions`, `payments`, `personal data`, `deleting data`, `database changes`, `secrets` and `new packages`. `change`, `worst` and `undo` are about their app, and not about code. "Deletes old bookings" works, and "runs a migration" doesn't.
-- **`builds`** names the features it's for, by their IDs in `scope.json`.
+- **`builds`** names the features it's for, by their IDs in `scope.json`. An issue that takes something out names its feature here too.
 - **`after`** names other issues that have to be merged first, if there are any. When one gets stuck, only what waits for it stops.
 - **`files`** are the ones it reads or changes. Each has to be in the repo, or be made by an issue that this one waits for.
 - **`makes`** are the new ones.

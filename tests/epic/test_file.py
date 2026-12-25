@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from tests.epic.conftest import agree, change, file, issue, planning, write
+from tests.epic.conftest import agree, change, file, has_today, issue, planning, write
 from tests.epic.fake_repo import FakeRepo
 from tests.github.fake import FakeGitHub
 
@@ -68,6 +68,15 @@ def test_files_every_epic_and_issue_in_order(
         "epic:E2",
         "tracer-code",
     ]
+
+
+def test_an_app_thats_there_gets_no_skeleton(app: Path, repo: FakeRepo) -> None:
+    """Made-up answers would take the place of real ones."""
+    has_today(app, "Lean")
+    agree(app, repo)
+    file(app, repo)
+
+    assert {"name": "tracer-code"} not in repo.carrying("E1.1")["labels"]
 
 
 def test_an_issue_names_the_others_by_their_numbers(app: Path, repo: FakeRepo) -> None:

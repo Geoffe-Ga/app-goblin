@@ -19,29 +19,47 @@ SCRIPT = re.compile(r"(?:\./|scripts/).+")
 WITH_AN_ENDING = re.compile(r".*\w\.[A-Za-z]\w*")
 
 
-def is_in(choice: Choice) -> bool:
-    """Say whether anything of a feature is in the plan."""
-    return any(size.adds for size in choice.kept)
+def _is_in(choice: Choice) -> bool:
+    """Say whether anything of a feature is in the plan, or has to leave the app."""
+    return any(size.adds for size in (*choice.kept, *choice.there))
 
 
 def check_scope(epics: tuple[Epic, ...], scope: Scope) -> Iterator[str]:
     """Name every issue that builds something else, and every feature left out."""
     choices = {choice.feature.id: choice for choice in scope.choices}
-    built = set()
-    for issue in chain.from_iterable(epic.issues for epic in epics):
-        for feature in issue.builds:
-            built.add(feature)
-            if feature not in choices:
-                yield (
-                    f"{issue.id} builds {feature}, and the scope has no such feature. "
-                    f"It has: {', '.join(choices)}."
-                )
-            elif not is_in(choices[feature]):
-                name = choices[feature].feature.name
-                yield f"{issue.id} builds {name}, which isn't in this version."
+    named = [
+        (issue.id, feature)
+        for epic in epics
+        for issue in epic.issues
+        for feature in issue.builds
+    ]
+    for issue, feature in named:
+        yield from _find_extra(issue, feature, choices)
+    built = {feature for _, feature in named}
     for feature, choice in choices.items():
-        if is_in(choice) and feature not in built:
-            yield f"No issue builds {choice.feature.name} (`{feature}`)."
+        if feature not in built:
+            yield from _find_missing(choice)
+
+
+def _find_extra(issue: str, feature: str, choices: dict[str, Choice]) -> Iterator[str]:
+    """Say when an issue builds something that isn't in the plan."""
+    if feature not in choices:
+        yield (
+            f"{issue} builds {feature}, and the scope has no such feature. "
+            f"It has: {', '.join(choices)}."
+        )
+    elif not _is_in(choices[feature]):
+        name = choices[feature].feature.name
+        yield f"{issue} builds {name}, which isn't in this version."
+
+
+def _find_missing(choice: Choice) -> Iterator[str]:
+    """Say what about a feature that no issue is for still has to be done."""
+    missing = choice.kept[len(choice.there) :]
+    if any(size.adds for size in missing):
+        yield f"No issue builds {choice.feature.name} (`{choice.feature.id}`)."
+    if any(size.adds for size in choice.leaving):
+        yield f"No issue takes out {choice.feature.name} (`{choice.feature.id}`)."
 
 
 def check_order(epics: tuple[Epic, ...]) -> Iterator[str]:

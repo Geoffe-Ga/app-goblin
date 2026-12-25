@@ -7,6 +7,7 @@ from goblin.decide.page import write_together
 from goblin.epic.data import Epic, Issue, epic_path
 from goblin.epic.ready import FIRST
 from goblin.scope.choices import Choice, Scope
+from goblin.spec.data import Size
 from goblin.spec.page import check_page, finish_page, plain
 from goblin.state.look import PLANNING_FOLDER
 
@@ -105,7 +106,7 @@ def write_issue(
             f"## Output format\n\n{parts['format']}",
             f"## Examples\n\n{parts['examples']}",
             f"## Limits\n\n{parts['limits']}",
-            _bullets(_say_limits(issue, epic, app)),
+            _bullets(_say_limits(issue, epic, app, not scope.spec.is_in_code)),
         ]
     )
 
@@ -132,21 +133,37 @@ def _list_facts(issue: Issue, epic: Epic, names: Names) -> str:
 
 def _write_choice(choice: Choice) -> str:
     """Say what the person chose for a feature, and what they left out."""
-    lines = [
-        f"### What the plan says about {plain(choice.feature.name)}",
-        f"**In this version, {choice.stop}:**",
-        _bullets(plain(line) for size in choice.kept for line in size.adds),
-        "**Done means:**",
-        _bullets(plain(line) for size in choice.kept for line in size.done),
+    today = _adds(choice.there)
+    kept = [
+        f"{line} *(in the app today)*" if line in today else line
+        for line in _adds(choice.kept)
     ]
-    if cuts := [plain(line) for size in choice.cut for line in size.adds]:
-        lines += ["**Not in this version, so don't build it:**", _bullets(cuts)]
-    return "\n\n".join(lines)
+    lists = {
+        f"In this version, {choice.stop}": kept,
+        "Done means": [plain(line) for size in choice.kept for line in size.done],
+        "In the app today, and it has to go": _adds(choice.leaving),
+        "Not in this version, so don't build it": _adds(choice.cut),
+    }
+    return "\n\n".join(
+        [
+            f"### What the plan says about {plain(choice.feature.name)}",
+            *(
+                f"**{title}:**\n\n{_bullets(lines)}"
+                for title, lines in lists.items()
+                if lines
+            ),
+        ]
+    )
 
 
-def _say_limits(issue: Issue, epic: Epic, app: Path) -> Iterator[str]:
-    """Yield the limits that every issue has."""
-    if not issue.waits_for:
+def _adds(sizes: Iterable[Size]) -> list[str]:
+    """Return what some sizes of a feature hold, a line for each thing."""
+    return [plain(line) for size in sizes for line in size.adds]
+
+
+def _say_limits(issue: Issue, epic: Epic, app: Path, is_new: bool) -> Iterator[str]:
+    """Yield the limits that every issue has. Only a new app needs a skeleton."""
+    if is_new and not issue.waits_for:
         yield SKELETON
     elif issue is epic.issues[0]:
         yield OPENER
