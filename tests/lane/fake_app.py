@@ -50,6 +50,7 @@ class Pull:
             "body": self.body,
             "state": "open",
             "draft": False,
+            "created_at": CHECKED,
             "merged_at": None,
             "merge_commit_sha": None,
             "labels": [],
@@ -207,7 +208,8 @@ class FakeApp(FakeRepo):
         is_first = "&page=1" in f"&{query}"
         if inner == "/pulls":
             pulls = [each.sent() for each in self.pulls] if is_first else []
-            return Answer(body=[each for each in pulls if each["state"] == "open"])
+            wanted = {"open", "closed"} if "state=all" in query else {"open"}
+            return Answer(body=[each for each in pulls if each["state"] in wanted])
         if found := re.fullmatch(r"/commits/(\w+)/(check-runs|statuses)", inner):
             return self._checks(found[1], found[2], is_first)
         if inner == "/issues/comments":

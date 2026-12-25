@@ -177,7 +177,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" hand-over owner/name EPIC --note
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/forecast.py" record owner/name EPIC
 ```
 
-5. Tell the person in a few lines what their app can do now, and that `next_epic` comes next. If it's null, say what `why` says.
+5. Tell the person in a few lines what their app can do now, and that `next_epic` comes next. If it's null, say what `why` says. End with `used`, which says what the epic took. How much of their Claude plan went into it isn't known, so never guess at it.
 
 **The next epic gets a thread of its own,** and the main chat starts it. Don't start it here. If you are the main chat, start a thread with the number of the epic, the address of the repo and the person's own message with their yes, and tell it to use this skill.
 

@@ -8,9 +8,10 @@ import json
 from typing import Any
 
 from goblin.epic.picker import NotAnEpicError, pick
-from goblin.github.client import Client
+from goblin.github.client import Client, HelperError
 from goblin.github.issues import add_comment, edit_issue
 from goblin.github.pages import read_all
+from goblin.lane.epic_summary import sum_up
 from goblin.lane.rules import RefusedError
 from goblin.state.github_state import read_work
 from goblin.state.handoff import COMMENT, HandoffError, is_note, read_note, write_page
@@ -21,6 +22,7 @@ STILL_OPEN = (
     "--halfway to stop here."
 )
 HANDED_OVER = "Epic #{} was handed over already. Its note is at {}."
+NOT_COUNTED = "What the epic used couldn't be counted. {}"
 NOT_JSON = "The note isn't JSON."
 
 
@@ -49,14 +51,24 @@ def hand_over(
     else:
         note = _end(client, repo, backlog, epic, body, halfway=halfway)
     after = pick(client, repo)
+    closed = epic not in backlog.issues or not halfway
     return {
         "epic": epic,
-        "closed": epic not in backlog.issues or not halfway,
+        "closed": closed,
         "note": note,
+        "used": _say_used(client, repo, epic) if closed else None,
         "next_epic": after["epic"],
         "next_issue": after["next"],
         "why": after["why"],
     }
+
+
+def _say_used(client: Client, repo: str, epic: int) -> str:
+    """Say what the epic used. The epic is over, even when nobody can count that."""
+    try:
+        return str(sum_up(client, repo, epic)["text"])
+    except HelperError as error:
+        return NOT_COUNTED.format(error)
 
 
 def _end(
