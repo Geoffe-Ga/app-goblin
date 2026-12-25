@@ -116,7 +116,7 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
         Step(
             6,
             "Repo",
-            "The scope is set and there's no repo yet.",
+            "The scope is set and no repo holds the plan yet.",
             "Ask for a yes, then set up the repo and its first pull request.",
             "repo-setup",
         ),

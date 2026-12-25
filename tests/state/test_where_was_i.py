@@ -64,7 +64,9 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
         for name, text in files.items()
     ]
     fake.on("GET", FOLDER, Answer(body=listed))
-    tree = [{"path": f"docs/goblin/{name}", "type": "blob"} for name in files]
+    tree = [
+        {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
+    ]
     fake.on("GET", TREE, Answer(body={"tree": tree}))
     # GitHub breaks long text into lines, as this does.
     content = base64.encodebytes(files.get("IDEA.md", "").encode()).decode()
@@ -144,7 +146,7 @@ def test_a_half_built_app_on_github_goes_there_too(
     """The same files on GitHub give the same answer."""
     planned = [path for path in paths if path.startswith("docs/goblin/")]
     put_on_github(fake, {Path(path).name: "x" for path in planned})
-    tree = [{"path": path, "type": "blob"} for path in paths]
+    tree = [{"path": path, "type": "blob", "sha": "ab"} for path in paths]
     folder = {"path": "a-module.py", "type": "commit"}
     fake.on("GET", TREE, Answer(body={"tree": [*tree, folder], "truncated": True}))
 
@@ -333,10 +335,63 @@ def test_no_key_is_explained_before_github_is_asked(
 
 
 @pytest.mark.parametrize(
-    "arguments", [[], ["--repo", "../r"], ["--repo", "o/r", "--folder", "."]]
+    "places, step",
+    [
+        ({"repo": {}, "folder": SCOPED}, "Repo"),
+        ({"repo": {"IDEA.md": IDEA}, "folder": SCOPED}, "Interview"),
+        ({"repo": {}, "folder": {}}, "Idea"),
+    ],
 )
-def test_it_needs_exactly_one_place(arguments: list[str]) -> None:
-    """Two places could disagree, so one has to be named."""
+def test_a_folder_counts_until_the_repo_holds_the_plan(
+    tmp_path: Path,
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    places: dict[str, dict[str, str]],
+    step: str,
+) -> None:
+    """A repo made early doesn't hide the files that wait for it."""
+    put_on_github(fake, places["repo"])
+    folder = str(fill(tmp_path, places["folder"]))
+
+    answer = ask(capsys, "--repo", "o/r", "--folder", folder, api=fake.url)
+
+    assert answer["step"] == step
+
+
+@pytest.mark.parametrize("code_in", ["repo", "folder"])
+def test_code_in_either_place_goes_to_the_rescue(
+    tmp_path: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str], code_in: str
+) -> None:
+    """An empty place never hides the app in the other one."""
+    put_on_github(fake, {})
+    if code_in == "repo":
+        tree = [{"path": "app.py", "type": "blob", "sha": "ab"}]
+        fake.on("GET", TREE, Answer(body={"tree": tree}))
+    else:
+        fill(tmp_path, {"app.py": "x"})
+
+    answer = ask(capsys, "--repo", "o/r", "--folder", str(tmp_path), api=fake.url)
+
+    assert answer["step"] == "Rescue"
+
+
+def test_a_scaffold_does_not_hide_the_plan_that_still_waits(
+    tmp_path: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Repo setup stopped halfway: the code is in, and the plan isn't yet."""
+    put_on_github(fake, {})
+    tree = [{"path": "app.py", "type": "blob", "sha": "ab"}]
+    fake.on("GET", TREE, Answer(body={"tree": tree}))
+    folder = str(fill(tmp_path, SCOPED))
+
+    answer = ask(capsys, "--repo", "o/r", "--folder", folder, api=fake.url)
+
+    assert answer["step"] == "Repo"
+
+
+@pytest.mark.parametrize("arguments", [[], ["--repo", "../r"]])
+def test_it_needs_a_place_to_look(arguments: list[str]) -> None:
+    """A wrong command gets no step."""
     with pytest.raises(SystemExit) as caught:
         where_was_i.main(arguments)
 

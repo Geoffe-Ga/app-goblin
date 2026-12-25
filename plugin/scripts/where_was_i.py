@@ -21,17 +21,22 @@ SKILLS = Path(__file__).resolve().parent.parent / "skills"
 def build_parser() -> argparse.ArgumentParser:
     """Describe the two places to look."""
     parser = argparse.ArgumentParser(description=__doc__)
-    place = parser.add_mutually_exclusive_group(required=True)
-    place.add_argument("--folder", type=Path, help="the app's folder on this computer")
-    place.add_argument("--repo", type=repo_name, help="the app's repo, as owner/name")
+    parser.add_argument("--folder", type=Path, help="the app's folder on this computer")
+    parser.add_argument("--repo", type=repo_name, help="the app's repo, as owner/name")
     return parser
 
 
 def look(options: argparse.Namespace, api: str) -> Found:
-    """Look in the place that was named."""
-    if options.repo is None:
-        return look_in_folder(options.folder)
-    return look_in_repo(Client(options.key, api), options.repo)
+    """Look in the place that was named. With both, GitHub outranks the folder."""
+    if options.repo:
+        on_github = look_in_repo(Client(options.key, api), options.repo)
+        if on_github.files or not options.folder:
+            return on_github
+        # The repo doesn't hold the plan yet, so it isn't set up. Code can come
+        # first, because repo setup makes the scaffold before it moves the plan in.
+        waiting = look_in_folder(options.folder)
+        return waiting if waiting.files or waiting.half_built else on_github
+    return look_in_folder(options.folder)
 
 
 def skill_here(name: str, skills: Path = SKILLS) -> str | None:
@@ -41,7 +46,10 @@ def skill_here(name: str, skills: Path = SKILLS) -> str | None:
 
 def main(argv: list[str] | None = None, api: str = API) -> int:
     """Print the step, or say what couldn't be read."""
-    options = build_parser().parse_args(argv)
+    parser = build_parser()
+    options = parser.parse_args(argv)
+    if not (options.folder or options.repo):
+        parser.error("name the app's folder, its repo, or both")
     options.key = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if options.repo and not options.key:
         print("No GitHub key. Set GH_TOKEN first.", file=sys.stderr)

@@ -75,7 +75,7 @@ def look_in_repo(client: Client, repo: str) -> Found:
     address = f"/repos/{repo}/contents/{PLANNING_FOLDER}"
     files = _files_on_github(client, address)
     idea = _bytes_on_github(client, address) if "IDEA.md" in files else b""
-    half_built = _unplanned(files) and _holds_code(_paths_on_github(client, repo))
+    half_built = _unplanned(files) and _holds_code(files_on_github(client, repo))
     return Found(files, _has_answers(idea), True, half_built)
 
 
@@ -135,15 +135,17 @@ def _files_on_github(client: Client, address: str) -> frozenset[str]:
     )
 
 
-def _paths_on_github(client: Client, repo: str) -> list[str]:
-    """Name every file on the default branch.
+def files_on_github(client: Client, repo: str) -> dict[str, str]:
+    """Return every file on the default branch, with git's hash of its bytes.
 
-    GitHub cuts the list of a huge repo short. That's fine here, because the part
-    it does send is more than enough to show that there's code.
+    GitHub cuts the list of a huge repo short, so a file that isn't in it may
+    still be there.
     """
     tree = client.request("GET", f"/repos/{repo}/git/trees/HEAD?recursive=1")
     try:
-        return [each["path"] for each in tree["tree"] if each["type"] == "blob"]
+        return {
+            each["path"]: each["sha"] for each in tree["tree"] if each["type"] == "blob"
+        }
     except (KeyError, TypeError) as error:
         raise GitHubError(HTTPStatus.OK, "can't read the list of files") from error
 
