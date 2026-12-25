@@ -4,6 +4,7 @@
     live FOLDER      check the first live version, and remember its address
     secrets FOLDER   name the keys that are missing on Railway, or left in the code
     budget FOLDER    keep what the person set as an alert for Railway's bill
+    backup FOLDER    keep the proof of a tested backup, from the log of a deploy
     watch FOLDER     follow a deploy, and say when to go back to the last good one
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
@@ -15,6 +16,7 @@ import sys
 from pathlib import Path
 
 from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.deploy.backup import BackupError, read_proof
 from goblin.deploy.budget import Budget, BudgetError, read, save
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
@@ -47,6 +49,7 @@ class NotReadyError(Exception):
 
 STOPS = (
     ApprovalError,
+    BackupError,
     BadAddressError,
     BudgetError,
     GitError,
@@ -86,6 +89,7 @@ def run_prepare(options: argparse.Namespace) -> list[str]:
         repo=options.repo,
         server=options.server,
         branch=options.branch,
+        change=options.change_database,
     )
     written = prepare(options.folder, settings, replace=options.replace)
     if not written:
@@ -120,6 +124,17 @@ def run_budget(options: argparse.Namespace) -> list[str]:
     elif options.hard_limit is not None:
         raise NotReadyError(HALF_AN_ANSWER)
     return [*read(options.folder).describe()]
+
+
+def run_backup(options: argparse.Namespace) -> list[str]:
+    """Keep what a deploy's log says about the backup that it tested."""
+    log = options.log.read_text(encoding="utf-8", errors="replace")
+    proof = read_proof(log)
+    change_live(options.folder, backup=proof)
+    return [
+        f"The backup from {proof['at']} restored whole: {proof['tables']} tables and "
+        f"{proof['rows']} rows."
+    ]
 
 
 def run_watch(options: argparse.Namespace) -> list[str]:
@@ -178,6 +193,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     preparing.add_argument("--branch", default="main", help="the repo's main branch")
     preparing.add_argument(
+        "--change-database",
+        default="",
+        metavar="COMMAND",
+        help='for an app with Postgres: what changes it, like "alembic upgrade head"',
+    )
+    preparing.add_argument(
         "--replace", action="store_true", help="replace files that differ"
     )
     add_settled(preparing)
@@ -224,6 +245,14 @@ def build_parser() -> argparse.ArgumentParser:
         "Only the person's own message in chat counts.",
     )
     paying.set_defaults(run=run_budget)
+    proving = commands.add_parser(
+        "backup", help="keep the proof of a tested backup, from the log of a deploy"
+    )
+    proving.add_argument("folder", type=Path, help="a clone of the app's repo")
+    proving.add_argument(
+        "--log", type=Path, required=True, help="a file with the deploy's log"
+    )
+    proving.set_defaults(run=run_backup)
     watching = commands.add_parser(
         "watch", help="follow a deploy, and say when to go back to the last good one"
     )

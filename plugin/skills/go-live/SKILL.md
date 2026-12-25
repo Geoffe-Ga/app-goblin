@@ -122,4 +122,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" watch PATH_TO_REPO --commit NE
   3. Take the broken change out of the main branch with a pull request that reverts it, or the next merge puts it online again.
   4. Tell the person what happened: what broke, for how long, that the last good version is back, and what you'll do about the cause.
 
-If the broken version changed the shape of the database, don't go back by yourself. The old version may not understand the new shape, so say that and ask.
+If the broken version changed the shape of the database, don't go back by yourself. The old version may not understand the new shape. Read [the page on the database](references/database.md) first, then say what would be lost and ask.
+
+## When the app gets a database
+
+Before the first issue that keeps something in Postgres goes live, read [the page on the database](references/database.md). It makes sure that nothing changes the database without a backup that was tested.
