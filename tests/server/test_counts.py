@@ -157,6 +157,40 @@ def test_a_full_disk_does_not_stop_the_answer(
     assert caplog.messages == [NOT_SAVED]
 
 
+def test_the_log_says_once_that_the_file_is_gone(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A full page of the same words would bury everything else in the log."""
+    file = tmp_path / "later" / "calls.db"
+    held = counting(file)
+    held.add("next_step")
+    held.add("next_step")
+    assert caplog.messages == [NOT_SAVED]
+
+    file.parent.mkdir()
+    held.add("next_step")
+    assert [number for *_, number in read_counts(file)] == [1]
+    file.unlink()
+    file.parent.rmdir()
+    held.add("next_step")
+
+    assert caplog.messages == [NOT_SAVED, NOT_SAVED]
+
+
+def test_a_call_counts_even_if_its_tool_fails(file: Path) -> None:
+    """The number says how often a tool was asked, and not how often it could answer."""
+
+    async def fail(_: object) -> dict[str, Any]:
+        raise ValueError(PRIVATE)
+
+    check = server.count_calls(counting(file))
+    call = SimpleNamespace(method="tools/call", params={"name": "next_step"})
+
+    with pytest.raises(ValueError, match=PRIVATE):
+        asyncio.run(check(cast("Any", call), fail))
+    assert read_counts(file) == [("2026-01-02", "next_step", "1.2.3", 1)]
+
+
 def test_the_owner_can_read_the_counts(
     file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

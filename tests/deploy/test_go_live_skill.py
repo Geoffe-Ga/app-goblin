@@ -106,7 +106,7 @@ def test_a_build_ends_with_one_link_for_feedback() -> None:
     """It comes once, after the launch, and warns that everybody can read it."""
     text = (PAGES / "launch.md").read_text(encoding="utf-8")
     link = "https://github.com/Geoffe-Ga/app-goblin/issues/new"
-    _, opening, after = text.partition(". Open it\n")
+    _, opening, after = text.partition("\n## 5. Open it\n")
     closing, _, rest = after.partition("\n## ")
 
     assert opening
