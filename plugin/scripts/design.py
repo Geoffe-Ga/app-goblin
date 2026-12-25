@@ -1,6 +1,7 @@
 """Check the samples before a person picks a look, and keep what they pick.
 
     start   build a page of samples from a starting point for this kind of app
+    brand   say what a logo or a site tells about a brand, and what to ask
     check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
 
@@ -12,13 +13,17 @@ Exit codes: 0 done, 1 not done or not ready to show, and why, 2 wrong command.
 
 import argparse
 import sys
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
+from goblin.design.brand import Brand, BrandError, read_brand
 from goblin.design.checks import find_problems
 from goblin.design.page import PageError, read_page
+from goblin.design.partners import WHITE, find_uses
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
 from goblin.design.starters import StarterError, build_page, kinds
+from goblin.safety.quote import quote
 
 PASSED = (
     "Every color pair and every control in the page's data passes, in every mix of "
@@ -45,6 +50,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--page", type=Path, required=True, help="the HTML file to write, a new one"
     )
     start.set_defaults(run=start_page)
+    brand = commands.add_parser("brand", help="read a brand from a logo or a site")
+    brand.add_argument(
+        "files", type=Path, nargs="+", help="a logo as SVG or PNG, or HTML and CSS"
+    )
+    brand.set_defaults(run=show_brand)
     check = commands.add_parser("check", help="measure every sample on a page")
     check.add_argument("page", type=Path, help="the page, as an HTML file")
     check.set_defaults(run=check_samples)
@@ -72,6 +82,34 @@ def start_page(options: argparse.Namespace) -> int:
     return 0
 
 
+def show_brand(options: argparse.Namespace) -> int:
+    """Say what the files hold, then what to ask the person."""
+    print(*describe_brand(read_brand(options.files)), sep="\n")
+    return 0
+
+
+def describe_brand(brand: Brand) -> Iterator[str]:
+    """Write a brand out, with what each color can be used for."""
+    yield "# Colors, the most used first"
+    for color in brand.colors:
+        uses = find_uses(color, WHITE)
+        yield f"- {color} for shapes, and for buttons with {uses.on} words on them."
+        for what, best in (("words", uses.words), ("thin lines and icons", uses.edges)):
+            yield (
+                f"  On white it also works for {what}."
+                if best == color
+                else f"  On white it's too pale for {what}. Use {best} for those."
+            )
+    yield f"Black, white and grays: {', '.join(brand.grays) or 'none'}"
+    yield "\n# Letters"
+    yield f"Headings: {', '.join(brand.headings) or 'nothing found'}"
+    yield f"The rest: {', '.join(brand.letters) or 'nothing found'}"
+    yield "\n# How it sounds"
+    yield quote("\n".join(brand.sentences[:5]), "the files they shared").text
+    yield "\n# Ask the person"
+    yield from (f"{place}. {it}" for place, it in enumerate(brand.questions, 1))
+
+
 def check_samples(options: argparse.Namespace) -> int:
     """Name every sample that can't be read or pressed."""
     problems = find_problems(read_page(options.page.read_text(encoding="utf-8")))
@@ -97,7 +135,14 @@ def main(argv: list[str] | None = None) -> int:
     options = build_parser().parse_args(argv)
     try:
         code: int = options.run(options)
-    except (PageError, PicksError, StarterError, OSError, UnicodeDecodeError) as error:
+    except (
+        BrandError,
+        PageError,
+        PicksError,
+        StarterError,
+        OSError,
+        UnicodeDecodeError,
+    ) as error:
         print(error, file=sys.stderr)
         return 1
     return code
