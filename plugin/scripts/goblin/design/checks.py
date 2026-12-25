@@ -5,16 +5,19 @@ person will see, in every mix of options. styles.py finds what would be shown
 without coming from that data.
 """
 
+import math
 from collections.abc import Iterable, Iterator
 from itertools import product
 from typing import TypeVar
 
-from goblin.design.page import SHAPES, SMALLEST, TEXT, Look, Page
+from goblin.design.page import SHAPES, SMALLEST, TEXT, Look, Page, PageError
 from goblin.design.styles import check_styles
 
 # WCAG 2.2 AA asks this much between words, or a shape that means something, and
 # what's behind them.
 NEEDED = {TEXT: 4.5, SHAPES: 3.0}
+# Every mix of five questions with five options each fits. It takes a moment.
+MOST_MIXES = 10_000
 Value = TypeVar("Value")
 
 
@@ -79,11 +82,20 @@ def _mixes(looks: list[Look]) -> Iterator[dict[str, str]]:
     """Return every mix of the options these looks ask about.
 
     Each question also has an answer that no look names, like today's look.
+
+    Raises:
+        PageError: There are too many to try, so nothing can be said.
     """
     options: dict[str, dict[str | None, None]] = {}
     for look in looks:
         for question, option in look.when.items():
             options.setdefault(question, {None: None})[option] = None
+    count = math.prod(map(len, options.values()))
+    if count > MOST_MIXES:
+        raise PageError(
+            f"{', '.join(options)} change the same color or size, in {count:,} mixes. "
+            f"That's too many to check. Get below {MOST_MIXES:,}."
+        )
     for picked in product(*options.values()):
         mix = zip(options, picked, strict=True)
         yield {question: option for question, option in mix if option is not None}
