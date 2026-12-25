@@ -60,6 +60,14 @@ def test_every_state_of_the_checks_says_what_to_do(page: str) -> None:
     assert re.findall(r"^- \*\*`(\w+)`:\*\*", page, re.MULTILINE) == list(states)
 
 
+def test_a_review_that_waits_for_a_token_holds_nothing_up(page: str) -> None:
+    """It stays pending until there's a token, and somebody may never have one."""
+    [pending] = re.findall(r"^- \*\*`pending`:\*\* (.+)$", page, re.MULTILINE)
+
+    assert "`Claude review` stays pending" in pending
+    assert "If that's the only one left, go on" in pending
+
+
 def test_the_example_is_one_plain_paragraph(page: str) -> None:
     """A newcomer decides by it, so it names what nobody checked and the way back."""
     [summary] = re.findall(r"^> (.+)$", page, re.MULTILINE)

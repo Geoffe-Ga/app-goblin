@@ -159,8 +159,8 @@ def write(app: Path, *more: str) -> int:
 def test_the_day_is_written_into_the_repo(
     tmp_path: Path, more: tuple[str, ...], day: str
 ) -> None:
-    """Today is the usual answer, right after the token is saved."""
-    (tmp_path / "docs/goblin").mkdir(parents=True)
+    """Today is the usual answer. An app that no goblin planned has no folder yet."""
+    (tmp_path / ".git").mkdir()
 
     assert write(tmp_path, *more) == 0
 
@@ -173,7 +173,7 @@ def test_a_day_that_cannot_be_right_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], day: str
 ) -> None:
     """A slip in the year would hide the warning, or bring it at once."""
-    (tmp_path / "docs/goblin").mkdir(parents=True)
+    (tmp_path / ".git").mkdir()
 
     assert write(tmp_path, "--made", day) == 1
     assert "can't be right" in capsys.readouterr().err
@@ -185,7 +185,7 @@ def test_a_folder_that_is_not_the_app_is_refused(
 ) -> None:
     """A file in the wrong place would never be read."""
     assert write(tmp_path) == 1
-    assert "has no docs/goblin folder" in capsys.readouterr().err
+    assert "isn't a clone of a repo" in capsys.readouterr().err
 
 
 def test_a_token_in_place_of_a_day_is_not_repeated(

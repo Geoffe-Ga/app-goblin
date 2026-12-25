@@ -42,7 +42,7 @@ If a file is already there and differs, show the person what would change. Add `
 
 The person does this on a computer, and you guide them with [the page on the token](../first-time-setup/references/token.md). It has one way for their own computer and one for a borrowed one. Without a computer it waits, and they press **Merge** themselves until then.
 
-As soon as it's saved, write down the day, so the goblin can warn them a month before it runs out. In a clone, on the branch of the pull request that's still open:
+As soon as it's saved, write down the day. In the token's last 30 days the start skill warns them whenever they come back to the app. If they may not come back for a while, suggest that they put the date in their calendar too. In a clone, on the branch of the pull request that's still open:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_date.py" --folder path/to/the/clone
@@ -58,7 +58,15 @@ Say it's connected only when the script answers `"connected": true`.
 
 ## When the token gets old
 
-The start skill passes on a warning in its last 30 days. Renewing it is the same as saving the first one: the same name on GitHub, and a small pull request with the new day.
+Any day before it runs out will do, so finish what's under way first. Renewing it is the same as saving the first one: the same name on GitHub, and a small pull request with the new day.
+
+`reviewer_status.py` remembers older reviews, so it says connected before the new token has been tried. This time, wait for `Claude review` on the commit that carries the new day:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" check list OWNER/REPO COMMIT
+```
+
+The new token works when that check has passed, or asks for changes.
 
 If nobody knows when it was made, ask the person. Their page at `https://github.com/OWNER/REPO/settings/secrets/actions` says when it was last saved. Add `--made` with that day, like `--made 2027-03-01`. If they can't tell either, making a new one settles it.
 
@@ -67,4 +75,4 @@ If nobody knows when it was made, ask the person. Their page at `https://github.
 - **Never ask for the token,** and never take it in the chat. If someone pastes it, don't use it or repeat any part of it. The section on that in [the page on the token](../first-time-setup/references/token.md) says how to replace it.
 - **The Claude GitHub App isn't needed for this review.** The workflow posts with GitHub's own key for each run. If the person has the app for something else, leave it alone.
 - **Steer clear of `/install-github-app` here.** It saves the token, but it also opens a pull request with two more workflows. One is a second review that takes its rules from the pull request it judges. If they already ran it, the token is saved: close that pull request without merging it.
-- **Until it's connected, nothing merges by itself.** The person reads each pull request and presses **Merge**. Say so, so nobody waits for a review that can't come.
+- **Until it's connected, nothing merges by itself.** The person reads your summary of each pull request, and presses **Merge** or tells you in the chat to merge that one. Say so, so nobody waits for a review that can't come.

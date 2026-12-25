@@ -104,7 +104,7 @@ From here on, the plan in the repo is the one that counts.
 
 Use the `connect-reviewer` skill. It needs a small pull request that stays open: in `CLAUDE.md`, replace the line that says the purpose isn't written down yet with what the app does and who it's for. Once the review passes, merge it. It's the first change that went through everything.
 
-The token takes a computer, so it may have to wait. Then go on to the epic, and say that they press **Merge** themselves until it's connected. Come back to this step when they have a computer.
+The token takes a computer, so it may have to wait. Then don't open that small pull request yet. Go on to the epic, and say that they press **Merge** themselves until it's connected. Come back to this step on the day they have a computer.
 
 ### `Protection`
 
