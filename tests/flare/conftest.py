@@ -8,7 +8,7 @@ from typing import Any
 import flare
 import pytest
 
-from tests.epic.conftest import make_app
+from tests.epic.conftest import example, make_app
 from tests.epic.fake_repo import FACTS
 from tests.github.conftest import fake_github, key
 from tests.github.fake import Answer, FakeGitHub, Received
@@ -16,27 +16,15 @@ from tests.lane.fake_app import OWNER, FakeApp
 
 __all__ = ["fake_github", "key", "make_app"]
 
-SAID = "The save button does nothing on my phone"
 CODE = """\
 const button = document.querySelector("#save");
 // Phones send a touch, and no mouse.
 button.addEventListener("mousedown", save);
 """
 BROKEN = 'button.addEventListener("mousedown", save);'
-DRAFT: dict[str, Any] = {
-    "said": SAID,
-    "kind": "bug",
-    "priority": "P1",
-    "hole": False,
-    "title": "fix(notes): save a note on a phone",
-    "goal": "A tap on Save keeps the note.",
-    "code": [{"file": "page/save.js", "line": 3, "code": BROKEN}],
-    "repeat": ["Open a note on a phone.", "Change a word and tap Save."],
-    "expected": "The note is kept.",
-    "actual": "Nothing happens, and the change is gone.",
-    "done": ["A tap on Save keeps the note on a phone."],
-    "lines": 5,
-}
+# The skill's own example, so the page and the script mean the same by a draft.
+DRAFT: dict[str, Any] = example("flare/references/in-app-goblin.md")
+SAID = "The save button does nothing on my phone"
 
 Ask = Callable[..., Any]
 
@@ -82,6 +70,9 @@ def make_run(
         given = [command, "o/r", *map(str, options)]
         if command in ("file", "again"):
             draft = tmp_path / "draft.json"
+            if "parts" in changes:
+                # Each part has risks of its own.
+                changes = {"risks": None} | changes
             held = {
                 name: each
                 for name, each in (DRAFT | changes).items()
