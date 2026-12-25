@@ -20,6 +20,8 @@ from tests.scope.conftest import data, page
         "A new Next.js frontend, and TypeScript models",
         "Redis and a job queue for emails",
         "next js on the front",
+        "Start a Docker server and show the API",
+        "Set up Redis and Docker for you",
     ],
 )
 def test_a_line_that_only_names_technology_is_caught(line: str) -> None:

@@ -33,6 +33,7 @@ from goblin.scope.pages import (
 from goblin.scope.words import count
 from goblin.spec.data import SpecError, read_spec
 from goblin.spec.stops import STOPS
+from goblin.spec.words import one_line
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -93,7 +94,7 @@ def run_settle(options: argparse.Namespace) -> str:
     """Keep the choices, and say beside a note what was done about it."""
     changed = (*options.changed, *filter(None, [options.feature]))
     before = read_scope(options.folder, read_spec(options.folder), changed)
-    scope = settle(before, options.feature, options.how.strip())
+    scope = settle(before, options.feature, one_line(options.how))
     save_plan(options.folder, scope)
     return report(scope)
 

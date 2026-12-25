@@ -8,6 +8,7 @@ from typing import Any
 from goblin.spec.data import Feature, Size, Spec, SpecError, spec_path
 from goblin.spec.stops import STOPS
 
+NO_WORDS = "Say what was done about the note, in a sentence."
 NO_NOTE = "They wrote nothing {}, so there's nothing to settle."
 
 
@@ -165,8 +166,10 @@ def settle(scope: Scope, feature: str | None, how: str) -> Scope:
     It's the note beside one feature, or the one below them all.
 
     Raises:
-        SpecError: No feature has that ID, or there's no such note.
+        SpecError: No feature has that ID, there's no such note, or it doesn't say how.
     """
+    if not how:
+        raise SpecError(NO_WORDS)
     if feature is None:
         if not scope.note:
             raise SpecError(NO_NOTE.format("below the sliders"))

@@ -26,21 +26,20 @@ _TECHNOLOGY = """
     webhook webhooks websocket websockets xml yaml
 """
 # Someone who does it, or what they do. One of these beside the technology is enough.
+# Words that a list of setup work uses too, like "start", "show" and "for you", aren't.
 _SOMEONE = """
     admin admins anybody anyone child children client clients colleague colleagues
     customer customers everybody everyone family friend friends guest guests he her
-    him his i leader leaders manager managers me member members my nobody our owner
-    owners parent parents people person player players she somebody someone staff
-    student students teacher teachers team teams their them they us user users
-    visitor visitors volunteer volunteers we who you your
+    him his leader leaders manager managers member members nobody owner owners
+    parent parents people person player players she somebody someone staff student
+    students teacher teachers team teams their them they user users visitor visitors
+    volunteer volunteers who
     ask asks book books buy buys cancel cancels choose chooses click clicks copies
-    copy delete deletes download downloads edit edits export exports find finds
-    follow follows get gets hear hears import imports join joins keep keeps leave
-    leaves listen listens look looks lose loses make makes move moves open opens pay
-    pays pick picks print prints read reads remove removes reply replies save saves
-    search searches see sees send sends share shares show shows sign signs start
-    starts stop stops survive survives tap taps tell tells undo upload uploads watch
-    watches write writes
+    copy delete deletes download downloads edit edits export exports hear hears
+    import imports join joins listen listens lose loses open opens pay pays pick
+    picks print prints read reads remove removes reply replies search searches see
+    sees send sends share shares sign signs survive survives tap taps tell tells
+    undo upload uploads watch watches write writes
 """
 TECHNOLOGY, SOMEONE = (frozenset(text.split()) for text in (_TECHNOLOGY, _SOMEONE))
 WORD = re.compile(r"[a-z0-9]+(?:\.[a-z]+)*")

@@ -102,6 +102,17 @@ def test_there_has_to_be_a_note(
     assert reason in capsys.readouterr().err
 
 
+def test_what_was_done_is_one_line_of_words(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A second line would leave the list on the page."""
+    assert settle(scoped, "--feature", "songs", how=" \n ") == 1
+    assert "Say what was done" in capsys.readouterr().err
+
+    assert settle(scoped, "--feature", "songs", how="Done.\n## More") == 0
+    assert "**Settled:** Done. ## More\n" in page(scoped, "SCOPE.md")
+
+
 def test_with_no_note_below_there_is_nothing_to_settle(
     app: Path, brief: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
