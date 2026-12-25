@@ -8,10 +8,13 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
-from goblin.github.client import API, Client, GitHubError
-from goblin.github.repo import OutOfReachError, repo_name
+from goblin.github.client import API, Client, HelperError
+from goblin.github.repo import repo_name
+from goblin.state.github_state import check_state_file, read_issues
 from goblin.state.look import look_in_folder, look_in_repo
 from goblin.state.steps import Found, name_the_step
 
@@ -26,17 +29,30 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def look(options: argparse.Namespace, api: str) -> Found:
+def look(client: Client, options: argparse.Namespace) -> Found:
     """Look in the place that was named. With both, GitHub outranks the folder."""
-    if options.repo:
-        on_github = look_in_repo(Client(options.key, api), options.repo)
-        if on_github.files or not options.folder:
-            return on_github
-        # The repo doesn't hold the plan yet, so it isn't set up. Code can come
-        # first, because repo setup makes the scaffold before it moves the plan in.
-        waiting = look_in_folder(options.folder)
-        return waiting if waiting.files or waiting.half_built else on_github
-    return look_in_folder(options.folder)
+    if not options.repo:
+        return look_in_folder(options.folder)
+    on_github = look_in_repo(client, options.repo)
+    if on_github.files or not options.folder:
+        return on_github
+    # The repo doesn't hold the plan yet, so it isn't set up. Code can come first,
+    # because repo setup makes the scaffold before it moves the plan in.
+    waiting = look_in_folder(options.folder)
+    return waiting if waiting.files or waiting.half_built else on_github
+
+
+def find_step(client: Client, options: argparse.Namespace) -> dict[str, Any]:
+    """Name the step, and what the person should know about the state file."""
+    found = look(client, options)
+    step = name_the_step(found)
+    if not options.repo:
+        return step.as_dict() | {"note": None}
+    if step.step == "Epic":
+        # Planning is finished, so the issues say how far the work is.
+        issues = read_issues(client, options.repo)
+        step = name_the_step(replace(found, issues=issues))
+    return step.as_dict() | {"note": check_state_file(client, options.repo, step)}
 
 
 def skill_here(name: str, skills: Path = SKILLS) -> str | None:
@@ -50,20 +66,19 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
     options = parser.parse_args(argv)
     if not (options.folder or options.repo):
         parser.error("name the app's folder, its repo, or both")
-    options.key = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if options.repo and not options.key:
+    key = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if options.repo and not key:
         print("No GitHub key. Set GH_TOKEN first.", file=sys.stderr)
         return 1
     try:
-        step = name_the_step(look(options, api))
-    except (OutOfReachError, GitHubError) as error:
+        step = find_step(Client(key or "", api), options)
+    except HelperError as error:
         print(error, file=sys.stderr)
-        return 3 if isinstance(error, OutOfReachError) else 1
+        return error.exit_code
     except OSError as error:
         print(f"Can't read {error.filename}: {error.strerror}.", file=sys.stderr)
         return 1
-    answer = step.as_dict() | {"skill": skill_here(step.skill)}
-    print(json.dumps(answer, indent=2))
+    print(json.dumps(step | {"skill": skill_here(step["skill"])}, indent=2))
     return 0
 
 
