@@ -13,11 +13,13 @@ from goblin.rescue.key_names import Key, find_keys
 from goblin.safety.registries import REGISTRIES
 
 ADDRESS = re.compile(r"\bhttps?://([A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63})(?![\w.-]*@)")
-# Who signs in stands before the last @, and before any question mark.
+# Who signs in stands before the last @, and before any question mark. With an @ after
+# the question mark it can be read two ways, and one of them takes a user name for the
+# host. So a host is only named when no @ comes after it.
 DATABASE = re.compile(
     r"\b(postgres|mysql|mariadb|mongodb|redis|libsql|mssql)(?:ql)?(?:\+[a-z0-9]+)?s?://"
     r"(?:[^\s?\"'`]{0,300}@)?([A-Za-z0-9.-]{1,253})(?=:\d|[/?\s\"'`]|$)"
-    r"(?![^\s?\"'`]*@)"
+    r"(?![^\s\"'`]*@)"
 )
 IN_A_FILE = "the file "
 DATABASE_FILE = re.compile(r".+\.(?:db|sqlite3?)")
