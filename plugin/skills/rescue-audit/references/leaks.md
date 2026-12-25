@@ -4,6 +4,8 @@ This lists each leak in plain words: what's exposed, what closing it could break
 
 **Two things never happen here.** Nobody tries a key that was found, and nobody tries anything on the live site or the real database.
 
+**Read the names of the tables on the map first.** Health or children's information, stored card numbers, and signs that someone already got in [end the audit](stop.md) before any of this.
+
 ## 1. Look at the keys and the packages
 
 ```bash
