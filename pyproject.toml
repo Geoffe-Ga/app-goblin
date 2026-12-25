@@ -2,7 +2,7 @@
 
 [project]
 name = "app-goblin"
-version = "0.1.0"
+dynamic = ["version"]
 description = "A goblin that walks a person from an idea to a live, tested app"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -39,8 +39,11 @@ dev = [
 ]
 
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=84.1.0"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { attr = "app_goblin.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["app_goblin*"]
@@ -61,11 +64,13 @@ ensure_newline_before_comments = true
 
 [tool.pytest.ini_options]
 minversion = "7.0"
+pythonpath = ["plugin/scripts"]
 addopts = [
     "-ra",
     "--strict-markers",
     "--strict-config",
     "--cov=app_goblin",
+    "--cov=plugin/scripts",
     "--cov-branch",
     "--cov-report=term-missing:skip-covered",
     "--cov-report=html",
@@ -82,7 +87,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["app_goblin"]
+source = ["app_goblin", "plugin/scripts"]
 branch = true
 omit = [
     "*/tests/*",
@@ -118,11 +123,8 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 warn_no_return = true
 strict_equality = true
-strict_concatenate = true
-
-[[tool.mypy.overrides]]
-module = "tests.*"
-disallow_untyped_defs = false
+extra_checks = true
+mypy_path = "plugin/scripts"
 
 [tool.ruff]
 extend-exclude = [".claude"]
@@ -153,14 +155,14 @@ fail-under = 9.0
 
 [tool.vulture]
 min_confidence = 80
-paths = ["app_goblin"]
+paths = ["app_goblin", "plugin/scripts"]
 
 [tool.bandit]
 exclude_dirs = ["tests", "venv", "virtualenv"]
 skips = ["B101"]  # Skip assert_used in tests
 
 [tool.mutmut]
-paths_to_mutate = "app_goblin/"
+paths_to_mutate = "app_goblin/,plugin/scripts/"
 backup = false
 runner = "python -m pytest --exitfirst --quiet --tb=no"
 tests_dir = "tests/"

@@ -113,6 +113,7 @@ if $COVERAGE; then
     echo "Coverage enabled"
     PYTEST_ARGS+=(
         --cov=app_goblin
+        --cov=plugin/scripts
         --cov-branch
         --cov-report=term-missing
         --cov-report=html
