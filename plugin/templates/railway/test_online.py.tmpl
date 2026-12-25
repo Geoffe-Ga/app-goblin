@@ -10,7 +10,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from __PACKAGE__ import stage
 from __PACKAGE__.online import Online, app
-from __PACKAGE__.stage import MARK, UntilLaunch, is_launched
+from __PACKAGE__.stage import MARK, UntilLaunch, is_launched, read_more_sign_ups
 
 SIGN_UPS = ("/sign-up", "/api/register", "/Users/", "/create_account")
 
@@ -163,6 +163,7 @@ def test_a_page_with_no_body_tag_still_gets_the_mark() -> None:
 @pytest.mark.parametrize(
     "reply",
     [
+        HTMLResponse(b"<body>zipped", headers={"content-encoding": "gzip"}),
         HTMLResponse("<li>a piece of a page</li>"),
         HTMLResponse("<html><bo", status_code=206),
         HTMLResponse("<html>", media_type="application/json"),
@@ -198,6 +199,36 @@ def test_asking_only_for_the_headers_gets_no_page() -> None:
 def test_nobody_can_sign_up_before_the_launch(path: str) -> None:
     """Real people and their details wait for the owner's yes."""
     assert ask(before_launch(server), path, "POST") == (403, stage.CLOSED.encode())
+
+
+def test_an_app_can_close_an_address_of_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not every app calls it a sign-up."""
+    listed = tmp_path / "sign_ups.txt"
+    monkeypatch.setattr(stage, "MORE_SIGN_UPS", listed)
+    assert not read_more_sign_ups()
+    listed.write_text("/become-a-member/\n\n/family\n", encoding="utf-8")
+
+    more = read_more_sign_ups()
+    test_version = UntilLaunch(server, launched=False, more_sign_ups=more)
+
+    assert ask(test_version, "/become-a-member", "POST")[0] == 403
+    assert ask(test_version, "/family/", "POST")[0] == 403
+    assert ask(test_version, "/family/tree", "POST")[0] == 200
+
+
+def test_an_answer_with_no_headers_gets_through(online: Online) -> None:
+    """The rules for servers let an answer leave them out."""
+
+    async def bare(scope: Scope, receive: Receive, send: Send) -> None:
+        del scope, receive
+        await send({"type": "http.response.start", "status": 200})
+        await send({"type": "http.response.body", "body": b"Hi"})
+
+    online.behind = bare
+
+    assert ask(before_launch(online), "/bare") == (200, b"Hi")
 
 
 @pytest.mark.parametrize(

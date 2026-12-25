@@ -6,7 +6,7 @@ from pathlib import Path
 
 import deploy
 import pytest
-from goblin.deploy.first_app import Story, make_page
+from goblin.deploy.first_app import PageError, Story, make_page
 from goblin.deploy.record import change_live
 from goblin.design.checks import contrast
 
@@ -34,6 +34,8 @@ def launched_app(tmp_path: Path) -> Path:
     change_live(tmp_path, address=ADDRESS)
     text = f"# Launched\n\n{ADDRESS} is open to real people since 2026-12-05. [What]\n"
     (plan / "LAUNCH.md").write_text(text, encoding="utf-8")
+    (tmp_path / "salon").mkdir()
+    (tmp_path / "salon/launched.txt").touch()
     return tmp_path
 
 
@@ -106,6 +108,7 @@ def test_every_word_can_be_read_by_day_and_by_night(launched: Path) -> None:
         ("Call 555-010-4477.", "a phone number"),
         (f"The key is {MADE_UP_KEY}.", "a Stripe key"),
         ("The code is at https://github.com/example/salon.", "another link"),
+        ("No pass\u200bwords.", "a character that can't be seen"),
         (" ", "should be one short sentence"),
         ("a" * 201, "should be one short sentence"),
     ],
@@ -129,6 +132,19 @@ def test_refuses_a_line_that_strangers_shouldnt_get(
     assert kind in said
     assert line.strip() == "" or line not in said
     assert not out.exists()
+
+
+def test_a_line_is_named_by_its_own_place(launched: Path) -> None:
+    """The same words can be there twice, and both have to go."""
+    story = Story("Salon", ("Book.", "www.a.example"), ("www.a.example",))
+
+    with pytest.raises(PageError) as refused:
+        make_page(launched, story)
+
+    assert str(refused.value).splitlines() == [
+        "Line 2 of what was built has another link in it. Leave that out.",
+        "Line 1 of what was decided has another link in it. Leave that out.",
+    ]
 
 
 def test_a_private_name_is_refused_too(
@@ -156,12 +172,18 @@ def test_writes_the_page(
     assert "Show it to the person before anyone else" in capsys.readouterr().out
 
 
-def test_an_app_that_hasnt_launched_has_no_page(
-    launched: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """A test version isn't for sharing around."""
-    (launched / "docs/goblin/LAUNCH.md").unlink()
-    command = ["page", str(launched), "--name", "Salon", "--out", str(tmp_path / "x")]
+@pytest.mark.parametrize("gone", ["docs/goblin/LAUNCH.md", "salon/launched.txt"])
+def test_a_test_version_has_no_page(launched: Path, gone: str) -> None:
+    """It may not have launched yet, or the launch was taken back."""
+    (launched / gone).unlink()
 
-    assert deploy.main([*command, "--built", "Book.", "--decided", "Free."]) == 1
-    assert "hasn't launched yet" in capsys.readouterr().err
+    with pytest.raises(PageError, match="hasn't launched yet, or it was taken back"):
+        make_page(launched, STORY)
+
+
+def test_an_app_with_no_address_has_nothing_to_link(launched: Path) -> None:
+    """The record can be edited by hand."""
+    change_live(launched, address=None)
+
+    with pytest.raises(PageError, match="Nothing says where the app is"):
+        make_page(launched, STORY)

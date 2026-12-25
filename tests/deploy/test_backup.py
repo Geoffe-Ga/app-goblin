@@ -127,6 +127,14 @@ def test_a_copy_that_breaks_off_is_removed(step: str) -> None:
     assert salon.did[-1] == f"railway: psql --command=DROP DATABASE {NAME}"
 
 
+def test_the_first_problem_is_named_even_when_the_copy_stays() -> None:
+    """The second one is only about the space it takes."""
+    salon = server(restored="", fails_at="DROP")
+
+    with pytest.raises(BackupError, match=f"copy differs.*{NAME} is still there"):
+        back_up(salon, NOW)
+
+
 def test_a_row_that_looks_like_a_comment_counts() -> None:
     """Only lines outside a table can be left out."""
     assert count(dump().split("\n"))['public."Odd (name)"'].rows == 1
@@ -137,7 +145,9 @@ def test_keeps_the_newest_seven_backups() -> None:
     made = [f"goblin_backup_2026010{day}000000" for day in range(1, 10)]
     salon = server(others=("railway", "goblin_backup_mine", *reversed(made)))
 
-    assert backup.remove_old(salon) == made[:2]
+    assert [*backup.remove_old(salon)] == [
+        f"Removed the old backup {name}" for name in made[:2]
+    ]
     assert salon.did[1:] == [
         f"railway: psql --command=DROP DATABASE {name}" for name in made[:2]
     ]
@@ -211,6 +221,24 @@ def test_changes_the_database_only_after_a_tested_backup(
     said = capsys.readouterr().out.splitlines()
     assert said[0].startswith("Backup tested: ")
     assert said[1] == f"Removed the old backup {old[0]}"
+
+
+@pytest.mark.parametrize(
+    ("step", "said"),
+    [
+        ("SELECT datname", "Couldn't look for old backups. psql stopped"),
+        ("DROP", "goblin_backup_20260101000000 is still there and takes up space."),
+    ],
+)
+def test_an_old_backup_that_stays_doesnt_stop_the_change(
+    tools: Path, capsys: pytest.CaptureFixture[str], step: str, said: str
+) -> None:
+    """The new one was tested, and that's what counts."""
+    add_tool(tools, "alembic", "exit 0")
+    old = tuple(f"goblin_backup_2026010{day}000000" for day in range(1, 9))
+
+    assert backup.main(["alembic"], lambda _: server(others=old, fails_at=step)) == 0
+    assert capsys.readouterr().out.splitlines()[1].startswith(said)
 
 
 @pytest.mark.parametrize(

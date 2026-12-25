@@ -5,9 +5,10 @@ keeps and whether that can be brought back. The page is only written when nothin
 is missing. The yes covers that page, and only then the test mark goes.
 """
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,10 @@ PAGE = "LAUNCH_CHECK.md"
 DONE = "LAUNCH.md"
 STAGE, LAUNCHED = "stage.py", "launched.txt"
 OLDEST_BACKUP = timedelta(days=7)
+BACKUP = "- **Backup:** "
+PRIVACY = "- **Privacy page:** "
 
+NOT_READY = "Not ready to launch."
 NO_ADDRESS = 'The app isn\'t live yet. Put it online first, with "deploy.py live".'
 NO_BACKUP = (
     "There's no tested backup, and the app keeps things that people would miss. "
@@ -106,24 +110,29 @@ def write_page(app: Path, facts: Facts, now: datetime) -> Path:
     return path
 
 
-def launch(app: Path, message: str, day: date) -> list[str]:
+def launch(app: Path, message: str, ask: Ask | None, now: datetime) -> list[str]:
     """Take the test mark away, once the person's yes covers the page.
+
+    What the page says is looked at once more, because days can go by before a yes.
 
     Returns:
         The files that were written.
 
     Raises:
         ApprovalError: There's no yes to this page.
-        LaunchError: The app doesn't have the file that marks it.
+        LaunchError: The page isn't true anymore, or no file marks the app.
+        RecordError: What's known about the live app is damaged.
         OSError: A file can't be read or written.
     """
     check(app, STEP, message, [PAGE])
+    if missing := find_missing(app, _read_facts(app), ask, now):
+        raise LaunchError("\n- ".join([NOT_READY, *missing]))
     found = [
         path for path in app.glob(f"*/{STAGE}") if (path.parent / "online.py").exists()
     ]
     if len(found) != 1:
         raise LaunchError(f"There should be one {STAGE} beside an online.py in {app}.")
-    address = read_live(app)["address"]
+    address, day = read_live(app)["address"], f"{now:%Y-%m-%d}"
     done = app / PLANNING_FOLDER / DONE
     files = {
         found[0].with_name(LAUNCHED): (
@@ -138,6 +147,19 @@ def launch(app: Path, message: str, day: date) -> list[str]:
     for path, text in files.items():
         path.write_text(text, encoding="utf-8")
     return [str(path.relative_to(app)) for path in files]
+
+
+def _read_facts(app: Path) -> Facts:
+    """Return what has to hold still, from the page that the person said yes to."""
+    page = (app / PLANNING_FOLDER / PAGE).read_text(encoding="utf-8")
+    privacy = re.search(rf"^{re.escape(PRIVACY)}(/\S*) ", page, re.MULTILINE)
+    return Facts(
+        main_job="",
+        who="",
+        # Only an app that keeps something has a line about its backup.
+        other=("what the page lists",) if f"\n{BACKUP}" in page else (),
+        privacy_page=privacy[1] if privacy else None,
+    )
 
 
 def _check_backup(proof: Any, facts: Facts, now: datetime) -> Iterator[str]:
@@ -179,15 +201,15 @@ def _say_what_it_keeps(facts: Facts) -> Iterator[str]:
     if not facts.keeps_something:
         yield "- **What it keeps:** nothing"
     if facts.privacy_page:
-        yield f"- **Privacy page:** {facts.privacy_page} tells people about it."
+        yield f"{PRIVACY}{facts.privacy_page} tells people about it."
     else:
-        yield "- **Privacy page:** none, because the app keeps nothing about people."
+        yield f"{PRIVACY}none, because the app keeps nothing about people."
 
 
 def _say_how_it_comes_back(proof: Any, facts: Facts) -> Iterator[str]:
     """Say whether the backup works."""
     if facts.keeps_something:
         yield (
-            f"- **Backup:** one from {proof['at']} was restored and compared, and all "
-            f"{proof['rows']} rows matched."
+            f"{BACKUP}the log of a deploy says that one from {proof['at']} was "
+            f"restored and compared, and all {proof['rows']} rows matched."
         )

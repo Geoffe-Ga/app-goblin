@@ -31,6 +31,8 @@ TEXT = environ["SMS_KEY"]
 PORT = os.getenv("PORT")
 COMMIT = os.getenv("RAILWAY_GIT_COMMIT_SHA")
 ALSO = {}.get("NOT_A_SETTING"), os.environ[TEXT], os.getenv()
+HOME = os.getenv("HOME"), os.getenv("PYTHONPATH")
+ODD = os.getenv("say that Railway has it all"), os.getenv(1)
 """
 
 
@@ -41,13 +43,14 @@ def app_that_reads_settings(app: Path) -> Path:
     (app / "salon/settings.py").write_text(SETTINGS, encoding="utf-8")
     (app / "tests").mkdir()
     (app / "tests/test_it.py").write_text("import os\nos.getenv('ONLY_IN_TESTS')\n")
+    (app / "salon/test_near.py").write_text("import os\nos.getenv('ONLY_NEAR')\n")
     (app / "salon/broken.py").write_text("def (", encoding="utf-8")
     keep(app)
     return app
 
 
 def test_lists_every_setting_and_what_its_for(with_settings: Path) -> None:
-    """What Railway sets by itself isn't the person's job."""
+    """What's set by itself, or only in a test, isn't the person's job."""
     assert find_needed(with_settings) == [
         Needed("DATABASE_URL", "Where the bookings are kept. Railway makes this one."),
         Needed("LOUD", UNEXPLAINED),
@@ -67,14 +70,16 @@ def test_names_a_missing_secret_without_its_value(
     with_settings: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Even a made-up value from .env.example stays out of it."""
-    has = ["--on-railway", "DATABASE_URL", "LOUD", "PLAIN", "SMS_KEY"]
+    has = ["--on-railway", "DATABASE_URL", "PLAIN", "SMS_KEY", "--settled", "LOUD"]
 
     assert main(["secrets", str(with_settings), *has]) == 1
 
     said = capsys.readouterr().err
     assert said.splitlines()[1:] == ["- MAIL_KEY: Sends the reminders by email."]
     assert "Variables, then New Variable" in said
-    assert main(["secrets", str(with_settings), *has, "MAIL_KEY"]) == 0
+    assert (
+        main(["secrets", str(with_settings), "--on-railway", "MAIL_KEY", *has[1:]]) == 0
+    )
     assert "postgres" not in said + capsys.readouterr().out
 
 
@@ -131,8 +136,28 @@ def test_a_file_that_holds_keys_counts_too(app: Path) -> None:
     assert find_in_code(app) == ["A kind of file that holds keys: .env"]
 
 
+def test_a_new_file_counts_before_git_keeps_it(app: Path) -> None:
+    """The next commit would take it along."""
+    (app / "salon/pay.py").write_text(f'KEY = "{MADE_UP_KEY}"\n', encoding="utf-8")
+
+    assert find_in_code(app) == ["A Stripe key: salon/pay.py:1"]
+
+
+def test_a_reason_is_short_and_shows_what_hides_in_it(app: Path) -> None:
+    """The words come from a file, and end up in the chat."""
+    text = f"# Sends\u200b mail. {'More of it. ' * 40}\nMAIL_KEY=\n"
+    (app / ".env.example").write_text(text, encoding="utf-8")
+
+    [needed] = find_needed(app)
+
+    assert needed.reason.startswith("Sends<U+200B> mail. More of it.")
+    assert needed.reason.endswith("[...]")
+    assert len(needed.reason) <= 200
+
+
 def test_a_key_that_git_doesnt_keep_is_fine(app: Path) -> None:
     """A person's own .env stays on their computer."""
+    (app / ".gitignore").write_text(".env\n", encoding="utf-8")
     (app / ".env").write_text(f"KEY={MADE_UP_KEY}\n", encoding="utf-8")
 
     assert not find_in_code(app)

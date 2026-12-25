@@ -1,5 +1,8 @@
 # What runs online: the server, with the built pages in front of it.
 # App Goblin made this file. Railway builds it after every merge.
+#
+# The images below go by version and not by digest. So each build gets the newest
+# security fixes, and nobody has to keep a list of digests up to date.
 
 # The pages are built here. Only the result goes into the app.
 FROM node:24-slim AS pages
@@ -30,6 +33,7 @@ RUN pip install --no-cache-dir --requirement requirements.txt
 #db+   done \
 #db+   && ldconfig && rm -r /tools && pg_dump --version
 #db+ COPY scripts/change_database.py ./scripts/
+# Only this folder of the server goes in. Whatever it needs has to be inside.
 COPY __PACKAGE__ ./__PACKAGE__
 COPY --from=pages /build/dist ./dist
 

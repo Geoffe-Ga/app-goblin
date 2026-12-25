@@ -101,7 +101,7 @@ def describe_default(
         "--change",
         type=one_line,
         required=True,
-        help="how to change it, and what " "that takes",
+        help="how to change it, and what that takes",
     )
     adding.add_argument(
         "--matters-for",

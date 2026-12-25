@@ -48,7 +48,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record launch --folder PATH
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" launch PATH_TO_REPO --message ID
 ```
 
-It adds the file that takes the test mark away and opens sign-ups. Remove the made-up data in the same pull request, and show the person the list of what goes. If an outside service handles sign-in, open sign-ups there too. When it's merged, follow the deploy with `watch`, which says when the app is open to real people.
+It looks at the app, the backup, the privacy page and the advice once more, and stops if something changed. Then it adds the file that takes the test mark away and opens sign-ups. Remove the made-up data in the same pull request, and show the person the list of what goes. If an outside service handles sign-in, open sign-ups there too. When it's merged, follow the deploy with `watch`, which says when the app is open to real people.
 
 Then give them the link, and say what happens next: they use it, and what's wrong becomes issues.
 
@@ -60,7 +60,7 @@ A first live app is worth showing. Offer a page they can share, with the link, w
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" page PATH_TO_REPO --name "APP NAME" --built "Book a visit in under a minute." --decided "No passwords, because my customers forget them." --out FILE
 ```
 
-Repeat `--built` and `--decided`, with three to five short lines each. Take the decisions from `docs/goblin/DECISIONS.md` and write them the way the person would say them, with "I" and "my". Leave out names, numbers, addresses and anything they'd only tell you. The script refuses what it can recognize, and it can't recognize everything.
+Repeat `--built` and `--decided`, with three to five short lines each. Take the decisions from `docs/goblin/DECISIONS.md` and write them the way the person would say them, with "I" and "my". Leave out names, numbers, addresses and anything they'd only tell you. The script replaces the file that `--out` names. It refuses what it can recognize, and it can't recognize everything.
 
 Show it to the person first. Publish it only if you have a tool that makes pages and they want it, and leave sharing to them.
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from goblin.deploy import backup
-from goblin.deploy.first_look import HEALTH
+from goblin.deploy.shared import HEALTH
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "templates" / "railway"
 NEEDED = ("requirements.txt", "package.json", "package-lock.json")
@@ -136,8 +136,9 @@ def _missing_server(app: Path, settings: Settings) -> Iterator[str]:
         yield f"There's no {settings.module} to run."
     elif not _answers_health(app / settings.package):
         yield (
-            f"Nothing in {settings.package} answers {HEALTH}. Add that address to "
-            "the server, and let it say that the app is up."
+            f'No Python file in {settings.package} has "{HEALTH}" in it. Add that '
+            "address to the server, and let it say that the app is up. If it's put "
+            "together from parts, write it out once."
         )
 
 
@@ -194,10 +195,12 @@ def _builds_pages(package: Path) -> bool:
 def _missing_packages(requirements: Path) -> Iterator[str]:
     """Name what the container needs and pip wouldn't install."""
     listed = requirements.read_text(encoding="utf-8")
-    if not RUNS_IT.search(listed):
-        yield "requirements.txt has no uvicorn, which runs the server."
-    if not SERVES_FILES.search(listed):
-        yield "requirements.txt has no fastapi or starlette, which shows the pages."
+    for pattern, names, job in (
+        (RUNS_IT, "uvicorn", "runs the server"),
+        (SERVES_FILES, "fastapi or starlette", "shows the pages"),
+    ):
+        if not pattern.search(listed):
+            yield f"No line of requirements.txt starts with {names}, which {job}."
 
 
 def _answers_health(package: Path) -> bool:

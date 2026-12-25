@@ -8,7 +8,8 @@ import ast
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path
+from textwrap import shorten
 
 from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import KEY_FILES, each_secret, git
@@ -16,8 +17,13 @@ from goblin.safety.secrets import KEY_FILES, each_secret, git
 EXAMPLE = ".env.example"
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 LINE = re.compile(rf"(?:export\s+)?(?P<name>{NAME.pattern})\s*=")
-# Railway sets these by itself.
-RAILWAYS_OWN = re.compile(r"PORT|RAILWAY_\w+")
+# Railway and the container set these by themselves.
+ALREADY_SET = re.compile(
+    r"PORT|RAILWAY_\w+|HOME|HOSTNAME|LANG|PATH|PWD|PYTHON\w+|TMPDIR|USER"
+)
+TESTS = re.compile(r"(.*/)?(tests/.*|test_[^/]*|conftest\.py)")
+# The words come from the app's repo, so a long text isn't passed on.
+LONGEST_REASON = 200
 UNEXPLAINED = "The code reads it, and .env.example doesn't say what it's for."
 
 
@@ -40,12 +46,12 @@ def find_needed(app: Path) -> list[Needed]:
     return [
         Needed(name, explained.get(name) or UNEXPLAINED)
         for name in sorted(read | {*explained})
-        if not RAILWAYS_OWN.fullmatch(name)
+        if not ALREADY_SET.fullmatch(name)
     ]
 
 
 def find_in_code(app: Path, settled: Iterable[str] = ()) -> list[str]:
-    """Name the place of each key or password in the files that git keeps.
+    """Name the place of each key or password in the files that git keeps or would add.
 
     Args:
         app: A clone of the app's repo.
@@ -56,9 +62,7 @@ def find_in_code(app: Path, settled: Iterable[str] = ()) -> list[str]:
         OSError: A file can't be read.
     """
     skipped = {*settled}
-    listed = git(app, "ls-files", "-z").split("\0")
-    paths = [name for name in listed if name and (app / name).is_file()]
-    found = (place for name in paths for place in _places(app / name, name))
+    found = (each for name in _files(app) for each in _places(app / name, name))
     return [f"{kind}: {place}" for kind, place in found if place not in skipped]
 
 
@@ -72,16 +76,24 @@ def _explained(path: Path) -> Iterator[tuple[str, str]]:
             said.append(line.lstrip("# ").strip())
         else:
             if entry := LINE.match(line.strip()):
-                yield entry["name"], " ".join(said)
+                reason = shorten(show_hidden(" ".join(said)), LONGEST_REASON)
+                yield entry["name"], reason
             said = []
 
 
 def _server_files(app: Path) -> Iterator[Path]:
-    """Return the Python files that git keeps, without the tests."""
-    for name in git(app, "ls-files", "-z", "--", "*.py").split("\0"):
-        parts = PurePosixPath(name).parts
-        if parts and "tests" not in parts and (app / name).is_file():
+    """Return the app's Python files, without the tests."""
+    for name in _files(app):
+        if name.endswith(".py") and not TESTS.fullmatch(name):
             yield app / name
+
+
+def _files(app: Path) -> Iterator[str]:
+    """Return the files that git keeps, and the new ones that it would add."""
+    every = ("--cached", "--others", "--exclude-standard")
+    for name in git(app, "ls-files", "-z", *every).split("\0"):
+        if name and (app / name).is_file():
+            yield name
 
 
 def _names_read(path: Path) -> Iterator[str]:
@@ -96,8 +108,8 @@ def _names_read(path: Path) -> Iterator[str]:
             key = node.slice
         elif isinstance(node, ast.Call) and node.args and _reads(node.func):
             key = node.args[0]
-        if isinstance(key, ast.Constant) and isinstance(key.value, str):
-            yield key.value
+        if isinstance(key, ast.Constant) and NAME.fullmatch(str(key.value)):
+            yield str(key.value)
 
 
 def _is_environ(node: ast.expr) -> bool:

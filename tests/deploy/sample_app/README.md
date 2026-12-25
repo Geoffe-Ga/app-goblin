@@ -12,4 +12,6 @@ docker run --rm -e PORT=9000 -p 9000:9000 sample-salon
 curl http://localhost:9000/health
 ```
 
+Its packages are the newest ones that `safety.py package` lets through. To update them, change the versions in `package.json` and run `npm install --package-lock-only` in this folder.
+
 It answers `{"status":"ok"}`, and `http://localhost:9000` shows the page. Its button shows two made-up openings.

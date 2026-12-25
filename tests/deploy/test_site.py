@@ -3,6 +3,7 @@
 import socket
 import threading
 from collections.abc import Iterator
+from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -26,7 +27,9 @@ class Pages(BaseHTTPRequestHandler):
         self.send_header("Location", "/")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        # The reader stops halfway through a long page.
+        with suppress(ConnectionError):
+            self.wfile.write(body)
 
     def log_message(self, *_: object) -> None:
         """Keep the test's output clean."""
@@ -57,12 +60,12 @@ def test_reads_a_page(address: str) -> None:
 
 def test_a_refusal_is_an_answer(address: str) -> None:
     """The check for closed sign-ups counts on one."""
-    assert open_site(address)("GET", "/missing") == Answer(404)
+    assert open_site(address)("GET", "/missing") == Answer(404, leads_to="/")
 
 
 def test_never_follows_a_redirect(address: str) -> None:
     """It could lead to a site that isn't the app."""
-    assert open_site(address)("GET", "/away") == Answer(302)
+    assert open_site(address)("GET", "/away") == Answer(302, leads_to="/")
 
 
 def test_reads_only_so_much(address: str) -> None:

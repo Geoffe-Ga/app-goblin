@@ -2,12 +2,9 @@
 
 from collections.abc import Iterator
 
+from goblin.deploy.shared import HEALTH, MARK, SIGN_UP
 from goblin.deploy.site import Ask
 
-HEALTH = "/health"
-MARK = "Test version."
-# One of the addresses that stage.py in the app keeps closed.
-SIGN_UP = "/sign-up"
 REFUSED = 403
 
 
@@ -18,7 +15,12 @@ def find_problems(ask: Ask) -> Iterator[str]:
         yield f"{HEALTH} {health}. Read the deploy's log on Railway."
         return
     front = ask("GET", "/")
-    if not front.went_well:
+    if front.is_up and not front.went_well:
+        yield (
+            f"The front page sends people on to {front.leads_to or 'another address'}, "
+            "so the mark can't be checked. Let the front page answer by itself."
+        )
+    elif not front.went_well:
         yield f"The front page {front}, so people would see an error."
     elif MARK not in front.text:
         yield "The front page doesn't say that it's a test version."

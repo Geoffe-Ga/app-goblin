@@ -27,6 +27,7 @@ from goblin.deploy.budget import Budget, BudgetError, read, save
 from goblin.deploy.first_app import PageError, Story, make_page
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.launch import (
+    NOT_READY,
     PAGE,
     Facts,
     LaunchError,
@@ -37,8 +38,8 @@ from goblin.deploy.launch import (
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
 from goblin.deploy.record import RecordError, change_live, read_live
 from goblin.deploy.secrets import NAME, Needed, find_in_code, find_needed
-from goblin.deploy.site import BadAddressError, clean_address, open_site
-from goblin.deploy.watch import Clock, Outcome, explain, follow
+from goblin.deploy.site import Ask, BadAddressError, clean_address, open_site
+from goblin.deploy.watch import SECONDS_TO_ANSWER, Clock, Outcome, explain, follow
 from goblin.github.repo import repo_name
 from goblin.safety.secrets import GitError
 
@@ -86,7 +87,8 @@ def run_secrets(options: argparse.Namespace) -> list[str]:
     """Look for keys in the code, then name the ones that Railway lacks."""
     stop_at_secrets(options.folder, options.settled)
     needed = find_needed(options.folder)
-    missing = [each for each in needed if each.name not in options.on_railway]
+    done = {*options.on_railway, *options.settled}
+    missing = [each for each in needed if each.name not in done]
     if missing:
         raise NotReadyError("\n".join([MISSING, *map(_describe, missing)]))
     if not needed:
@@ -160,8 +162,11 @@ def run_watch(options: argparse.Namespace) -> list[str]:
     address = read_live(options.folder).get("address")
     if not address:
         raise NotReadyError(NOT_LIVE)
-    ask = open_site(clean_address(str(address)))
-    report = follow(ask, options.commit, options.minutes, Clock())
+    ask = open_site(clean_address(str(address)), SECONDS_TO_ANSWER)
+    going_back = options.commit == options.before
+    report = follow(
+        ask, options.commit, options.minutes, Clock(), going_back=going_back
+    )
     said = explain(report, options.commit, options.before)
     if report.outcome is not Outcome.LIVE:
         raise NotReadyError(said)
@@ -178,13 +183,17 @@ def run_ready(options: argparse.Namespace) -> list[str]:
         other=tuple(options.keeps),
         privacy_page=options.privacy_page,
     )
-    address = read_live(app).get("address")
-    ask = open_site(clean_address(str(address))) if address else None
-    missing = [*find_missing(app, facts, ask, now), *check_advice(app)]
+    missing = [*find_missing(app, facts, open_live(app), now), *check_advice(app)]
     if missing:
-        raise NotReadyError("\n".join(["Not ready to launch.", *_bullets(missing)]))
+        raise NotReadyError("\n".join([NOT_READY, *_bullets(missing)]))
     write_page(app, facts, now)
     return [f"Show the person docs/goblin/{PAGE}, whole, and ask for their yes."]
+
+
+def open_live(app: Path) -> Ask | None:
+    """Return a way to ask the live app, if it's known where it is."""
+    address = read_live(app).get("address")
+    return open_site(clean_address(str(address))) if address else None
 
 
 def check_advice(app: Path) -> Iterator[str]:
@@ -197,8 +206,10 @@ def check_advice(app: Path) -> Iterator[str]:
 
 def run_launch(options: argparse.Namespace) -> list[str]:
     """Take the test mark away, once the yes is there."""
-    today = datetime.now(UTC).date()
-    written = launch(options.folder, options.message, today)
+    app = options.folder
+    if advice := [*check_advice(app)]:
+        raise NotReadyError("\n".join([NOT_READY, *_bullets(advice)]))
+    written = launch(app, options.message, open_live(app), datetime.now(UTC))
     return [
         *(f"Wrote {name}" for name in written),
         "Send these in a pull request. The app opens to real people when it's merged.",
@@ -246,7 +257,8 @@ def add_settled(command: argparse.ArgumentParser) -> None:
         default=[],
         metavar="PLACE",
         help="a place that the person looked at and that holds no secret, as this "
-        "script names it, like salon/server.py:12",
+        "script names it, like salon/server.py:12, or the name of a setting that the "
+        "app works without",
     )
 
 

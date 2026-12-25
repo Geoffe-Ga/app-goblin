@@ -7,11 +7,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http.client import HTTPException
 
-TIMEOUT_SECONDS = 10
+from goblin.deploy.shared import VERSION
+
+# An app that sleeps when nobody uses it takes a while to wake up.
+TIMEOUT_SECONDS = 20
 # Enough for any front page. A bigger answer is cut, so it can't fill the memory.
 LONGEST = 2_000_000
-# What online.py in the app adds to each answer.
-VERSION = "x-app-version"
 ADDRESS = re.compile(
     r"https://(?!\d+(?:\.\d+)*/?$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}/?"
 )
@@ -35,6 +36,7 @@ class Answer:
     text: str = ""
     # The commit that the app was built from, when it says so.
     version: str = ""
+    leads_to: str = ""
 
     @property
     def went_well(self) -> bool:
@@ -74,7 +76,7 @@ def clean_address(text: str) -> str:
     return address.rstrip("/")
 
 
-def open_site(address: str) -> Ask:
+def open_site(address: str, timeout: int = TIMEOUT_SECONDS) -> Ask:
     """Return a way to ask one live app for its pages."""
     opener = urllib.request.build_opener(_StayHere)
 
@@ -86,12 +88,16 @@ def open_site(address: str) -> Ask:
             method=method,
         )
         try:
-            with opener.open(request, timeout=TIMEOUT_SECONDS) as reply:
+            with opener.open(request, timeout=timeout) as reply:
                 text = reply.read(LONGEST).decode("utf-8", errors="replace")
                 return Answer(reply.status, text, reply.headers.get(VERSION, ""))
         except urllib.error.HTTPError as refusal:
             with refusal:
-                return Answer(refusal.code, version=refusal.headers.get(VERSION, ""))
+                return Answer(
+                    refusal.code,
+                    version=refusal.headers.get(VERSION, ""),
+                    leads_to=refusal.headers.get("Location", ""),
+                )
         except (OSError, HTTPException):
             return Answer(None)
 
