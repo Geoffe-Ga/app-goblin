@@ -480,6 +480,8 @@ def test_a_skill_on_its_way_may_be_named_until_it_arrives(
         ('Run "${CLAUDE_PLUGIN_ROOT}/skills/own/scripts/here.py".', ""),
         ("Read [this](SKILL.md) and [that](https://example.com/scripts/x.py).", ""),
         ("In the person's app, run ./scripts/check-all.sh.", ""),
+        ("Run `make`, read [`more`](gone.md) and run `make`.", "gone.md"),
+        ("Fill it with `parts[kind](page)`.", ""),
     ],
 )
 def test_a_file_a_skill_points_to_must_be_shipped(

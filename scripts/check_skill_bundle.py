@@ -19,12 +19,13 @@ from sync_skills import ROOT, Lock, SyncError, read_lock
 ON_THE_WAY = {
     "address-feedback": 67,
     "await-claude-review": 67,
-    "decide-design": 154,
     "git-workflow": 67,
     "spec-decomposition": 134,
     "stay-green": 67,
 }
 SKILL_CALL = re.compile(r"`/?([a-z0-9]+(?:-[a-z0-9]+)*)` skill\b")
+# Code in a sentence, like `make[kind](page)`. It can look like a link.
+CODE = re.compile(r"`[^`\n]+`")
 LINK = re.compile(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)")
 OWN_FILE = re.compile(r"(?<![\w./}-])((?:scripts|references|assets)/[\w./-]*\w)")
 PLUGIN_FILE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*\w)")
@@ -91,7 +92,7 @@ def find_absent_files(plugin: Path) -> Iterator[str]:
     for skill in sorted((plugin / "skills").iterdir()):
         for page in sorted(skill.rglob("*.md")):
             text = page.read_text(encoding="utf-8")
-            targets = {page.parent / path for path in LINK.findall(text)}
+            targets = {page.parent / path for path in LINK.findall(CODE.sub("", text))}
             targets |= {skill / path for path in OWN_FILE.findall(text)}
             targets |= {plugin / path for path in PLUGIN_FILE.findall(text)}
             targets |= {skill / path for path in SKILL_FOLDER_FILE.findall(text)}
