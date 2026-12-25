@@ -120,12 +120,13 @@ def stopped_clock() -> float:
     return 0.0
 
 
-# Railway's edge names the caller in a header. Without it, the connection does.
-@pytest.mark.parametrize("caller", [{"x-real-ip": "192.0.2.1"}, {}])
-def test_slows_down_one_caller_and_not_another(caller: dict[str, str]) -> None:
+def test_slows_down_one_caller_and_not_another(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """The 61st call in a minute gets a clear answer instead of a version."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
     with TestClient(server.create_app(clock=stopped_clock)) as http:
-        answers = [call_with(http, caller) for _ in range(61)]
+        answers = [call_with(http, {"x-real-ip": "192.0.2.1"}) for _ in range(61)]
         neighbor = call_with(http, {"x-real-ip": "192.0.2.2"})
 
     assert [answer["isError"] for answer in answers] == [False] * 60 + [True]
@@ -133,6 +134,20 @@ def test_slows_down_one_caller_and_not_another(caller: dict[str, str]) -> None:
         "Slow down: too many calls in a minute. Free in 60 seconds."
     )
     assert neighbor["isError"] is False
+
+
+@pytest.mark.parametrize("setting", ["", "0"])
+def test_a_made_up_address_does_not_lift_the_limit(
+    monkeypatch: pytest.MonkeyPatch, setting: str
+) -> None:
+    """Without an edge, a caller could write a new address on every call."""
+    monkeypatch.setenv(server.BEHIND_EDGE, setting)
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        answers = [
+            call_with(http, {"x-real-ip": f"192.0.2.{number}"}) for number in range(61)
+        ]
+
+    assert answers[-1]["isError"] is True
 
 
 def test_lets_the_caller_back_in_a_minute_later() -> None:
@@ -152,8 +167,10 @@ def test_lets_the_caller_back_in_a_minute_later() -> None:
 
 def test_callers_without_an_address_share_one_count() -> None:
     """Hiding the address doesn't lift the limit."""
-    assert server.caller_of(None) == "unknown"
-    assert server.caller_of(Request({"type": "http", "headers": []})) == "unknown"
+    hidden = Request({"type": "http", "headers": []})
+
+    assert server.caller_of(None, behind_edge=True) == "unknown"
+    assert server.caller_of(hidden, behind_edge=True) == "unknown"
 
 
 def test_health_says_it_is_up() -> None:
