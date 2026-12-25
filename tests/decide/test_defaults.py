@@ -20,6 +20,12 @@ HOSTING = {
 }
 
 
+WHOLE = {name.removeprefix("--"): value for name, value in HOSTING.items()} | {
+    "matters_for": ["F03"],
+    "ask_again": {},
+}
+
+
 @pytest.fixture(name="answered")
 def make_answered(app: Path, capsys: pytest.CaptureFixture[str]) -> Path:
     """Make an app where everything but the payments is settled."""
@@ -146,9 +152,7 @@ def test_a_change_asks_again_only_what_rests_on_it(
     ) in capsys.readouterr().err
 
 
-def test_the_same_answer_again_settles_it(
-    answered: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_the_same_answer_again_settles_it(answered: Path) -> None:
     """They may well keep what they had. Then nobody asks a third time."""
     add(answered, "--matters-for", "database")
     change(answered, "Fly")
@@ -157,18 +161,27 @@ def test_the_same_answer_again_settles_it(
     assert "Ask again about" not in page_of(answered).read_text(encoding="utf-8")
     assert kept(answered)[0]["ask_again"] == {}
     assert ready(answered, "database") == 0
-    capsys.readouterr()
 
 
-def test_another_answer_on_the_sheet_settles_it_too(answered: Path) -> None:
-    """A pasted block counts where it says something new."""
+def test_another_answer_on_the_sheet_settles_it_too(
+    answered: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pasted block counts where it says something new, and says where not."""
     add(answered, "--matters-for", "database")
     change(answered, "Fly")
+    capsys.readouterr()
     assert apply(answered, block()) == 0
+    assert capsys.readouterr().out.endswith(
+        "The same answer as before doesn't show that they know what changed since. "
+        "Ask them, and save what they say with settle:\n"
+        "- Where bookings live: Where it runs was Railway then, and is Fly now\n"
+    )
     assert ready(answered, "database") == 1
+    capsys.readouterr()
 
     text = block().replace('"postgres"', '"sqlite"')
     assert apply(answered, text.replace("): Postgres", "): SQLite file")) == 0
+    assert "doesn't show" not in capsys.readouterr().out
     assert saved(answered)["answers"][0]["choice"] == ["sqlite"]
     assert ready(answered, "database") == 0
 
@@ -224,10 +237,36 @@ def test_every_choice_the_spec_rests_on_is_listed(
     )
 
 
+@pytest.mark.parametrize(
+    "broken",
+    [
+        "{",
+        '[{"id": "x"}]',
+        json.dumps([WHOLE | {"ask_again": []}]),
+        json.dumps([WHOLE | {"ask_again": {"database": 3}}]),
+        json.dumps([WHOLE | {"matters_for": [3]}]),
+        json.dumps([WHOLE | {"reason": None}]),
+    ],
+)
 def test_a_broken_list_stops_everything(
-    app: Path, capsys: pytest.CaptureFixture[str]
+    app: Path, capsys: pytest.CaptureFixture[str], broken: str
 ) -> None:
     """Guessing could lose a choice."""
-    (app / "docs/goblin/defaults.json").write_text('[{"id": "x"}]', encoding="utf-8")
+    (app / "docs/goblin/defaults.json").write_text(broken, encoding="utf-8")
+    assert ready(app, "database") == 1
+    assert "defaults.json can't be read" in capsys.readouterr().err
     assert run(app, "defaults") == 1
-    assert "can't be read" in capsys.readouterr().err
+
+
+def test_a_list_changed_by_hand_is_left_alone(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Someone may have written their answer right into the page."""
+    add(app)
+    page = page_of(app)
+    text = page.read_text(encoding="utf-8").replace("**Railway**", "**Fly, please**")
+    page.write_text(text, encoding="utf-8")
+    assert change(app, "Render") == 1
+    assert "about defaults was changed by hand" in capsys.readouterr().err
+    assert page.read_text(encoding="utf-8") == text
+    assert kept(app)[0]["choice"] == "Railway"

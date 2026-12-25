@@ -340,6 +340,64 @@ def test_a_place_the_person_settled_is_skipped(repo: Repo) -> None:
     assert scan(repo.root, settled=frozenset({first, second})).passed
 
 
+@pytest.mark.parametrize("name", ["é.py", "日本.py", "my notes.py", 'say "hi".py'])
+def test_a_file_goes_by_its_own_name(repo: Repo, name: str) -> None:
+    """The place that's printed is one the person knows, and can settle."""
+    (repo.root / name).write_text(f"KEY = '{STRIPE}'\n", encoding="utf-8")
+    commit = repo.commit()
+
+    text = scan(repo.root).text
+    printed = name.replace('"', '\\"')
+
+    assert f"- A Stripe key on line 1 of {printed}, added in" in text
+    assert scan(repo.root, settled=frozenset({f"{commit}:{printed}:1"})).passed
+
+
+def test_a_name_that_hides_something_shows_it(repo: Repo) -> None:
+    """A name can't turn the words around it back to front."""
+    (repo.root / "a\u202eyp.py").write_text(f"KEY = '{STRIPE}'\n", encoding="utf-8")
+    commit = repo.commit()
+
+    assert "\u202e" not in scan(repo.root).text
+    assert scan(repo.root, settled=frozenset({f"{commit}:a<U+202E>yp.py:1"})).passed
+
+
+def test_each_secret_on_a_line_is_settled_by_itself(repo: Repo) -> None:
+    """A yes to the first one isn't a yes to the second."""
+    commit = repo.commit(app_py=f"KEYS = '{STRIPE}', '{GITHUB}'\n")
+    first, second = f"{commit}:app.py:1", f"{commit}:app.py:1#2"
+
+    both = scan(repo.root).text
+    left = scan(repo.root, settled=frozenset({first})).text
+
+    assert f"- A Stripe key on line 1 of app.py, added in commit {commit}.\n" in both
+    assert "Stripe" not in left
+    assert (
+        f"- A GitHub token, number 2 on line 1 of app.py, added in commit {commit}.\n"
+    ) in left
+    assert not scan(repo.root, settled=frozenset({second})).passed
+    assert scan(repo.root, settled=frozenset({first, second})).passed
+
+
+def test_a_secret_that_is_twice_on_a_line_is_one_secret(repo: Repo) -> None:
+    """The same value needs one answer."""
+    commit = repo.commit(app_py=f"KEYS = '{STRIPE}', '{STRIPE}'\n")
+
+    assert scan(repo.root).text.count("A Stripe key") == 1
+    assert scan(repo.root, settled=frozenset({f"{commit}:app.py:1"})).passed
+
+
+def test_each_secret_in_a_message_is_settled_by_itself(repo: Repo) -> None:
+    """A message can hold two as well."""
+    commit = repo.commit(message=f"Try {STRIPE} and {GITHUB}")
+
+    text = scan(repo.root, settled=frozenset({commit})).text
+
+    assert f"- A GitHub token, number 2 in the message of commit {commit}.\n" in text
+    assert "Stripe" not in text
+    assert scan(repo.root, settled=frozenset({commit, f"{commit}#2"})).passed
+
+
 def test_settling_one_place_says_nothing_about_a_later_key(repo: Repo) -> None:
     """The same line of the same file can hold a new key tomorrow."""
     commit = repo.commit(app_py=f"KEY = '{STRIPE}'\n")
@@ -394,6 +452,53 @@ def test_without_git_nothing_was_checked(
 
     with pytest.raises(GitError, match="git isn't installed"):
         scan(tmp_path)
+
+
+def pretend_git(folder: Path, version: str) -> None:
+    """Put a git in a folder that knows its version and nothing else."""
+    program = folder / "git"
+    program.write_text(
+        f'#!/bin/sh\n[ "$1" = version ] && echo "git version {version}" || exit 129\n',
+        encoding="utf-8",
+    )
+    program.chmod(0o755)
+
+
+@pytest.mark.parametrize("version", ["2.35.9", "2.9.1", "1.99.0"])
+def test_an_old_git_is_named_as_the_reason(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, version: str
+) -> None:
+    """The repo is fine, so the answer doesn't blame it."""
+    pretend_git(tmp_path, version)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+
+    with pytest.raises(GitError) as caught:
+        scan(tmp_path)
+
+    assert str(caught.value) == (
+        f"This is git {version.rpartition('.')[0]}, and the check needs 2.36 or newer"
+    )
+
+
+@pytest.mark.parametrize("version", ["2.36.0", "2.50.1 (Apple Git-155)", "3.0.0", "?"])
+def test_a_newer_git_is_not_blamed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, version: str
+) -> None:
+    """Something else went wrong, and a new git wouldn't help."""
+    pretend_git(tmp_path, version)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+
+    with pytest.raises(GitError, match=r"^git couldn't read this repo$"):
+        scan(tmp_path)
+
+
+def test_the_help_says_to_fetch_first(capsys: pytest.CaptureFixture[str]) -> None:
+    """An old fetch makes pushed commits look new."""
+    with pytest.raises(SystemExit):
+        safety.main(["secrets", "--help"])
+
+    text = " ".join(capsys.readouterr().out.split())
+    assert "If it lists commits that are pushed already, run git fetch first." in text
 
 
 def test_a_folder_that_is_no_repo_is_not_a_yes(tmp_path: Path) -> None:

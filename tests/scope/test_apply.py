@@ -32,6 +32,7 @@ def test_the_plan_holds_only_the_chosen_sizes(app: Path, brief: str) -> None:
         "## Signing in\n\n"
         "**Lean, about 1 issue.** Needed for it to work. "
     ) in plan
+    assert "## Not known yet\n\n- May a choir share scans of sheet music? " in plan
     assert "Practice recordings" not in plan
     assert cuts.startswith(
         "These are cut on purpose. Nobody adds one back without your yes.\n\n"

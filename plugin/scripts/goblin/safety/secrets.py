@@ -12,12 +12,17 @@ from dataclasses import dataclass, field
 from itertools import groupby
 from pathlib import Path, PurePosixPath
 
+from goblin.safety.quote import show_hidden
+
 NO_GIT = "git isn't installed"
 GIT_FAILED = "git couldn't read this repo"
+# The first git that can show what a person typed while settling a conflict.
+OLDEST_GIT = (2, 36)
+OLD_GIT = "This is git {}.{}, and the check needs {}.{} or newer"
 PLAIN = ("--no-show-signature", "--no-notes")
 
-# Kinds that can be told by their shape. The longest names come first, because
-# the first kind that fits a piece of text is the one reported.
+# Kinds that can be told by their shape. Where two of them fit the same text, the
+# one that's higher in this list is reported.
 SHAPES = (
     ("a private key", r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----"),
     ("a GitHub token", r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{60,})"),
@@ -97,7 +102,8 @@ class Problem:
     """A secret in a commit, and where a person can find it."""
 
     # What a person can settle: a commit, a file and a line. It's written the
-    # way git does, so 1a2b3c4^ is the state before that commit.
+    # way git does, so 1a2b3c4^ is the state before that commit. When a line
+    # holds more than one secret, the second one's place ends in #2.
     place: str
     sentence: str
     commit: str
@@ -111,7 +117,11 @@ def looks_random(value: str) -> bool:
 
 
 def find_secrets(text: str) -> Iterator[Found]:
-    """Find each secret in one piece of text."""
+    """Find each secret in one piece of text.
+
+    The order matters: a place like 1a2b3c4:app.py:3#2 means the second one that's
+    found here. Known shapes come first, and then values that only have a name.
+    """
     known = [match for match in KNOWN.finditer(text) if not STAND_IN.search(match[0])]
     for match in known:
         yield Found(SHAPES[(match.lastindex or 1) - 1][0], match[0])
@@ -121,6 +131,22 @@ def find_secrets(text: str) -> Iterator[Found]:
             yield Found(UNKNOWN_KIND, value)
 
 
+def each_secret(text: str) -> Iterator[tuple[Found, str, str]]:
+    """Find each different secret once, with what sets its place apart.
+
+    The first one needs nothing. After it come an ending for the place and words
+    for the sentence, so that settling one never settles its neighbor.
+    """
+    different: dict[str, Found] = {}
+    for found in find_secrets(text):
+        different.setdefault(found.value, found)
+    for number, found in enumerate(different.values(), start=1):
+        if number == 1:
+            yield found, "", ""
+        else:
+            yield found, f"#{number}", f", number {number}"
+
+
 def hide(text: str) -> str:
     """Cover any secret in text that will be printed."""
     for found in find_secrets(text):
@@ -128,8 +154,8 @@ def hide(text: str) -> str:
     return text
 
 
-def git(repo: Path, *arguments: str) -> str:
-    """Run git in a repo and return what it prints."""
+def run_git(repo: Path, *arguments: str) -> str:
+    """Run git in a folder and return what it prints."""
     program = shutil.which("git")
     if program is None:
         raise GitError(NO_GIT)
@@ -140,6 +166,18 @@ def git(repo: Path, *arguments: str) -> str:
     except (OSError, subprocess.CalledProcessError) as error:
         raise GitError(GIT_FAILED) from error
     return raw.decode("utf-8", errors="replace")
+
+
+def git(repo: Path, *arguments: str) -> str:
+    """Run git in a repo, and say so when it's too old for this check."""
+    try:
+        return run_git(repo, *arguments)
+    except GitError as error:
+        version = re.search(r"(\d+)\.(\d+)", run_git(repo, "version"))
+        if version and (int(version[1]), int(version[2])) < OLDEST_GIT:
+            message = OLD_GIT.format(version[1], version[2], *OLDEST_GIT)
+            raise GitError(message) from error
+        raise
 
 
 def read_messages(repo: Path, unpushed: list[str]) -> dict[str, str]:
@@ -171,9 +209,17 @@ def read_hunk(
 
 
 def read_name(line: str) -> str | None:
-    """Return the path in a line like +++ b/app.py, or None for no file."""
-    name = line[4:].strip('"\t')
-    return None if name == "/dev/null" else name[2:]
+    """Return the path in a line like +++ b/app.py, or None for no file.
+
+    Git puts a name with a quote mark or a line break in quotes, with a \\ before
+    what would confuse a reader. The path stays that way, ready to print.
+    """
+    name = line[4:].removesuffix("\t")
+    if name == "/dev/null":
+        return None
+    if name.startswith('"'):
+        name = name[1:-1]
+    return show_hidden(name[2:])
 
 
 def read_lines(repo: Path, unpushed: list[str]) -> Iterator[Line]:
@@ -182,6 +228,7 @@ def read_lines(repo: Path, unpushed: list[str]) -> Iterator[Line]:
     # no other layout, and no file skipped for being called binary.
     raw = git(
         repo,
+        *("-c", "core.quotePath=false"),
         *("log", *PLAIN, "--reverse", "--topo-order", "--format=commit %H"),
         *("--patch", "--unified=0", "--text", "--no-renames", "--no-color"),
         *("--no-ext-diff", "--no-textconv", "--diff-merges=remerge"),
@@ -215,10 +262,11 @@ def problems_in_lines(lines: list[Line]) -> Iterator[Problem]:
             if KEY_FILES.fullmatch(PurePosixPath(line.path).name):
                 sentence = f"{path} is a kind of file that holds keys, {where}"
                 yield Problem(place, sentence, line.commit, line.added, line.path)
-        for found in find_secrets(line.text):
+        for found, ending, which in each_secret(line.text):
+            on_line = f"{found.title}{which} on line {line.number} of {path}"
             yield Problem(
-                place=f"{place}:{line.number}",
-                sentence=f"{found.title} on line {line.number} of {path}, {where}",
+                place=f"{place}:{line.number}{ending}",
+                sentence=f"{on_line}, {where}",
                 commit=line.commit,
                 added=line.added,
                 value=found.value,
@@ -228,9 +276,11 @@ def problems_in_lines(lines: list[Line]) -> Iterator[Problem]:
 def problems_in_messages(messages: dict[str, str]) -> Iterator[Problem]:
     """Name each secret in the words of a commit."""
     for commit, message in messages.items():
-        for found in find_secrets(message):
-            sentence = f"{found.title} in the message of commit {commit[:7]}."
-            yield Problem(commit[:7], sentence, commit, added=True, value=found.value)
+        short = commit[:7]
+        for found, ending, which in each_secret(message):
+            sentence = f"{found.title}{which} in the message of commit {short}."
+            place = f"{short}{ending}"
+            yield Problem(place, sentence, commit, added=True, value=found.value)
 
 
 def find_leaked(problems: list[Problem]) -> set[str]:

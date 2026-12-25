@@ -18,6 +18,7 @@ from goblin.state.github_state import check_state_file, read_work, sum_up
 from goblin.state.look import look_in_folder, look_in_repo
 from goblin.state.resume import Task, next_issue, started_work
 from goblin.state.steps import Found, name_the_step
+from goblin.status.pause import paused_task
 
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
 
@@ -54,8 +55,10 @@ def find_step(client: Client, options: argparse.Namespace) -> dict[str, Any]:
             task = after_planning(client, options.repo, found, work)
         note = check_state_file(client, options.repo, task.step)
         # Nothing in a half-built app is touched before the rescue has begun.
-        if task.step.step != "Rescue":
-            task = started_work(client, options.repo) or task
+        is_rescue = task.step.step == "Rescue"
+        started = None if is_rescue else started_work(client, options.repo)
+        # A pause stops only what's new.
+        task = started or paused_task(client, options.repo) or task
     return task.step.as_dict() | {"where": task.where, "note": note}
 
 

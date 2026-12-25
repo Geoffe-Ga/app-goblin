@@ -86,6 +86,7 @@ def test_the_facts_come_beside_the_line(
         "repo": SALON,
         "number": 8,
         "step": "Build",
+        "paused": False,
         "open": {"issues": 3, "pulls": 0},
         "main": "passed",
         "waits_on_you": ["issues #1, #3, stuck after three tries"],

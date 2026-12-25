@@ -1,6 +1,12 @@
 {
   "title": "Choir Songbook",
   "summary": "One place for a choir's sheet music, so nobody sings from an old copy.",
+  "facts": [
+    {
+      "question": "May a choir share scans of sheet music?",
+      "answer": "Only inside the choir."
+    }
+  ],
   "features": [
     {
       "id": "songs",

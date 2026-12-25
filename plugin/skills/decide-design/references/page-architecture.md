@@ -21,9 +21,32 @@ const Q = [
 - `DEF` holds each question's `today` option. `cur()` merges the owner's picks over it.
 - The `state` shape is `{ picks: {font: 'contrast'}, notes: {font: '…'}, overall: '…' }`. It is saved to `localStorage` under a versioned key and also registered with `window.claude?.hot?.snapshot` when that exists.
 
+## Colours and sizes
+
+Every colour and control size in the samples lives in one block of data, so that a script can measure it before anyone sees it:
+
+```html
+<script type="application/json" id="looks">
+{"looks": [
+  {"when": {}, "colors": {"ink": "#2e2a2b", "paper": "#fff7f8", "strong": "#a8324e", "on": "#ffffff"}, "sizes": {"button": 44}},
+  {"when": {"eve": "on"}, "colors": {"ink": "#f7ebee", "paper": "#221b1e", "strong": "#f08ca2", "on": "#2a1016"}},
+  {"when": {"eve": "on", "accent": "plum"}, "colors": {"strong": "#dcaad0"}}],
+ "text": [["ink", "paper"], ["on", "strong"]],
+ "shapes": [["strong", "paper"]],
+ "controls": {"btn": "button"}}
+</script>
+```
+
+- A look holds when every option in its `when` is picked. A later look wins. The first one has an empty `when`, names every colour and size, and is today's look.
+- `text` pairs each colour used for words with every colour it can sit on. `shapes` does the same for borders and icons that carry meaning. Leave decoration out.
+- `controls` maps the class of everything a person presses to its size.
+- Colours are six-digit hex values. Work a mix or a see-through colour out into one.
+- The sample styles sit in their own `<style id="samples">` and only use names from the data: `color: var(--ink)`, `min-height: var(--button)`. A colour, or a control's height, written there would be shown without being measured. Shadows are the exception, because no words sit on them.
+- `dress(el, options)` sets the attributes on a sample, then the values from each look that holds.
+
 ## The product mock
 
-- One root class (`.w`) carries the product's real tokens as CSS custom properties. Every look is a `data-*` attribute on that root: `data-font`, `data-head`, `data-icons`, `data-art`, `data-layout`, `data-shape`, `data-surface`, `data-accent`, `data-motion`, `data-eve`.
+- One root class (`.w`) is the product. Every look is a `data-*` attribute on that root: `data-font`, `data-head`, `data-icons`, `data-art`, `data-layout`, `data-shape`, `data-surface`, `data-accent`, `data-motion`, `data-eve`.
 - Style rules key off those attributes (`.w[data-shape=pill] .btn {…}`), so a sample is just markup plus attributes.
 - Markup comes from small functions: `bar()` for the top bar, `hb()` for the heading block, `body(o)` for the home layout, `home(o)` for the whole screen. `FR[question](o)` returns the fragment that best shows one question: the type sample, the icon grid, the empty state with a picture, the buttons and chips.
 - Icons are inline SVG paths in an object `P`. Shapes that can take a wash have `class="f"`. Styles switch between line, duotone, medallion and roughened through CSS and one shared SVG filter.
@@ -34,8 +57,8 @@ const Q = [
 
 `render()` does all of this on every change:
 
-1. Sets every attribute on the phone root and fills it with `home(cur())`.
-2. For each option card, sets attributes to `cur()` with that one question overridden, and fills it with that question's fragment.
+1. Dresses the phone root in `cur()` and fills it with `home(cur())`.
+2. For each option card, dresses the sample in `cur()` with that one question overridden, and fills it with that question's fragment.
 3. Syncs the radios, notes, the progress count, the index chips and the spec text.
 
 Previews are `aria-hidden` mockups made of `span`s, not buttons. Each option is a `label` wrapping a visible native radio, inside a `fieldset` with a `legend`.

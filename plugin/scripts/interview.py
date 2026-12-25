@@ -18,7 +18,7 @@ from datetime import date
 from pathlib import Path
 
 from goblin.approvals.source import ApprovalError, Source, Yes
-from goblin.approvals.store import ask, record
+from goblin.approvals.store import ask, check, record
 from goblin.interview.answers import (
     AnswersError,
     close,
@@ -207,8 +207,12 @@ def store_the_yes(options: argparse.Namespace) -> str:
     said = Yes(options.message, options.source)
     path = plan_file(options.folder)
     closed = close(read_idea(path))
-    # This refuses a file that changed after it was shown.
-    record(options.folder, STEP, said)
+    try:
+        # A run that was cut off here has already stored this yes.
+        check(options.folder, STEP, said.message)
+    except ApprovalError:
+        # This refuses a file that changed after it was shown.
+        record(options.folder, STEP, said)
     write_idea(path, closed)
     # Only the heading differs now, so the same yes covers it.
     ask(options.folder, STEP)

@@ -33,8 +33,8 @@ def make_app(tmp_path: Path) -> Path:
 def read_brief_file(app: Path) -> str:
     """Return what the person pastes back."""
     version = version_of(write_page(read_spec(app)))
-    text = (HERE / "brief.md").read_text(encoding="utf-8")
-    return text.replace("{version}", version)
+    kept = HERE / "brief.md"
+    return kept.read_text(encoding="utf-8").replace("{version}", version)
 
 
 def page(app: Path, name: str) -> str:

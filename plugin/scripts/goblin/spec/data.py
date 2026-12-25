@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from goblin.decide.sheet import ID
+from goblin.spec.facts import Fact, build_fact, check_facts
+from goblin.spec.words import check_parts, has_words, one_line, part_of
 from goblin.state.look import PLANNING_FOLDER
 
 # The scope slider's five stops, smallest first.
@@ -57,6 +59,7 @@ class Spec:
 
     title: str
     summary: str
+    facts: tuple[Fact, ...]
     features: tuple[Feature, ...]
 
     @property
@@ -100,23 +103,24 @@ def read_spec(app: Path) -> Spec:
 def _build(held: dict[str, Any]) -> Spec:
     """Turn data that was checked into a spec."""
     return Spec(
-        title=_one_line(held["title"]),
-        summary=_one_line(held["summary"]),
+        title=one_line(held["title"]),
+        summary=one_line(held["summary"]),
+        facts=tuple(map(build_fact, held["facts"])),
         features=tuple(
             Feature(
                 id=each["id"],
-                name=_one_line(each["name"]),
+                name=one_line(each["name"]),
                 origin=each["origin"],
-                quote=_one_line(each.get("quote", "")),
+                quote=one_line(each.get("quote", "")),
                 asks_for=each.get("asks_for", STOPS[0]),
                 pick=each["pick"],
-                why=_one_line(each["why"]),
+                why=one_line(each["why"]),
                 sizes=tuple(
                     Size(
-                        adds=tuple(map(_one_line, size["adds"])),
-                        done=tuple(map(_one_line, size.get("done", []))),
+                        adds=tuple(map(one_line, size["adds"])),
+                        done=tuple(map(one_line, size.get("done", []))),
                         issues=size["issues"],
-                        risk=_one_line(size.get("risk", "")),
+                        risk=one_line(size.get("risk", "")),
                     )
                     for size in each["sizes"]
                 ),
@@ -126,17 +130,13 @@ def _build(held: dict[str, Any]) -> Spec:
     )
 
 
-def _one_line(words: str) -> str:
-    """Put words on one line, so they can't start a heading or a new part."""
-    return " ".join(words.split())
-
-
 def _check_spec(held: Any) -> Iterator[str]:
     """Say everything that's wrong with a spec's data."""
-    yield from _check_parts(
-        held, "The spec", words=("title", "summary"), others=("features",)
+    yield from check_parts(
+        held, "The spec", words=("title", "summary"), others=("facts", "features")
     )
-    features = _part(held, "features")
+    yield from check_facts(part_of(held, "facts"))
+    features = part_of(held, "features")
     if not isinstance(features, list) or not features:
         yield "The spec needs a list of features."
         return
@@ -154,30 +154,30 @@ def _check_spec(held: Any) -> Iterator[str]:
 
 def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:
     """Yield the words that more than one feature has in a part, and how many do."""
-    held = filter(_has_words, (_part(each, part) for each in features))
-    for words, times in Counter(map(_one_line, held)).items():
+    held = filter(has_words, (part_of(each, part) for each in features))
+    for words, times in Counter(map(one_line, held)).items():
         if times > 1:
             yield words, times
 
 
 def _check_feature(held: Any, where: str) -> Iterator[str]:
     """Say what's wrong with one feature."""
-    yield from _check_parts(
+    yield from check_parts(
         held,
         where,
         words=("id", "name", "origin", "pick", "why"),
         may=("quote", "asks_for"),
         others=("sizes",),
     )
-    if not re.fullmatch(ID, str(_part(held, "id"))):
+    if not re.fullmatch(ID, str(part_of(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
-    origin = _part(held, "origin")
+    origin = part_of(held, "origin")
     if origin not in ORIGINS:
         yield f'{where} needs an "origin": {", ".join(ORIGINS)}.'
-    if origin == "asked" and not _part(held, "quote"):
+    if origin == "asked" and not part_of(held, "quote"):
         yield f'{where} was asked for, so it needs the "quote" that asks for it.'
     yield from _check_stops(held, where)
-    sizes = _part(held, "sizes")
+    sizes = part_of(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
         yield f"{where} needs five sizes: {', '.join(STOPS)}."
         return
@@ -187,10 +187,10 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
 def _check_stops(held: Any, where: str) -> Iterator[str]:
     """Say whether a feature names a stop that isn't one."""
     names = ", ".join(STOPS)
-    if _part(held, "pick") not in STOPS:
+    if part_of(held, "pick") not in STOPS:
         yield f'{where} needs a "pick": {names}.'
-    asks_for = _part(held, "asks_for")
-    if _part(held, "origin") == "added":
+    asks_for = part_of(held, "asks_for")
+    if part_of(held, "origin") == "added":
         if asks_for is not None:
             yield f'{where} was added, so nobody asked for it. Take out "asks_for".'
     elif asks_for not in STOPS:
@@ -203,10 +203,10 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
     has_done = False
     for stop, size in zip(STOPS, sizes, strict=True):
         spot = f"{where}, {stop}"
-        yield from _check_parts(
+        yield from check_parts(
             size, spot, may=("risk",), others=("adds", "done", "issues")
         )
-        adds, done = _part(size, "adds", []), _part(size, "done", [])
+        adds, done = part_of(size, "adds", []), part_of(size, "done", [])
         yield from _check_lines(adds, "adds", spot)
         yield from _check_lines(done, "done", spot)
         if not adds and stop != STOPS[0]:
@@ -216,7 +216,7 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
         if adds and not has_done:
             yield f'{spot} has no "done means" line, and no smaller size has one.'
             has_done = True
-        issues = _part(size, "issues")
+        issues = part_of(size, "issues")
         # To Python, true is a number.
         if not isinstance(issues, int) or issues is True or issues < before:
             yield f'{spot} needs "issues", a whole number of {before} or more.'
@@ -226,40 +226,11 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
 
 def _check_lines(lines: Any, part: str, spot: str) -> Iterator[str]:
     """Say whether a part is anything but a list of words."""
-    if not isinstance(lines, list) or not all(map(_has_words, lines)):
+    if not isinstance(lines, list) or not all(map(has_words, lines)):
         yield f'{spot} needs "{part}" to be a list of sentences.'
-
-
-def _check_parts(
-    held: Any,
-    where: str,
-    *,
-    words: tuple[str, ...] = (),
-    may: tuple[str, ...] = (),
-    others: tuple[str, ...] = (),
-) -> Iterator[str]:
-    """Say which parts hold no words, and which ones nothing would read."""
-    if not isinstance(held, dict):
-        yield f"{where} has to be an object with named parts."
-        return
-    for part in (*words, *(each for each in may if each in held)):
-        if not _has_words(held.get(part)):
-            yield f'{where} needs words in "{part}".'
-    for part in sorted(held.keys() - {*words, *may, *others}):
-        yield f'{where} has a part called "{part}", and nothing reads that.'
-
-
-def _has_words(held: object) -> bool:
-    """Say whether this is text with something in it."""
-    return isinstance(held, str) and bool(held.strip())
-
-
-def _part(held: Any, part: str, otherwise: object = None) -> Any:
-    """Return one part, also when there's nothing to take it from."""
-    return held.get(part, otherwise) if isinstance(held, dict) else otherwise
 
 
 def _name_of(feature: Any, number: int) -> str:
     """Return what to call a feature in a message."""
-    name = _part(feature, "name")
-    return _one_line(name) if _has_words(name) else f"Feature {number}"
+    name = part_of(feature, "name")
+    return one_line(name) if has_words(name) else f"Feature {number}"

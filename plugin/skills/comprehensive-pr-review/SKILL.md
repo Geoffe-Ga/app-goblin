@@ -9,7 +9,7 @@ description: >-
   the PR author (use address-feedback).
 metadata:
   author: Geoff
-  version: 1.1.1
+  version: 1.1.2
 ---
 
 # Comprehensive PR Review
@@ -139,7 +139,7 @@ and size limit validation.
 ### Error: PR is too large to review effectively
 - Ask the author to split into smaller PRs
 - Focus on the most critical files first (API surface, security-sensitive code)
-- Use `gh pr diff --name-only` to prioritize which files to review
+- List the changed files first (`git diff --name-only origin/main...HEAD`) to prioritize which to review
 
 ### Error: Unclear what the PR is supposed to do
 - Check for linked issues or a description

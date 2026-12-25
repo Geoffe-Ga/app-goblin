@@ -11,6 +11,7 @@ from goblin.spec.page import (
     page_path,
     plain,
     say_origin,
+    write_facts,
 )
 
 SCRIPT = "scope.py"
@@ -57,6 +58,7 @@ def write_plan(scope: Scope) -> str:
             issues=count(scope.issues), summary=plain(scope.spec.summary)
         ),
     ]
+    parts += write_facts(scope.spec.facts)
     for choice in scope.choices:
         if _is_in(choice):
             parts += _write_feature(choice)

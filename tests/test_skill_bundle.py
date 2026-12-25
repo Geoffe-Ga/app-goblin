@@ -411,6 +411,20 @@ def test_a_missing_file_and_an_extra_one_both_fail(
     assert "plugin/skills/alpha/scripts/new.sh isn't in the lock." in problems
 
 
+def test_a_copy_that_the_lock_leaves_out_fails(
+    app: Path, alpha: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A merge can keep the folder and lose its fingerprints."""
+    write(alpha.parent / "beta" / "SKILL.md", b"Changed by hand.")
+
+    assert check_skill_bundle.main(root=app) == 1
+    assert capsys.readouterr().err.startswith(
+        "plugin/skills/beta has the name of a skill at the source, and no "
+        "fingerprints. If it's a copy, remove the folder and run "
+        "scripts/sync_skills.py --add beta. If it's our own, rename it.\n"
+    )
+
+
 @pytest.mark.parametrize(
     "text, is_named",
     [

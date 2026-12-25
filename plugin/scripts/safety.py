@@ -144,6 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="find keys and passwords in what's about to be pushed",
         epilog="It checks the branch you're on, up to its newest commit. "
         "Before you push another branch, switch to it and run this again. "
+        "If it lists commits that are pushed already, run git fetch first. "
         "Exit codes: 0 push it, 1 don't, 3 it couldn't be checked.",
     )
     secrets.add_argument(
@@ -156,7 +157,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="PLACE",
         help="a place that the person says is no secret, or is replaced: commit, "
-        "file and line, like 1a2b3c4:app.py:3, or 1a2b3c4^:app.py:3 for a removed one",
+        "file and line, like 1a2b3c4:app.py:3, or 1a2b3c4^:app.py:3 for a removed one. "
+        "Add #2 for number 2 on that line. Put it in single quotes",
     )
     secrets.set_defaults(run=run_secrets)
 

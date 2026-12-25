@@ -21,7 +21,7 @@ from goblin.decide.sheet import (
     DecisionsError,
     Sheet,
     answers_path,
-    sheet_path,
+    path_in_app,
 )
 from goblin.state.look import PLANNING_FOLDER
 
@@ -52,7 +52,7 @@ def save(
 
 def write_part(sheet: Sheet, answers: Answers) -> str:
     """Write one sheet's answers for people to read."""
-    source = sheet_path(Path(), sheet.id).relative_to(PLANNING_FOLDER).as_posix()
+    source = path_in_app(sheet.id).relative_to(PLANNING_FOLDER)
     parts = [
         f"## {sheet.title}",
         f"The options and the case for each are in [the sheet]({source}).",
@@ -83,15 +83,22 @@ def load_answers(app: Path, sheet: Sheet) -> list[Answer]:
     Raises:
         DecisionsError: The file isn't as it was written.
     """
+    saved = _read_saved(app, sheet)
+    return [saved.get(each.id, Answer(each.id)) for each in sheet.decisions]
+
+
+def _read_saved(app: Path, sheet: Sheet) -> dict[str, Answer]:
+    """Return only the answers that were saved, by decision."""
     path = answers_path(app, sheet.id)
+    if not path.exists():
+        return {}
     try:
-        held = json.loads(path.read_text(encoding="utf-8"))["answers"]
-        saved = {each["id"]: read_answer(each) for each in held}
-    except FileNotFoundError:
-        saved = {}
+        return {
+            each["id"]: read_answer(each)
+            for each in json.loads(path.read_text(encoding="utf-8"))["answers"]
+        }
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise DecisionsError(f"{path} can't be read: {error!r}") from error
-    return [saved.get(each.id, Answer(each.id)) for each in sheet.decisions]
 
 
 def _as_data(answer: Answer) -> dict[str, object]:
@@ -104,12 +111,11 @@ def _as_data(answer: Answer) -> dict[str, object]:
 
 def _find_changes(app: Path, sheet: Sheet, answers: Answers) -> dict[str, str]:
     """Say what each decision was the last time, if it was something else."""
+    saved = _read_saved(app, sheet)
     return {
-        decision.id: f"{decision.title}: {_say_before(before, decision)}"
-        for before, answer, decision in zip(
-            load_answers(app, sheet), answers.answers, sheet.decisions, strict=True
-        )
-        if before not in {answer, Answer(answer.id)}
+        decision.id: f"{decision.title}: {_say_before(saved[decision.id], decision)}"
+        for answer, decision in zip(answers.answers, sheet.decisions, strict=True)
+        if saved.get(decision.id, answer) != answer
     }
 
 

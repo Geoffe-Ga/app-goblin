@@ -43,6 +43,12 @@ PAGES_OWN = {
     STEPS: r"\d+\. .*",
 }
 COPY_AGAIN = "Ask them to copy it again."
+NO_BRIEF = (
+    "This isn't a brief from the scope slider. One starts with "
+    "<!-- scope-slider-choices."
+)
+TWO_BRIEFS = "There are two briefs here. Save one at a time."
+NO_VERSION = "The brief doesn't say which version of the spec it's about."
 
 
 @dataclass(frozen=True)
@@ -107,10 +113,7 @@ def _find_start(text: str) -> tuple[list[str], list[str]]:
     for number, line in enumerate(lines):
         if START.fullmatch(line):
             return lines[:number], lines[number + 1 :]
-    raise SpecError(
-        "This isn't a brief from the scope slider. One starts with "
-        "<!-- scope-slider-choices."
-    )
+    raise SpecError(NO_BRIEF)
 
 
 def _split(lines: list[str]) -> dict[str, _Part]:
@@ -130,7 +133,7 @@ def _split(lines: list[str]) -> dict[str, _Part]:
         elif FENCE.fullmatch(line):
             fence = line.removesuffix("text")
         elif START.fullmatch(line):
-            raise SpecError("There are two briefs here. Save one at a time.")
+            raise SpecError(TWO_BRIEFS)
         elif line in PAGES_OWN and line not in parts:
             part = parts[line] = _Part()
         else:
@@ -144,7 +147,7 @@ def _check_version(top: _Part, version: str) -> None:
     """Refuse choices about another spec, because its sizes meant something else."""
     found = next(filter(None, map(WORK.fullmatch, top.lines)), None)
     if found is None:
-        raise SpecError("The brief doesn't say which version of the spec it's about.")
+        raise SpecError(NO_VERSION)
     if found[1] != version:
         raise SpecError(
             f"These choices are about version {found[1]} of the spec, and it's "

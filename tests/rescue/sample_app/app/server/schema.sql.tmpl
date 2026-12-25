@@ -1,0 +1,38 @@
+create table members (
+  id integer primary key,
+  name text not null,
+  phone text not null,
+  role text not null default 'member',
+  token text not null
+);
+create table classes (
+  id integer primary key,
+  title text not null,
+  places integer not null,
+  cancelled integer not null default 0
+);
+create table bookings (
+  id integer primary key,
+  member_id integer not null references members (id),
+  class_id integer not null references classes (id),
+  note text not null default ''
+);
+create table messages (
+  id integer primary key,
+  member_id integer not null references members (id),
+  words text not null
+);
+create table payments (
+  id integer primary key,
+  member_id integer not null references members (id),
+  cents integer not null
+);
+
+insert into members values
+  (1, 'Ana', '555-0101', 'member', 'ana-signed-in'),
+  (2, 'Ben', '555-0102', 'member', 'ben-signed-in'),
+  (3, 'Cleo', '555-0103', 'admin', 'cleo-signed-in');
+insert into classes values (1, 'First bowl', 6, 0), (2, 'Glazing', 4, 0);
+insert into bookings values (1, 1, 1, ''), (2, 2, 1, 'I can only use my left hand');
+insert into messages values (1, 1, 'Is there parking?'), (2, 2, 'Please call me at home');
+insert into payments values (1, 1, 4500), (2, 2, 4500);

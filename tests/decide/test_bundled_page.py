@@ -1,14 +1,17 @@
-"""The page that the bundled decide skill builds works wherever it's opened.
+"""The bundled decide skill fits this plugin, and its page works anywhere.
 
-Its source is well-worn-tools, where Chrome checks it for accessibility and by
-keyboard alone. These are the parts that a wrong copy would lose.
+The skill's source is well-worn-tools, where Chrome checks the page for
+accessibility and by keyboard alone. These are the parts a wrong copy would lose.
 """
 
 import json
+import re
+import shlex
 import subprocess  # nosec B404 - runs the plugin's own builder on a file made here
 import sys
 from pathlib import Path
 
+import decisions
 import pytest
 
 SKILL = Path(__file__).parents[2] / "plugin/skills/decide"
@@ -40,3 +43,15 @@ def test_the_page_is_whole(page: str) -> None:
 def test_the_page_offers_a_way_to_copy_by_hand(page: str) -> None:
     """Many app views refuse to copy for a page."""
     assert "The text below is selected: press Ctrl+C or ⌘C, or hold it" in page
+
+
+def test_the_commands_in_the_skill_are_ones_the_script_has() -> None:
+    """The text and the script live in two repos, so one can change alone."""
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8").replace("\\\n", " ")
+    commands = re.findall(r"decisions\.py\" (.+)", text)
+    assert {command.split()[0] for command in commands} == {"apply", "add-default"}
+    for command in commands:
+        decisions.build_parser().parse_args(shlex.split(command))
+    options = "--folder <project> --issue <file>"
+    assert f"decisions.py ready {options}" in text
+    decisions.build_parser().parse_args(shlex.split(f"ready {options}"))

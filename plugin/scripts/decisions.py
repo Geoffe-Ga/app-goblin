@@ -23,7 +23,7 @@ from goblin.decide.own_choices import add_default, change_default
 from goblin.decide.page import decisions_path
 from goblin.decide.record import save
 from goblin.decide.sheet import DecisionsError, Sheet, read_sheet
-from goblin.decide.unsettled import check_issue, settle
+from goblin.decide.unsettled import check_issue, list_decisions, settle
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -120,7 +120,21 @@ def run_apply(options: argparse.Namespace) -> str:
     sheet = read_sheet(options.folder, find_sheet_id(text))
     answers = read_block(text, sheet)
     changes = save(options.folder, sheet, answers)
-    return report(decisions_path(options.folder), sheet, answers, changes)
+    waiting = [
+        f"{each.decision.title}: {each.changed}"
+        for each in list_decisions(options.folder)
+        if each.changed and each.sheet.id == sheet.id
+    ]
+    return "\n".join(
+        (
+            report(decisions_path(options.folder), sheet, answers, changes),
+            *say(
+                "The same answer as before doesn't show that they know what changed "
+                "since. Ask them, and save what they say with settle:",
+                waiting,
+            ),
+        )
+    )
 
 
 def run_ready(options: argparse.Namespace) -> str:
@@ -194,11 +208,12 @@ def report(page: Path, sheet: Sheet, answers: Answers, changes: list[str]) -> st
             f"Line {line}: {words}" for line, words in answers.rest
         ],
     }
-    return "\n".join(
-        "\n".join([title, *(f"- {line}" for line in lines)])
-        for title, lines in parts.items()
-        if lines
-    )
+    return "\n".join(line for part in parts.items() for line in say(*part))
+
+
+def say(title: str, lines: list[str]) -> list[str]:
+    """Return a title and a list under it, or nothing when the list is empty."""
+    return [title, *(f"- {line}" for line in lines)] if lines else []
 
 
 def main(arguments: list[str] | None = None) -> int:

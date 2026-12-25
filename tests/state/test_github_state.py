@@ -13,6 +13,7 @@ from tests.state.apps import (
     FOLDER,
     ISSUES,
     OLDEST_FIRST,
+    PAUSED,
     SCOPED,
     ask,
     put_file_on_github,
@@ -204,12 +205,13 @@ def test_a_list_that_cannot_be_read_names_no_step(
 def test_issues_are_not_read_while_planning(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Early on, they can't change the answer."""
+    """Early on, they can't change the answer. Only a pause can."""
     put_on_github(fake, {})
 
     ask(capsys, "--repo", "o/r", api=fake.url)
 
-    assert [each.path for each in fake.received if "/issues" in each.path] == []
+    asked = [each.path for each in fake.received if "/issues" in each.path]
+    assert asked == [f"{ISSUES}?{PAUSED}per_page=100&page=1"]
 
 
 def test_the_server_names_the_same_steps() -> None:

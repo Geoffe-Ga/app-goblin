@@ -23,8 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Turn the choices from the scope slider into the plan."
     )
-    commands = parser.add_subparsers(required=True)
-    applying = commands.add_parser("apply", help="save the choices, and cut the rest")
+    applying = parser.add_subparsers(required=True).add_parser(
+        "apply", help="save the choices, and cut the rest"
+    )
     applying.add_argument(
         "--folder", type=Path, required=True, help="the app's repo or folder"
     )

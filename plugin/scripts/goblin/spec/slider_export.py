@@ -6,7 +6,14 @@ from pathlib import Path
 from typing import Any
 
 from goblin.spec.data import STOPS, Feature, Spec, SpecError, spec_path
-from goblin.spec.page import NOTHING, page_path, say_pick, version_of, write_page
+from goblin.spec.page import (
+    NOTHING,
+    page_path,
+    say_pick,
+    say_unknown,
+    version_of,
+    write_page,
+)
 from goblin.state.look import PLANNING_FOLDER
 
 # The slider's own words for where a feature came from.
@@ -50,7 +57,10 @@ def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:
             f"{STOPS[-1]}: about {spec.widest} issues. App Goblin's picks come to "
             f"about {spec.picked}."
         ),
-        "unsure": ["Every size is a guess. Nothing is built yet."],
+        "unsure": [
+            "Every size is a guess. Nothing is built yet.",
+            *(say_unknown(fact) for fact in spec.facts if not fact.is_known),
+        ],
         "features": [_export_feature(feature) for feature in spec.features],
     }
 
