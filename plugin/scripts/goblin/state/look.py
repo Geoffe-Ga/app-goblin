@@ -12,6 +12,7 @@ from goblin.github.repo import look_at_repo
 from goblin.state.steps import Found
 
 PLANNING_FOLDER = "docs/goblin"
+# The server's list has no LAUNCH.md. It takes "launched" as a fact of its own.
 PLANNING_FILES = (
     "IDEA.md",
     "DECISIONS.md",
