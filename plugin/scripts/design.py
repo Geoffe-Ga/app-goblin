@@ -6,6 +6,7 @@
     kit     start the brand's kit from its main color
     tokens  write the kit out as the style sheet that the app uses
     draw    draw the app's icons, its empty screens and a header from the kit
+    look    check pictures before they're used, and how the pages show them
     raw     find colors that a reskin writes out where a token belongs
     check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
@@ -22,6 +23,7 @@ from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
+from goblin.design.artwork import check_picture, is_picture
 from goblin.design.brand import Brand, BrandError, read_brand
 from goblin.design.checks import find_problems
 from goblin.design.drawings import ArtworkError, draw_all, write_all
@@ -34,7 +36,8 @@ from goblin.design.kit import (
     write_kit,
     write_tokens,
 )
-from goblin.design.page import PageError, read_page
+from goblin.design.marks import check_marks
+from goblin.design.page import HEX, PageError, read_page
 from goblin.design.partners import WHITE, find_uses
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
 from goblin.design.raw import RawError, explain, read_change, read_issue
@@ -64,6 +67,12 @@ DRAWN = (
     'If an icon has a word beside it, put aria-hidden="true" in place of its role and '
     'its label. If a picture only repeats the words next to it, use alt="".'
 )
+LOOKED = (
+    "Everything passes.\n"
+    "Not checked: whether the words for a screen reader are the right ones, and "
+    "pictures that the styles put behind something."
+)
+WRONG_COLOR = "write the color like #1a2b3c"
 ONLY_TOKENS = "Every color in it comes from the kit."
 USE_TOKENS = (
     "A color that's written out stays behind when the kit changes. Use the token, or "
@@ -114,6 +123,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--to", type=Path, required=True, help="the folder for the pictures"
     )
     draw.set_defaults(run=draw_pictures)
+    look = commands.add_parser("look", help="check pictures before they're used")
+    look.add_argument(
+        "files", type=Path, nargs="+", help="pictures, and pages that show them"
+    )
+    look.add_argument("--words", type=color, help="the color of words on the pictures")
+    look.add_argument("--words-in-dark", type=color, help="their color in dark mode")
+    look.set_defaults(run=look_at_pictures)
     raw = commands.add_parser("raw", help="find colors that should be tokens")
     raw.add_argument("--folder", type=Path, required=True, help="the app's folder")
     what = raw.add_mutually_exclusive_group()
@@ -138,6 +154,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="the day they picked, like 2026-12-24",
     )
     return parser
+
+
+def color(text: str) -> str:
+    """Accept a color that can be measured."""
+    if not HEX.fullmatch(text):
+        raise argparse.ArgumentTypeError(WRONG_COLOR)
+    return text
 
 
 def suggest_start(options: argparse.Namespace) -> int:
@@ -226,6 +249,24 @@ def draw_pictures(options: argparse.Namespace) -> int:
     for path, drawing in zip(write_all(drawings, options.to), drawings, strict=True):
         print(f"Wrote {path}", drawing.use, "", sep="\n")
     print(DRAWN)
+    return 0
+
+
+def look_at_pictures(options: argparse.Namespace) -> int:
+    """Name what's wrong with each picture, and with how each page shows one."""
+    problems = [
+        problem
+        for path in options.files
+        for problem in (
+            check_picture(path, options.words, options.words_in_dark)
+            if is_picture(path)
+            else check_marks(path)
+        )
+    ]
+    if problems:
+        print(*problems, sep="\n", file=sys.stderr)
+        return 1
+    print(LOOKED)
     return 0
 
 
