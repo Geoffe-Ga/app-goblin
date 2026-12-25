@@ -126,14 +126,21 @@ def test_without_a_reviewer_there_is_nothing_to_say(
 @pytest.mark.parametrize(
     "path", [WORKFLOW, "/repos/o/r/contents/docs/goblin/token.json"]
 )
-def test_a_github_that_is_down_is_reported(
-    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], path: str
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        Answer(500, {"message": "Server Error"}),
+        Answer(403, {"message": "API rate limit exceeded"}),
+    ],
+)
+def test_a_github_that_is_down_or_busy_is_reported(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], path: str, refusal: Answer
 ) -> None:
     """Silence would read as a token that's fine."""
-    fake.on("GET", path, Answer(500, {"message": "Server Error"}))
+    fake.on("GET", path, refusal)
 
     assert where_was_i.main(["--repo", "o/r"], fake.url, TODAY) == 1
-    assert "Server Error" in capsys.readouterr().err
+    assert refusal.body["message"] in capsys.readouterr().err
 
 
 def test_the_warning_joins_a_note_that_is_already_there(

@@ -11,7 +11,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 from goblin.github.client import Client, GitHubError
-from goblin.github.repo import NO_ACCESS
+from goblin.github.repo import is_no_access
 from goblin.setup.choices import SetupError
 from goblin.state.look import PLANNING_FOLDER, bytes_on_github
 
@@ -90,7 +90,7 @@ def _has_token(is_connected: Callable[[], bool]) -> bool:
     try:
         return is_connected()
     except GitHubError as error:
-        if error.status in NO_ACCESS:
+        if is_no_access(error):
             return False
         raise
 

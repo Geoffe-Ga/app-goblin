@@ -59,7 +59,8 @@ def read_warnings(client: Client, repo: str) -> list[Any]:
         try:
             reply = client.send("GET", path)
         except GitHubError as error:
-            if error.status in {HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND}:
+            is_off = error.status in {HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND}
+            if is_off and not error.rate_limited:
                 raise WarningsOffError(OFF) from error
             raise
         found += reply.json()

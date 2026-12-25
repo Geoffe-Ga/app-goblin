@@ -22,7 +22,7 @@ import reviewer_status
 from goblin.github.client import API, Client, GitHubError, HelperError, pick
 from goblin.github.issues import is_trusted
 from goblin.github.pages import read_all
-from goblin.github.repo import NO_ACCESS, repo_name
+from goblin.github.repo import is_no_access, repo_name
 
 APP = "claude"
 INSTALL_APP = (
@@ -93,14 +93,9 @@ def _try(client: Client, path: str) -> Any:
     try:
         return client.request("GET", path)
     except GitHubError as error:
-        if _is_refused(error):
+        if is_no_access(error):
             return error
         raise
-
-
-def _is_refused(error: GitHubError) -> bool:
-    """Tell a missing right from a busy GitHub, which can use the same number."""
-    return error.status in NO_ACCESS and "rate limit" not in error.reason.lower()
 
 
 def check_plan(place: Place) -> Result:
@@ -160,7 +155,7 @@ def _is_app_listed(client: Client) -> bool | None:
     try:
         apps = read_all(client, "/user/installations", inside="installations")
     except GitHubError as error:
-        if _is_refused(error):
+        if is_no_access(error):
             return None
         raise
     return any(app["app_slug"] == APP and not app["suspended_at"] for app in apps)
