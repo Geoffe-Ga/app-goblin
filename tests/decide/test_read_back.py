@@ -217,6 +217,19 @@ def test_new_answers_replace_the_old_ones(
     ) in capsys.readouterr().out
 
 
+def test_answering_a_skipped_question_shows_as_a_change(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A saved "no answer" is a state too. A question never asked isn't one."""
+    skipped = block(changed(2, choice=[], status="open", for_now=[]))
+    later = "Ask me later (At the desk for now)"
+    assert apply(app, skipped.replace(later, "no answer")) == 0
+    assert "Changed since" not in capsys.readouterr().out
+    assert apply(app, block()) == 0
+    changes = "Changed since the last time:\n- Payments: it was no answer\n"
+    assert changes in capsys.readouterr().out
+
+
 def test_saving_the_same_answers_changes_nothing(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

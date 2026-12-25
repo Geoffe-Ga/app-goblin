@@ -99,6 +99,17 @@ def test_a_sheet_nobody_answered_holds_everything_it_asks(
     assert "Settle it before any work that depends on it." in problem
 
 
+def test_a_decision_called_none_still_stops_its_work(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The word for "no decision" can't wave it through."""
+    path = app / "docs/goblin/decisions/2026-12-25-salon.json"
+    source = path.read_text(encoding="utf-8")
+    path.write_text(source.replace('"id": "payments"', '"id": "none"'), "utf-8")
+    assert ready(app, "Needs decisions: none") == 1
+    assert "- Payments (2026-12-25-salon/none)" in capsys.readouterr().err
+
+
 def test_an_app_with_no_sheet_is_free_to_start(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
