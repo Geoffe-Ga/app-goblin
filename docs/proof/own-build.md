@@ -39,8 +39,8 @@ Everything here was read on GitHub on December 24, 2026. Dates are Pacific time,
 ### 6. The hooks ran only in CI
 
 - **What happened:** four runs failed on the pre-commit hooks alone, in [#301](https://github.com/Geoffe-Ga/app-goblin/issues/301) ([once](https://github.com/Geoffe-Ga/app-goblin/actions/runs/51703285870), and [again](https://github.com/Geoffe-Ga/app-goblin/actions/runs/51703574315)), [#312](https://github.com/Geoffe-Ga/app-goblin/actions/runs/51704136773) and [#368](https://github.com/Geoffe-Ga/app-goblin/actions/runs/51709446323).
-- **Why:** `check-all.sh` doesn't run the hooks, so a person who ran every check still met new ones in CI.
-- **What fixed it:** each pull request fixed its own code. The cause is still there, in [#379](https://github.com/Geoffe-Ga/app-goblin/issues/379). Until it's fixed, run `pre-commit run --all-files` before a push too.
+- **Why:** `check-all.sh` didn't run the hooks, so a person who ran every check still met new ones in CI.
+- **What fixed it:** each pull request fixed its own code. Then [#379](https://github.com/Geoffe-Ga/app-goblin/issues/379) made `check-all.sh` run the hooks as well, so one command finds everything before a push.
 
 ### 7. Copied skills pointed at a folder that isn't there
 

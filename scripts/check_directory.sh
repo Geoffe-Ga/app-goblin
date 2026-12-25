@@ -4,7 +4,9 @@
 
 set -euo pipefail
 
-cd "${BASH_SOURCE[0]%/*}/.."
+HERE="${BASH_SOURCE[0]}"
+[[ $HERE == */* ]] || HERE="./$HERE"
+cd "${HERE%/*}/.."
 
 # What the directory asks for and Claude's own check doesn't look for:
 # the file, the words for it, and the issue that brings it.
@@ -37,8 +39,8 @@ stop() {
     exit 2
 }
 
-# Runs one of Claude's checks on $2, with any options after it. A failure goes
-# on the list as something to fix in $1.
+# Runs one of Claude's checks with the words after $1. A failure goes on the
+# list as something to fix in $1.
 check() {
     local where=$1
     shift
