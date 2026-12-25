@@ -33,6 +33,18 @@ ANSWERS = re.compile(
 WAITING = "## Interview answers, waiting for a yes"
 WAITS = re.compile(rf"^{re.escape(WAITING)}(?=\r?$)", re.MULTILINE)
 
+# decisions.py puts each sheet, and the goblin's own small choices, between marks.
+WRITTEN = re.compile(
+    r"^<!-- (?P<name>.+), written by decisions\.py -->(?P<part>.*?)"
+    r"^<!-- end of (?P=name), fingerprint [0-9a-f]+ -->",
+    re.DOTALL | re.MULTILINE,
+)
+OF_A_SHEET = "sheet "
+CHOSEN = re.compile(
+    r"^\*\*(?!Not settled: no answer\*\*).+\*\* \(`[a-z0-9-]+`\)\r?$", re.MULTILINE
+)
+OWN_WORDS = re.compile(r"^(?!# )\s*\S", re.MULTILINE)
+
 # What the app would hold that could hurt people, and how far the advice on it is.
 SENSITIVE = re.compile(
     r"^- \*\*A\d+\. Sensitive data:\*\* (?P<words>.+ Advice: (?P<advice>[a-z ]+)\.)",
@@ -76,7 +88,10 @@ def look_in_folder(folder: Path) -> Found:
     if not kept.is_dir():
         kept = folder
     files = frozenset(name for name in PLANNING_FILES if _holds_words(kept / name))
-    idea = (kept / "IDEA.md").read_bytes() if "IDEA.md" in files else b""
+    idea, page = (
+        (kept / name).read_bytes() if name in files else b""
+        for name in ("IDEA.md", "DECISIONS.md")
+    )
     half_built = _unplanned(files) and _holds_code(_paths_in(folder))
     return Found(
         files,
@@ -85,6 +100,7 @@ def look_in_folder(folder: Path) -> Found:
         half_built,
         _waits(idea),
         _sensitive(idea),
+        picks_wait=_has_no_pick(page),
     )
 
 
@@ -99,10 +115,19 @@ def look_in_repo(client: Client, repo: str) -> Found:
         return Found()
     address = f"/repos/{repo}/contents/{PLANNING_FOLDER}"
     files = _files_on_github(client, address)
-    idea = bytes_on_github(client, f"{address}/IDEA.md") if "IDEA.md" in files else b""
+    idea, page = (
+        bytes_on_github(client, f"{address}/{name}") if name in files else b""
+        for name in ("IDEA.md", "DECISIONS.md")
+    )
     half_built = _unplanned(files) and _holds_code(_paths_on_github(client, repo))
     return Found(
-        files, _has_answers(idea), True, half_built, _waits(idea), _sensitive(idea)
+        files,
+        _has_answers(idea),
+        True,
+        half_built,
+        _waits(idea),
+        _sensitive(idea),
+        picks_wait=_has_no_pick(page),
     )
 
 
@@ -146,6 +171,24 @@ def _has_answers(idea: bytes) -> bool:
 def _waits(idea: bytes) -> bool:
     """Say whether IDEA.md has answers that the person hasn't agreed to yet."""
     return WAITS.search(idea.decode("utf-8", errors="replace")) is not None
+
+
+def _has_no_pick(page: bytes) -> bool:
+    """Say whether decisions.py wrote DECISIONS.md before the person chose anything.
+
+    The goblin lists its own small choices there, often before anyone has seen the
+    sheet. A sheet where every question was skipped waits too. "Ask me later" is an
+    answer, and so is anything that a person wrote around those parts.
+    """
+    text = page.decode("utf-8", errors="replace")
+    written = [*WRITTEN.finditer(text)]
+    return bool(written) and not (
+        OWN_WORDS.search(WRITTEN.sub("", text))
+        or any(
+            each["name"].startswith(OF_A_SHEET) and CHOSEN.search(each["part"])
+            for each in written
+        )
+    )
 
 
 def _sensitive(idea: bytes) -> str | None:

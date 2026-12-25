@@ -23,6 +23,7 @@ class Found:
     answers_wait: bool = False
     sensitive: str | None = None
     issues: Issues = "unread"
+    picks_wait: bool = False
 
 
 @dataclass(frozen=True)
@@ -49,9 +50,19 @@ def _without(name: str) -> Callable[[Found], bool]:
     return lambda found: name not in found.files
 
 
+def has_picks(found: Found) -> bool:
+    """Say whether the person chose anything in DECISIONS.md."""
+    return "DECISIONS.md" in found.files and not found.picks_wait
+
+
+def _before_the_picks(found: Found) -> bool:
+    """Match an app whose decisions nobody has made, unless its spec went ahead."""
+    return found.picks_wait and "SPEC.md" not in found.files
+
+
 def _before_the_interview(found: Found) -> bool:
     """Match an app with neither answers nor the decisions that follow them."""
-    return not found.interview_done and "DECISIONS.md" not in found.files
+    return not (found.interview_done or has_picks(found))
 
 
 # The first fact that's true decides.
@@ -104,6 +115,18 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             "Decide",
             "There's no DECISIONS.md yet.",
             "Make the decision sheet, and wait for their picks and a yes.",
+            "decide",
+        ),
+    ),
+    (
+        _before_the_picks,
+        Step(
+            3,
+            "Decide",
+            "DECISIONS.md has none of the person's picks yet.",
+            "Show them the decision sheet, or make it if there's none, and wait for "
+            "their picks. If nothing is worth a sheet, tell them so, show them the "
+            "choices in DECISIONS.md and go on to the spec after their yes.",
             "decide",
         ),
     ),
