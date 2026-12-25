@@ -22,6 +22,7 @@ def test_request_sends_the_key_and_reads_json(fake: FakeGitHub) -> None:
     assert request.headers["x-github-api-version"] == "2022-11-28"
     assert request.headers["user-agent"] == "app-goblin"
     assert request.body is None
+    assert "content-type" not in request.headers
 
 
 def test_request_sends_a_body_as_json(fake: FakeGitHub) -> None:

@@ -4,6 +4,7 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from email.message import Message
 from http.client import HTTPException
 from typing import Any
 from urllib.parse import urlsplit
@@ -54,6 +55,28 @@ def _reason(refusal: urllib.error.HTTPError) -> str:
 
 
 @dataclass(frozen=True)
+class Reply:
+    """A successful answer, before anything is read into it."""
+
+    status: int
+    headers: Message
+    raw: bytes
+
+    def json(self) -> Any:
+        """Return the JSON in the answer, or None when there's no content.
+
+        Raises:
+            GitHubError: The content isn't JSON.
+        """
+        if not self.raw:
+            return None
+        try:
+            return json.loads(self.raw)
+        except ValueError as error:
+            raise GitHubError(self.status, "not valid JSON") from error
+
+
+@dataclass(frozen=True)
 class Client:
     """Sends requests to GitHub with one key, which never shows when printed."""
 
@@ -66,32 +89,31 @@ class Client:
         Raises:
             GitHubError: GitHub refused, didn't answer or didn't send JSON.
         """
+        return self.send(method, path, body).json()
+
+    def send(self, method: str, path: str, body: object = None) -> Reply:
+        """Send one request and return the whole answer.
+
+        Raises:
+            GitHubError: GitHub refused or didn't answer.
+        """
         request = urllib.request.Request(
             self.api + path,
-            data=None if body is None else json.dumps(body).encode(),
             method=method,
             headers={
                 "Authorization": f"Bearer {self.key}",
                 "Accept": "application/vnd.github+json",
-                "Content-Type": "application/json",
                 "User-Agent": "app-goblin",
                 "X-GitHub-Api-Version": API_VERSION,
             },
         )
-        status, raw = self._send(request)
-        if not raw:
-            return None
-        try:
-            return json.loads(raw)
-        except ValueError as error:
-            raise GitHubError(status, "not valid JSON") from error
-
-    def _send(self, request: urllib.request.Request) -> tuple[int, bytes]:
-        """Return the status and the bytes of a successful answer."""
+        if body is not None:
+            request.data = json.dumps(body).encode()
+            request.add_header("Content-Type", "application/json")
         opener = urllib.request.build_opener(_KeepKeyAtHome)
         try:
             with opener.open(request, timeout=TIMEOUT_SECONDS) as answer:
-                return answer.status, answer.read()
+                return Reply(answer.status, answer.headers, answer.read())
         except urllib.error.HTTPError as error:
             with error:
                 raise GitHubError(error.code, _reason(error)) from error
