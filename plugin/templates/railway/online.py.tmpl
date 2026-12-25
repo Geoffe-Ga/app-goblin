@@ -8,6 +8,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from __SERVER_MODULE__ import __SERVER_NAME__ as server
 
+from .stage import UntilLaunch, is_launched
+
 PAGES = Path(__file__).resolve().parent.parent / "dist"
 FRONT_PAGE = "index.html"
 
@@ -34,4 +36,4 @@ class Online:
         return found is not None and stat.S_ISREG(found.st_mode)
 
 
-app = Online(server, PAGES)
+app = UntilLaunch(Online(server, PAGES), launched=is_launched())
