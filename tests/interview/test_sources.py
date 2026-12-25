@@ -341,6 +341,24 @@ def test_two_numbers_from_one_place_arent_a_clash(app: Path) -> None:
     assert play_back(app, heard("chat", "15 min"), heard("chat", "2 rooms")) == 0
 
 
+def test_someone_who_changes_their_mind_is_claudes_to_notice(app: Path) -> None:
+    """The script can't tell this from two numbers that are both right."""
+    keep(app, "10 users")
+    keep(app, "no, 20 users")
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+
+    assert play_back(app, heard("chat", "10 users"), heard("chat", "20 users")) == 0
+    assert "a person who says 10 now and said 20 before" in skill
+
+
+def test_a_name_of_three_dots_matches_nothing_else(app: Path) -> None:
+    """It looks like the end of a long name, and there's no start to compare."""
+    keep(app, "10 users", "--from", "document", "--name", "...")
+
+    assert play_back(app, heard("...", "10 users")) == 0
+    assert play_back(app, heard("chat", "10 users")) == 1
+
+
 def test_the_skill_names_options_that_the_script_takes() -> None:
     """The example is what gets copied."""
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
