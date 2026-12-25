@@ -29,13 +29,13 @@ These are estimates, not targets to hit exactly.
 
 | Measure | Asked | Planned | Chosen | Change |
 | --- | --- | --- | --- | --- |
-| issues | 6 | 39 | 8 | −31 (−79%) |
+| pieces of work | 6 | 39 | 8 | −31 (−79%) |
 
 ## Changes to make
 
 ### 1. CUT The song list: Bloated (5 of 5) to Lean (2 of 5)
 
-- Estimated impact: −11 issues (15 to 4). App Goblin's pick is Solid. People look for a song by its first line, not its title. Each size is a guess, counted in issues.
+- Estimated impact: −11 pieces of work (15 to 4). App Goblin's pick is Solid. People look for a song by its first line, not its title. Each size is a guess.
 - Origin: Requested in the ask. The ask says: "all our sheet music in one place"
 - Against the ask: the ask lands at Lean (2 of 5). Matches the ask.
 - What the plan has: Everything in Thorough, and: Songs sort themselves into programs for each concert.
@@ -45,7 +45,7 @@ These are estimates, not targets to hit exactly.
 
 ### 2. CUT Signing in: Bloated (5 of 5) to Lean (2 of 5)
 
-- Estimated impact: −8 issues (9 to 1). App Goblin's pick is Lean. Publishers don't let sheet music be public. Each size is a guess, counted in issues.
+- Estimated impact: −8 pieces of work (9 to 1). App Goblin's pick is Lean. Publishers don't let sheet music be public. Each size is a guess.
 - Origin: Implied by the ask, but not stated.
 - Against the ask: the ask lands at Lean (2 of 5). Matches the ask.
 - What the plan has: Everything in Thorough, and: Section leaders manage their own section.
@@ -53,7 +53,7 @@ These are estimates, not targets to hit exactly.
 
 ### 3. CUT Practice recordings: one for each voice: Bloated (5 of 5) to Skeletal (1 of 5)
 
-- Estimated impact: −12 issues (12 to 0). App Goblin's pick is Skeletal. Nobody asked, and recording takes someone's time. Each size is a guess, counted in issues.
+- Estimated impact: −12 pieces of work (12 to 0). App Goblin's pick is Skeletal. Nobody asked, and recording takes someone's time. Each size is a guess.
 - Origin: Not in the ask. Claude added it.
 - Against the ask: the ask lands at Skeletal (1 of 5). Matches the ask.
 - What the plan has: Everything in Thorough, and: A singer mutes their own voice in the mix.

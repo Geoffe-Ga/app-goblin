@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 
 from goblin.decide.sheet import ID
 from goblin.scope.choices import Choice, Scope
+from goblin.scope.words import UNIT
 from goblin.spec.data import Feature, Spec, SpecError
 from goblin.spec.page import version_of, write_page
 from goblin.spec.slider_export import export_sizes
@@ -21,7 +22,7 @@ FENCE = re.compile(r"`{3,}text")
 WORK = re.compile(r"- Work: .*, version ([0-9a-f]+)")
 MOVED_FEATURE = re.compile(r"### \d+\. (.+)")
 NOTE = "Reviewer note: "
-CHOSEN_TOTAL = re.compile(r"\| issues \|[^|]*\|[^|]*\| ([\d,]+) \|[^|]*\|")
+CHOSEN_TOTAL = re.compile(rf"\| {UNIT} \|[^|]*\|[^|]*\| ([\d,]+) \|[^|]*\|")
 
 TOP = ""
 ASK = "## The original ask"
@@ -251,7 +252,7 @@ def _check_total(lines: list[str], scope: Scope) -> None:
         raise SpecError(f"The brief doesn't say how big it is. {COPY_AGAIN}")
     if int(seen[1].replace(",", "")) != scope.issues:
         raise SpecError(
-            f"The page said {seen[1]} issues, and the sizes in the brief come to "
+            f"The page said {seen[1]} {UNIT}, and the sizes in the brief come to "
             f"{scope.issues}. Part of it changed on the way. {COPY_AGAIN}"
         )
 

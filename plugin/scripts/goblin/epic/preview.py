@@ -8,9 +8,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from goblin.approvals.store import ask
-from goblin.epic.data import Epic, Issue, Risk, epic_path
+from goblin.epic.data import Epic, Issue, Risk, count, epic_path
 from goblin.epic.page import finish
-from goblin.scope.pages import count
 from goblin.spec.data import SpecError
 from goblin.spec.page import plain
 
@@ -72,7 +71,7 @@ def show(app: Path, pages: dict[Path, str]) -> str:
 
 def _write_list(epics: tuple[Epic, ...], risks: list[str]) -> str:
     """Return the risky changes, and then every issue in order."""
-    issues = count(sum(len(epic.issues) for epic in epics))
+    issues = count(sum(len(epic.issues) for epic in epics), "issue")
     parts = [INTRO.format(issues=issues), "## Risky changes, so read these first"]
     parts += [RISKS_INTRO, "\n".join(risks)] if risks else [NOTHING]
     for epic in epics:

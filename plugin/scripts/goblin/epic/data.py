@@ -94,6 +94,11 @@ def read_epics(app: Path) -> tuple[Epic, ...]:
     return _build(held["epics"])
 
 
+def count(number: int, what: str) -> str:
+    """Say how many epics or issues there are."""
+    return f"{number} {what}" if number == 1 else f"{number} {what}s"
+
+
 def refuse(app: Path, problems: list[str]) -> None:
     """Stop when there's a problem, and name them all at once."""
     if problems:

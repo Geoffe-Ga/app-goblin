@@ -17,11 +17,10 @@ from pathlib import Path
 
 from goblin.approvals.source import ApprovalError
 from goblin.epic.checks import check_files, check_order, check_scope
-from goblin.epic.data import Epic, read_epics, refuse
+from goblin.epic.data import Epic, count, read_epics, refuse
 from goblin.epic.page import make_pages, pages_folder, save_pages
 from goblin.epic.preview import make_list, show
 from goblin.scope.choices import Scope, read_scope
-from goblin.scope.pages import count
 from goblin.spec.data import SpecError, read_spec
 
 NO_REPO = (
@@ -55,9 +54,10 @@ def run_write(options: argparse.Namespace) -> str:
     epics, scope = read_plan(app)
     save_pages(app, _make_all(app, epics, scope))
     issues = sum(len(epic.issues) for epic in epics)
+    written = f"{count(issues, 'issue')} in {count(len(epics), 'epic')}"
     return (
-        f"Wrote {count(issues)} in {len(epics)} epics, in {pages_folder(app)}. The "
-        f"scope guessed {scope.issues}. The first one is {epics[0].issues[0].id}."
+        f"Wrote {written}, in {pages_folder(app)}. The scope guessed {scope.issues}. "
+        f"The first one is {epics[0].issues[0].id}."
     )
 
 

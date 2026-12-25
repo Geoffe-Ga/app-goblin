@@ -84,8 +84,10 @@ def test_the_sheet_says_what_was_asked_and_how_big_it_is(planned: Path) -> None:
     sheet = read_sheet(planned)
     assert sheet["ask"] == ANSWERS
     assert (sheet["id"], sheet["stage"]) == ("salon-calls-scope", "planned")
-    assert "wide on purpose, about 39 issues." in sheet["summary"]
-    assert sheet["summary"].endswith("at App Goblin's pick, about 13 in all.")
+    assert "wide on purpose, about 39 pieces of work." in sheet["summary"]
+    assert "at App Goblin's pick, about 13 in all." in sheet["summary"]
+    assert (sheet["unit"], sheet["first"]) == ("pieces of work", 5)
+    assert "A piece of work is one small change that's built" in sheet["summary"]
     assert [feature["pick"] for feature in sheet["features"]] == [3, 3, 1]
     assert [(f["origin"], f["asked"], f["now"]) for f in sheet["features"]] == [
         ("asked", 2, 5),

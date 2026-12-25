@@ -36,6 +36,18 @@ def test_the_skills_own_example_becomes_a_page_for_each(
     )
 
 
+def test_one_issue_is_counted_as_one(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A tiny plan reads like one."""
+    set_scope(app, **{"staff-sign-in": "Skeletal"})
+    change(app, lambda held: held["epics"].pop())
+    change(app, lambda held: held["epics"][0]["issues"].pop())
+
+    assert write(app) == 0
+    assert capsys.readouterr().out.startswith("Wrote 1 issue in 1 epic, in ")
+
+
 def test_an_issue_says_all_a_stranger_needs(app: Path) -> None:
     """Six parts, where it belongs, what was chosen and what was left out."""
     write(app)

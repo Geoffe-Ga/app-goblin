@@ -15,7 +15,8 @@
 | `ask` | yes | The original prompt or document, word for word. |
 | `summary` | no | One or two sentences on how the work compares with the ask. |
 | `unsure` | no | Where the estimates are weakest, as a list of strings. |
-| `features` | yes | One entry per feature, with no upper limit. Put the biggest overshoot first. |
+| `first` | no | How many of the features to start with. The page puts them under their own heading, so a long sheet has a clear beginning. |
+| `features` | yes | One entry per feature, with no upper limit. Put the biggest overshoot first, or what matters most when nothing is built yet. |
 | `theme` | no | Brand tokens from DESIGN.md (see [Theme](#theme-from-designmd)). |
 
 ## Feature

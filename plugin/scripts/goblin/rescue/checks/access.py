@@ -17,7 +17,7 @@ from http.client import HTTPConnection, HTTPException
 from typing import Any
 
 from goblin.rescue.checks.plan import ADMIN, MEMBER, OTHER, Plan, Request
-from goblin.rescue.checks.result import Leak, Result
+from goblin.rescue.checks.result import Leak, Result, name_places
 from goblin.rescue.parts import Places
 
 STRANGER = "a stranger"
@@ -141,7 +141,7 @@ def check_access(copy: Copy, plan: Plan, tables: Places) -> Result:
         elif table not in plan.tables:
             result.unsure.append(f"The {table} table: the plan has no request for it.")
         else:
-            where = "; ".join(map(str, tables.get(table, []))) or "not in the code"
+            where = name_places(tables.get(table, [])) or "not in the code"
             _try_table(copy, table, plan.tables[table], where, result)
     for request, owner in plan.records:
         reader = OTHER if owner == MEMBER else MEMBER

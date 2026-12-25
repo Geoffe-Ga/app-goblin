@@ -6,6 +6,7 @@ from pathlib import Path
 from goblin.decide.page import write_data, write_together
 from goblin.scope.choices import Choice, Scope, as_data, scope_path
 from goblin.scope.needs import find_breaks
+from goblin.scope.words import UNIT, UNIT_MEANS, count
 from goblin.spec.page import (
     check_page,
     finish_page,
@@ -18,8 +19,8 @@ from goblin.spec.page import (
 SCRIPT = "scope.py"
 PLAN_INTRO = """\
 **This is the plan.** It holds the size chosen for each feature on the scope slider, \
-about {issues} in all. An issue is one small piece of work, and every number \
-is a guess. Nothing outside this page gets built.
+about {work} in all. Each piece becomes one issue, and every number is a guess. \
+Nothing outside this page gets built.
 
 {summary}
 
@@ -32,7 +33,7 @@ PICK_INTRO = (
 )
 SCOPE_INTRO = """\
 The size chosen for each feature on the scope slider. [The spec](SPEC.md) says what \
-each one holds, and what isn't in this version."""
+each one holds, and what isn't in this version. {meaning}"""
 
 
 def save_plan(app: Path, scope: Scope) -> None:
@@ -59,9 +60,7 @@ def write_plan(scope: Scope) -> str:
     """Return the spec with only the chosen sizes in it."""
     parts = [
         f"# {plain(scope.spec.title)}: the spec",
-        PLAN_INTRO.format(
-            issues=count(scope.issues), summary=plain(scope.spec.summary)
-        ),
+        PLAN_INTRO.format(work=count(scope.issues), summary=plain(scope.spec.summary)),
     ]
     parts += write_findings(scope.spec)
     for choice in scope.choices:
@@ -78,10 +77,10 @@ def write_scope(scope: Scope) -> str:
         f"| {_cell(each.feature.name)} | {_say_size(each)} | {each.size.issues} |"
         for each in scope.choices
     ]
-    table = ["| Feature | Size | Issues |", "|---|---|---|", *rows]
+    table = [f"| Feature | Size | {UNIT.capitalize()} |", "|---|---|---|", *rows]
     parts = [
         f"# {plain(scope.spec.title)}: the scope",
-        SCOPE_INTRO,
+        SCOPE_INTRO.format(meaning=UNIT_MEANS),
         "\n".join([*table, f"| **Total, about** |  | **{scope.issues}** |"]),
     ]
     if list_untouched(scope):
@@ -94,11 +93,6 @@ def write_scope(scope: Scope) -> str:
     if notes := [*filter(None, (_bullets(list_notes(scope)), "\n".join(quoted)))]:
         parts += ["## What you wrote", *notes]
     return finish_page(parts, "spec.json and scope.json", SCRIPT)
-
-
-def count(issues: int) -> str:
-    """Say how many issues something takes."""
-    return "1 issue" if issues == 1 else f"{issues} issues"
 
 
 def list_untouched(scope: Scope) -> list[str]:
