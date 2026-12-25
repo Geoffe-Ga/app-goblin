@@ -9,8 +9,8 @@ from collections.abc import Iterable
 from typing import NamedTuple
 
 from goblin.gate.change import MEDIA, ChangedFile, read_change
+from goblin.gate.check_settings import changed_settings
 from goblin.gate.parts import NO, YES, Answer, PullRequest
-from goblin.gate.settings import changed_settings
 from goblin.github.client import Client
 
 # Rule 6. These decide what may merge, so no yes for an epic covers them.

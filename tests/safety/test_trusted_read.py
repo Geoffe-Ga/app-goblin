@@ -132,7 +132,7 @@ def test_no_script_asks_for_a_file_on_another_branch() -> None:
         # It compares lists of packages by commit, and takes nothing from them as rules.
         "goblin/scans/approve.py",
         # It compares the settings at two commits, and follows neither.
-        "goblin/gate/settings.py",
+        "goblin/gate/check_settings.py",
     }
 
     found = {
