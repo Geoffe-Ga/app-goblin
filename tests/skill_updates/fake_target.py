@@ -13,6 +13,9 @@ from tests.github.fake import Answer, Received
 
 SKILLS = ".claude/skills"
 MISSING = Answer(404, {"message": "Not Found"})
+LOCK = ("pull_request", "never")
+# Stands for rules that GitHub names and won't show.
+HIDDEN = "hidden"
 # Answers one request, given the parts of the address that vary.
 Act = Callable[..., Answer]
 
@@ -25,6 +28,8 @@ class FakeTarget:
     folder: Path
     pulls: list[dict[str, Any]] = field(default_factory=list)
     facts: dict[str, Any] = field(default_factory=dict)
+    # Each rule on the main branch, and whether the key may set it aside.
+    rules: list[tuple[str, str]] = field(default_factory=lambda: [LOCK])
 
     def git(self, *args: str, given: bytes = b"") -> str:
         """Run git in the repo, and return what it says as text."""
@@ -80,6 +85,8 @@ class FakeTarget:
         routes: dict[tuple[str, str], Act] = {
             ("GET", ""): self._describe,
             ("GET", "/branches/(.+)"): self._branch,
+            ("GET", "/rules/branches/main"): self._rules,
+            ("GET", r"/rulesets/(\d+)"): self._ruleset,
             ("GET", "/git/trees/([0-9a-f]{40})"): self._tree,
             ("GET", "/git/blobs/([0-9a-f]{40})"): self._blob,
             ("GET", "/pulls"): lambda: self._list(query),
@@ -111,6 +118,17 @@ class FakeTarget:
             return MISSING
         tree = {"sha": self.git("rev-parse", f"{commit}^{{tree}}")}
         return Answer(body={"commit": {"sha": commit, "commit": {"tree": tree}}})
+
+    def _rules(self) -> Answer:
+        kinds = enumerate(kind for kind, _ in self.rules)
+        rules = [{"type": kind, "ruleset_id": number} for number, kind in kinds]
+        return Answer(body=rules)
+
+    def _ruleset(self, number: str) -> Answer:
+        _, may_bypass = self.rules[int(number)]
+        if may_bypass == HIDDEN:
+            return MISSING
+        return Answer(body={"current_user_can_bypass": may_bypass})
 
     def _tree(self, tree: str) -> Answer:
         listing = self.git("ls-tree", "-r", "-t", tree).splitlines()
