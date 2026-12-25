@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from email.message import Message
+from functools import cache
 from http import HTTPStatus
 from http.client import HTTPException
 from typing import Any
@@ -44,6 +45,12 @@ class _KeepKeyAtHome(urllib.request.HTTPRedirectHandler):
         if following and _server(following) != _server(req):
             following.remove_header("Authorization")
         return following
+
+
+@cache
+def _opener() -> urllib.request.OpenerDirector:
+    """Return the one way out. Building it reads every certificate on the machine."""
+    return urllib.request.build_opener(_KeepKeyAtHome)
 
 
 def _server(request: urllib.request.Request) -> tuple[str, str]:
@@ -146,9 +153,8 @@ class Client:
         if body is not None:
             request.data = json.dumps(body).encode()
             request.add_header("Content-Type", "application/json")
-        opener = urllib.request.build_opener(_KeepKeyAtHome)
         try:
-            with opener.open(request, timeout=TIMEOUT_SECONDS) as answer:
+            with _opener().open(request, timeout=TIMEOUT_SECONDS) as answer:
                 return Reply(answer.status, answer.headers, answer.read())
         except urllib.error.HTTPError as error:
             with error:

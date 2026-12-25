@@ -1,8 +1,12 @@
 """Take one epic's issues from open to merged, one at a time.
 
     step OWNER/REPO [--epic N]        say which step the lane is on, and what to do
-    open OWNER/REPO ISSUE --branch NAME --title TEXT --body-file FILE
+    start OWNER/REPO ISSUE --folder CLONE
+                                      switch to its branch, with any work on it
+    save OWNER/REPO --folder CLONE    keep unfinished work safe on GitHub
+    open OWNER/REPO ISSUE --title TEXT --body-file FILE
                                       open the pull request for one issue
+    push OWNER/REPO --folder CLONE    check what goes out, and push the round's fixes
     merge OWNER/REPO NUMBER           merge it, if every rule of the gate agrees
 
 It answers in JSON. The step comes from GitHub alone, so a new thread gets the same
@@ -16,13 +20,17 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 from typing import Any
 
 from check_pr_text import find_problems
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_body, add_command, number
 from goblin.github.repo import find_cause
-from goblin.lane.pulls import RefusedError, merge_through_gate, open_for
+from goblin.lane.checkpoint import save, start
+from goblin.lane.pulls import merge_through_gate, open_for
+from goblin.lane.rounds import push_round
+from goblin.lane.rules import RefusedError, refuse_unbuildable
 from goblin.lane.where import look
 
 
@@ -31,12 +39,30 @@ def run_step(client: Client, options: argparse.Namespace) -> Any:
     return look(client, options.repo, options.epic)
 
 
+def run_start(client: Client, options: argparse.Namespace) -> Any:
+    """Switch to the branch of an issue that can be built now."""
+    refuse_unbuildable(client, options.repo, options.issue)
+    return start(client, options.repo, options.folder, options.issue)
+
+
+def run_save(client: Client, options: argparse.Namespace) -> Any:
+    """Save what's in the folder, finished or not."""
+    settled = frozenset(options.settled)
+    return save(client, options.repo, options.folder, settled)
+
+
 def run_open(client: Client, options: argparse.Namespace) -> Any:
     """Open a pull request whose text says what changed, and how to undo it."""
     if problems := list(find_problems(options.body)):
         raise RefusedError("\n".join(problems))
-    content = {"title": options.title, "body": options.body, "head": options.branch}
+    content = {"title": options.title, "body": options.body}
     return open_for(client, options.repo, options.issue, content)
+
+
+def run_push(client: Client, options: argparse.Namespace) -> Any:
+    """Push once, with everything that this round needs."""
+    settled = frozenset(options.settled)
+    return push_round(client, options.repo, options.folder, settled)
 
 
 def run_merge(client: Client, options: argparse.Namespace) -> Any:
@@ -52,13 +78,35 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(required=True)
     stepping = add_command(commands, "step", run_step, "say which step the lane is on")
     stepping.add_argument("--epic", type=number, help="take issues from this epic only")
+    starting = add_command(
+        commands, "start", run_start, "switch to its branch, with any work on it"
+    )
+    starting.add_argument("issue", type=number, help="the issue to build")
+    saving = add_command(
+        commands, "save", run_save, "keep unfinished work safe on GitHub"
+    )
     opening = add_command(
         commands, "open", run_open, "open the pull request for one issue"
     )
     opening.add_argument("issue", type=number, help="the issue it builds")
-    opening.add_argument("--branch", required=True, help="a branch that's been pushed")
     opening.add_argument("--title", required=True)
     add_body(opening, required=True)
+    pushing = add_command(
+        commands, "push", run_push, "check what goes out, and push the round's fixes"
+    )
+    for command in (starting, saving, pushing):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="a clone of the app's repo"
+        )
+    for command in (saving, pushing):
+        command.add_argument(
+            "--settled",
+            action="append",
+            default=[],
+            metavar="PLACE",
+            help="a place that the person says is no secret, or is replaced: commit, "
+            "file and line, like 1a2b3c4:app.py:3. Put it in single quotes",
+        )
     merging = add_command(
         commands, "merge", run_merge, "merge it, if every rule of the gate agrees"
     )

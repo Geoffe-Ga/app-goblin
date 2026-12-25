@@ -103,7 +103,7 @@ def test_the_script_succeeds_only_when_it_is_safe(
     client: Client, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """So a script that chains commands can't merge on a no."""
-    monkeypatch.setattr(merge_gate, "decide", lambda *_: {"safe": True})
+    monkeypatch.setattr(merge_gate, "decide", lambda *_, **__: {"safe": True})
 
     assert merge_gate.main(["o/r", "12"], api=client.api) == merge_gate.SAFE
 

@@ -7,8 +7,17 @@ from pathlib import Path
 
 import pytest
 from goblin.rescue.repair import replay
-from goblin.rescue.repair.replay import CopyError, Start, ask, run_copy
+from goblin.rescue.repair.replay import (
+    PORTS,
+    CopyError,
+    Start,
+    ask,
+    hold_port,
+    run_copy,
+)
 
+# The first port that a system gives to a program that asks for any.
+LINUX_HANDS_OUT, OTHERS_HAND_OUT = 32768, 49152
 RUN = ("python3", "app.py", "{port}")
 
 
@@ -53,12 +62,34 @@ def test_everything_that_the_command_started_is_stopped(small: Path) -> None:
 
 def test_a_port_can_be_fixed(small: Path) -> None:
     """Some apps can't be told where to listen."""
-    with socket.socket() as held:
-        held.bind(("127.0.0.1", 0))
-        port = held.getsockname()[1]
+    with (
+        hold_port(None) as free,
+        run_copy(small, Start(("python3", "app.py", str(free)), port=free)) as found,
+    ):
+        assert found == free
 
-    with run_copy(small, Start(("python3", "app.py", str(port)), port=port)) as found:
-        assert found == port
+
+def test_a_copy_gets_a_port_that_no_system_hands_out(small: Path) -> None:
+    """Another program could be given it, and answer in the copy's place."""
+    with run_copy(small, Start(RUN)) as port:
+        assert port in PORTS
+
+    assert max(PORTS) < min(LINUX_HANDS_OUT, OTHERS_HAND_OUT)
+
+
+def test_a_port_that_is_held_is_passed_by(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Nothing listens there yet, and each one has to know that it's taken."""
+    with hold_port(None) as one, hold_port(None) as two:
+        assert one != two
+
+        monkeypatch.setattr(replay, "PORTS", (one, two))
+        with (
+            pytest.raises(CopyError, match=r"^No port is free for a copy of the app\."),
+            hold_port(None),
+        ):
+            pytest.fail("it got one")
 
 
 def test_another_app_on_the_port_isnt_taken_for_the_copy(small: Path) -> None:

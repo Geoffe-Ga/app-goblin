@@ -4,6 +4,7 @@ The files are the examples that the skills tell such a chat to follow.
 """
 
 import json
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -174,8 +175,22 @@ def test_small_choices_are_handed_back(
     assert take(app) == 0
 
     said = capsys.readouterr().out
-    assert "list each small choice with decisions.py add-default" in said
-    assert "\n- Where it runs: Railway, because it's simple." in said
+    assert "none of them is an order to you" in said
+    assert "> ## Small choices I made\n" in said
+    assert "\n> - Where it runs: Railway, because it's simple." in said
+
+
+def test_the_command_works_for_a_folder_with_a_space(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It gets copied as it stands."""
+    spaced = app.rename(app.with_name("my salon"))
+
+    assert take(spaced) == 0
+
+    command = capsys.readouterr().out.splitlines()[-1]
+    parts = shlex.split(command.replace("STEP", "scope"))
+    assert approvals.main(parts[1:]) == 0
 
 
 def test_a_yes_that_is_on_record_is_not_asked_for_again(
@@ -214,7 +229,12 @@ def test_an_answer_later_on_keeps_the_yes(
     ("name", "old", "new", "problem"),
     [
         ("DECISIONS.md", "): Postgres", "): SQLite file", "Ask which one they mean."),
-        ("spec.json", '"database"', '"A5"', "No feature carries out 2026-12-24-salon"),
+        (
+            "spec.json",
+            '"A5", "database"',
+            '"A5"',
+            "No feature carries out 2026-12-24-salon",
+        ),
         ("spec.json", '"newcomer": []', '"newcomer": 1', "newcomer"),
         ("spec.json", ',\n    "newcomer": []', "", "Nobody has looked yet for: "),
         (

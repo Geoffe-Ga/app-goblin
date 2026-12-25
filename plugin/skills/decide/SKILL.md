@@ -10,7 +10,7 @@ description: >-
   recording a choice already made (use architectural-decisions).
 metadata:
   author: Geoff
-  version: 1.5.0
+  version: 1.5.1
 ---
 
 # Decide
@@ -109,6 +109,7 @@ The same script guards the choices that aren't settled. Before you start on an i
    - `deferred` (`__defer`): not settled. Plan with the pick in `for_now`, mark it as not settled wherever you record it, and ask again before the first work that depends on it (`needed_for`).
    - `open`: they skipped it. Ask about it before anything that depends on it.
    - `notes`: constraints and conditions. They bind as firmly as the choice itself.
+   - Words around the block, or in a part after its data, answer no single question. What they said about the whole project binds all of the work. Play it back with the choices, and record it where every later step reads it.
 3. Play the result back as a compact table: decision, choice, and the notes that matter.
 4. Record it, and commit the sheet with the record when both are in a repo. Architectural choices become ADRs (use `architectural-decisions`). Product choices update the relevant project doc or its open-questions list. Then continue the work the user originally asked for, now unblocked. State any assumption in one line instead of asking.
 

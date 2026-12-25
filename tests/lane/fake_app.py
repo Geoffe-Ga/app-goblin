@@ -12,6 +12,7 @@ from tests.gate.test_rules import ON_PULLS, check_run
 from tests.github.fake import Answer, Received
 from tests.review.test_trust import comment as verdict
 from tests.review.test_trust import run
+from tests.safety.test_secrets import Repo
 
 MAIN = "c0" * 20
 OWNER = {"login": "o", "type": "User"}
@@ -79,6 +80,8 @@ class FakeApp(FakeRepo):
     main_checks: list[dict[str, Any]] = field(default_factory=list)
     has_checks: bool = True
     has_reviewer: bool = True
+    # Where the branches are, for the tests that push for real.
+    origin: Repo | None = None
 
     def pull(self, issue: int, **changes: Any) -> Pull:
         """Put a pull request there that builds an issue."""
@@ -156,6 +159,8 @@ class FakeApp(FakeRepo):
             return self._checks(found[1], found[2], is_first)
         if found := re.fullmatch(r"/issues/(\d+)/comments", inner):
             return Answer(body=self._talk(int(found[1])) if is_first else [])
+        if found := re.fullmatch(r"/git/matching-refs/(.+)", inner):
+            return Answer(body=self._branches(found[1]))
         if inner.startswith("/actions/workflows/") and not self.has_reviewer:
             return Answer(404, {"message": "Not Found"})
         if inner.startswith("/actions/"):
@@ -167,11 +172,19 @@ class FakeApp(FakeRepo):
             return Answer(body={"permission": "admin" if is_owner else "read"})
         held = base64.b64encode(ON_PULLS.encode()).decode()
         fixed: dict[str, Any] = {
+            "/commits": [{"sha": MAIN}],
             "/commits/HEAD": {"sha": MAIN, "html_url": "https://github.com/o/r/c"},
             "/contents/.github/workflows": [{"path": WORKFLOW}] * self.has_checks,
             f"/contents/{WORKFLOW}": {"content": held},
         }
         return Answer(body=fixed[inner]) if inner in fixed else None
+
+    def _branches(self, start: str) -> list[dict[str, str]]:
+        """List each branch whose name starts like this."""
+        if not self.origin:
+            return []
+        names = self.origin.git("for-each-ref", "--format=%(refname)").splitlines()
+        return [{"ref": name} for name in names if name.startswith(f"refs/{start}")]
 
     def _checks(self, commit: str, kind: str, first: bool) -> Answer:
         """List the checks on the main branch, or on a pull request's commit."""

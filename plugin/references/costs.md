@@ -6,7 +6,7 @@ App Goblin is free. These are the things on the path that other companies charge
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show railway
 ```
 
-The script refuses a price that was read more than 90 days ago. Read its page again then, and tell the person what it says now. Prices are in US dollars.
+The script refuses a price that was read more than 90 days ago. Read its page again then, and tell the person what it says now. Prices are in US dollars. The line about each month is what the scope's forecast counts with.
 
 ## Claude (`claude`)
 
@@ -33,7 +33,18 @@ The script refuses a price that was read more than 90 days ago. Read its page ag
 - **Who charges it:** Railway.
 - **How to stop it:** In Railway, open Billing, find Active Plan and press Cancel Plan. The app goes offline. A last bill can still come for what it used that month.
 - **Good to know:** Railway's free plan needs no card, but the app sleeps when nobody uses it, and stops once it has used $5 in a month. On a paid plan, the Usage page can send an email at an amount the person picks. It can also set a hard limit, which takes the app offline when it's reached.
+- **Adds each month:** $5 to $10. The plan is $5, and a small app stays under what that covers. One that keeps a whole GB of memory busy uses $10.
 - **Read:** 2026-12-24 at https://docs.railway.com/pricing/plans.md
 - **Read:** 2026-12-25 at https://docs.railway.com/pricing/faqs
 - **Read:** 2026-12-25 at https://docs.railway.com/pricing/free-plan
 - **Read:** 2026-12-24 at https://docs.railway.com/pricing/cost-control
+
+## A database (`database`)
+
+- **What it costs:** An app that has to remember something needs one. Railway charges for what it uses: $10 a month for each GB of memory, $20 for each processor it keeps busy and $0.15 for each GB of data. The first $5 of the Hobby plan covers the app and its database together, and in Railway's own examples a small app with a database stays within that.
+- **Who charges it:** Railway, on the same bill as the app.
+- **How to stop it:** Save a copy of the data first, because it can't come back. Then delete the database in the app's project on Railway.
+- **Good to know:** A database costs about as much when nobody uses the app, because it stays on.
+- **Adds each month:** $0 to $5. It's nothing extra while the app and the database together stay under $5. One that keeps half a GB of memory busy uses $5 by itself.
+- **Read:** 2026-12-24 at https://railway.com/pricing.md
+- **Read:** 2026-12-24 at https://docs.railway.com/pricing/understanding-your-bill

@@ -50,13 +50,17 @@ SHEET_KEYS = {
     "ask",
     "summary",
     "unsure",
+    "forecast",
     "first",
     "features",
     "theme",
 }
 FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "pick", "unit", "basis", "refs", "needs", "levels"}
 NEED_KEYS = {"id", "from", "at", "why"}
-LEVEL_KEYS = {"scope", "size", "risk"}
+LEVEL_KEYS = {"scope", "size", "risk", "uses"}
+FORECAST_KEYS = {"days", "monthly", "basis"}
+DAYS_KEYS = {"low", "high"}
+MONTHLY_KEYS = {"id", "name", "low", "high", "why", "always"}
 THEME_KEYS = {"light", "dark", "fonts", "fontsUrl", "radius", "source"}
 # The same tokens as the decide skill, so one theme block brands both sheets.
 COLOR_TOKENS = {
@@ -129,6 +133,70 @@ def _check_stop(obj: dict[str, Any], key: str, where: str, problems: list[str], 
     value = obj.get(key)
     if type(value) is not int or not lowest <= value <= STOPS:
         problems.append(f"{where}: '{key}' must be a stop from {lowest} to {STOPS}")
+
+
+def _check_range(obj: dict[str, Any], where: str, problems: list[str], *, above_zero: bool) -> None:
+    """Check that low and high are numbers, in that order."""
+    low, high = (obj.get(key) for key in ("low", "high"))
+    ends = [n for n in (low, high) if isinstance(n, (int, float)) and not isinstance(n, bool)]
+    # Comparing with infinity also refuses NaN.
+    if len(ends) != 2 or not 0 <= ends[0] <= ends[1] < math.inf or (above_zero and not ends[0]):
+        smallest = "more than 0" if above_zero else "0 or more"
+        problems.append(f"{where}: needs 'low' and 'high', {smallest}, with the lower one first")
+
+
+def _check_forecast(forecast: object, problems: list[str]) -> set[str]:
+    """Check what the page forecasts from, and return the ids that a stop can use."""
+    if forecast is None:
+        return set()
+    if not isinstance(forecast, dict):
+        problems.append("forecast: must be an object")
+        return set()
+    _check_keys(forecast, FORECAST_KEYS, "forecast", problems)
+    basis = forecast.get("basis")
+    if not isinstance(basis, list) or not basis or not all(isinstance(b, str) and b.strip() for b in basis):
+        problems.append("forecast: 'basis' must say what it rests on, as a list of strings")
+    if "days" in forecast:
+        days = forecast["days"] if isinstance(forecast["days"], dict) else {}
+        _check_keys(days, DAYS_KEYS, "forecast.days", problems)
+        _check_range(days, "forecast.days", problems, above_zero=True)
+    monthly = forecast.get("monthly", [])
+    if not isinstance(monthly, list):
+        problems.append("forecast: 'monthly' must be a list")
+        return set()
+    seen: set[str] = set()
+    for i, cost in enumerate(monthly):
+        _check_cost(cost, f"forecast.monthly[{i}]", seen, problems)
+    return seen
+
+
+def _check_cost(cost: object, where: str, seen: set[str], problems: list[str]) -> None:
+    """Check one thing that costs money every month, and record its id in seen."""
+    if not isinstance(cost, dict):
+        problems.append(f"{where}: must be an object")
+        return
+    _check_keys(cost, MONTHLY_KEYS, where, problems)
+    _check_text(cost, ("name", "why"), where, problems, required=True)
+    _check_range(cost, where, problems, above_zero=False)
+    if not isinstance(cost.get("always", False), bool):
+        problems.append(f"{where}: 'always' must be true or false")
+    cid = cost.get("id")
+    if not isinstance(cid, str) or not ID_RE.fullmatch(cid):
+        problems.append(f"{where}: 'id' must be lowercase letters, digits, hyphens")
+    elif cid in seen:
+        problems.append(f"{where}: duplicate id '{cid}'")
+    else:
+        seen.add(cid)
+
+
+def _check_uses(features: list[Any], costs: set[str], problems: list[str]) -> None:
+    """Report a stop that uses something with no price, because the page would leave it out."""
+    for i, feature in enumerate(features):
+        levels = feature.get("levels") if isinstance(feature, dict) else None
+        for j, level in enumerate(levels if isinstance(levels, list) else []):
+            uses = level.get("uses", []) if isinstance(level, dict) else []
+            if not isinstance(uses, list) or not all(isinstance(use, str) and use in costs for use in uses):
+                problems.append(f"features[{i}].levels[{j}]: 'uses' must be a list of ids from forecast.monthly")
 
 
 def _check_levels(levels: object, where: str, problems: list[str]) -> None:
@@ -307,6 +375,7 @@ def validate(sheet: object) -> None:
     for i, feature in enumerate(features):
         _check_feature(feature, i, seen, problems)
     _check_needed(features, seen, problems)
+    _check_uses(features, _check_forecast(sheet.get("forecast"), problems), problems)
     _check_theme(sheet.get("theme"), problems)
     _check_secrets(sheet, problems)
     if problems:

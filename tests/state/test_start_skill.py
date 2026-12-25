@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+import packs
 import pytest
 import session_start
 import yaml
@@ -49,6 +50,17 @@ def test_the_start_line_and_the_skill_agree(description: str) -> None:
 
     assert told
     assert [words for words in told if f'"{words}"' not in description] == []
+
+
+def test_the_kinds_it_names_are_labeled_that_way() -> None:
+    """A chat that can't run the script goes by the skill's own words."""
+    text = SKILL.read_text(encoding="utf-8")
+    labels = {kind: packs.load(kind).label for kind in packs.kinds()}
+
+    assert "can build a web app, and no app of that kind has gone from idea" in text
+    assert labels.pop("web-app") == packs.EXPERIMENTAL
+    assert "It can only plan every other kind so far" in text
+    assert {*labels.values()} == {packs.NOT_YET}
 
 
 def test_every_page_the_skill_points_to_exists() -> None:

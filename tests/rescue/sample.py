@@ -18,7 +18,11 @@ from http.server import HTTPServer
 from pathlib import Path
 from typing import Any
 
+import rescue_audit
 import rescue_backup
+from goblin.approvals.source import Source, Yes
+from goblin.approvals.store import ask, record
+from goblin.safety.registries import SILENT, NoAnswerError
 
 HOME = Path(__file__).parent / "sample_app"
 ANSWERS: dict[str, Any] = json.loads((HOME / "answers.json").read_text("utf-8"))
@@ -137,7 +141,7 @@ def write_plan(**parts: Any) -> str:
 
 def back_up(app: Path, waiting: Path) -> Path:
     """Make a whole backup of the sample app."""
-    waiting.mkdir()
+    waiting.mkdir(exist_ok=True)
     data = []
     for table in ANSWERS["parts"]["tables"]:
         path = waiting / f"{table}.csv"
@@ -148,6 +152,66 @@ def back_up(app: Path, waiting: Path) -> Path:
         ["make", "--app", str(app), *data, "--to", str(target)]
     )
     return target
+
+
+def no_answer(_url: str, _body: object = None) -> Any:
+    """Stand in for registries that can't be reached."""
+    raise NoAnswerError(SILENT)
+
+
+def list_leaks(app: Path, waiting: Path, *more: str) -> None:
+    """Make the list of leaks. Without a running copy, it holds the keys alone."""
+    options = ["--app", str(app), "--folder", str(waiting), *more]
+    assert not rescue_audit.main(options, no_answer)
+
+
+def say_yes(waiting: Path) -> str:
+    """Say yes to the list of leaks, and return the message's id."""
+    ask(waiting, "leaks", ["LEAKS.md"])
+    record(waiting, "leaks", Yes("msg_1", Source.CHAT))
+    return "msg_1"
+
+
+# How a repair closes each planted door, by its number on the whole list: what the
+# server's code says today, and what it says once the door is closed.
+CLOSED = {
+    2: (
+        """return 200, rows("select id, name, phone, role from members")""",
+        """if user and user["role"] == "admin":
+                        return 200, rows("select id, name, phone, role from members")
+                    return 401, {"error": "only an admin can see this"}""",
+    ),
+    3: (
+        """return 200, rows("select * from messages")""",
+        """if user is None:
+                        return 401, {"error": "sign in first"}
+                    own = "select * from messages where member_id = ?"
+                    return 200, rows(own, user["id"])""",
+    ),
+    4: (
+        """if user:
+                    DB.execute("update classes set cancelled = 1""",
+        """if user and user["role"] == "admin":
+                    DB.execute("update classes set cancelled = 1""",
+    ),
+    5: (
+        "if found:",
+        """if found and found[0]["member_id"] == user["id"]:""",
+    ),
+}
+
+
+def close_door(app: Path, number: int) -> None:
+    """Change the server's code the way a repair would."""
+    reword(app, "server/main.py", *CLOSED[number])
+
+
+def reword(app: Path, name: str, before: str, after: str) -> None:
+    """Change one place in an app's code."""
+    path = app / name
+    text = path.read_text(encoding="utf-8")
+    assert text.count(before) == 1
+    path.write_text(text.replace(before, after), encoding="utf-8")
 
 
 @contextmanager

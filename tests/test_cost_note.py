@@ -136,7 +136,7 @@ def test_the_real_page_covers_every_paid_step(
     notes = cost_note.read_notes(cost_note.COSTS.read_text(encoding="utf-8"))
     newest = max(source.day for note in notes.values() for source in note.sources)
 
-    assert sorted(notes) == ["claude", "github-checks", "railway"]
+    assert sorted(notes) == ["claude", "database", "github-checks", "railway"]
     assert cost_note.main(["check"], today=newest) == 0
     assert "Every price has a source" in capsys.readouterr().out
 

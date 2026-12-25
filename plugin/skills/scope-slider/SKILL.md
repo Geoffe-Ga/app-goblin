@@ -10,7 +10,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.6.0
+  version: 1.7.0
 ---
 
 # Scope Slider
@@ -51,6 +51,8 @@ Where one feature can't work or isn't safe without another, say so in its `needs
 ### Step 4: Estimate the Size at Each Stop
 
 Pick the unit that measures this work, measure what exists, and estimate the rest from it. Say in `basis` which numbers are measured. [references/schema.md](references/schema.md#choosing-the-unit) covers the units and the method.
+
+If you know how long finished work of the same unit took, or what something costs each month, put it in `forecast`, with what it rests on. The page then says how long the chosen stops may take and what they cost. Without real numbers, leave it out.
 
 ### Step 5: Write and Build the Sheet
 

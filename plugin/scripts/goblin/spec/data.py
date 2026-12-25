@@ -16,6 +16,7 @@ from goblin.spec.facts import Fact, build_fact, check_facts
 from goblin.spec.gaps import Gaps, build_gaps, check_gaps
 from goblin.spec.needs import Need, build_need, check_needed, check_needs
 from goblin.spec.stops import STOPS
+from goblin.spec.uses import check_uses
 from goblin.spec.words import check_lines, check_parts, has_words, one_line, part_of
 from goblin.state.look import PLANNING_FOLDER
 
@@ -31,13 +32,15 @@ class SpecError(Exception):
 class Size:
     """What one stop adds to the stop before it.
 
-    The issues are the feature's total at this stop, not only the new ones.
+    The issues are the feature's total at this stop, not only the new ones. What it
+    runs on costs money each month, and is empty for most of them.
     """
 
     adds: tuple[str, ...]
     done: tuple[str, ...]
     issues: int
     risk: str
+    uses: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -179,6 +182,7 @@ def _build(held: dict[str, Any]) -> Spec:
                         done=tuple(map(one_line, size.get("done", []))),
                         issues=size["issues"],
                         risk=one_line(size.get("risk", "")),
+                        uses=tuple(size.get("uses", ())),
                     )
                     for size in each["sizes"]
                 ),
@@ -280,8 +284,9 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
     for stop, size in zip(STOPS, sizes, strict=True):
         spot = f"{where}, {stop}"
         yield from check_parts(
-            size, spot, may=("risk",), others=("adds", "done", "issues")
+            size, spot, may=("risk",), others=("adds", "done", "issues", "uses")
         )
+        yield from check_uses(part_of(size, "uses", []), spot)
         adds, done = part_of(size, "adds", []), part_of(size, "done", [])
         yield from check_lines(adds, "adds", spot)
         yield from check_lines(done, "done", spot)

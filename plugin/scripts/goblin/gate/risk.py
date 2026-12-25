@@ -8,8 +8,12 @@ import re
 from collections.abc import Iterable
 from typing import NamedTuple
 
+from goblin.approvals.risks import agreed_kinds
+from goblin.approvals.source import ApprovalError
 from goblin.gate.change import MEDIA, ChangedFile, read_change
+from goblin.gate.check_settings import changed_settings
 from goblin.gate.parts import NO, YES, Answer, PullRequest
+from goblin.gate.rules import closed_issues
 from goblin.github.client import Client
 
 # Rule 6. These decide what may merge, so no yes for an epic covers them.
@@ -135,6 +139,8 @@ UNCLEAR = "a change GitHub doesn't show"
 NAME_LENGTH = 120
 CLEAR_OF_RISK = "Nothing in it looks risky."
 CLEAR_OF_RULES = "It touches none of them."
+AGREED = "The person said yes to this: {}."
+NOT_LISTED = "Their yes to the epic doesn't cover that in this issue."
 WAITS = "This waits for the person. It touches "
 
 
@@ -153,27 +159,34 @@ def find_risks(files: Iterable[ChangedFile]) -> list[Risk]:
 
 
 def no_risky_change(client: Client, pull: PullRequest) -> Answer:
-    """Rule 5: nothing risky merges unless the person agreed to it.
+    """Rule 5: nothing risky merges unless the person said yes to it.
 
-    Nothing records which risky changes they agreed to yet, so each one waits.
+    Their yes covers the changes on the epic's list, each in its own issue.
     """
-    by_kind: dict[str, list[str]] = {}
-    for risk in find_risks(read_change(client, pull)):
-        by_kind.setdefault(risk.kind, []).append(risk.name)
-    found = [f"{kind} in {_list(names)}" for kind, names in by_kind.items()]
-    if found:
-        return Answer(NO, f"{WAITS}{'; '.join(found)}.")
-    return Answer(YES, CLEAR_OF_RISK)
+    risks = find_risks(read_change(client, pull))
+    if not risks:
+        return Answer(YES, CLEAR_OF_RISK)
+    here = pull.repo.lower()
+    issues = [number for number, repo in closed_issues(client, pull) if repo == here]
+    agreed: frozenset[str] = frozenset()
+    why = NOT_LISTED
+    try:
+        agreed = agreed_kinds(client, pull.repo, issues, pull.message)
+    except ApprovalError as error:
+        why = str(error)
+    if waiting := [risk for risk in risks if risk.kind not in agreed]:
+        return Answer(NO, f"{WAITS}{_sum_up(waiting)}. {why}")
+    return Answer(YES, AGREED.format(_sum_up(risks)))
 
 
 def leaves_the_gate_alone(client: Client, pull: PullRequest) -> Answer:
     """Rule 6: the rules, the workflows and the gate change only by hand."""
+    files = read_change(client, pull)
     guarded = [
-        name
-        for file in read_change(client, pull)
-        for name in file.names
-        if GUARDED.fullmatch(name.lower())
+        name for file in files for name in file.names if GUARDED.fullmatch(name.lower())
     ]
+    # These list the packages too, so what changed inside decides.
+    guarded += changed_settings(client, pull, files)
     if guarded:
         return Answer(NO, f"{WAITS}{_list(guarded)}.")
     return Answer(YES, CLEAR_OF_RULES)
@@ -222,6 +235,14 @@ def _kinds_in_text(file: ChangedFile) -> set[str]:
     if FETCHED_CODE.search(text):
         found.add(PACKAGES)
     return found
+
+
+def _sum_up(risks: list[Risk]) -> str:
+    """Name each kind of risk once, and where it is."""
+    by_kind: dict[str, list[str]] = {}
+    for risk in risks:
+        by_kind.setdefault(risk.kind, []).append(risk.name)
+    return "; ".join(f"{kind} in {_list(names)}" for kind, names in by_kind.items())
 
 
 def _list(names: list[str]) -> str:

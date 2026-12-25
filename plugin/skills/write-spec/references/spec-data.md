@@ -51,6 +51,7 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
         {
           "adds": ["A customer picks from the times that are free."],
           "done": ["A time that was just taken can't be booked again."],
+          "uses": ["database"],
           "issues": 4
         },
         {
@@ -122,3 +123,4 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 - **`issues`** is the total up to this size, not only the new ones.
 - **`done`** is what someone could check. The first size that adds anything needs one, and a later size can leave it out.
 - **`risk`** is what a small size leaves open. Leave it out where there's nothing to say.
+- **`uses`** names what this size needs, and the one before didn't, that costs money every month. For now that's `database`: anything the app has to remember, like what people save or who may sign in. The forecast adds its price from [the page on costs](../../../references/costs.md). Leave it out where there's nothing.

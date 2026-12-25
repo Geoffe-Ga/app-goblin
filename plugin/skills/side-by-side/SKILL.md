@@ -37,7 +37,7 @@ A script on the page can read `document.documentElement.dataset.sideBySide`. Ver
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/side_by_side.py" plan --folder PATH_TO_REPO --name big-button --page / --today "WHAT IT LOOKS LIKE NOW" --new "WHAT THE OTHER HALF GETS" --goal "book a visit" --counts "POST /bookings" --now 10 --hoped 15 --a-week 300
 ```
 
-`--now` and `--hoped` are people in 100. Leave out `--a-week` if nobody knows it. The script works out how many people the test needs, and writes `docs/goblin/SIDE_BY_SIDE.md`. If that takes more than twelve weeks, say so and suggest a bolder change or a choice by eye.
+`--counts` is the request as the server sees it, so look it up in the server's own code. If it's put behind a prefix like `/api`, the prefix belongs in it. `--now` and `--hoped` are people in 100. Leave out `--a-week` if nobody knows it. The script works out how many people the test needs, and writes `docs/goblin/SIDE_BY_SIDE.md`. If that takes more than twelve weeks, say so and suggest a bolder change or a choice by eye.
 
 Just before you show the page:
 

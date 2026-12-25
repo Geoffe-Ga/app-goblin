@@ -10,7 +10,7 @@ from goblin.github.client import Client
 
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import FakeApp
-from tests.lane.test_step import PAUSE
+from tests.lane.test_step import NOT_THE_LANES, PAUSE
 
 TEXT = """\
 **What changed for you:** The button is blue.
@@ -33,8 +33,7 @@ def make_text(tmp_path: Path) -> Path:
 
 def options(text: Path, issue: int = 2) -> list[object]:
     """Return what the skill gives to open one."""
-    branch = f"lane/{issue}"
-    return [issue, "--branch", branch, "--title", "Blue", "--body-file", text]
+    return [issue, "--title", "Blue", "--body-file", text]
 
 
 def test_an_issue_goes_from_open_to_merged(
@@ -111,6 +110,38 @@ def test_a_paused_app_opens_nothing(filed: FakeApp, run: Ask, text: Path) -> Non
 
     assert "The app is paused" in run("open", *options(text), code=4)
     assert not filed.fake.changes()
+
+
+def test_a_second_one_isnt_opened(filed: FakeApp, run: Ask, text: Path) -> None:
+    """The first is named, so the thread knows what to finish."""
+    filed.pull(3)
+
+    said = run("open", *options(text), code=4)
+
+    assert "Pull request #101 is open and builds #3." in said
+    assert not filed.fake.changes()
+
+
+@pytest.mark.parametrize("changes", NOT_THE_LANES)
+def test_one_that_isnt_the_lanes_stops_nothing(
+    filed: FakeApp, run: Ask, text: Path, changes: dict[str, Any]
+) -> None:
+    """A parked one doesn't count, and a stranger can't hold up the app."""
+    filed.pull(3, **changes)
+
+    assert run("open", *options(text))["number"] == 102
+
+
+def test_the_next_one_opens_after_the_merge(
+    filed: FakeApp, run: Ask, text: Path
+) -> None:
+    """One at a time is still all of them."""
+    run("open", *options(text))
+    filed.pulls[0].pass_checks()
+    run("merge", 101)
+    text.write_text(TEXT.replace("#2", "#3"), encoding="utf-8")
+
+    assert run("open", *options(text, 3))["number"] == 102
 
 
 @pytest.mark.parametrize(

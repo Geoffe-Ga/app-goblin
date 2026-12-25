@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "84f17584d59a54ae768d549e8990da0e54e5e215",
+  "commit": "dceabf6ddb3c91c1e7f167a1cb4e0b394e000bfd",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -22,14 +22,14 @@
       "SKILL.md": "3f4a7d947c2f18c38f5f88262236e70114070001ed14ee45f856a422da25457a"
     },
     "decide": {
-      "SKILL.md": "b512e847b53b7a8a238ba74a870c027dc3ef34910731eadb381219d4da03bc22",
+      "SKILL.md": "5d3bb6520d62398e9a93e382213925e31b2e30a729a6c379934c90f766c93e10",
       "assets/template.html": "d9ce9c280e73b42a25f721703f2cca99407b88a36ecbc06042c2e886d124301b",
       "references/schema.md": "32a2570e8b04968844e68e73cf49405c4fcfb2ea7ee56ef4e2230ede56b8ffb4",
-      "references/without-code.md": "3fb095befa465faa1acd29bc0e504f9a84a9e29d8fabe1d2cd195340d3a07d8e",
+      "references/without-code.md": "30fc6efbfafd36c3dc9ac28b7495fed8f30fe0c333adbd8a06584b7da50e1178",
       "scripts/build.py": "ff5c385a22ee66067827217915a948ab64790c9694e9f7cbc8df5462e0ddb8be"
     },
     "decide-design": {
-      "SKILL.md": "f7a21a061c7bac09823edaaf0dca9b5e023635450d43f6fe83559e0287f5b35b",
+      "SKILL.md": "d69b6db11a5091f4ce73ec9bcac005b87276f175d9b796d542e9e59de0190947",
       "assets/example-sample-book.html": "1b8b84b68be6f206d1c6d969059ea712331692e73bd7e8d077c81246e0e63fa7",
       "references/page-architecture.md": "9dae9133b4b9cc3ccb66e6259e53d178a875c12bb6e936078acc355ce2281a10"
     },
@@ -62,12 +62,12 @@
       "scripts/verify_scan_citations.py": "cebdf6d9eb245b2f32ae7bc756600ff94750d5b84416be22c7386dfe419563b2"
     },
     "scope-slider": {
-      "SKILL.md": "c2d8703aaa77a3e8fcd3c116fe5a8c743ce7327cc260eee06fa1decae7b1b650",
-      "assets/template.html": "4d6458082abc865e4db4b212980099562e03a11533050cae38a2f14b9bddb86d",
+      "SKILL.md": "b7ab0ca0c5224400ff6157a1ad784df137158b0cc2be69e0f51d88cd068bae26",
+      "assets/template.html": "5de0fccc2162bac7c8728a12f83eaa4c4b06eacea1d74aa8df87f6f57162711e",
       "references/example-sheet.json": "79a0b54024a75b4521d1d493c1c6639e3074d98b54e27dd87cdd398fb1f7eccb",
-      "references/schema.md": "e89d346ee6aefbba2ed880d053926a183a543912cbc0b0a32304fef3fc5a79ce",
+      "references/schema.md": "341dc3331e79fac54843ec19f0bf43d95cf927cff8bceed55297e257d9b1aa57",
       "references/without-code.md": "edccdd6823f9ddd41f02be52d8e350ca889639d17a3c1f6c0d1452f409eda5f8",
-      "scripts/build.py": "3669a4b36fe3589eddeb51b63ceec4e3c2a453c20a8bddea673036006aaf48d4"
+      "scripts/build.py": "73103bbfe6fc7050b3f4a09571e68f4bfa323662244689b96de2e12873027db6"
     },
     "security": {
       "SKILL.md": "5bc6502922ecf73de15795880459d8900d7486ec8b0daf51d01674e7e6c22a90",

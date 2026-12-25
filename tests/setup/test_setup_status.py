@@ -281,6 +281,20 @@ def test_an_open_pull_request_waits_for_the_person(
     assert "Merge" in answer["next"]
 
 
+@pytest.mark.parametrize(
+    ("made", "waits"), [([], False), ([pull(3)], True), ([merged(3)], False)]
+)
+def test_an_open_pull_request_is_marked_as_one(
+    fake: FakeGitHub, made: list[dict[str, Any]], waits: bool
+) -> None:
+    """Repo setup goes by the mark, and never by the words beside it."""
+    add_repo(fake)
+    add_pulls(fake, *made)
+    place = setup_status.Place("not-a-real-key", fake.url, "o/r", True)
+
+    assert setup_status.check_first_pull(place).waits is waits
+
+
 def test_nobody_is_told_to_merge_what_a_stranger_sent(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
