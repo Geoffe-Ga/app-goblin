@@ -16,11 +16,19 @@ SALON = "o/salon"
 QUIET = "Nothing is open. The main branch passes its checks."
 
 
-def show(fake: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> list[Any]:
-    """Ask how the apps are, and return what's said about each."""
+def answer_to(fake: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> dict[str, Any]:
+    """Ask how the apps are."""
     assert app_status.main(["show"], api=fake.url) == 0
-    answer: list[Any] = json.loads(capsys.readouterr().out)["apps"]
+    answer: dict[str, Any] = json.loads(capsys.readouterr().out)
     return answer
+
+
+def show(fake: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> list[Any]:
+    """Ask how the apps are when each can be read, and return what's said."""
+    answer = answer_to(fake, capsys)
+    assert answer["unreadable"] == []
+    apps: list[Any] = answer["apps"]
+    return apps
 
 
 def show_one(fake: FakeGitHub, capsys: pytest.CaptureFixture[str], app: App) -> Any:
@@ -204,36 +212,81 @@ def test_a_repo_with_nothing_in_it_is_at_the_first_step(
     assert (answer["step"], answer["main"]) == ("Idea", "none")
 
 
-@pytest.mark.parametrize(
-    "path, status, code",
-    [
-        ("", 403, 3),
-        ("/pulls?state=open&per_page=100&page=1", 502, 1),
-        ("/commits/HEAD/statuses?per_page=100&page=1", 502, 1),
-    ],
-)
-def test_an_app_that_cannot_be_read_is_not_quiet(
-    fake: FakeGitHub,
-    capsys: pytest.CaptureFixture[str],
-    path: str,
-    status: int,
-    code: int,
-) -> None:
-    """No answer is better than a wrong one."""
-    sign_in(fake, SALON)
-    put_app(fake, SALON, App(LAUNCHED, (DONE,)))
-    fake.on("GET", f"/repos/{SALON}{path}", Answer(status, {"message": "No"}))
-
-    assert app_status.main(["show"], api=fake.url) == code
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert f"{status}: No" in captured.err
-
-
-def test_an_empty_list_has_no_lines(
+def test_an_app_that_cannot_be_read_is_named_before_the_others(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The person hasn't set up an app yet."""
-    sign_in(fake)
+    """The answer opens with how many were read and which one wasn't."""
+    readable = ("o/bakery", "o/choir", "o/garden", "o/library")
+    sign_in(fake, SALON, *readable)
+    for repo in readable:
+        put_app(fake, repo, App(LAUNCHED, (DONE,)))
+    fake.on("GET", f"/repos/{SALON}", Answer(403, {"message": "Not for you"}))
 
-    assert not show(fake, capsys)
+    answer = answer_to(fake, capsys)
+
+    assert next(iter(answer.values())) == "4 apps read, 1 not: o/salon."
+    assert [app["repo"] for app in answer["apps"]] == [*readable]
+    (unread,) = answer["unreadable"]
+    assert unread["line"] == (
+        "o/salon: couldn't be read, so its state is unknown. "
+        "It doesn't exist, or this session has no access to it."
+    )
+    assert "403: Not for you" in unread["why"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/issues?state=all&sort=created&direction=asc&per_page=100&page=2",
+        "/pulls?state=open&per_page=100&page=1",
+        "/commits/HEAD/statuses?per_page=100&page=1",
+    ],
+)
+def test_an_app_that_is_only_half_read_has_no_state(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], path: str
+) -> None:
+    """The part that's missing could be the part that's broken."""
+    sign_in(fake, SALON)
+    put_app(fake, SALON, App(LAUNCHED, (DONE,)))
+    fake.on("GET", f"/repos/{SALON}{path}", Answer(502, {"message": "Bad"}))
+
+    answer = answer_to(fake, capsys)
+
+    assert (answer["summary"], answer["apps"]) == ("No app read, 1 not: o/salon.", [])
+    (unread,) = answer["unreadable"]
+    assert unread["line"].endswith("GitHub didn't give a full answer.")
+    assert "502: Bad" in unread["why"]
+
+
+@pytest.mark.parametrize(
+    "listed, summary",
+    [
+        ((), "There's no app on the list yet."),
+        (("o/salon",), "1 app read."),
+        (("o/salon", "o/choir"), "2 apps read."),
+    ],
+)
+def test_the_summary_counts_what_was_read(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    listed: tuple[str, ...],
+    summary: str,
+) -> None:
+    """With nothing missing, nothing more is said."""
+    sign_in(fake, *listed)
+    for repo in listed:
+        put_app(fake, repo, App())
+
+    assert answer_to(fake, capsys)["summary"] == summary
+
+
+def test_a_list_that_cannot_be_read_stops_the_answer(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without it, nobody knows which apps there are."""
+    fake.on("GET", "/user", Answer(body={"login": "o"}))
+
+    assert app_status.main(["show"], api=fake.url) == 3
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Can't reach o/app-goblin-apps" in captured.err
