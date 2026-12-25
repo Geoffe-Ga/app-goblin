@@ -1,0 +1,181 @@
+"""Show two versions of one page to real people, and count how each one does.
+
+App Goblin made this file for one test, and takes it out when the test ends. The
+page's <html> tag gets data-side-by-side="a" or "b", and the app's styles do the
+rest. "a" is the page as it was.
+
+It counts how many people saw each version, and how many of those then did what the
+test is about. That's four numbers, and no name or address is kept. The browser
+remembers which version it got in a cookie that says "a" or "b" and nothing else.
+Anyone whose browser asks not to be tracked gets "a", without a cookie or a count.
+"""
+
+import re
+import secrets
+from collections import Counter
+
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import cookie_parser
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+TEST = "__TEST__"
+PAGE = "__PAGE__"
+GOAL = ("__GOAL_METHOD__", "__GOAL_PATH__")
+COOKIE = "side-by-side"
+# Four weeks. A person who comes back in that time sees the same version.
+LASTS = 28 * 24 * 60 * 60
+DONE = ".done"
+MARK = re.compile(rf"{TEST}\.([ab])({re.escape(DONE)})?")
+HTML = re.compile(rb"<html\b", re.IGNORECASE)
+# With one of these, a browser could get a zipped page, a part or no page at all.
+SHORTCUTS = {
+    *(b"accept-encoding", b"range", b"if-range", b"if-none-match"),
+    b"if-modified-since",
+}
+
+
+class Counts:
+    """Count since the server started, and write the totals to the log."""
+
+    def __init__(self) -> None:
+        """Start at zero. The name tells this start of the server from the others."""
+        self.start = secrets.token_hex(4)
+        self.totals: Counter[str] = Counter()
+
+    def add(self, what: str) -> None:
+        """Count one person, and say the new totals."""
+        self.totals[what] += 1
+        numbers = " ".join(
+            f"{name}={self.totals[name]}"
+            for name in ("saw-a", "did-a", "saw-b", "did-b")
+        )
+        print(f"side-by-side {TEST} {self.start} {numbers}", flush=True)
+
+
+class SideBySide:
+    """Give each person one of the two versions, once the app has launched."""
+
+    def __init__(self, app: ASGIApp, *, launched: bool) -> None:
+        """Take the app, and whether real people may be in the test."""
+        self.app = app
+        self.launched = launched
+        self.counts = Counts()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Answer one request."""
+        if not self.launched or scope["type"] != "http" or asks_for_privacy(scope):
+            await self.app(scope, receive, send)
+            return
+        mark = MARK.fullmatch(read_cookie(scope))
+        if opens_the_page(scope):
+            version = mark[1] if mark else secrets.choice("ab")
+            answer = _Page(send, self.counts, version, is_new=mark is None)
+            await self.app(_ask_for_all(scope), receive, answer)
+        elif mark and not mark[2] and (scope["method"], scope["path"]) == GOAL:
+            await self.app(scope, receive, _Goal(send, self.counts, mark[1]))
+        else:
+            await self.app(scope, receive, send)
+
+
+class _Page:
+    """Put the version in a page on its way out."""
+
+    def __init__(
+        self, send: Send, counts: Counts, version: str, *, is_new: bool
+    ) -> None:
+        """Take the way out, and what this person gets."""
+        self.send = send
+        self.counts = counts
+        self.version = version
+        self.is_new = is_new
+        self.start: Message | None = None
+        self.page = b""
+
+    async def __call__(self, message: Message) -> None:
+        """Hold a page until it's whole, and let everything else through."""
+        if message["type"] == "http.response.start":
+            kind = Headers(scope=message).get("content-type", "")
+            if message["status"] == 200 and kind.startswith("text/html"):
+                self.start = message
+                return
+        elif self.start is not None:
+            self.page += message.get("body", b"")
+            if message.get("more_body"):
+                return
+            message = await self.open(self.start)
+        await self.send(message)
+
+    async def open(self, start: Message) -> Message:
+        """Start the answer, and return the page."""
+        headers = MutableHeaders(scope=start)
+        name = f'<html data-side-by-side="{self.version}"'.encode()
+        page, found = HTML.subn(name, self.page, count=1)
+        if found:
+            # Two people can get different pages here, so nobody may keep a copy.
+            for old in ("etag", "last-modified"):
+                del headers[old]
+            headers["cache-control"] = "no-store"
+            headers["content-length"] = str(len(page))
+            if self.is_new:
+                headers.append("set-cookie", write_cookie(self.version))
+                self.counts.add(f"saw-{self.version}")
+        await self.send(start)
+        return {"type": "http.response.body", "body": page}
+
+
+class _Goal:
+    """Count a person who did what the test is about, once and only if it worked."""
+
+    def __init__(self, send: Send, counts: Counts, version: str) -> None:
+        """Take the way out, and the version that this person saw."""
+        self.send = send
+        self.counts = counts
+        self.version = version
+
+    async def __call__(self, message: Message) -> None:
+        """Look at how the answer starts, and pass everything on."""
+        if message["type"] == "http.response.start" and message["status"] < 400:
+            cookie = write_cookie(self.version + DONE)
+            MutableHeaders(scope=message).append("set-cookie", cookie)
+            self.counts.add(f"did-{self.version}")
+        await self.send(message)
+
+
+def opens_the_page(scope: Scope) -> bool:
+    """Say whether a browser opens the page for a person.
+
+    A program that only reads pages doesn't send this header, and a browser that
+    loads a page ahead of time says so.
+    """
+    headers = Headers(scope=scope)
+    return (
+        (scope["method"], scope["path"]) == ("GET", PAGE)
+        and headers.get("sec-fetch-dest") == "document"
+        and "sec-purpose" not in headers
+    )
+
+
+def asks_for_privacy(scope: Scope) -> bool:
+    """Say whether the browser asks not to be tracked, in either of the two ways."""
+    headers = Headers(scope=scope)
+    return "1" in {headers.get("sec-gpc"), headers.get("dnt")}
+
+
+def read_cookie(scope: Scope) -> str:
+    """Return what this test's cookie says."""
+    held = cookie_parser(Headers(scope=scope).get("cookie", ""))
+    return held.get(COOKIE, "")
+
+
+def write_cookie(mark: str) -> str:
+    """Return the cookie that says which version a person got."""
+    return (
+        f"{COOKIE}={TEST}.{mark}; Max-Age={LASTS}; Path=/; "
+        "HttpOnly; SameSite=Lax; Secure"
+    )
+
+
+def _ask_for_all(scope: Scope) -> Scope:
+    """Ask for the whole page, because the version has to go into it."""
+    headers = [each for each in scope["headers"] if each[0] not in SHORTCUTS]
+    return {**scope, "headers": headers, "extensions": {}}

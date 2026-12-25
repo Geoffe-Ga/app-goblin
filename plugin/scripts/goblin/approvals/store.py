@@ -15,8 +15,9 @@ from goblin.approvals.source import MESSAGE, ApprovalError, Yes, confirm
 from goblin.state.github_state import STATE_FILE
 from goblin.state.look import PLANNING_FOLDER
 
-# Every step that waits for a yes, and the files that yes always covers. The last
-# two belong to a half-built app. A step with no file here needs one named.
+# Every step that waits for a yes, and the files that yes always covers. The one
+# for a test with real people comes after the launch, and the last two belong to a
+# half-built app. A step with no file here needs one named.
 COVERS: dict[str, tuple[str, ...]] = {
     "interview": ("IDEA.md",),
     "decisions": ("DECISIONS.md",),
@@ -25,6 +26,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "epic": (),
     "design": ("DESIGN.md",),
     "launch": (),
+    "side-by-side": ("SIDE_BY_SIDE.md",),
     "leaks": (),
     "refactor": (),
 }
