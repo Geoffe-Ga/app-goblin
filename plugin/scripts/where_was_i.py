@@ -16,6 +16,7 @@ from typing import Any
 import reviewer_status
 from goblin.github.client import API, Client, HelperError
 from goblin.github.repo import repo_name
+from goblin.own_use.check_back import note_for
 from goblin.scope.without_code import list_by_hand
 from goblin.setup.expiry import look_at_token
 from goblin.state.github_state import check_state_file, read_work, sum_up
@@ -65,6 +66,8 @@ def find_step(
             task = after_planning(client, options.repo, found, work)
         note = note or check_state_file(client, options.repo, task.step)
         note = add_token_note(client, options.repo, today, note)
+        if "LAUNCH.md" in found.files:
+            note = _join(note, note_for(client, options.repo, today))
         # Nothing in a half-built app is touched before the rescue has begun.
         is_rescue = task.step.step == "Rescue"
         started = None if is_rescue else started_work(client, options.repo)
@@ -87,7 +90,12 @@ def add_token_note(
     said = look_at_token(
         client, repo, today, lambda: reviewer_status.look(client, repo).connected
     )
-    return " ".join(filter(None, (note, said))) or None
+    return _join(note, said)
+
+
+def _join(*notes: str | None) -> str | None:
+    """Put notes in one line, or return nothing when there are none."""
+    return " ".join(filter(None, notes)) or None
 
 
 def after_planning(client: Client, repo: str, found: Found, work: list[Any]) -> Task:
