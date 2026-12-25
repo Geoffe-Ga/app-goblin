@@ -9,8 +9,8 @@ from pathlib import Path
 import interview
 import pytest
 import yaml
-from goblin.interview.answers import ANSWERED, TOPICS, WAITING, read_answers
-from goblin.state.look import ANSWERS
+from goblin.interview.answers import ANSWERED, TOPICS, read_answers
+from goblin.state.look import ANSWERS, WAITING
 from goblin.state.steps import Found, name_the_step
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview" / "SKILL.md"

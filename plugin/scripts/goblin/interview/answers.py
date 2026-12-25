@@ -11,9 +11,8 @@ import re
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
-from goblin.state.look import ANSWERS
+from goblin.state.look import ANSWERS, WAITING, WAITS
 
-WAITING = "## Interview answers, waiting for a yes"
 ANSWERED = "## Interview answers"
 TOPICS = (
     "Who it's for",
@@ -39,7 +38,6 @@ SOMEONE_ELSES = (
 OURS = re.compile(
     rf"^(?:{re.escape(WAITING)}|{re.escape(ANSWERED)})\r?\n", re.MULTILINE
 )
-WAITS = re.compile(rf"^{re.escape(WAITING)}(?=\r?$)", re.MULTILINE)
 AGREED = re.compile(rf"^{re.escape(ANSWERED)}(?=\r?$)", re.MULTILINE)
 NEXT_PART = re.compile(r"^#{1,2} ", re.MULTILINE)
 LINE = re.compile(r"- \*\*A([1-9]\d*)\. ([^*:]+):\*\* .+")

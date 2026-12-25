@@ -20,6 +20,7 @@ class Found:
     interview_done: bool = False
     has_repo: bool = False
     half_built: bool = False
+    answers_wait: bool = False
     issues: Issues = "unread"
 
 
@@ -72,6 +73,16 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             "Idea",
             "There's no IDEA.md yet.",
             "Ask what they want to build, and write it down in their words.",
+            "interview",
+        ),
+    ),
+    (
+        lambda found: _before_the_interview(found) and found.answers_wait,
+        Step(
+            2,
+            "Interview",
+            "The answers in IDEA.md wait for a yes.",
+            "Play them back as they are, and ask nothing again before that.",
             "interview",
         ),
     ),

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 import where_was_i
+from goblin.state.look import WAITING
 
 from tests.github.fake import Answer, FakeGitHub
 from tests.state.apps import (
@@ -62,6 +63,23 @@ def test_a_folder_leads_to_its_step(
     answer = ask(capsys, "--folder", str(fill(tmp_path, files)))
 
     assert (answer["number"], answer["step"]) == (number, step)
+
+
+@pytest.mark.parametrize("place", ["folder", "repo"])
+def test_answers_that_wait_for_a_yes_are_played_back(
+    tmp_path: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str], place: str
+) -> None:
+    """A new session would ask the same questions again."""
+    files = {"IDEA.md": f"{IDEA}\n{WAITING}\r\n\n- **A1. Who:** Everyone.\n"}
+    if place == "folder":
+        answer = ask(capsys, "--folder", str(fill(tmp_path, files)))
+    else:
+        put_on_github(fake, files)
+        answer = ask(capsys, "--repo", "o/r", api=fake.url)
+
+    assert (answer["step"], answer["skill"]) == ("Interview", "interview")
+    assert answer["why"] == "The answers in IDEA.md wait for a yes."
+    assert "Play them back" in answer["next"]
 
 
 @pytest.mark.parametrize("files, number, step", STEPS)
