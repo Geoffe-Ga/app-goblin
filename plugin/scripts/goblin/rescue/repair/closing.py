@@ -65,7 +65,9 @@ SUBJECTS = {
 }
 # A revert brings back the code, and not what already ran somewhere else.
 OUTSIDE_THE_CODE = re.compile(
-    r"(?:.*/)?(?:.+\.(?:sql|rules|prisma)|migrations?/.+|supabase/.+)", re.IGNORECASE
+    r"(?:.*/)?(?:.+\.(?:sql|rules|prisma)|(?:.+\.)?rules\.json"
+    r"|migrat(?:e|ions?)/.+|versions/.+\.py|supabase/.+)",
+    re.IGNORECASE,
 )
 
 IS_A_KEY = "Number {0} is a key, so replace it with: key {0}."

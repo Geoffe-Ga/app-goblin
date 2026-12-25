@@ -37,6 +37,11 @@ FINISHED = "Everything is done for {}."
 STILL_THERE = (
     "{} is still in the code or in what visitors download, so this step isn't done: {}."
 )
+IN_USE = (
+    "The code still holds {}: {}. If the app needs it, run this again with "
+    "--no-unused, and it gets a new one first. If nothing does, take it out of the "
+    "code first."
+)
 ASK_FIRST = (
     "Turning a key off can't be undone, so it needs a yes of its own. Show the person "
     "who would be cut off, ask, keep their answer with approvals.py record old-key, "
@@ -229,9 +234,29 @@ def finish(key: Replacing, step: str, folder: Path, asked: str | None) -> Replac
     return replace(key, done=(*key.done, step))
 
 
+def refuse_in_use(key: Replacing, app: App, folder: Path) -> None:
+    """Stop when a key that nothing uses is about to go, and the code still holds it.
+
+    Raises:
+        LedgerError: The code holds it. The message says where.
+        OSError: The code can't be read.
+    """
+    if (
+        key.unused
+        and key.next == RETIRE
+        and (where := _look_for(key.name, app, folder))
+    ):
+        raise LedgerError(IN_USE.format(key.name, where))
+
+
 def find_in_code(folder: Path, name: str) -> str | None:
     """Say where a key still is, apart from old commits."""
-    leaks = check_keys(read_app(folder), folder).leaks
+    return _look_for(name, read_app(folder), folder)
+
+
+def _look_for(name: str, app: App, folder: Path) -> str | None:
+    """Return the first place in the code that holds a key."""
+    leaks = check_keys(app, folder).leaks
     there = (
         leak.where for leak in leaks if leak.kind != IN_HISTORY and _name(leak) == name
     )

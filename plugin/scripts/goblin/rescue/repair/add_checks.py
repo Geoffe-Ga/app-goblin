@@ -17,15 +17,15 @@ from typing import Any
 
 from goblin.github.checks import FAILED, PASSED, read_checks, read_log
 from goblin.github.client import Client
-from goblin.rescue.repair.behavior import CHECK, HOME
-from goblin.rescue.repair.replay import RECORD, STRANGER
+from goblin.rescue.repair.behavior import CHECK, HOME, read_record, write_record
+from goblin.rescue.repair.replay import STRANGER
 from goblin.safety.secrets import git
 
 TEMPLATE = Path(__file__).parents[4] / "templates" / "rescue" / "checks.yml.tmpl"
 WORKFLOWS = ".github/workflows"
+USUAL = ("main", "master")
 FILE = "goblin-checks"
 NAME = "Goblin checks"
-OURS = re.compile(rf"{NAME}(?: \d+)?")
 GITHUBS_OWN = "github-actions"
 # One line, with nothing that GitHub would fill in.
 COMMAND = re.compile(r"(?!.*\$\{\{)[ -~]{1,300}")
@@ -42,6 +42,7 @@ PLANTED = {
 
 NO_RECORD = "Write down what the app does first, with record."
 ON_MAIN = "You're on {}. Make a branch first, like git switch -c rescue/checks."
+WHICH_MAIN = "Say which branch people use, with --main-branch."
 NO_BRANCH = "This isn't on a branch. Make one first, like git switch -c rescue/checks."
 BAD_COMMAND = "Each command is one line of plain text."
 BAD_BRANCH = "The main branch has a name this can't use."
@@ -119,6 +120,22 @@ def add_checks(app: Path, checks: Checks) -> tuple[str, str]:
     return name, title
 
 
+def find_main(app: Path) -> str:
+    """Return the branch that people use, going by what git knows of the repo.
+
+    Raises:
+        ChecksError: Git doesn't know, so somebody has to say.
+        GitError: Git can't be asked.
+    """
+    place = "refs/remotes/origin/HEAD"
+    named = git(app, "for-each-ref", "--format=%(symref:lstrip=3)", place).split()
+    here = git(app, "branch", "--format=%(refname:short)", "--list", *USUAL).split()
+    # A copy from GitHub knows it. In another repo, one of the usual names will do.
+    if not named and len(here) != 1:
+        raise ChecksError(WHICH_MAIN)
+    return [*named, *here][0]
+
+
 def refuse_main(app: Path, main_branch: str) -> None:
     """Stop on the main branch, because people may be using what's on it.
 
@@ -137,31 +154,34 @@ def plant(app: Path, main_branch: str) -> str:
     """Add a check that has to fail to this branch, and return what comes next.
 
     Raises:
-        ChecksError: This is the main branch, or there's nothing to add it to.
+        BehaviorError: What's written down isn't App Goblin's.
+        ChecksError: This is the main branch, or nothing is written down yet.
         GitError: Git can't say which branch this is.
         OSError: A file can't be read or written.
     """
     refuse_main(app, main_branch)
-    path = app / HOME / RECORD
-    if not path.is_file():
+    held = read_record(app)
+    if not held:
         raise ChecksError(NO_RECORD)
-    held = json.loads(path.read_bytes())
     if PLANTED in held["visits"]:
         return ALREADY
     held["visits"].append(PLANTED)
-    path.write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8")
+    write_record(app, held)
     return (
         "Planted a check that has to fail. Push this branch, open a draft pull request "
         "that says it's never merged, and ask prove-checks once its checks are done."
     )
 
 
-def prove_checks(client: Client, repo: str, planted: str, clean: str) -> str:
+def prove_checks(
+    client: Client, repo: str, title: str, planted: str, clean: str
+) -> str:
     """Say that GitHub stopped the planted check and nothing else, or why not.
 
     Args:
         client: Asks GitHub.
         repo: The app's repo, like owner/name.
+        title: What add_checks called the checks.
         planted: The commit with the check that has to fail.
         clean: The commit before it, with the same checks.
 
@@ -169,7 +189,7 @@ def prove_checks(client: Client, repo: str, planted: str, clean: str) -> str:
         ChecksError: The gate isn't proved. The message says what to do.
         HelperError: GitHub failed.
     """
-    bad, good = (_read_gate(client, repo, commit) for commit in (planted, clean))
+    bad, good = (_read_gate(client, repo, title, commit) for commit in (planted, clean))
     if bad["state"] == PASSED:
         raise ChecksError(NOT_CAUGHT.format(planted[:7]))
     log = read_log(client, repo, bad["id"], LOG_LINES)["lines"]
@@ -180,13 +200,13 @@ def prove_checks(client: Client, repo: str, planted: str, clean: str) -> str:
     return PROVED.format(planted[:7], clean[:7])
 
 
-def _read_gate(client: Client, repo: str, commit: str) -> dict[str, Any]:
+def _read_gate(client: Client, repo: str, title: str, commit: str) -> dict[str, Any]:
     """Return what GitHub's own computers say of the goblin's checks on a commit."""
     found = [
         check
         for check in read_checks(client, repo, commit)["checks"]
         # Anyone's app can report a check by the same name.
-        if check["by"] == GITHUBS_OWN and OURS.fullmatch(str(check["name"]))
+        if check["by"] == GITHUBS_OWN and check["name"] == title
     ]
     if not found:
         raise ChecksError(NEVER_RAN.format(commit[:7]))
@@ -228,10 +248,10 @@ def _fits(app: Path, place: tuple[str, str, str], titles: set[str]) -> bool:
 
 
 def _read_titles(app: Path) -> Iterator[str]:
-    """Return the name of each workflow that's there."""
+    """Return the name of each workflow that's there, and of everything in it."""
     for path in filter(Path.is_file, (app / WORKFLOWS).glob("*.y*ml")):
         text = path.read_text(encoding="utf-8", errors="replace")
-        for title in re.findall(r"^name:\s*(.+?)\s*$", text, re.MULTILINE):
+        for title in re.findall(r"^[ -]*name:\s*(.+?)\s*$", text, re.MULTILINE):
             yield title.strip("\"'")
 
 
