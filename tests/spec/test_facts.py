@@ -55,7 +55,7 @@ def test_a_fact_with_no_source_or_day_is_unknown(
     guess = "What does a text cost? The guess is: One cent."
     assert parts["Not known yet"] == f"- {guess}\n"
     assert parts["What was looked up"].startswith("Nothing. Treat what this says ")
-    assert export(made, "", "")["unsure"][1:] == [guess]
+    assert export(made, "")["unsure"][1:] == [guess]
 
 
 def test_a_question_nobody_could_answer_is_listed(app: Path, held: Any) -> None:
@@ -67,7 +67,7 @@ def test_a_question_nobody_could_answer_is_listed(app: Path, held: Any) -> None:
 
     assert parts["Not known yet"] == "- Who pays for \\<!-- it?\n"
     assert SAID in parts["What was looked up"]
-    assert export(made, "", "")["unsure"][1:] == ["Who pays for <!-- it?"]
+    assert export(made, "")["unsure"][1:] == ["Who pays for <!-- it?"]
 
 
 @pytest.mark.parametrize(

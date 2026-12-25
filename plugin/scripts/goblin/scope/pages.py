@@ -37,7 +37,7 @@ LEAVING_INTRO = (
 CUT_INTRO = "These are cut on purpose. Nobody adds one back without your yes."
 PICK, AS_IT_IS = "App Goblin's pick", "as it is today"
 START_INTRO = (
-    "Where it says {start}, nobody touched that slider. A yes to this page covers "
+    'Where it says "{start}", nobody touched that slider. A yes to this page covers '
     "those sizes too."
 )
 SCOPE_INTRO = """\

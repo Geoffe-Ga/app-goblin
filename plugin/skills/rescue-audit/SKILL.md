@@ -134,3 +134,9 @@ If a command ends with anything but 0, say what it printed and stop there. A fil
 Run `prove` again at the start of each later step that changes the app. A proof from last week doesn't show that the file is still whole.
 
 Then tell them what's kept, what isn't, and that the app is just as it was. When you recommend what to do next, give the case against it too, as [the page on recommending](../../references/teaching.md) shows.
+
+## 6. Find what's exposed
+
+With the backup proved, look for keys that people could have seen, tables and records that the wrong people can open, and packages that are made up or have a published hole. [Find what's exposed](references/leaks.md) says how, and how to ask for the one yes that comes before anything is closed.
+
+The checks run on the code and on a copy with made-up data. Nobody tries a key that was found, or touches the live site.

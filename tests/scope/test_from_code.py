@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 import spec
 from goblin.spec.data import read_spec
-from goblin.spec.page import version_of, write_page
 
 from tests.rescue.sample import build_app
 from tests.scope.conftest import HERE, apply, change, data, page
@@ -41,9 +40,10 @@ def make_half_built_app(tmp_path: Path) -> Path:
 @pytest.fixture(name="choices")
 def read_choices(club: Path) -> str:
     """Return what the person pastes back about the half-built app."""
-    version = version_of(write_page(read_spec(club)))
     kept = HERE / "half_built.md"
-    return kept.read_text(encoding="utf-8").replace("{version}", version)
+    return kept.read_text(encoding="utf-8").replace(
+        "{version}", read_spec(club).version
+    )
 
 
 def make_sheet(club: Path, *more: str) -> int:
@@ -124,7 +124,7 @@ def test_an_untouched_size_is_no_choice_there_either(
     apply(club, choices)
 
     assert "| Payments | Lean, as it is today | 2 |" in page(club, "SCOPE.md")
-    assert "Where it says as it is today, " in page(club, "SCOPE.md")
+    assert 'Where it says "as it is today", ' in page(club, "SCOPE.md")
     assert "so what's left to build is about 6 pieces of work." in page(
         club, "SCOPE.md"
     )

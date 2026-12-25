@@ -20,6 +20,8 @@ PINNED = re.compile(
 FROM_ADDRESS = re.compile(r"\s*([A-Za-z0-9][\w.-]*)\s*(?:\[[^\]]*\])?\s*@\s*\S+")
 # The same for npm: a repo, a file, an address or another package's name.
 NOT_FROM_NPM = re.compile(r"[a-z+]+:|[\w.-]+/")
+# How a registry of any company hands out a package: .../name/-/name-1.0.0.tgz
+FROM_MIRROR = re.compile(r"https?://\S+/-/\S+\.tgz")
 PYTHON_LOCKS = frozenset({"poetry.lock", "uv.lock", "pdm.lock"})
 
 
@@ -31,6 +33,8 @@ class Versions:
     installed: dict[str, dict[str, Place]] = field(default_factory=dict)
     # Packages that come from somewhere other than the registry.
     elsewhere: set[str] = field(default_factory=set)
+    # Packages that a company's own copy of the registry hands out.
+    mirrored: set[str] = field(default_factory=set)
     # Packages that only the person building the app runs.
     tools: set[str] = field(default_factory=set)
 
@@ -53,8 +57,9 @@ def read_npm(app: App) -> Versions:
         for path, package in _part(held, "packages").items():
             _, inside, name = path.rpartition("node_modules/")
             if inside and isinstance(package, dict) and not package.get("link"):
-                _note_locked(found, name, package, place)
-    locked = found.installed.keys() | found.tools
+                # An alias has the real package's name inside it.
+                _note_locked(found, str(package.get("name", name)), package, place)
+    locked = found.installed.keys() | found.tools | found.mirrored
     for place, held in _read_files(app, {"package.json"}, json.loads):
         found.tools |= _part(held, "devDependencies").keys()
         wanted = _part(held, "dependencies") | _part(held, "optionalDependencies")
@@ -90,7 +95,10 @@ def _note_locked(
     found: Versions, name: str, package: dict[str, Any], place: Place
 ) -> None:
     """Note one entry of package-lock.json."""
-    if not str(package.get("resolved", NPM)).startswith(NPM):
+    source = str(package.get("resolved", NPM))
+    if FROM_MIRROR.match(source) and not source.startswith(f"{NPM}/"):
+        found.mirrored.add(name)
+    elif not source.startswith(NPM):
         found.elsewhere.add(name)
     elif package.get("dev"):
         found.tools.add(name)

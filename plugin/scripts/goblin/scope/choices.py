@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 from goblin.spec.data import Feature, Size, Spec, SpecError, spec_path
-from goblin.spec.page import version_of, write_page
 from goblin.spec.stops import STOPS
 
 
@@ -101,7 +100,6 @@ def read_scope(app: Path, spec: Spec) -> Scope:
         OSError: They can't be read.
     """
     path = scope_path(app)
-    version = version_of(write_page(spec))
     try:
         held = json.loads(path.read_text(encoding="utf-8"))
         features = {feature.id: feature for feature in spec.features}
@@ -124,7 +122,7 @@ def read_scope(app: Path, spec: Spec) -> Scope:
     except (ValueError, KeyError, TypeError) as error:
         raise SpecError(f"{path} can't be read: {error!r}") from error
     sized = tuple(choice.feature for choice in scope.choices)
-    if version != scope.version or sized != spec.features:
+    if spec.version != scope.version or sized != spec.features:
         raise SpecError(
             f"{path} doesn't fit the spec as it is now. Make the slider again and ask "
             "them to choose again."

@@ -1,22 +1,16 @@
 ---
 name: decide
 description: >-
-  Use when the user types /decide or says "help me decide", "what do I need to
-  decide about X", "lay out the options", "give me a decision sheet", or "I
-  need to make some calls on X", and when a pasted message starts with the
-  decide-answers HTML comment marker. Turns a prompt into an interactive HTML
-  decision sheet: the real decisions it implies, each with options, a
-  trade-off matrix, costs, risks, real-world examples, and a notes field.
-  Answers autosave, and one "Copy for Claude" button hands them back as a
-  block Claude can apply. Branded from the project's DESIGN.md when one
-  exists. Do NOT use for a single quick choice you can answer in a sentence,
-  for choosing a visual look the user needs to see rendered (use
-  decide-design), for choosing how far each feature goes (use scope-slider),
-  or for writing up a choice already made (use architectural-decisions to
-  record it as an ADR).
+  Use when the user types /decide or says "help me decide", "lay out the
+  options", "give me a decision sheet" or "I need to make some calls on X", or
+  pastes a message that starts with the decide-answers comment. Makes an
+  interactive sheet with the options, trade-offs, costs and risks of each
+  decision. Not for one quick choice, for how something looks (use
+  decide-design), for how far each feature goes (use scope-slider), or for
+  recording a choice already made (use architectural-decisions).
 metadata:
   author: Geoff
-  version: 1.4.0
+  version: 1.4.1
 ---
 
 # Decide

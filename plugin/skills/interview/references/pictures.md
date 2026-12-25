@@ -27,7 +27,8 @@ There's always something a picture can't show, so ask at least one question. The
 
 Show them the list in a few short lines, so they can correct it: "I see three screens: a list of times, a form and a thank-you page." Save it like this:
 
-- **Their words** go in the idea file as always, with your questions about the picture. The list isn't their words, so it goes in the summary.
+- **Their words** go in the idea file as always, with your questions about the picture.
+- **The list** goes in too, one line for each screen, with `--from picture --name sketch.jpg`. So everyone can see that it's what you saw, and not what they said.
 - **The picture stays out** of the app's folder, unless they ask you to keep it there. A screenshot often shows real people's names, messages or faces, and the folder can end up in a repo that others can read. Leave those out of the list too, and look for [sensitive data](sensitive-data.md) in what it shows.
 
 If you can't open the picture, say so, and ask them to tell you what's on it, one screen at a time.

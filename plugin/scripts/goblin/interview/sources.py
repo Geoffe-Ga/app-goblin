@@ -1,0 +1,272 @@
+"""Keep where each answer came from, and ask when two sources disagree.
+
+An answer that isn't a guess quotes the words it rests on, and those words have to
+be in IDEA.md. So no answer can be made up and passed off as theirs, and nobody
+has to pick between a document and the person.
+"""
+
+import re
+from collections.abc import Iterable, Iterator
+from enum import Enum
+from itertools import combinations
+from typing import Any, NamedTuple
+
+from goblin.interview.voice import TEENS
+from goblin.interview.voice import TENS as FROM_THIRTY
+from goblin.safety.quote import tidy_source
+
+
+class Kind(Enum):
+    """What brought the words in."""
+
+    CHAT = "chat"
+    VOICE = "voice"
+    DOCUMENT = "document"
+    PICTURE = "picture"
+
+
+NAMED = (Kind.DOCUMENT, Kind.PICTURE)
+SPOKEN = "In their words, said out loud"
+WRITTEN = "In their words"
+FROM_A_FILE = re.compile(r"\*\*From a (?:document|picture), (.+):\*\*")
+QUOTED = "> "
+
+FIELDS = (
+    'Give each source "from", like chat or plan.pdf, and "said", the words it rests '
+    'on. "holds" is false for one that the person said no to.'
+)
+NEEDS_A_NAME = "Give the document or picture a --name, as the person calls it."
+NONE_HOLDS = "At least one source has to hold."
+BAD_NAME = 'A name can\'t hold a *, and it can\'t be "chat" or "voice".'
+
+UP_TO_TWELVE = (
+    *("two", "three", "four", "five", "six", "seven"),
+    *("eight", "nine", "ten", "eleven", "twelve"),
+)
+SMALL = {
+    "dozen": 12,
+    **{word: value for value, word in enumerate((*UP_TO_TWELVE, *TEENS), start=2)},
+}
+TENS = {
+    word: 10 * place for place, word in enumerate(("twenty", *FROM_THIRTY), start=2)
+}
+WORDS = SMALL | TENS
+TIMES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000}
+NUMBER_WORD = re.compile(r"\d[\d,]*(?:\.\d+)?|[a-z]+")
+
+
+class SourceError(Exception):
+    """An answer doesn't rest on what was said. Nothing was changed."""
+
+
+class Source(NamedTuple):
+    """Where an answer was read or heard, and the words themselves."""
+
+    place: str
+    said: str
+    holds: bool = True
+
+
+def title(kind: Kind, name: str | None) -> str:
+    """Return the line that goes above the words in IDEA.md.
+
+    Raises:
+        SourceError: A document or picture has no name, or one that can't be used.
+    """
+    if kind not in NAMED:
+        return SPOKEN if kind is Kind.VOICE else WRITTEN
+    if not name or not name.strip():
+        raise SourceError(NEEDS_A_NAME)
+    label = tidy_source(name)
+    if "*" in label or label.lower() in {Kind.CHAT.value, Kind.VOICE.value}:
+        raise SourceError(BAD_NAME)
+    return f"From a {kind.value}, {label}"
+
+
+def read_sources(given: Any) -> tuple[Source, ...]:
+    """Read the sources of one answer.
+
+    Raises:
+        SourceError: One is damaged, there are none, or none of them holds.
+    """
+    if not isinstance(given, list) or not given:
+        raise SourceError(FIELDS)
+    sources = tuple(map(_read_source, given))
+    if not any(source.holds for source in sources):
+        raise SourceError(NONE_HOLDS)
+    return sources
+
+
+def check_said(idea: str, answers: Iterable[tuple[str, tuple[Source, ...]]]) -> None:
+    """Check that every quote is in the idea file, where its source says.
+
+    Raises:
+        SourceError: The words aren't there.
+    """
+    parts = list(_read_parts(idea))
+    for topic, sources in answers:
+        for source in sources:
+            held = " ".join(text for name, text in parts if _is_from(source, name))
+            if _plain(source.said) not in _plain(held):
+                raise SourceError(
+                    f'{topic}: IDEA.md has no "{source.said}" from {source.place}. '
+                    "Copy the words as they are in there, add the ones that are "
+                    "missing, or mark the answer as a guess."
+                )
+
+
+def ask_about_clashes(answers: Iterable[tuple[str, tuple[Source, ...]]]) -> None:
+    """Stop when two sources give different numbers for the same thing.
+
+    Raises:
+        SourceError: They do. It holds one question for each topic.
+    """
+    questions = [
+        f"- {topic}: {' and '.join(_tell(source) for source in clash)}. Which holds?"
+        for topic, sources in answers
+        if (clash := _find_clash(sources))
+    ]
+    if questions:
+        raise SourceError(
+            "These numbers differ:\n"
+            + "\n".join(questions)
+            + "\n\nIf they're about different things, quote only the words that settle "
+            "the topic, and run this again. If they're about the same thing, ask the "
+            "person, and don't pick one yourself. Save what they say, add it as a "
+            'source, and give the other one "holds": false.'
+        )
+
+
+def mark(sources: tuple[Source, ...]) -> str:
+    """Say after an answer where it came from, and what they said no to."""
+    hold = " and ".join(_places(sources, holds=True))
+    others = " and ".join(_places(sources, holds=False))
+    against = f"; {others} said something else" if others else ""
+    return f" *(from {hold}{against})*"
+
+
+def numbers_in(said: str) -> frozenset[float]:
+    """Return every number in a text, written in digits or in words.
+
+    "One" is left out, because it's rarely a number: "one of us", "that one".
+    """
+    count = _Count()
+    for word in NUMBER_WORD.findall(said.lower()):
+        count.hear(word)
+    return frozenset(count.found)
+
+
+class _Count:
+    """The numbers heard so far, and whether the next word can belong to the last."""
+
+    def __init__(self) -> None:
+        """Start with none."""
+        self.found: list[float] = []
+        self.follows = False
+        self.adds = False
+
+    def hear(self, word: str) -> None:
+        """Take in the next word."""
+        if word in TIMES:
+            last = self.found.pop() if self.follows else 1
+            self._keep(_times(last, TIMES[word]))
+        elif word[0].isdigit():
+            self._keep(float(word.replace(",", "")), adds=False)
+        elif word in WORDS:
+            self._keep(self._start_of(WORDS[word]) + WORDS[word])
+        # "A hundred and fifty" is one number, and "ten and twenty" are two.
+        elif not (word == "and" and self.adds and self.found[-1] >= TIMES["hundred"]):
+            self.follows = self.adds = False
+
+    def _keep(self, number: float, *, adds: bool = True) -> None:
+        self.found.append(number)
+        self.follows, self.adds = True, adds
+
+    def _start_of(self, value: float) -> float:
+        """Take back the number that this word carries on, or nothing."""
+        if self.adds and _adds(self.found[-1], value):
+            return self.found.pop()
+        return 0
+
+
+def _read_source(given: Any) -> Source:
+    """Read one source, with its words on one line."""
+    if not isinstance(given, dict) or not {"from", "said"} <= given.keys():
+        raise SourceError(FIELDS)
+    if given.keys() - {"from", "said", "holds"}:
+        raise SourceError(FIELDS)
+    words = (given["from"], given["said"])
+    holds = given.get("holds", True)
+    if not isinstance(holds, bool) or not all(
+        isinstance(each, str) and each.strip() for each in words
+    ):
+        raise SourceError(FIELDS)
+    place, said = (" ".join(each.split()) for each in words)
+    if "*" in place:
+        raise SourceError(BAD_NAME)
+    return Source(place, said, holds)
+
+
+def _read_parts(idea: str) -> Iterator[tuple[str, str]]:
+    """Return each quoted line of the idea with the source it stands under."""
+    name = None
+    for line in idea.splitlines():
+        if line.startswith(QUOTED):
+            if name:
+                yield name, line.removeprefix(QUOTED)
+        elif line.strip():
+            name = _name_of(line.strip())
+
+
+def _name_of(line: str) -> str | None:
+    """Return the source that a line above a quote names, or None."""
+    if named := FROM_A_FILE.fullmatch(line):
+        return named[1]
+    if line == f"**{SPOKEN}:**":
+        return Kind.VOICE.value
+    return Kind.CHAT.value if line == f"**{WRITTEN}:**" else None
+
+
+def _is_from(source: Source, name: str) -> bool:
+    """Say whether a place is in this source, as "plan.pdf, line 5" is."""
+    return source.place == name or source.place.startswith(f"{name}, ")
+
+
+def _plain(text: str) -> str:
+    """Leave out what can differ between two copies of the same words."""
+    return " ".join(text.replace("\u2019", "'").lower().split())
+
+
+def _find_clash(sources: tuple[Source, ...]) -> tuple[Source, Source] | None:
+    """Return two sources that hold and give different numbers."""
+    hold = [source for source in sources if source.holds]
+    for one, other in combinations(hold, 2):
+        first, second = numbers_in(one.said), numbers_in(other.said)
+        if not (first <= second or second <= first):
+            return one, other
+    return None
+
+
+def _tell(source: Source) -> str:
+    """Write what one source says."""
+    return f'{source.place} says "{source.said}"'
+
+
+def _places(sources: tuple[Source, ...], *, holds: bool) -> list[str]:
+    """Name each place once."""
+    return list(
+        dict.fromkeys(source.place for source in sources if source.holds is holds)
+    )
+
+
+def _times(before: float, times: float) -> float:
+    """Multiply the end of a number, so "two thousand five hundred" stays right."""
+    end = before % (times * 10)
+    return before - end + end * times
+
+
+def _adds(before: float, value: float) -> bool:
+    """Say whether a word carries on the number before it, as in "twenty five"."""
+    if before >= TIMES["hundred"] and before % TIMES["hundred"] == 0:
+        return value < TIMES["hundred"]
+    return before % TIMES["hundred"] in TENS.values() and value < min(TENS.values()) / 2
