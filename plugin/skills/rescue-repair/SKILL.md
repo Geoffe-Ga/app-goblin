@@ -1,6 +1,6 @@
 ---
 name: rescue-repair
-description: Use after a rescue audit, to close the leaks of a half-built app without breaking it.
+description: Use after a rescue audit, to close a half-built app's leaks and then clean up its code.
 ---
 
 # Rescue: repair
@@ -186,3 +186,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" drop 2 --folder path/to
 Write the report as the last part of the audit's page on leaks shows, with the pull request that closed each number. A key counts as closed once the old one is turned off. Read the person what's still open, and what nobody checked.
 
 Never call the app secure. Say what was closed, and that its checks run on every change from now on.
+
+## 6. Clean up the code
+
+With the leaks closed, the code can get easy to change, and the app still does what it did. That has a list and a yes of its own. [Clean up the code](references/refactor.md) says how.
