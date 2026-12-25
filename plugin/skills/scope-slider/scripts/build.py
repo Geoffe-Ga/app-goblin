@@ -299,6 +299,7 @@ def validate(sheet: object) -> None:
     if not isinstance(features, list) or not features:
         problems.append("sheet: 'features' must be a non-empty list")
         features = []
+    # A missing one is fine, so any count that passes stands in. The page draws no headings.
     first = sheet.get("first", 1)
     if type(first) is not int or first < 1:
         problems.append("sheet: 'first' must be a whole number, 1 or more")
