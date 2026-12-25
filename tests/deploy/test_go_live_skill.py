@@ -16,6 +16,11 @@ A_COMMIT = re.compile(r"\b[A-Z_]+_COMMIT\b")
 COMMAND = re.compile(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/(\w+)\.py" (.*)')
 
 
+def fill(words: str) -> str:
+    """Put a value where a script wants more than a name."""
+    return A_COMMIT.sub("0" * 40, words).replace("DOLLARS", "5")
+
+
 @pytest.fixture(name="text")
 def read_skill() -> str:
     """Return the whole skill."""
@@ -47,7 +52,7 @@ def test_every_command_is_one_the_scripts_take(text: str) -> None:
 
     assert {script for script, _ in commands} == {*parsers}
     for script, words in commands:
-        parsers[script].parse_args(shlex.split(A_COMMIT.sub("0" * 40, words)))
+        parsers[script].parse_args(shlex.split(fill(words)))
 
 
 def test_the_example_of_a_server_is_one_the_script_takes(text: str) -> None:
@@ -61,7 +66,13 @@ def test_the_cost_and_the_yes_come_before_railway(text: str) -> None:
     """Nobody should find out what it costs from a bill."""
     places = [
         text.index(words)
-        for words in ("cost_note.py", "wait for their yes", "## 3. Put it on Railway")
+        for words in (
+            "cost_note.py",
+            "wait for their yes",
+            "## 3. Put it on Railway",
+            "### The alert for the bill",
+            '/scripts/deploy.py" live',
+        )
     ]
 
     assert places == sorted(places)

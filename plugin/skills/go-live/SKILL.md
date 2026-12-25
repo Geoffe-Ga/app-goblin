@@ -73,13 +73,29 @@ Give it the names that the service already has. It says which ones are missing a
 - **Someone pastes one in chat:** don't use it or repeat it. Say that it's now in the chat's history, and that the safe thing is to replace it.
 - **A name that starts with `VITE_`** ends up in the page, where anyone can read it. Never keep a secret under one.
 
+### The alert for the bill
+
+As soon as the account is open, run this and pass on what it says:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" budget PATH_TO_REPO
+```
+
+Railway can send an email when the bill reaches an amount they pick. It also has a hard limit, and that one takes the app offline when it's reached, so say both. Only they can set these, in their own account. Then keep their answer, with the message it came from:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" budget PATH_TO_REPO --alert DOLLARS --hard-limit DOLLARS --message ID --from chat
+```
+
+Leave out `--hard-limit` if they set none, and use `--no-alert` in place of `--alert` if they don't want the email. The first deploy isn't finished until there's an answer.
+
 ## 4. Check it before you share it
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" live PATH_TO_REPO --address https://ADDRESS
 ```
 
-It asks the live app for its health, looks for the mark on the front page and tries to sign up. If it stops, fix what it names and run it again. Say that the app is live only when it passes. Then send `docs/goblin/live.json` in a pull request.
+It asks the live app for its health, looks for the mark on the front page and tries to sign up. If it stops, do what it names and run it again. Say that the app is live only when it passes. Then send `docs/goblin/live.json` in a pull request.
 
 ## 5. Hand over the link
 

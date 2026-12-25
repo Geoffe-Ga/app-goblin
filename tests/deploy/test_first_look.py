@@ -7,7 +7,9 @@ from types import ModuleType
 
 import pytest
 from deploy import main
+from goblin.approvals.source import Source, Yes
 from goblin.deploy import first_look
+from goblin.deploy.budget import Budget, save
 from goblin.deploy.prepare import Settings, render
 from goblin.deploy.record import RecordError, change_live, read_live
 from goblin.deploy.site import Answer, Ask
@@ -120,12 +122,15 @@ def test_remembers_the_address_of_an_app_that_passes(
         return fake(Answer(200), WELL, CLOSED)
 
     monkeypatch.setattr("deploy.open_site", open_site)
+    save(planned, Budget(5), Yes("12", Source.CHAT))
 
     assert main(["live", str(planned), "--address", f"{ADDRESS}/"]) == 0
 
     assert asked == [ADDRESS]
-    assert read_live(planned) == {"address": ADDRESS}
-    assert capsys.readouterr().out.startswith(f"{ADDRESS} is live as a test version")
+    assert read_live(planned)["address"] == ADDRESS
+    said = capsys.readouterr().out.splitlines()
+    assert said[0].startswith(f"{ADDRESS} is live as a test version")
+    assert said[1] == "Railway emails them at $5."
 
 
 def test_remembers_nothing_about_an_app_that_doesnt_pass(

@@ -3,6 +3,7 @@
     prepare FOLDER   add the files that a web app needs to run on Railway
     live FOLDER      check the first live version, and remember its address
     secrets FOLDER   name the keys that are missing on Railway, or left in the code
+    budget FOLDER    keep what the person set as an alert for Railway's bill
     watch FOLDER     follow a deploy, and say when to go back to the last good one
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
@@ -13,6 +14,8 @@ import re
 import sys
 from pathlib import Path
 
+from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.deploy.budget import Budget, BudgetError, read, save
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
 from goblin.deploy.record import RecordError, change_live, read_live
@@ -33,11 +36,23 @@ MISSING = (
     "Railway doesn't have these yet. The person types each one there, and never in "
     "chat: open the service, then Variables, then New Variable."
 )
+NO_ANSWER = "Name their answer with --message, and where you read it with --from."
+HALF_AN_ANSWER = "Say what they chose about the email too, with --alert or --no-alert."
 NOT_LIVE = 'There\'s no address in live.json. Run "deploy.py live" first.'
 
 
 class NotReadyError(Exception):
     """The live app isn't what it should be. The message says how."""
+
+
+STOPS = (
+    ApprovalError,
+    BadAddressError,
+    BudgetError,
+    GitError,
+    NotReadyError,
+    RecordError,
+)
 
 
 def stop_at_secrets(app: Path, settled: list[str]) -> None:
@@ -89,8 +104,22 @@ def run_live(options: argparse.Namespace) -> list[str]:
     change_live(options.folder, address=address)
     return [
         f"{address} is live as a test version, and sign-ups are closed.",
+        # Without an answer this stops here, because setup isn't finished.
+        *read(options.folder).describe(),
         "Send docs/goblin/live.json in a pull request.",
     ]
+
+
+def run_budget(options: argparse.Namespace) -> list[str]:
+    """Keep the person's answer about the bill, or say what it was."""
+    if options.alert is not None or options.no_alert:
+        if not (options.message and options.source):
+            raise NotReadyError(NO_ANSWER)
+        answer = Yes(options.message, options.source)
+        save(options.folder, Budget(options.alert, options.hard_limit), answer)
+    elif options.hard_limit is not None:
+        raise NotReadyError(HALF_AN_ANSWER)
+    return [*read(options.folder).describe()]
 
 
 def run_watch(options: argparse.Namespace) -> list[str]:
@@ -173,6 +202,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_settled(keeping)
     keeping.set_defaults(run=run_secrets)
+    paying = commands.add_parser(
+        "budget",
+        help="keep what the person set as an alert for the bill, or say what it was",
+    )
+    paying.add_argument("folder", type=Path, help="a clone of the app's repo")
+    alert = paying.add_mutually_exclusive_group()
+    alert.add_argument("--alert", type=int, help="the dollars that bring an email")
+    alert.add_argument(
+        "--no-alert", action="store_true", help="the person said that they want none"
+    )
+    paying.add_argument(
+        "--hard-limit", type=int, help="the dollars that take everything offline"
+    )
+    paying.add_argument("--message", help="the id or time of the person's answer")
+    paying.add_argument(
+        "--from",
+        dest="source",
+        type=Source,
+        help="where you read the answer: chat, issue, comment, file, page or agent. "
+        "Only the person's own message in chat counts.",
+    )
+    paying.set_defaults(run=run_budget)
     watching = commands.add_parser(
         "watch", help="follow a deploy, and say when to go back to the last good one"
     )
@@ -198,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     except CannotPrepareError as error:
         print(f"Nothing was written. {error}", file=sys.stderr)
         return 1
-    except (BadAddressError, GitError, NotReadyError, RecordError) as error:
+    except STOPS as error:
         print(error, file=sys.stderr)
         return 1
     except OSError as error:
