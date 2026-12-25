@@ -11,7 +11,7 @@ import rescue_repair
 import yaml
 from goblin.rescue.checks.plan import read_plan
 
-from tests.rescue.sample import ANSWERS, build_app, write_plan
+from tests.rescue.sample import back_up, build_app, write_plan
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "rescue-repair" / "SKILL.md"
 LONGEST_DESCRIPTION = 100
@@ -29,21 +29,6 @@ def build_own_sample(tmp_path: Path) -> Path:
     folder = tmp_path / "kiln"
     folder.mkdir()
     return build_app(folder)
-
-
-def back_up(app: Path, waiting: Path) -> Path:
-    """Make a whole backup of the sample app."""
-    waiting.mkdir()
-    data = []
-    for table in ANSWERS["parts"]["tables"]:
-        path = waiting / f"{table}.csv"
-        path.write_text("id\n1\n", encoding="utf-8")
-        data += ["--data", str(path)]
-    target = waiting / "kiln.zip"
-    assert not rescue_backup.main(
-        ["make", "--app", str(app), *data, "--to", str(target)]
-    )
-    return target
 
 
 def run_record(app: Path, waiting: Path, backup: Path) -> int:
@@ -70,12 +55,19 @@ def test_the_commands_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     commands = re.findall(r"rescue_repair\.py\" (.+)", text)
     parser = rescue_repair.build_parser()
 
-    read = [parser.parse_args(shlex.split(command)) for command in commands]
+    read = [
+        parser.parse_args(shlex.split(command.replace("COMMIT", "ab" * 20)))
+        for command in commands
+    ]
 
     assert [each.run for each in read] == [
         rescue_repair.run_record,
         rescue_repair.run_check,
+        rescue_repair.run_add_checks,
+        rescue_repair.run_plant,
+        rescue_repair.run_prove_checks,
     ]
+    assert (read[2].install, read[2].also) == (["npm ci"], ["npm test"])
     assert not read[0].folder.is_relative_to(read[0].app)
 
 

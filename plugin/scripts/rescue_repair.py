@@ -3,11 +3,18 @@
     rescue_repair.py record --app FOLDER --plan plan.json --folder WAITING \
         --backup FILE.zip
     rescue_repair.py check --app FOLDER
+    rescue_repair.py add-checks --app FOLDER --backup FILE.zip --app-name NAME
+    rescue_repair.py plant --app FOLDER
+    rescue_repair.py prove-checks OWNER/REPO --planted COMMIT --clean COMMIT
 
 `record` writes what the app does today into its tests, once the backup is proved.
 A hole goes into holes.json in the waiting folder, and never into the app. `check`
 says what the app does differently since then. Both start a copy of the app on this
 computer, with the made-up data that the plan names.
+
+`add-checks` puts those tests and Claude's review on every change, next to whatever
+the app has. `plant` adds one that has to fail, and `prove-checks` asks GitHub
+whether it was caught.
 
 Exit codes: 0 done, or nothing changed. 1 not done, or something changed, and why.
 2 wrong command.
@@ -15,15 +22,28 @@ Exit codes: 0 done, or nothing changed. 1 not done, or something changed, and wh
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
+from goblin.github.client import API, Client, HelperError
+from goblin.github.commands import full_commit
+from goblin.github.repo import repo_name
 from goblin.rescue.backup import BackupError, prove
 from goblin.rescue.checks.plan import PlanError
 from goblin.rescue.repair import behavior
+from goblin.rescue.repair.add_checks import (
+    Checks,
+    ChecksError,
+    add_checks,
+    plant,
+    prove_checks,
+)
 from goblin.rescue.repair.behavior import HOME, BehaviorError, Found
 from goblin.rescue.repair.replay import CopyError
+from goblin.safety.secrets import GitError
 from goblin.state.look import PLANNING_FOLDER
+from install_review import CannotInstallError, Settings, install
 
 HOLES = "holes.json"
 INSIDE = (
@@ -32,10 +52,27 @@ INSIDE = (
 )
 SAME = "The app does what it did before."
 DIFFERENT = "The app does something else than before:"
+REVIEWER = "The reviewer's files, which work once they're on the main branch:"
+NO_REVIEWER = "The reviewer wasn't added, and nothing of it was written: {}."
+NO_KEY = "No GitHub key. Set GH_TOKEN first."
 
 
 class NotReadyError(Exception):
     """The app can't be changed yet. The message says why."""
+
+
+STOPS = (
+    BackupError,
+    BehaviorError,
+    ChecksError,
+    CopyError,
+    GitError,
+    HelperError,
+    NotReadyError,
+    PlanError,
+    OSError,
+    UnicodeError,
+)
 
 
 def prove_backup(backup: Path) -> None:
@@ -86,6 +123,39 @@ def run_check(options: argparse.Namespace) -> str:
     return SAME
 
 
+def run_add_checks(options: argparse.Namespace) -> str:
+    """Put the checks and the reviewer next to what the app has."""
+    checks = Checks(
+        app_name=options.app_name,
+        main_branch=options.main_branch,
+        python=options.python,
+        install=tuple(options.install),
+        run=tuple(options.also),
+    )
+    prove_backup(options.backup)
+    name, title = add_checks(options.app, checks)
+    try:
+        review = Settings(options.app_name, title, options.main_branch)
+        written = install(options.app, review)
+    except CannotInstallError as error:
+        return f"The checks are in {name}.\n{NO_REVIEWER.format(error)}"
+    return "\n".join([f"The checks are in {name}.", REVIEWER, *written])
+
+
+def run_plant(options: argparse.Namespace) -> str:
+    """Plant a check that has to fail."""
+    return plant(options.app, options.main_branch)
+
+
+def run_prove_checks(options: argparse.Namespace) -> str:
+    """Ask GitHub whether the planted check was caught."""
+    key = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not key:
+        raise NotReadyError(NO_KEY)
+    client = Client(key, options.api)
+    return prove_checks(client, options.repo, options.planted, options.clean)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
     parser = argparse.ArgumentParser(
@@ -97,31 +167,57 @@ def build_parser() -> argparse.ArgumentParser:
     recording.add_argument(
         "--folder", type=Path, required=True, help="where the app's plan waits"
     )
-    recording.add_argument(
-        "--backup", type=Path, required=True, help="the backup, which gets proved first"
-    )
     recording.set_defaults(run=run_record)
     checking = commands.add_parser("check", help="say what the app does differently")
     checking.set_defaults(run=run_check)
-    for command in (recording, checking):
+    adding = commands.add_parser("add-checks", help="check and review every change")
+    adding.add_argument("--app-name", required=True, help="what the app is called")
+    adding.add_argument("--python", default="3.13", help="the version that it needs")
+    adding.add_argument(
+        "--install",
+        action="append",
+        default=[],
+        metavar="COMMAND",
+        help="what a fresh computer needs first, like npm ci",
+    )
+    adding.add_argument(
+        "--also",
+        action="append",
+        default=[],
+        metavar="COMMAND",
+        help="a check that the app has already, like npm test",
+    )
+    adding.set_defaults(run=run_add_checks)
+    planting = commands.add_parser("plant", help="add a check that has to fail")
+    planting.set_defaults(run=run_plant)
+    for command in (recording, checking, adding, planting):
         command.add_argument("--app", type=Path, required=True, help="the app's code")
+    for command in (recording, adding):
+        command.add_argument(
+            "--backup", type=Path, required=True, help="it gets proved first"
+        )
+    for command in (adding, planting):
+        command.add_argument(
+            "--main-branch", default="main", help="the branch that people use"
+        )
+    proving = commands.add_parser("prove-checks", help="ask GitHub what it stopped")
+    proving.add_argument("repo", type=repo_name, help="owner/name")
+    proving.add_argument(
+        "--planted", type=full_commit, required=True, help="the commit that must fail"
+    )
+    proving.add_argument(
+        "--clean", type=full_commit, required=True, help="the commit before it"
+    )
+    proving.set_defaults(run=run_prove_checks)
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, api: str = API) -> int:
     """Run one command, or say why it stopped."""
-    options = build_parser().parse_args(argv)
+    options = build_parser().parse_args(argv, argparse.Namespace(api=api))
     try:
         print(options.run(options))
-    except (
-        BackupError,
-        BehaviorError,
-        CopyError,
-        NotReadyError,
-        PlanError,
-        OSError,
-        UnicodeError,
-    ) as error:
+    except STOPS as error:
         print(error, file=sys.stderr)
         return 1
     return 0
