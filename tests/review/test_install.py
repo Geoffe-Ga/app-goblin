@@ -29,6 +29,11 @@ STARTS = [
     "on:\n- push\n- pull_request",
     "on:\n  push:\n    branches: [x]\n\n  # and\n  pull_request:\n    branches: [x]",
     '"on":\r\n    pull_request:\r\n    push:',
+    "on: [\n  push,\n  pull_request\n]",
+    "on: [\n  push,  # a ] in a remark\n\n  pull_request,\n  ]  # done",
+    "on: {\n  pull_request: {branches: ['a # ]', \"}\"]},\n  push: {}\n}",
+    "on: {pull_request: {branches: [main]}}",
+    "on: {pull_request: {branches: [main]}, 'on: ': {}}",
 ]
 NEVER_STARTS = [
     "on: push  # not pull_request",
@@ -37,6 +42,9 @@ NEVER_STARTS = [
     "on:\n  push:\n  # pull_request:",
     "on:\n  pull_request_target:\n    branches: [main]",
     "on:\n  push:\n    branches:\n      - pull_request",
+    "on: {push: {branches: [pull_request]}}",
+    "on: {push: {branches: ['x, pull_request: ']}}",
+    "on: [\n  push,\n  # pull_request\n]",
     "on:",
     "env:\n  on: pull_request",
 ]
@@ -201,6 +209,34 @@ def test_only_naming_pull_requests_is_not_enough(app: Path, start: str) -> None:
 
     with pytest.raises(CannotInstallError, match="named CI that runs on pull requests"):
         install(app, OURS)
+
+
+@pytest.mark.parametrize(
+    "start, problem",
+    [
+        ("on: [push, pull_request", "line 3 has a quote or a bracket"),
+        ("on: &when [push, pull_request]", "line 3 has an anchor"),
+        ("on:\n  pull_request:\n  pull_request:", "line 5 has the same name twice"),
+    ],
+)
+def test_a_start_that_cannot_be_read_is_named(
+    app: Path, start: str, problem: str
+) -> None:
+    """The person hears where to look, and not that the checks don't exist."""
+    (app / ".github/workflows/ci.yml").write_text(
+        f"name: CI\n\n{start}{JOBS}", encoding="utf-8"
+    )
+
+    with pytest.raises(CannotInstallError, match=f"ci.yml .* {problem}"):
+        install(app, OURS)
+
+
+def test_a_rare_mark_elsewhere_does_not_matter(app: Path) -> None:
+    """Only what starts the workflow has to be read."""
+    with (app / ".github/workflows/ci.yml").open("a", encoding="utf-8") as checks:
+        checks.write("env: &shared\n  A: b\n")
+
+    assert install(app, OURS)
 
 
 def test_a_folder_that_is_not_a_repo_is_refused(tmp_path: Path) -> None:
