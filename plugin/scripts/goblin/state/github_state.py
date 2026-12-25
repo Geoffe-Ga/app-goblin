@@ -21,17 +21,21 @@ UNREADABLE = (
 )
 
 
-def read_issues(client: Client, repo: str) -> Issues:
-    """Say whether the repo's own issues are missing, open or all closed.
+def read_work(client: Client, repo: str) -> list[Any]:
+    """Return the issues that somebody here agreed to, in the order of their numbers.
 
     Raises:
         GitHubError: GitHub failed.
         IncompleteListError: Part of the list is missing.
     """
-    states = {issue["state"] for issue in list_issues(client, repo) if _is_work(issue)}
-    if "open" in states:
+    return [issue for issue in list_issues(client, repo) if _is_work(issue)]
+
+
+def sum_up(work: list[Any]) -> Issues:
+    """Say whether issues are missing, open or all closed."""
+    if any(issue["state"] == "open" for issue in work):
         return "open"
-    return "closed" if states else "none"
+    return "closed" if work else "none"
 
 
 def check_state_file(client: Client, repo: str, step: Step) -> str | None:

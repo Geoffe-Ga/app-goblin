@@ -90,6 +90,7 @@ def test_the_answer_says_why_and_what_comes_next(
         "why": "There's no SPEC.md yet.",
         "next": "Write the full, wide spec.",
         "skill": where_was_i.skill_here("write-spec"),
+        "where": None,
         "note": None,
     }
 

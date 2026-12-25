@@ -13,6 +13,8 @@ from tests.github.fake import Answer, FakeGitHub, set_pages
 FOLDER = "/repos/o/r/contents/docs/goblin"
 TOP = "/repos/o/r/git/trees/HEAD"
 TREE = f"{TOP}?recursive=1"
+PULLS = "/repos/o/r/pulls"
+COMMIT = "ab" * 20
 ISSUES = "/repos/o/r/issues"
 OLDEST_FIRST = "state=all&sort=created&direction=asc&"
 
@@ -40,6 +42,8 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
         for name, text in files.items()
     ]
     fake.on("GET", FOLDER, Answer(body=listed))
+    put_checks_on_github(fake, "success")
+    set_pages(fake, PULLS, [], query="state=open&")
     tree = [
         {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
     ]
@@ -72,10 +76,51 @@ def refuse(capsys: pytest.CaptureFixture[str], fake: FakeGitHub) -> str:
     return captured.err
 
 
+def put_checks_on_github(fake: FakeGitHub, *results: str) -> None:
+    """Pretend that the newest commit on main has checks with these results."""
+    newest = {"sha": COMMIT, "html_url": f"https://github.com/o/r/commit/{COMMIT}"}
+    fake.on("GET", "/repos/o/r/commits/HEAD", Answer(body=newest))
+    runs = [
+        {
+            "id": number,
+            "name": f"Check {number}",
+            "status": "completed",
+            "conclusion": result,
+            "html_url": "",
+            "app": None,
+        }
+        for number, result in enumerate(results)
+    ]
+    checks = f"/repos/o/r/commits/{COMMIT}"
+    set_pages(fake, f"{checks}/check-runs", runs, inside="check_runs")
+    set_pages(fake, f"{checks}/statuses", [])
+
+
+def put_pulls_on_github(fake: FakeGitHub, pulls: list[dict[str, Any]]) -> None:
+    """Pretend that a repo has these open pull requests, written by its owner."""
+    listed = [
+        {
+            "id": pull["number"],
+            "author_association": "OWNER",
+            "draft": False,
+            "html_url": f"https://github.com/o/r/pull/{pull['number']}",
+        }
+        | pull
+        for pull in pulls
+    ]
+    set_pages(fake, PULLS, listed, query="state=open&")
+
+
 def put_issues_on_github(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None:
     """Pretend that a repo has these issues, written by its owner."""
     listed = [
-        {"id": number, "number": number, "author_association": "OWNER"} | issue
+        {
+            "id": number,
+            "number": number,
+            "author_association": "OWNER",
+            "html_url": f"https://github.com/o/r/issues/{number}",
+        }
+        | issue
         for number, issue in enumerate(issues, start=1)
     ]
     set_pages(fake, ISSUES, listed, query=OLDEST_FIRST)

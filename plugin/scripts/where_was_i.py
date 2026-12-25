@@ -14,8 +14,9 @@ from typing import Any
 
 from goblin.github.client import API, Client, HelperError
 from goblin.github.repo import repo_name
-from goblin.state.github_state import check_state_file, read_issues
+from goblin.state.github_state import check_state_file, read_work, sum_up
 from goblin.state.look import look_in_folder, look_in_repo
+from goblin.state.resume import Task, next_issue, started_work
 from goblin.state.steps import Found, name_the_step
 
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
@@ -43,16 +44,27 @@ def look(client: Client, options: argparse.Namespace) -> Found:
 
 
 def find_step(client: Client, options: argparse.Namespace) -> dict[str, Any]:
-    """Name the step, and what the person should know about the state file."""
+    """Name the step, where to work, and what's wrong with the state file."""
     found = look(client, options)
-    step = name_the_step(found)
-    if not options.repo:
-        return step.as_dict() | {"note": None}
-    if step.step == "Epic":
-        # Planning is finished, so the issues say how far the work is.
-        issues = read_issues(client, options.repo)
-        step = name_the_step(replace(found, issues=issues))
-    return step.as_dict() | {"note": check_state_file(client, options.repo, step)}
+    task, note = Task(name_the_step(found)), None
+    if options.repo:
+        if task.step.step == "Epic":
+            # Planning is finished, so the issues say how far the work is.
+            work = read_work(client, options.repo)
+            task = after_planning(client, options.repo, found, work)
+        note = check_state_file(client, options.repo, task.step)
+        # Nothing in a half-built app is touched before the rescue has begun.
+        if task.step.step != "Rescue":
+            task = started_work(client, options.repo) or task
+    return task.step.as_dict() | {"where": task.where, "note": note}
+
+
+def after_planning(client: Client, repo: str, found: Found, work: list[Any]) -> Task:
+    """Name the step from the issues, and the issue to build if one is open."""
+    issues = sum_up(work)
+    if issues == "open":
+        return next_issue(client, repo, work)
+    return Task(name_the_step(replace(found, issues=issues)))
 
 
 def skill_here(name: str, skills: Path = SKILLS) -> str | None:

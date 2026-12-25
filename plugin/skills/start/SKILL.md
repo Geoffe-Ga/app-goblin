@@ -42,6 +42,7 @@ If you can't run code here, say so, and ask for the planning files they have. At
 
 Tell the person the step and why, in a sentence, and the `note` if there is one. Then:
 
+- **`where` has an address:** that's the one to work on. Left-over work comes first: a red main branch, then an open pull request, then the next issue in its epic, then the next epic.
 - **`skill` has a name:** use that App Goblin skill now.
 - **`skill` is null:** no skill covers the step yet. Do what `next` says yourself, and leave what it makes in `docs/goblin` in the app's folder or repo.
 
