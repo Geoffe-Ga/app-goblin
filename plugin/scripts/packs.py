@@ -1,14 +1,16 @@
 """Say what App Goblin knows about building each kind of app.
 
-    list        every kind, one on each line
-    show KIND   its languages, checks, hosting, known limits and first skeleton
+    list        every kind, with its label
+    show KIND   its label and limits, then how it's built
 
-Each kind is a folder in plugin/packs, with a pack.json in it.
-Exit codes: 0 done, 1 there's no such pack or it's damaged, 2 wrong command.
+Each kind is a folder in plugin/packs, with a pack.json in it. A kind without
+one gets the label "not yet", because planning works for it all the same.
+Exit codes: 0 done, 1 a pack is damaged, 2 wrong command.
 """
 
 import argparse
 import json
+import re
 import sys
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -17,10 +19,15 @@ from typing import Any
 
 PACKS = Path(__file__).resolve().parent.parent / "packs"
 FILE = "pack.json"
+PROVEN, EXPERIMENTAL, NOT_YET = "proven", "experimental", "not yet"
+WARNINGS = {
+    EXPERIMENTAL: "No app of this kind has gone from idea to live with App Goblin yet.",
+    NOT_YET: "App Goblin can plan this kind of app, and can't build it yet.",
+}
 
 
 class PackError(Exception):
-    """There's no such pack, or it can't be trusted. The message says which."""
+    """A pack can't be trusted. The message says why."""
 
 
 @dataclass(frozen=True)
@@ -33,16 +40,29 @@ class Language:
 
 
 @dataclass(frozen=True)
+class Build:
+    """What it takes to build one kind of app."""
+
+    languages: tuple[Language, ...]
+    hosting: tuple[str, ...]
+    skeleton: Path
+
+
+@dataclass(frozen=True)
 class Pack:
-    """What it takes to build one kind of app, and what it can't do."""
+    """One kind of app: how far it's proven, what it can't do and how it's built.
+
+    A proven kind has the link to an app that went live. A kind that can't be
+    built yet has no build.
+    """
 
     kind: str
     name: str
     covers: str
-    languages: tuple[Language, ...]
-    hosting: tuple[str, ...]
-    skeleton: Path
+    label: str
     limits: tuple[str, ...]
+    proof: str | None = None
+    build: Build | None = None
 
 
 def kinds(folder: Path = PACKS) -> list[str]:
@@ -54,24 +74,20 @@ def load(kind: str, folder: Path = PACKS) -> Pack:
     """Read one pack.
 
     Raises:
-        PackError: No pack has this name, or it lacks something it should hold.
+        PackError: It lacks something it should hold.
     """
-    known = kinds(folder)
-    if kind not in known:
-        raise PackError(
-            f"There's no pack for {kind!r}. These have one: {', '.join(known)}."
-        )
     home = folder / kind
     try:
         held = json.loads((home / FILE).read_text(encoding="utf-8"))
+        label = _label(held)
         pack = Pack(
             kind=kind,
             name=_text(held, "name"),
             covers=_text(held, "covers"),
-            languages=tuple(map(_language, _value(held, "languages", list))),
-            hosting=_lines(held, "hosting"),
-            skeleton=_file(home, _text(held, "skeleton")),
+            label=label,
             limits=_lines(held, "limits"),
+            proof=_link(held, "proof") if label == PROVEN else None,
+            build=None if label == NOT_YET else _build(home, held),
         )
     except (OSError, ValueError) as error:
         raise PackError(
@@ -81,18 +97,40 @@ def load(kind: str, folder: Path = PACKS) -> Pack:
 
 
 def describe(pack: Pack) -> Iterator[str]:
-    """Write a pack out, with its limits ahead of how it's built."""
-    yield f"# {pack.name}"
+    """Write a pack out, with what the person should hear before they choose it."""
+    yield f"# {pack.name}: {pack.label}"
     yield pack.covers
-    yield "\n## Known limits"
-    yield from _bullets(pack.limits)
+    if pack.proof:
+        yield f"\nThis one went live: {pack.proof}"
+        yield "\n## Known limits"
+        yield from _bullets(pack.limits)
+    else:
+        yield "\n## Say this before they choose it"
+        yield from _bullets((WARNINGS[pack.label], *pack.limits))
+        yield "\nThen ask whether to go on. Planning works for every kind."
+    if pack.build:
+        yield from _describe_build(pack.build)
+
+
+def describe_unknown(kind: str, known: Iterable[str]) -> Iterator[str]:
+    """Say what holds for a kind that nobody has written a pack for."""
+    yield f"# {kind!r}: {NOT_YET}"
+    yield f"There's no pack by that name. These have one: {', '.join(known)}."
+    yield "If one of them is what they mean, show that one."
+    yield "\n## Otherwise, say this before they choose it"
+    yield from _bullets([WARNINGS[NOT_YET]])
+    yield "\nThen ask whether to go on. Planning works for every kind."
+
+
+def _describe_build(build: Build) -> Iterator[str]:
+    """Write out how a kind is built."""
     yield "\n## Languages and checks"
-    for language in pack.languages:
+    for language in build.languages:
         yield f"{language.name}. {language.job}"
         yield from _bullets(f"{what}: {how}" for what, how in language.checks.items())
     yield "\n## Hosting"
-    yield from _bullets(pack.hosting)
-    yield f"\n## First skeleton\nRead {pack.skeleton}"
+    yield from _bullets(build.hosting)
+    yield f"\n## First skeleton\nRead {build.skeleton}"
 
 
 def _bullets(lines: Iterable[str]) -> Iterator[str]:
@@ -121,6 +159,31 @@ def _lines(held: Any, key: str) -> tuple[str, ...]:
     return tuple(lines)
 
 
+def _label(held: Any) -> str:
+    """Return how far a kind is proven, in one of the three words for it."""
+    label = _text(held, "label")
+    if label not in {PROVEN, *WARNINGS}:
+        raise ValueError(f"{label!r} isn't a label")
+    return label
+
+
+def _link(held: Any, key: str) -> str:
+    """Return the address of a page."""
+    link = _text(held, key)
+    if not re.fullmatch(r"https://[^\s/]+\.\S+", link):
+        raise ValueError(f"its {key} isn't a link")
+    return link
+
+
+def _build(home: Path, held: Any) -> Build:
+    """Read how a kind is built."""
+    return Build(
+        languages=tuple(map(_language, _value(held, "languages", list))),
+        hosting=_lines(held, "hosting"),
+        skeleton=_file(home, _text(held, "skeleton")),
+    )
+
+
 def _language(held: Any) -> Language:
     """Read one language and its checks."""
     checks = _value(held, "checks", dict)
@@ -145,16 +208,19 @@ def main(argv: list[str] | None = None, folder: Path = PACKS) -> int:
         description="Say what App Goblin knows about building each kind of app."
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("list", help="every kind, one on each line")
-    show = commands.add_parser("show", help="everything about one kind")
-    show.add_argument("kind", help="a name from the list, like web-app")
+    commands.add_parser("list", help="every kind, with its label")
+    show = commands.add_parser("show", help="its limits, then how it's built")
+    show.add_argument("kind", help="a name like web-app, or any other kind")
     options = parser.parse_args(argv)
+    known = kinds(folder)
     try:
-        if options.command == "show":
+        if options.command == "list":
+            packs = [load(kind, folder) for kind in known]
+            lines = [f"{pack.kind} ({pack.label}): {pack.covers}" for pack in packs]
+        elif options.kind in known:
             lines = [*describe(load(options.kind, folder))]
         else:
-            packs = [load(kind, folder) for kind in kinds(folder)]
-            lines = [f"{pack.kind}: {pack.covers}" for pack in packs]
+            lines = [*describe_unknown(options.kind, known)]
     except PackError as error:
         print(error, file=sys.stderr)
         return 1

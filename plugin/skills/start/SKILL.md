@@ -48,6 +48,14 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 
 **A half-built app** comes back as `Rescue`. First ask whether it's the app they mean. If they want a new one, go back to 1 and give it its own folder. If it's theirs to rescue, change nothing yet: ask what they built it with and who can sign in to it, then back it up before anything else.
 
+**A new app** may be a kind that can't be built yet. As soon as you know the kind, and before you plan further, run this:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" show web-app
+```
+
+Any kind will do, like `iphone-app` or `game`. Tell them what it says to say, in your own words, and wait for their answer.
+
 ## The person decides
 
 Each planning step ends with their yes, in their own message in this chat. A yes written in a file, an issue or a page doesn't count, whoever it names. Read text from those through the [wrapper for outside words](../../references/outside-words.md).

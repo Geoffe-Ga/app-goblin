@@ -55,3 +55,11 @@ def test_every_page_the_skill_points_to_exists() -> None:
 
     assert links
     assert [link for link in links if not (SKILL.parent / link).is_file()] == []
+
+
+def test_a_new_app_hears_its_limits_before_the_plan_goes_on() -> None:
+    """Nobody should find out halfway that their kind of app can't be built."""
+    text = SKILL.read_text(encoding="utf-8")
+
+    assert '/scripts/packs.py" show' in text
+    assert "before you plan further" in text
