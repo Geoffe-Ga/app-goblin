@@ -7,7 +7,6 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Any
-from urllib.parse import urlsplit
 
 from goblin.rescue.files import App, Place
 from goblin.rescue.key_names import Key, find_keys
@@ -22,7 +21,7 @@ DATABASE_FILE = re.compile(r".+\.(?:db|sqlite3?)")
 HOSTED_DATABASE = re.compile(
     r"[\w-]+\.(?:supabase\.co|firebaseio\.com|turso\.io|convex\.cloud)"
 )
-HERE = frozenset({"localhost", "127.0.0.1", "0.0.0.0", "db", "postgres"})  # nosec B104
+HERE = frozenset({"localhost", "127.0.0.1", "db", "postgres"})
 TABLE = re.compile(
     r"^\s*create\s+table\s+(?:if\s+not\s+exists\s+)?"
     r"(?:[\"`\[]?\w+[\"`\]]?\.)?[\"`\[]?(\w{1,100})"
@@ -172,27 +171,28 @@ def _own_hosts(app: App) -> Iterator[tuple[str, Place]]:
             yield text.strip().lower(), Place(path)
         elif name == "package.json":
             home = _read(json.loads, text).get("homepage")
-            if isinstance(home, str) and (host := urlsplit(home).hostname):
-                yield host, Place(path)
+            if isinstance(home, str) and (address := ADDRESS.match(home)):
+                yield address[1].lower(), Place(path)
 
 
 def _sort_hosts(app: App, hosts: Places, found: Map) -> None:
     """Tell the app's own sites from services, and from everything else."""
-    own = {
-        host: place
-        for host, place in _own_hosts(app)
-        if ADDRESS.fullmatch(f"https://{host}") and not MENTIONED.fullmatch(host)
-    }
-    homes = tuple(
-        f".{host.removeprefix('www.')}" for host in own if not HOSTING.fullmatch(host)
-    )
-    for host, place in own.items():
-        hosts.setdefault(host, [place])
+    homes = []
+    for host, place in _own_hosts(app):
+        if ADDRESS.fullmatch(f"https://{host}") and not MENTIONED.fullmatch(host):
+            hosts.setdefault(host, [place])
+            homes.append(host.removeprefix("www."))
     for host, places in sorted(hosts.items()):
-        if f".{host}".endswith(homes) or host in own or HOSTING.fullmatch(host):
+        if _is_own(host, homes):
             found.sites[f"https://{host}"] = places
         elif not MENTIONED.fullmatch(host) and not _services_in(host):
             found.addresses[host] = places
+
+
+def _is_own(host: str, homes: list[str]) -> bool:
+    """Say whether a host is one of the app's homes, under one, or on an app host."""
+    under = any(f".{host}".endswith(f".{home}") for home in homes)
+    return under or HOSTING.fullmatch(host) is not None
 
 
 def _find_databases(app: App, hosts: Places) -> Places:

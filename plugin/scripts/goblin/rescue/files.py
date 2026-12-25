@@ -5,7 +5,6 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import GitError, git, hide, read_lines
@@ -41,8 +40,11 @@ BIGGEST = 1_000_000
 LONGEST_PATH = 120
 REMOTE = re.compile(r"^remote\.[^\n]*\.url\n(.+)$", re.MULTILINE)
 SUBMODULE = re.compile(r"^\s*url\s*=\s*(\S+)", re.MULTILINE)
-# git@github.com:owner/name.git is the short form of an address.
-SHORT_ADDRESS = re.compile(r"(?:[\w.-]+@)?([\w.-]+):(?!//)(.+)")
+# A repo's address, or its short form like git@github.com:owner/name.git.
+REPO = re.compile(
+    r"(?:\w+://(?:[^/]*@)?([\w.-]+(?::\d+)?)/|(?:[\w.-]+@)?([\w.-]+):(?!//))"
+    r"([\w.~/-]+?)(?:\.git)?/?"
+)
 
 
 @dataclass(frozen=True)
@@ -116,13 +118,8 @@ def read_app(folder: Path) -> App:
 
 def repo_name(address: str) -> str:
     """Return a repo's host and path, and leave out any password in its address."""
-    if match := SHORT_ADDRESS.fullmatch(address):
-        host, path = match.groups()
-    else:
-        parts = urlsplit(address)
-        host, path = parts.netloc.rpartition("@")[2], parts.path
-    name = f"{host}/{path.strip('/').removesuffix('.git')}"
-    return name if re.fullmatch(r"[\w.-]+(?::\d+)?(?:/[\w.~-]+)+", name) else ""
+    match = REPO.fullmatch(address)
+    return f"{match[1] or match[2]}/{match[3].strip('/')}" if match else ""
 
 
 def _files_in(folder: Path, app: App) -> Iterator[Path]:
