@@ -93,7 +93,7 @@ def test_the_reason_names_each_kind_once(fake: FakeGitHub) -> None:
     assert answer.answer == NO
     assert answer.reason == (
         "This waits for the person. It touches sign-in in app/login.py and 1 more; "
-        "new packages in poetry.lock."
+        "new packages in poetry.lock. No epic yes is recorded. Show it and ask."
     )
 
 
