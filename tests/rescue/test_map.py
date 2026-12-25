@@ -102,6 +102,7 @@ def test_the_page_names_each_part_and_no_value(
     assert "- PAYMENTS_SECRET_KEY: src/config.ts, line 4\n" in page
     assert "- WRITING_HELPER_KEY: src/describe.ts, in commit " in page
     assert "Other addresses in the code" not in page
+    assert "It doesn't say which keys or tables are exposed." in page
 
 
 def test_changes_nothing_in_the_app(
@@ -157,6 +158,7 @@ def test_says_what_it_didnt_look_at(tmp_path: Path) -> None:
     (tmp_path / "app.db").write_bytes(b"\0data")
     (tmp_path / "cat.png").write_bytes(b"\0cat")
     (tmp_path / "link.js").symlink_to(tmp_path / "missing.js")
+    (tmp_path / "shared").symlink_to(tmp_path / "web")
     os.mkfifo(tmp_path / "pipe")
     (tmp_path / "__pycache__").mkdir()
     (tmp_path / "__pycache__" / "x.js").write_text(STRIPE, encoding="utf-8")
@@ -176,6 +178,7 @@ def test_says_what_it_didnt_look_at(tmp_path: Path) -> None:
         "big.js, which is over 1 MB",
         "link.js, which is a link to somewhere else",
         "pipe, which isn't an ordinary file",
+        "shared, which is a link to somewhere else",
         "web/dist, which holds other people's code or a build",
     ]
     assert not found.keys
@@ -447,6 +450,26 @@ def test_finds_each_kind_of_database(tmp_path: Path) -> None:
         "the file data/kiln.sqlite3",
     ]
     assert list(found.services) == ["Supabase"]
+
+
+@pytest.mark.parametrize(
+    ("rest", "found"),
+    [
+        ("ana:a/b@pg.kiln.example/kiln", ["postgres at pg.kiln.example"]),
+        ("ana:a@b@pg.kiln.example:5432/kiln", ["postgres at pg.kiln.example"]),
+        ("ana@pg.kiln.example?ssl=1", ["postgres at pg.kiln.example"]),
+        ("pg.kiln.example", ["postgres at pg.kiln.example"]),
+        ("ana:a b@pg.kiln.example", []),
+        ("${USER}:${PASS}@${HOST}/kiln", []),
+    ],
+)
+def test_a_user_name_is_never_taken_for_the_host(
+    tmp_path: Path, rest: str, found: list[str]
+) -> None:
+    """A password can hold any sign, and the name in front of it is private."""
+    address = f'db = "postgres://{rest}"'
+
+    assert list(map_of(tmp_path, a_js=address).databases) == found
 
 
 def test_finds_tables_however_the_code_sets_them_up(tmp_path: Path) -> None:

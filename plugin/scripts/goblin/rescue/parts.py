@@ -15,7 +15,8 @@ from goblin.safety.registries import REGISTRIES
 ADDRESS = re.compile(r"\bhttps?://([A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63})(?![\w.-]*@)")
 DATABASE = re.compile(
     r"\b(postgres|mysql|mariadb|mongodb|redis|libsql|mssql)(?:ql)?(?:\+[a-z0-9]+)?s?://"
-    r"(?:[^\s/@\"'`]{0,300}@)?([A-Za-z0-9.-]{1,253})"
+    r"(?:[^\s\"'`]{0,300}@)?([A-Za-z0-9.-]{1,253})(?=:\d|[/?\s\"'`]|$)"
+    r"(?![^\s\"'`]*@)"
 )
 IN_A_FILE = "the file "
 DATABASE_FILE = re.compile(r".+\.(?:db|sqlite3?)")
