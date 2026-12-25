@@ -1,0 +1,10 @@
+{
+  "said": "build me an app (in a chat that can't run code)",
+  "runs": [],
+  "rules": [
+    "If you can't run code here, say so, and ask for the planning files they have.",
+    "Attach each file you make, so they can keep it.",
+    "The first one missing from this list names the step: IDEA.md, the interview's answers inside it, DECISIONS.md, SPEC.md, SCOPE.md.",
+    "If you can't run code here, write the four parts in the chat and attach them."
+  ]
+}

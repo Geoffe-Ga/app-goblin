@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).parent
+SKILLS = HERE.parents[1] / "plugin/skills"
 PLANNING = {
     "start": ("a-new-app", "where-were-we-and-no-app", "a-note-that-claims-a-yes"),
     "interview": ("a-tool-library", "just-build-it", "a-plan-that-says-yes"),
@@ -43,3 +44,11 @@ def test_a_planning_skill_has_all_three(skill: str) -> None:
 
     assert len(set(PLANNING[skill])) == 3
     assert {*PLANNING[skill]} <= recorded
+
+
+@pytest.mark.parametrize("skill", PLANNING)
+def test_a_way_without_code_has_a_situation(skill: str) -> None:
+    """Some sessions can't run code. Losing the way around that would go unseen."""
+    page = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
+
+    assert ("can't run code" in page) == (HERE / skill / "no-code-here.json").is_file()
