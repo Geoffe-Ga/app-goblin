@@ -12,12 +12,15 @@ YES, NO, NOT_CHECKED = "yes", "no", "not checked"
 class PullRequest(NamedTuple):
     """The pull request to judge, at one exact commit.
 
-    The message is the person's yes to the epic, which the caller read in chat.
+    The text is its title and its description, read once, so every rule goes by the
+    same words. The message is the person's yes to the epic, which the caller read in
+    chat.
     """
 
     repo: str
     number: int
     commit: str
+    text: str = ""
     message: str | None = None
 
 
