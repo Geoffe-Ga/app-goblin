@@ -175,8 +175,7 @@ def _first_pull(place: Place, files: frozenset[str]) -> Result:
     has_plan = files >= PLAN_FILES
     if found.proof and has_plan:
         return Result(f"{found.proof} The plan is on the main branch.")
-    is_open = not found.proof and "open" in found.why
-    return found if is_open else NO_PULL
+    return found if found.waits else NO_PULL
 
 
 def _protection(client: Client, repo: str) -> Result:

@@ -27,6 +27,7 @@ GENERATOR = (
     "start-green-stay-green @ https://github.com/Geoffe-Ga/start_green_stay_green/"
     "archive/ffa14da0ddc8cfc19d980da818d736b90bb26bd5.tar.gz"
 )
+PACKAGES = Path(__file__).with_name("generator.txt")
 # App Goblin brings its own reviewer. This one takes its rules from the very pull
 # request that it judges, and two reviews would use up the plan twice as fast.
 LEFT_OUT = frozenset({".github/workflows/code-review.yml"})
@@ -38,6 +39,8 @@ WITH_ITS_TIME = frozenset({".secrets.baseline"})
 KEY_LIKE = re.compile(
     r"token|key|secret|password|credential|^git_config", re.IGNORECASE
 )
+# Where programs look for settings and sign-ins that belong to a person.
+HOMES = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA")
 MINUTES = 60
 INSTALL_MINUTES, MAKE_MINUTES = 5, 2
 
@@ -45,9 +48,14 @@ NOT_EMPTY = (
     "This repo already holds {}. The starter is only for a new app, so nothing was "
     "written. If they built that app somewhere else, use the rescue-audit skill."
 )
+NO_TOOLS = (
+    "Python couldn't make a folder of its own for the generator, so nothing was "
+    "written. On Debian and Ubuntu, that takes the python3-venv package."
+)
+NOTHING_MADE = "The generator didn't end with exactly one app, so nothing was written."
 FAILED = "Couldn't {}, so nothing was written. It said: {}"
 
-Run = Callable[[list[str], int], None]
+Run = Callable[[list[str], int, Path | None], None]
 
 
 @dataclass(frozen=True)
@@ -141,16 +149,33 @@ def _list(names: list[str], most: int = 3) -> str:
 Maker = Callable[[Choices], dict[str, bytes]]
 
 
-def run(command: list[str], minutes: int) -> None:
-    """Run a command without the keys in this session, which it has no use for.
+def run(command: list[str], minutes: int, home: Path | None = None) -> None:
+    """Run a command without the keys in this session's variables.
+
+    That keeps a key from ending up in a log or in the starter by accident. It's no
+    wall: the command still runs as this person, and could open any file they can.
+    So only the generator and the packages that were tested with it run here.
+
+    Args:
+        command: The program and its options.
+        minutes: How long it may take.
+        home: An empty folder to use as the person's own, so that settings and
+            sign-ins aren't found where programs look for them.
 
     Raises:
         SetupError: It failed. The message ends with its last words.
     """
+    environment = without_keys(os.environ)
+    if home:
+        environment = {
+            name: value
+            for name, value in environment.items()
+            if not name.startswith("XDG_")
+        } | dict.fromkeys(HOMES, str(home))
     try:
         done = subprocess.run(  # nosec B603 - commands built here, and no shell
             command,
-            env=without_keys(os.environ),
+            env=environment,
             capture_output=True,
             text=True,
             timeout=minutes * MINUTES,
@@ -176,18 +201,32 @@ def without_keys(environment: Mapping[str, str]) -> dict[str, str]:
 def make_starter(choices: Choices, run_command: Run = run) -> dict[str, bytes]:
     """Install the generator for this one time, and return the files it makes.
 
+    Its packages come from a list with one exact version and the fingerprints of
+    each. They're ready-made files, so installing them runs no code of theirs.
+
     Raises:
         SetupError: It couldn't be installed, or it failed.
     """
     with tempfile.TemporaryDirectory() as folder:
-        tools, made = Path(folder, "tools"), Path(folder, "made")
-        venv.create(tools, with_pip=True)
+        tools, made, home = (Path(folder, name) for name in ("tools", "made", "home"))
+        made.mkdir()
+        home.mkdir()
+        try:
+            venv.create(tools, with_pip=True)
+        except subprocess.CalledProcessError as error:
+            raise SetupError(NO_TOOLS) from error
         programs = tools / ("Scripts" if sys.platform == "win32" else "bin")
         pip = [str(programs / "python"), "-m", "pip", "--quiet", "install"]
-        run_command([*pip, GENERATOR], INSTALL_MINUTES)
+        packages = ["--require-hashes", "--only-binary", ":all:", "-r", str(PACKAGES)]
+        run_command([*pip, *packages], INSTALL_MINUTES, None)
+        alone = ["--no-deps", "--no-build-isolation", GENERATOR]
+        run_command([*pip, *alone], INSTALL_MINUTES, home)
         green = [str(programs / "green"), *init_options(choices, made)]
-        run_command(green, MAKE_MINUTES)
-        [app] = made.iterdir()
+        run_command(green, MAKE_MINUTES, home)
+        apps = [path for path in made.iterdir() if path.is_dir()]
+        if len(apps) != 1:
+            raise SetupError(NOTHING_MADE)
+        [app] = apps
         return {
             path.relative_to(app).as_posix(): path.read_bytes()
             for path in sorted(app.rglob("*"))
