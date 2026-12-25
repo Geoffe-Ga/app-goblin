@@ -64,10 +64,10 @@ Tie each yes to the version they saw:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" ask scope --folder path/to/the/app
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record scope --folder path/to/the/app --message ID
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check scope --folder path/to/the/app
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record scope --folder path/to/the/app --message ID --from chat
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check scope --folder path/to/the/app --message ID
 ```
 
 - **`ask`** just before you show it. The steps are `interview`, `decisions`, `scope`, `setup`, `epic`, `design` and `launch`, plus `leaks` and `refactor` for a half-built app. Add `--file NAME` for a step that has no file of its own.
-- **`record`** when they say yes, with their message's id. If you can't see one, use its time.
-- **`check`** before you build on a step, and whenever you come back to the app. If it exits with anything but 0, say what it says and ask again.
+- **`record`** when they say yes, with their message's id. If you can't see one, use its time. `--from` is where you read the yes. Name that place truthfully, and tell the person what it prints when it isn't their chat.
+- **`check`** before you build on a step, and whenever you come back to the app. Give it the message you can read yourself, written by them. The record alone is no yes, because anyone who can change the repo can write one. If it exits with anything but 0, say what it says and ask again.
