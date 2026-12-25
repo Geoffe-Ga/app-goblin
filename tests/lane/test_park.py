@@ -57,7 +57,7 @@ def test_after_three_failed_rounds_the_lane_goes_on(
     assert "agent-ready" in labels(filed, 2)
     (note,) = filed.said
     assert note["on"] == 2
-    assert "after three failed rounds" in note["body"]
+    assert "after 3 failed rounds" in note["body"]
     assert "Three shades failed." in note["body"]
     after = run("step")
     assert (after["step"], after["issue"]) == ("build", 5)

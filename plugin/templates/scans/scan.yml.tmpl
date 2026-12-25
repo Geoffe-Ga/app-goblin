@@ -23,7 +23,7 @@ jobs:
       github.event_name == 'schedule' ||
       github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: __PACKAGE_SCAN_MINUTES__
     permissions:
       contents: read
       issues: write
@@ -50,7 +50,7 @@ jobs:
       !cancelled() && (github.event_name == 'schedule' ||
       github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: __CLAUDE_SCAN_MINUTES__
     # One after the other, so they can't file the same thing at the same moment.
     strategy:
       fail-fast: false

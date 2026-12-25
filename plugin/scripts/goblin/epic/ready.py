@@ -11,7 +11,7 @@ from typing import Any
 FIRST = "Must be merged first"
 WAITS_FOR = re.compile(rf"^- \*\*{FIRST}:\*\*(?P<named>.*)$", re.MULTILINE)
 NUMBER = re.compile(r"(?<![\w/])#([1-9][0-9]*)\b")
-# An issue that was put aside after three failed tries carries this label.
+# An issue that was put aside after too many failed tries carries this label.
 BLOCKED = "blocked"
 
 

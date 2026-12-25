@@ -134,7 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--because",
         type=Why,
         required=True,
-        help="tries, after three failed rounds, or person, when they have to decide",
+        help="tries, after too many failed rounds, or person, when they have to decide",
     )
     add_body(parking, required=True)
     unparking = add_command(
