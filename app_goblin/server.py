@@ -66,13 +66,18 @@ async def health(_request: Request[State]) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
-def make_tool(answer: Callable[..., Any], title: str) -> Tool:
+def make_tool(answer: Callable[..., Any], title: str, description: str) -> Tool:
     """Make a read-only tool that refuses fields it doesn't know.
+
+    Claude's directory wants the description to say what the tool does and when
+    it's useful, and not to tell Claude how to behave.
 
     The library drops unknown fields, so a misspelled one would get a wrong
     answer and no warning.
     """
-    tool = Tool.from_function(answer, title=title, annotations=READ_ONLY)
+    tool = Tool.from_function(
+        answer, title=title, description=description, annotations=READ_ONLY
+    )
     tool.fn_metadata.arg_model = types.new_class(
         "Arguments", (tool.fn_metadata.arg_model,), {"extra": "forbid"}
     )
@@ -123,8 +128,18 @@ def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
         version=__version__,
         log_level="ERROR",
         tools=[
-            make_tool(current_version, "Current version"),
-            make_tool(next_step, "Next step"),
+            make_tool(
+                current_version,
+                "Current version",
+                "Gives the current version number of the App Goblin plugin. Useful "
+                "for seeing whether an installed copy is out of date.",
+            ),
+            make_tool(
+                next_step,
+                "Next step",
+                "Names the step that an app built with App Goblin is on, and the "
+                "fact that puts it there. Useful when someone asks what comes next.",
+            ),
         ],
         middleware=[slow_down(RateLimit(clock=clock), behind_edge=behind_edge)],
     )

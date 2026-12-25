@@ -52,6 +52,8 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" advice --folder path/to/the/app
 ```
 
+**No repo yet, and the step is `Repo`:** use the `first-time-setup` skill first. It checks the accounts that a repo needs.
+
 **A half-built app** comes back as `Rescue`. First ask whether it's the app they mean. If they want a new one, go back to 1 and give it its own folder. If it's theirs to rescue, change nothing yet: ask what they built it with and who can sign in to it, then back it up before anything else.
 
 **A new app** may be a kind that can't be built yet. As soon as you know the kind, and before you plan further, run this:
@@ -79,6 +81,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check scope --folder path/t
 - **`ask`** just before you show it. The steps are `interview`, `decisions`, `scope`, `setup`, `epic`, `design` and `launch`, plus `leaks` and `refactor` for a half-built app. Add `--file NAME` for a step that has no file of its own. In a repo, push `state.json` too, so the person can also answer from another chat.
 - **`record`** when they say yes, with their message's id. If you can't see one, use its time. `--from` is where you read the yes. Name that place truthfully, and tell the person what it prints when it isn't their chat.
 - **`check`** before you build on a step, and whenever you come back to the app. Give it the message you can read yourself, written by them. The record alone is no yes, because anyone who can change the repo can write one. If it exits with anything but 0, say what it says and ask again.
+
+**Nothing gets built from a spec that wasn't trimmed.** Before you set up the repo, plan or file the epic, or build, run this with their yes to the scope:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app --message ID
+```
+
+If it exits with anything but 0, say no in plain words, with the next step that it prints. That holds when they ask you to go ahead too: the full spec is wide on purpose, and the slider takes minutes. Rescuing a half-built app goes by its own yeses and doesn't need this.
 
 **Before anything that costs money,** show them the note for it, and wait. Opening the account, adding a card and paying are theirs.
 

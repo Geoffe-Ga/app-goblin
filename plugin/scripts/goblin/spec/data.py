@@ -117,7 +117,8 @@ def _build(held: dict[str, Any]) -> Spec:
                 name=one_line(each["name"]),
                 origin=each["origin"],
                 quote=one_line(each.get("quote", "")),
-                asks_for=each.get("asks_for", STOPS[0]),
+                # Nobody asked for an added one, so its ask lands at the smallest.
+                asks_for=STOPS[0] if each["origin"] == "added" else each["asks_for"],
                 pick=each["pick"],
                 why=one_line(each["why"]),
                 needs=tuple(map(build_need, each.get("needs", []))),

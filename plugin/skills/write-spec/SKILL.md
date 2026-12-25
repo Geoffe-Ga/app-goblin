@@ -15,7 +15,7 @@ Not sure which step this is? Use the `start` skill first.
 
 Read `docs/goblin/IDEA.md` with the interview's answers in it, and `docs/goblin/DECISIONS.md`. The spec builds on both, and changes neither. If two of them disagree, ask the person which one holds.
 
-If `docs/goblin/spec.json` is there already, change that one. Never start over.
+If `docs/goblin/spec.json` is there already, change that one. Never start over. One from an older version of this skill can lack parts that the script now asks for: fill in the ones it names, and leave the rest as it is.
 
 ## 2. Look up what you don't know
 
