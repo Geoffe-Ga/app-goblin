@@ -110,6 +110,7 @@ def test_the_answer_says_why_and_what_comes_next(
         "skill": where_was_i.skill_here("write-spec"),
         "where": None,
         "note": None,
+        "sensitive": None,
     }
 
 

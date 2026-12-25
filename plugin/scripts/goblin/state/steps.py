@@ -21,6 +21,7 @@ class Found:
     has_repo: bool = False
     half_built: bool = False
     answers_wait: bool = False
+    sensitive: str | None = None
     issues: Issues = "unread"
 
 

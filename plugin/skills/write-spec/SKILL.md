@@ -29,7 +29,7 @@ A feature is something the person could name, and could ask to leave out. List e
 - **Needed:** they didn't say it, and the app isn't safe or usable without it.
 - **Added:** you'd suggest it.
 
-Put the ones that matter most first.
+Put the ones that matter most first, and name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
@@ -61,13 +61,25 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" write --folder path/to/the/app
 
 It makes `docs/goblin/SPEC.md`. If it exits with anything but 0, nothing was written: fix each line it names in `spec.json`.
 
+Then prove that nothing they settled was left out:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" trace --folder path/to/the/app
+```
+
+It names each answer and decision that no feature carries out. Give it a real place, and never point at a feature that doesn't do it.
+
 **Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
 
 Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
 
 **If you can't run code here,** give them `spec.json` as a file to keep, and list the features and their sizes in your reply. The page gets made from it later.
 
-## 6. Go on to the scope slider
+## 6. Attack the draft
+
+A draft always reads better to whoever wrote it. Attack it from three sides, as [the attack](references/attack.md) says: missing facts, security, and what trips up a newcomer. Fix each finding or list it in `gaps`, then make the page again. The slider's script refuses a draft that wasn't attacked.
+
+## 7. Go on to the scope slider
 
 Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet.
 

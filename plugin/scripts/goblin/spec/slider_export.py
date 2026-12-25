@@ -2,10 +2,12 @@
 
 import json
 import re
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
 from goblin.spec.data import STOPS, Feature, Spec, SpecError, spec_path
+from goblin.spec.gaps import not_attacked
 from goblin.spec.page import (
     NOTHING,
     page_path,
@@ -25,7 +27,8 @@ def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
     """Write the file that the scope slider's builder reads.
 
     Raises:
-        SpecError: The page isn't made from this data, or there's no idea file.
+        SpecError: The page isn't made from this data, or the draft wasn't attacked
+            from every side.
         OSError: A file can't be read or written.
     """
     page = write_page(spec)
@@ -35,10 +38,13 @@ def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
             f"{path} isn't made from {spec_path(app).name} as it is now. "
             'Run "write" first, so they size what they can read.'
         )
-    idea = path.with_name("IDEA.md")
-    if not idea.is_file():
-        raise SpecError(f"There's no {idea}, and the slider shows what was asked.")
-    held = export(spec, idea.read_text(encoding="utf-8"), version_of(page))
+    if missing := not_attacked(spec.gaps):
+        raise SpecError(
+            f"Nobody has looked yet for: {', '.join(missing)}. Attack the draft from "
+            'each side first, and put what stays open in "gaps".'
+        )
+    idea = path.with_name("IDEA.md").read_text(encoding="utf-8")
+    held = export(spec, idea, version_of(page))
     out.write_text(json.dumps(held, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
@@ -60,6 +66,7 @@ def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:
         "unsure": [
             "Every size is a guess. Nothing is built yet.",
             *(say_unknown(fact) for fact in spec.facts if not fact.is_known),
+            *chain.from_iterable(spec.gaps.values()),
         ],
         "features": [_export_feature(feature) for feature in spec.features],
     }

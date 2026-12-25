@@ -28,11 +28,10 @@ MOST_LINES = 10
 LONGEST_LINE = 300
 NOTHING = "Nothing."
 
-# A repo can be public, and a note needs no way to reach a real person. The
-# examples are addresses that belong to nobody, and git's own.
-EMAIL = re.compile(
-    r"\b(?!git@)[\w.+-]+@(?![\w.-]*\bexample\.(?:com|net|org)\b)[\w-]+(?:\.[\w-]+)+"
-)
+# A repo can be public, and a note needs no way to reach a real person. These two
+# belong to nobody: the names kept for examples, and git's own, before a path.
+MADE_UP = r"(?:[\w-]+\.)*example\.(?:com|net|org)(?![\w-]|\.\w)"
+EMAIL = re.compile(rf"\b(?!git@[\w.-]+[:/]\w)[\w.+-]+@(?!{MADE_UP})[\w-]+(?:\.[\w-]+)+")
 PHONE = re.compile(
     r"(?<![\w+])(?:\+\d(?:[ ().-]{0,2}\d){7,14}"
     r"|\(\d{3}\) ?\d{3}[ .-]\d{4}"

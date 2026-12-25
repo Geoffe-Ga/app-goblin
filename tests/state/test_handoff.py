@@ -99,6 +99,9 @@ def test_a_line_break_cant_start_a_part(app: Path) -> None:
         ("Used ghp_" + "a1" * 18, "a GitHub token"),
         ("API_KEY=" + "q7w8e9r1t2y3u4i5", "what looks like a key or a password"),
         ("Asked sam@salon.test about it", "an email address"),
+        ("Asked sam@example.com.au about it", "an email address"),
+        ("Asked sam@my-example.com about it", "an email address"),
+        ("Asked git@salon.test about it", "an email address"),
         ("Call +44 20 7946 0958 first", "a phone number"),
         ("Call (555) 555-0142 first", "a phone number"),
         ("Call 555-555-0142 first", "a phone number"),
@@ -129,7 +132,9 @@ def test_what_others_must_not_read_is_refused(
     [
         "Merged #12 on 2026-12-24 at 10:15.",
         "Cloned git@github.com:o/r.git at 1a2b3c4d5e6f7081.",
+        "Cloned ssh://git@github.com/o/r.",
         "Signs in as ann@example.com, a made-up person.",
+        "Signs in as ann@mail.example.com.",
         "Version 3.11.4 of 1234567890 rows.",
         "\u05e9\u05dc\u05d5\u05dd \U0001f469\u200d\U0001f52c",
     ],
@@ -241,3 +246,18 @@ def test_a_link_is_not_followed(app: Path, capsys: pytest.CaptureFixture[str]) -
 
     assert "is behind a link" in capsys.readouterr().err
     assert other.read_text(encoding="utf-8") == "Mine"
+
+
+def test_a_folder_that_is_a_link_is_not_followed(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The note would replace a file in somebody's other project."""
+    other = app.parent / "other"
+    other.mkdir()
+    note_in(app).parent.rmdir()
+    note_in(app).parent.symlink_to(other, target_is_directory=True)
+
+    assert write(app, DRAFT) == 1
+
+    assert "is behind a link" in capsys.readouterr().err
+    assert not [*other.iterdir()]

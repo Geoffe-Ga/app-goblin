@@ -17,11 +17,7 @@ from sync_skills import ROOT, Lock, SyncError, read_lock
 # Bundled skills already name these. The issue that brings each one in also
 # takes it off this list, or the check fails.
 ON_THE_WAY = {
-    "address-feedback": 67,
-    "await-claude-review": 67,
-    "git-workflow": 67,
     "spec-decomposition": 134,
-    "stay-green": 67,
 }
 SKILL_CALL = re.compile(r"`/?([a-z0-9]+(?:-[a-z0-9]+)*)` skill\b")
 # Code in a sentence, like `make[kind](page)`. It can look like a link.
@@ -32,6 +28,12 @@ PLUGIN_FILE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*\w)")
 SKILL_FOLDER_FILE = re.compile(r"\$\{CLAUDE_SKILL_DIR\}/([\w./-]*\w)")
 REPO_FILE = re.compile(
     r"\.claude/skills/[\w-]+/(?:scripts|references|assets)/[\w./-]*\w"
+)
+# Duet refuses these. Only `gh api` with plain REST paths gets through.
+REFUSED_COMMAND = re.compile(
+    r"\bgh +(?:auth|cache|gist|issue|label|pr|project|release|repo|ruleset|run"
+    r"|search|secret|variable|workflow)\b"
+    r"|\bgh +api +graphql\b|\bapi\.github\.com/graphql\b"
 )
 
 
@@ -111,6 +113,17 @@ def find_absent_files(plugin: Path) -> Iterator[str]:
                 yield f"{where} points to {path}. An installed plugin isn't there."
 
 
+def find_refused_commands(plugin: Path) -> Iterator[str]:
+    """Name every line that would send Claude to a command Duet refuses."""
+    for skill in sorted((plugin / "skills").iterdir()):
+        for path in files_in(skill).values():
+            where = path.relative_to(plugin.parent).as_posix()
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for place, line in enumerate(text.splitlines(), 1):
+                for command in REFUSED_COMMAND.findall(line):
+                    yield f"{where}:{place} has `{command}`, which Duet refuses."
+
+
 def main(root: Path = ROOT) -> int:
     """Print every problem, and fail if there's one."""
     plugin = root / "plugin"
@@ -123,6 +136,7 @@ def main(root: Path = ROOT) -> int:
         *find_differences(plugin, lock),
         *find_absent_skills(plugin, lock),
         *find_absent_files(plugin),
+        *find_refused_commands(plugin),
     ]
     if problems:
         print(*problems, sep="\n", file=sys.stderr)
