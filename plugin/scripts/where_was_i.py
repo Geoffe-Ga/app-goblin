@@ -15,6 +15,8 @@ from goblin.github.repo import OutOfReachError, repo_name
 from goblin.state.look import look_in_folder, look_in_repo
 from goblin.state.steps import Found, name_the_step
 
+SKILLS = Path(__file__).resolve().parent.parent / "skills"
+
 
 def build_parser() -> argparse.ArgumentParser:
     """Describe the two places to look."""
@@ -32,6 +34,11 @@ def look(options: argparse.Namespace, api: str) -> Found:
     return look_in_repo(Client(options.key, api), options.repo)
 
 
+def skill_here(name: str, skills: Path = SKILLS) -> str | None:
+    """Return the skill's name if this version of the plugin has it."""
+    return name if (skills / name / "SKILL.md").is_file() else None
+
+
 def main(argv: list[str] | None = None, api: str = API) -> int:
     """Print the step, or say what couldn't be read."""
     options = build_parser().parse_args(argv)
@@ -47,7 +54,8 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
     except OSError as error:
         print(f"Can't read {error.filename}: {error.strerror}.", file=sys.stderr)
         return 1
-    print(json.dumps(step.as_dict(), indent=2))
+    answer = step.as_dict() | {"skill": skill_here(step.skill)}
+    print(json.dumps(answer, indent=2))
     return 0
 
 

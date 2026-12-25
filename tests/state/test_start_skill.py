@@ -1,0 +1,57 @@
+"""The start skill is the way in, and names only what the plugin has."""
+
+import re
+from pathlib import Path
+
+import pytest
+import session_start
+import yaml
+
+PLUGIN = Path(__file__).parents[2] / "plugin"
+SKILL = PLUGIN / "skills" / "start" / "SKILL.md"
+# What people say to get here. A wording that goes missing stops working.
+WAYS_IN = (
+    "build me an app",
+    "I have an idea for an app",
+    "where were we",
+    "what's next for my app",
+    "carry on with my app",
+    "fix this half-built app",
+)
+
+
+@pytest.fixture(name="description")
+def read_description() -> str:
+    """Return what Claude reads when it decides whether to use the skill."""
+    _, frontmatter, _ = SKILL.read_text(encoding="utf-8").split("---\n", 2)
+    return str(yaml.safe_load(frontmatter)["description"])
+
+
+@pytest.mark.parametrize("words", WAYS_IN)
+def test_every_way_of_asking_is_in_the_description(
+    description: str, words: str
+) -> None:
+    """Claude picks a skill by its description and nothing else."""
+    assert f'"{words}"' in description
+
+
+def test_the_description_opens_on_its_trigger_words(description: str) -> None:
+    """A long list of skills is cut from the end, so the triggers come first."""
+    assert description.startswith("Use when someone says ")
+    assert "Do NOT use for a question that starts no work" in description
+
+
+def test_the_start_line_and_the_skill_agree(description: str) -> None:
+    """What a new session is told to say has to work."""
+    told = re.findall(r'"([^"]+)"', session_start.greeting(PLUGIN))
+
+    assert told
+    assert [words for words in told if f'"{words}"' not in description] == []
+
+
+def test_every_page_the_skill_points_to_exists() -> None:
+    """A link that leads nowhere would leave out a rule."""
+    links = re.findall(r"\]\(([^)]+)\)", SKILL.read_text(encoding="utf-8"))
+
+    assert links
+    assert [link for link in links if not (SKILL.parent / link).is_file()] == []

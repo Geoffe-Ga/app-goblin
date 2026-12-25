@@ -30,6 +30,20 @@ STEPS = [
     pytest.param(DECIDED | {"SPEC.md": "x"}, 5, "Scope", id="a spec"),
 ]
 FOLDER = "/repos/o/r/contents/docs/goblin"
+TREE = "/repos/o/r/git/trees/HEAD?recursive=1"
+
+# Files in an app that no goblin planned, and whether they give it away.
+UNPLANNED = [
+    pytest.param(["package.json"], "Rescue", id="a list of packages"),
+    pytest.param(["server.py"], "Rescue", id="code at the top"),
+    pytest.param(["web/App.tsx"], "Rescue", id="code one folder down"),
+    pytest.param(["index.html", "SPEC.md"], "Rescue", id="a site and its own spec"),
+    pytest.param(["README.md", "docs/plan.html"], "Idea", id="only words"),
+    pytest.param([".tools/run.py", ".hidden.py"], "Idea", id="hidden files"),
+    pytest.param(["notes/old/try.py"], "Idea", id="code far down"),
+    pytest.param(["app.py", "docs/goblin/IDEA.md"], "Interview", id="an idea"),
+    pytest.param(["app.py", "docs/goblin/DECISIONS.md"], "Idea", id="decisions"),
+]
 
 
 def fill(folder: Path, files: dict[str, str]) -> Path:
@@ -50,6 +64,8 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
         for name, text in files.items()
     ]
     fake.on("GET", FOLDER, Answer(body=listed))
+    tree = [{"path": f"docs/goblin/{name}", "type": "blob"} for name in files]
+    fake.on("GET", TREE, Answer(body={"tree": tree}))
     # GitHub breaks long text into lines, as this does.
     content = base64.encodebytes(files.get("IDEA.md", "").encode()).decode()
     fake.on("GET", f"{FOLDER}/IDEA.md", Answer(body={"content": content}))
@@ -103,7 +119,46 @@ def test_the_answer_says_why_and_what_comes_next(
         "step": "Spec",
         "why": "There's no SPEC.md yet.",
         "next": "Write the full, wide spec.",
+        "skill": where_was_i.skill_here("write-spec"),
     }
+
+
+@pytest.mark.parametrize("paths, step", UNPLANNED)
+def test_a_half_built_app_goes_to_the_rescue(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], paths: list[str], step: str
+) -> None:
+    """Code with no goblin's plan beside it has a start of its own."""
+    for path in paths:
+        fill((tmp_path / path).parent, {Path(path).name: "x"})
+
+    answer = ask(capsys, "--folder", str(tmp_path))
+
+    assert answer["step"] == step
+    assert (answer["number"] is None) == (step == "Rescue")
+
+
+@pytest.mark.parametrize("paths, step", UNPLANNED)
+def test_a_half_built_app_on_github_goes_there_too(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], paths: list[str], step: str
+) -> None:
+    """The same files on GitHub give the same answer."""
+    planned = [path for path in paths if path.startswith("docs/goblin/")]
+    put_on_github(fake, {Path(path).name: "x" for path in planned})
+    tree = [{"path": path, "type": "blob"} for path in paths]
+    folder = {"path": "a-module.py", "type": "commit"}
+    fake.on("GET", TREE, Answer(body={"tree": [*tree, folder], "truncated": True}))
+
+    assert ask(capsys, "--repo", "o/r", api=fake.url)["step"] == step
+
+
+def test_a_skill_is_named_only_when_the_plugin_has_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Skills arrive one at a time, and a missing one can't be used."""
+    fill(tmp_path, {"IDEA.md": INTERVIEWED})
+
+    assert ask(capsys, "--folder", str(tmp_path))["skill"] == "decide"
+    assert where_was_i.skill_here("decide", skills=tmp_path) is None
 
 
 def test_files_in_docs_goblin_win_over_loose_ones(
@@ -241,6 +296,9 @@ def test_a_repo_out_of_reach_is_not_a_new_app(
         (f"{FOLDER}/IDEA.md", Answer(body={}), "can't read IDEA.md in it"),
         (f"{FOLDER}/IDEA.md", Answer(body=[]), "can't read IDEA.md in it"),
         (f"{FOLDER}/IDEA.md", Answer(body={"content": "a"}), "can't read IDEA.md"),
+        (f"{FOLDER}/IDEA.md", Answer(body={"content": ""}), "IDEA.md is too big"),
+        (TREE, Answer(body={}), "can't read the list of files"),
+        (TREE, Answer(body={"tree": None}), "can't read the list of files"),
     ],
 )
 def test_trouble_at_github_is_not_a_new_app(
@@ -251,7 +309,7 @@ def test_trouble_at_github_is_not_a_new_app(
     problem: str,
 ) -> None:
     """A half-broken answer never turns into a step."""
-    put_on_github(fake, {"IDEA.md": IDEA})
+    put_on_github(fake, {} if path == TREE else {"IDEA.md": IDEA})
     fake.on("GET", path, answer)
 
     assert where_was_i.main(["--repo", "o/r"], api=fake.url) == 1
