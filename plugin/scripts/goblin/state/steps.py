@@ -221,7 +221,9 @@ _LIVE = Step(
     "Ask how it's going in real use, and turn what's wrong into issues.",
     "flare",
 )
-STEP_NAMES = frozenset(step.step for _, step in _PATH) | {_LIVE.step}
+# Each step once, in the order that an app takes them.
+STEPS = (*dict.fromkeys(step.step for _, step in _PATH), _LIVE.step)
+STEP_NAMES = frozenset(STEPS)
 
 
 def name_the_step(found: Found) -> Step:

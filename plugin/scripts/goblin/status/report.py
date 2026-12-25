@@ -112,7 +112,7 @@ def read_app(client: Client, repo: str) -> dict[str, Any]:
         "main": _main_branch(client, repo),
         "waits_on_you": [] if paused else _waits(step.step, stuck),
     }
-    return app | {"line": _in_words(app)}
+    return app | {"line": " ".join(tell(app))}
 
 
 def _is_epic(issue: Any) -> bool:
@@ -146,8 +146,8 @@ def _main_branch(client: Client, repo: str) -> str:
         raise
 
 
-def _in_words(app: dict[str, Any]) -> str:
-    """Put an app in one line."""
+def tell(app: dict[str, Any]) -> tuple[str, ...]:
+    """Return the parts of an app's line: its name, its step, and three facts."""
     counts = [
         f"{count} {kind}{'' if count == 1 else 's'}"
         for kind, count in zip(
@@ -155,8 +155,12 @@ def _in_words(app: dict[str, Any]) -> str:
         )
         if count
     ]
-    is_open = f"Open: {' and '.join(counts)}." if counts else "Nothing is open."
     waits = "; ".join(app["waits_on_you"])
     step = f"{app['step']}, paused" if app["paused"] else app["step"]
-    waiting = f"Waits on you: {waits}." if waits else "Nothing waits on you."
-    return f"{app['repo']}: {step}. {is_open} {MAIN[app['main']]} {waiting}"
+    return (
+        f"{app['repo']}:",
+        f"{step}.",
+        f"Open: {' and '.join(counts)}." if counts else "Nothing is open.",
+        MAIN[app["main"]],
+        f"Waits on you: {waits}." if waits else "Nothing waits on you.",
+    )

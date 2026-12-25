@@ -2,8 +2,8 @@
 name: app-status
 description: >-
   Use when someone asks "how are my apps?", what's open, broken or waiting
-  across apps, or wants to pause or start one. Do NOT use to carry on with one app
-  (use start).
+  across apps, or wants a page of them, or to pause or start one. Do NOT use to
+  carry on with one app (use start).
 ---
 
 # App status
@@ -21,6 +21,16 @@ Open with the `summary`. Then pass on each `line` as it is, one bullet for each 
 Then, if something waits on the person, ask about the first one. To carry on with an app, use the `start` skill with its repo.
 
 If `apps` and `unreadable` are both empty, say that there's no app on the list yet, and offer to add one.
+
+## Show it as a page
+
+When the person asks for a page or a dashboard, or wants to see their apps side by side:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.py" --page apps.html
+```
+
+It draws each app on its path, with the same words as the lines above. If you have a tool that publishes a page, publish the file as it is. It names their private apps, so keep it private unless they ask to share it. The page doesn't change by itself: it says when it was read, so make it again when they ask again.
 
 ## If something is out of reach
 
