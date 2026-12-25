@@ -17,7 +17,7 @@ In a clone of the app's repo:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" prepare PATH_TO_REPO --app-name "APP NAME" --repo OWNER/REPO --server PACKAGE.MODULE:NAME
 ```
 
-`--server` is where the Python server is, like `salon.server:app`. If the script names a gap, fix it and run it again. If a file is there and differs, show the person what would change, and add `--replace` only after their yes.
+`--server` is where the Python server is, like `salon.server:app`. In an app with a folder for each side, like `backend/` and `frontend/`, leave the folder out: the script finds both. If the script names a gap, fix it and run it again. If a file is there and differs, show the person what would change, and add `--replace` only after their yes.
 
 Then run the app's own checks and send the files in a pull request, like any other change.
 

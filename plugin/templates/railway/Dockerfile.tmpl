@@ -6,10 +6,10 @@
 
 # The pages are built here. Only the result goes into the app.
 FROM node:24-slim AS pages
-WORKDIR /build
-COPY package.json package-lock.json ./
+WORKDIR /build/__PAGES_FOLDER__
+COPY __PAGES_FOLDER__package.json __PAGES_FOLDER__package-lock.json ./
 RUN npm ci
-COPY . .
+COPY . /build/
 RUN npm run build
 
 #db+ # The tools that back up the database before a change to it. Keep this version
@@ -23,7 +23,7 @@ RUN npm run build
 #db+
 FROM python:3.13-slim-trixie
 WORKDIR /srv
-COPY requirements.txt ./
+COPY __SERVER_FOLDER__requirements.txt ./
 RUN pip install --no-cache-dir --requirement requirements.txt
 #db+ # Add only the libraries that this image doesn't have yet.
 #db+ COPY --from=database-tools /tools /tools
@@ -34,8 +34,8 @@ RUN pip install --no-cache-dir --requirement requirements.txt
 #db+   && ldconfig && rm -r /tools && pg_dump --version
 #db+ COPY scripts/change_database.py ./scripts/
 # Only this folder of the server goes in. Whatever it needs has to be inside.
-COPY __PACKAGE__ ./__PACKAGE__
-COPY --from=pages /build/dist ./dist
+COPY __SERVER_FOLDER____PACKAGE__ ./__PACKAGE__
+COPY --from=pages /build/__PAGES_FOLDER__dist ./dist
 
 # A break-in would get as little as possible.
 RUN useradd --no-create-home app

@@ -16,6 +16,7 @@ from goblin.approvals.store import check
 from goblin.deploy.budget import BudgetError, read
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.record import read_live
+from goblin.deploy.shared import find_in_package
 from goblin.deploy.site import Ask
 from goblin.state.look import PLANNING_FOLDER
 
@@ -128,7 +129,9 @@ def launch(app: Path, message: str, ask: Ask | None, now: datetime) -> list[str]
     if missing := find_missing(app, _read_facts(app), ask, now):
         raise LaunchError("\n- ".join([NOT_READY, *missing]))
     found = [
-        path for path in app.glob(f"*/{STAGE}") if (path.parent / "online.py").exists()
+        path
+        for path in find_in_package(app, STAGE)
+        if (path.parent / "online.py").exists()
     ]
     if len(found) != 1:
         raise LaunchError(f"There should be one {STAGE} beside an online.py in {app}.")
