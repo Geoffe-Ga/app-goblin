@@ -8,6 +8,7 @@
     watch FOLDER     follow a deploy, and say when to go back to the last good one
     ready FOLDER     write the page that the person says yes to before the launch
     launch FOLDER    open the app to real people, after that yes
+    page FOLDER      make a page about the launched app, for the person to share
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
 """
@@ -23,6 +24,7 @@ import interview
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.deploy.backup import BackupError, read_proof
 from goblin.deploy.budget import Budget, BudgetError, read, save
+from goblin.deploy.first_app import PageError, Story, make_page
 from goblin.deploy.first_look import find_problems
 from goblin.deploy.launch import (
     PAGE,
@@ -69,6 +71,7 @@ STOPS = (
     GitError,
     LaunchError,
     NotReadyError,
+    PageError,
     RecordError,
 )
 
@@ -200,6 +203,13 @@ def run_launch(options: argparse.Namespace) -> list[str]:
         *(f"Wrote {name}" for name in written),
         "Send these in a pull request. The app opens to real people when it's merged.",
     ]
+
+
+def run_page(options: argparse.Namespace) -> list[str]:
+    """Make the page about a launched app."""
+    story = Story(options.name, tuple(options.built), tuple(options.decided))
+    options.out.write_text(make_page(options.folder, story), encoding="utf-8")
+    return [f"Wrote {options.out}. Show it to the person before anyone else sees it."]
 
 
 def _bullets(lines: Iterable[str]) -> Iterator[str]:
@@ -365,6 +375,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--message", required=True, help="the person's yes, which you read in chat"
     )
     opening.set_defaults(run=run_launch)
+    sharing = commands.add_parser(
+        "page", help="make a page about the launched app, for the person to share"
+    )
+    sharing.add_argument("folder", type=Path, help="a clone of the app's repo")
+    sharing.add_argument("--name", required=True, help="what people call the app")
+    for part, what in (
+        ("built", "one thing people can do with it"),
+        ("decided", "one thing the person chose, and why, as they'd say it"),
+    ):
+        sharing.add_argument(
+            f"--{part}", action="append", default=[], help=f"{what}. Repeat it"
+        )
+    sharing.add_argument("--out", type=Path, required=True, help="the file to write")
+    sharing.set_defaults(run=run_page)
     return parser
 
 
