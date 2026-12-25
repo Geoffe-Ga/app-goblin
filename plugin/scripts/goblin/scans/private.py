@@ -29,6 +29,12 @@ WAITS = (
     "positive if it's wrong, and no scan brings it back. The repo is public, so don't "
     "describe it in an issue before it's fixed."
 )
+# A report with nothing in it, which makes no alert.
+QUIET = {
+    "tool": {"driver": {"name": TOOL}},
+    "automationDetails": {"id": f"{CATEGORY.format('quiet')}/"},
+    "results": [],
+}
 # Anyone can read this, so it can't say that there was something to save.
 UNAVAILABLE = (
     "GitHub's code scanning can't be used here, and a public repo has no other "
@@ -87,6 +93,9 @@ def tell_owner(
 ) -> None:
     """Save the worst of what's new as alerts, up to the most for one scan.
 
+    A quiet week sends a report too. If only a hole did, a failed save would tell
+    everybody that there is one.
+
     Args:
         client: Sends the requests.
         repo: The repo as owner/name.
@@ -98,14 +107,12 @@ def tell_owner(
         NoPrivatePlaceError: Nothing was saved.
     """
     chosen = choose(drafts, told_before(client, repo).keys()).drafts
-    if not chosen:
-        return
     commit, branch = where
     content = {
         "commit_sha": commit,
         "ref": branch,
         "tool_name": TOOL,
-        "sarif": pack({"version": "2.1.0", "runs": [*map(describe, chosen)]}),
+        "sarif": pack({"version": "2.1.0", "runs": [QUIET, *map(describe, chosen)]}),
     }
     path = f"/repos/{repo}/code-scanning/sarifs"
     try:
