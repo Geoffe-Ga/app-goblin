@@ -11,6 +11,7 @@ from pathlib import Path
 
 from goblin.spec.data import STOPS, Feature, Size, Spec, SpecError, spec_path
 from goblin.spec.facts import Fact
+from goblin.spec.gaps import Gaps, not_attacked
 
 LAST_LINE = "<!-- made from {} by spec.py, fingerprint {} -->"
 INTRO = """\
@@ -74,6 +75,7 @@ def write_page(spec: Spec) -> str:
         ),
     ]
     parts += _write_facts(spec.facts)
+    parts += _write_gaps(spec.gaps)
     for feature in spec.features:
         parts += _write_feature(feature)
     page = "\n\n".join(parts)
@@ -100,7 +102,7 @@ def _write_facts(facts: tuple[Fact, ...]) -> Iterator[str]:
     """Yield what was read somewhere, and what nobody knows yet."""
     known = [
         f"- {_plain(fact.question)} {_plain(fact.answer)} "
-        f"*(read in {_plain(fact.source)}, {fact.read})*"
+        f"*(source: {_plain(fact.source)}, read {fact.read})*"
         for fact in facts
         if fact.is_known
     ]
@@ -109,6 +111,16 @@ def _write_facts(facts: tuple[Fact, ...]) -> Iterator[str]:
     if unknown := [say_unknown(fact) for fact in facts if not fact.is_known]:
         yield "## Not known yet"
         yield "\n".join(f"- {_plain(line)}" for line in unknown)
+
+
+def _write_gaps(gaps: Gaps) -> Iterator[str]:
+    """Yield what an attack found and nobody fixed, and which attack never ran."""
+    lines = [_plain(gap) for side in gaps.values() for gap in side]
+    if missing := not_attacked(gaps):
+        lines.append(f"Nobody has looked yet for: {', '.join(missing)}.")
+    if lines:
+        yield "## Known gaps"
+        yield "\n".join(f"- {line}" for line in lines)
 
 
 def say_unknown(fact: Fact) -> str:
@@ -122,7 +134,7 @@ def _write_feature(feature: Feature) -> Iterator[str]:
     origin = ORIGIN_WORDS[feature.origin].format(_plain(feature.quote))
     yield f"## {_plain(feature.name)}"
     if feature.origin != "added":
-        origin += f" That lands at {feature.asks_for}."
+        origin += f" {feature.asks_for} is enough for that."
     yield f"{origin} Its ID is `{feature.id}`."
     yield _plain(say_pick(feature))
     yield "\n".join(

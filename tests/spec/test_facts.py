@@ -24,7 +24,7 @@ SAID = "What does a text cost? One cent."
 def save(app: Path, held: dict[str, Any], facts: object) -> None:
     """Save a spec with these facts."""
     path = app / "docs/goblin/spec.json"
-    path.write_text(json.dumps(held | {"facts": facts}), encoding="utf-8")
+    path.write_text(json.dumps(held | {"facts": facts, "gaps": {}}), encoding="utf-8")
 
 
 def parts_of(page: str) -> dict[str, str]:
@@ -38,7 +38,7 @@ def test_a_fact_says_where_it_was_read_and_when(app: Path, held: Any) -> None:
 
     parts = parts_of(write_page(read_spec(app)))
 
-    known = f"- {SAID} *(read in the price page, 2026-12-24)*\n"
+    known = f"- {SAID} *(source: the price page, read 2026-12-24)*\n"
     assert parts["What was looked up"] == known
     assert "Not known yet" not in parts
 

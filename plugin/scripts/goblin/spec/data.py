@@ -10,7 +10,8 @@ from typing import Any
 
 from goblin.decide.sheet import ID
 from goblin.spec.facts import Fact, build_fact, check_facts
-from goblin.spec.words import check_parts, has_words, one_line, part_of
+from goblin.spec.gaps import Gaps, build_gaps, check_gaps
+from goblin.spec.words import check_lines, check_parts, has_words, one_line, part_of
 from goblin.state.look import PLANNING_FOLDER
 
 # The scope slider's five stops, smallest first.
@@ -60,6 +61,7 @@ class Spec:
     title: str
     summary: str
     facts: tuple[Fact, ...]
+    gaps: Gaps
     features: tuple[Feature, ...]
 
     @property
@@ -106,6 +108,7 @@ def _build(held: dict[str, Any]) -> Spec:
         title=one_line(held["title"]),
         summary=one_line(held["summary"]),
         facts=tuple(map(build_fact, held["facts"])),
+        gaps=build_gaps(held.get("gaps", {})),
         features=tuple(
             Feature(
                 id=each["id"],
@@ -133,9 +136,13 @@ def _build(held: dict[str, Any]) -> Spec:
 def _check_spec(held: Any) -> Iterator[str]:
     """Say everything that's wrong with a spec's data."""
     yield from check_parts(
-        held, "The spec", words=("title", "summary"), others=("facts", "features")
+        held,
+        "The spec",
+        words=("title", "summary"),
+        others=("facts", "gaps", "features"),
     )
     yield from check_facts(part_of(held, "facts"))
+    yield from check_gaps(part_of(held, "gaps", {}))
     features = part_of(held, "features")
     if not isinstance(features, list) or not features:
         yield "The spec needs a list of features."
@@ -153,9 +160,9 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
     yield from check_parts(
         held,
         where,
-        words=("id", "name", "origin", "pick", "why"),
-        may=("quote", "asks_for"),
-        others=("sizes",),
+        words=("name", "why"),
+        may=("quote",),
+        others=("id", "origin", "asks_for", "pick", "sizes"),
     )
     if not re.fullmatch(ID, str(part_of(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
@@ -195,8 +202,8 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
             size, spot, may=("risk",), others=("adds", "done", "issues")
         )
         adds, done = part_of(size, "adds", []), part_of(size, "done", [])
-        yield from _check_lines(adds, "adds", spot)
-        yield from _check_lines(done, "done", spot)
+        yield from check_lines(adds, "adds", spot)
+        yield from check_lines(done, "done", spot)
         if not adds and stop != STOPS[0]:
             yield f"{spot} adds nothing. Say what it has that the size before hasn't."
         # Any size may be the one they pick, so the smallest needs a line already.
@@ -210,12 +217,6 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
             yield f'{spot} needs "issues", a whole number of {before} or more.'
         else:
             before = issues
-
-
-def _check_lines(lines: Any, part: str, spot: str) -> Iterator[str]:
-    """Say whether a part is anything but a list of words."""
-    if not isinstance(lines, list) or not all(map(has_words, lines)):
-        yield f'{spot} needs "{part}" to be a list of sentences.'
 
 
 def _name_of(feature: Any, number: int) -> str:
