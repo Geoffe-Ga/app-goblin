@@ -83,7 +83,7 @@ def record(app: Path, step: str, yes: Yes) -> list[str]:
         raise ApprovalError(f"Nothing was shown for the {step} yes. Show it first.")
     # The state is only saved with the yes, so a refusal leaves the entry waiting.
     shown = _shown(state[WAITING].pop(step))
-    if changed := _changed(_contents(_read_folder(folder), shown), shown):
+    if changed := _changed_in(folder, shown):
         raise ApprovalError(
             f"{_list(changed)} changed after it was shown. Show it and ask again."
         )
@@ -154,7 +154,7 @@ def was_shown(app: Path, step: str) -> bool:
     folder = _planning_folder(app)
     state = _read_state(folder)
     held = [state[kind][step] for kind in (WAITING, APPROVALS) if step in state[kind]]
-    return any(not _changed(folder, _shown(entry)) for entry in held)
+    return any(not _changed_in(folder, _shown(entry)) for entry in held)
 
 
 def mend(app: Path) -> frozenset[str] | None:
@@ -233,6 +233,11 @@ def _changed(contents: dict[str, bytes], shown: Shown) -> list[str]:
     """Name the files that are gone or aren't what was shown."""
     now = _fingerprints(contents)
     return [name for name in sorted(shown) if now.get(name) != shown[name]]
+
+
+def _changed_in(folder: Path, shown: Shown) -> list[str]:
+    """Do the same for the plan in a folder."""
+    return _changed(_contents(_read_folder(folder), shown), shown)
 
 
 def _shown(entry: Any) -> Shown:
