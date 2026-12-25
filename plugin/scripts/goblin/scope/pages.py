@@ -10,6 +10,7 @@ from goblin.scope.words import UNIT, UNIT_MEANS, count
 from goblin.spec.page import (
     check_page,
     finish_page,
+    list_sources,
     page_path,
     plain,
     say_origin,
@@ -25,8 +26,8 @@ Nothing outside this page gets built.
 
 {summary}
 
-It builds on [the idea](IDEA.md), [the decisions](DECISIONS.md) and \
-[the scope](SCOPE.md)."""
+It builds on {sources} and [the scope](SCOPE.md). What was looked up and the known \
+gaps are about the full spec, so one can be about something that was cut."""
 BUILT_INTRO = """\
 The app is there already, so what's left to build is about {work}. What it does \
 today is marked in the spec."""
@@ -69,7 +70,11 @@ def write_plan(scope: Scope) -> str:
     """Return the spec with only the chosen sizes in it."""
     parts = [
         f"# {plain(scope.spec.title)}: the spec",
-        PLAN_INTRO.format(work=count(scope.issues), summary=plain(scope.spec.summary)),
+        PLAN_INTRO.format(
+            work=count(scope.issues),
+            summary=plain(scope.spec.summary),
+            sources=", ".join(list_sources(scope.spec)),
+        ),
     ]
     parts += _say_what_is_built(scope)
     parts += write_findings(scope.spec)
@@ -108,8 +113,7 @@ def write_scope(scope: Scope) -> str:
         parts += ["## What these sizes break", _bullets(breaks)]
     if risks := list_risks(scope):
         parts += ["## What these sizes leave open", _bullets(risks)]
-    quoted = [f"> {plain(line)}".rstrip() for line in scope.note.splitlines()]
-    if notes := [*filter(None, (_bullets(list_notes(scope)), "\n".join(quoted)))]:
+    if notes := [*_write_notes(scope)]:
         parts += ["## What you wrote", *notes]
     return finish_page(parts, "spec.json and scope.json", SCRIPT)
 
@@ -162,9 +166,35 @@ def list_risks(scope: Scope) -> list[str]:
     ]
 
 
-def list_notes(scope: Scope) -> list[str]:
-    """Return the notes beside the sliders, each with its feature."""
-    return [f"{each.feature.name}: {each.note}" for each in scope.choices if each.note]
+def list_open_notes(scope: Scope) -> list[str]:
+    """Return what the person wrote and nobody settled yet, line by line."""
+    beside = [
+        f"{each.feature.name}: {each.note}"
+        for each in scope.choices
+        if each.note and not each.settled
+    ]
+    below = [] if scope.settled else filter(None, scope.note.splitlines())
+    return [*beside, *below]
+
+
+def _write_notes(scope: Scope) -> Iterator[str]:
+    """Yield what the person wrote, and what was done about it."""
+    beside = [
+        f"{each.feature.name}: {each.note}{_say_settled(each.settled)}"
+        for each in scope.choices
+        if each.note
+    ]
+    if beside:
+        yield _bullets(beside)
+    if scope.note:
+        yield "\n".join(f"> {plain(line)}".rstrip() for line in scope.note.splitlines())
+    if scope.settled:
+        yield plain(_say_settled(scope.settled).strip())
+
+
+def _say_settled(how: str) -> str:
+    """Say what was done about a note, if anything was."""
+    return f" **Settled:** {how}" if how else ""
 
 
 def _say_what_is_built(scope: Scope) -> Iterator[str]:

@@ -243,7 +243,10 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   var ORIGIN = {
     asked: { chip: "In the ask", line: "Requested in the ask." },
     implied: { chip: "Implied by the ask", line: "Implied by the ask, but not stated." },
-    surfaced: { chip: "Added by Claude", line: "Not in the ask. Claude added it." }
+    // Work that exists can come from anyone, so there it only says nobody asked.
+    surfaced: DATA.stage === "built"
+      ? { chip: "Not in the ask", line: "Not in the ask." }
+      : { chip: "Added by Claude", line: "Not in the ask. Claude added it." }
   };
   // What differs between sizing a plan and resizing work that exists.
   var STAGE = {

@@ -31,7 +31,7 @@ ones before it. The number beside a size is a guess at how many {unit} it takes 
 all. {meaning} With every feature at its widest, that's about {widest}. App Goblin's \
 picks come to about {picked}.
 
-It builds on [the idea](IDEA.md) and [the decisions](DECISIONS.md)."""
+It builds on {sources}."""
 ORIGIN_WORDS = {
     "asked": "Asked for: “{}”.",
     "needed": "Needed for it to work.",
@@ -91,6 +91,7 @@ def write_page(spec: Spec) -> str:
             meaning=UNIT_MEANS,
             widest=spec.widest,
             picked=spec.picked,
+            sources=" and ".join(list_sources(spec)),
         ),
     ]
     parts += write_findings(spec)
@@ -125,6 +126,12 @@ def say_origin(feature: Feature) -> str:
     if feature.origin != "added":
         origin += f" {feature.asks_for} is enough for that."
     return f"{origin} Its ID is `{feature.id}`.{_say_what_it_carries(feature)}"
+
+
+def list_sources(spec: Spec) -> list[str]:
+    """Return a link to each page that the spec comes from."""
+    decisions = ["[the decisions](DECISIONS.md)"] if spec.has_decisions else []
+    return ["[the idea](IDEA.md)", *decisions]
 
 
 def write_findings(spec: Spec) -> Iterator[str]:

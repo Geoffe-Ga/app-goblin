@@ -14,6 +14,14 @@ BROKEN = (
     "password spreads. Set Signing in (sign-in) to Solid, or Practice recordings: one "
     "for each voice (practice) to Lean."
 )
+SONGS = {
+    "id": "songs",
+    "size": "Lean",
+    "chosen": True,
+    "note": "",
+    "settled": "",
+    "version": "0",
+}
 
 
 @pytest.fixture(name="scoped")
@@ -113,16 +121,16 @@ def test_a_brief_that_carries_the_pages_warning_reads_the_same(
     ("edit", "reason"),
     [
         (None, "Nobody chose the sizes yet."),
-        ({"spec": "0"}, "doesn't fit the spec as it is now."),
         ({"features": []}, "doesn't fit the spec as it is now."),
         (
-            {"features": [{"id": "songs", "size": "Big", "chosen": True, "note": ""}]},
+            {"features": [SONGS | {"size": "Big"}]},
             "can't be read",
         ),
         (
-            {"features": [{"id": "gone", "size": "Lean", "chosen": True, "note": ""}]},
+            {"features": [SONGS | {"id": "gone"}]},
             "can't be read",
         ),
+        ({"features": [SONGS]}, "doesn't fit the spec as it is now."),
         ({"features": 3}, "can't be read"),
     ],
 )
