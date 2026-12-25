@@ -80,6 +80,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check scope --folder path/t
 - **`record`** when they say yes, with their message's id. If you can't see one, use its time. `--from` is where you read the yes. Name that place truthfully, and tell the person what it prints when it isn't their chat.
 - **`check`** before you build on a step, and whenever you come back to the app. Give it the message you can read yourself, written by them. The record alone is no yes, because anyone who can change the repo can write one. If it exits with anything but 0, say what it says and ask again.
 
+**If `state.json` is damaged,** the `note` or `approvals.py` says so. If git has a good version from just before, put that one back. If not, repair it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/repair_state.py" --folder path/to/the/app --repo owner/name
+```
+
+It keeps each yes that's still whole, and names the ones that are lost. Ask for those again, each just before you build on it, and never fill one in from memory. Leave out `--repo` when there's no repo yet. In a repo, the repaired file goes in your next pull request.
+
 **Before anything that costs money,** show them the note for it, and wait. Opening the account, adding a card and paying are theirs.
 
 ```bash
