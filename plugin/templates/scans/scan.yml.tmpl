@@ -58,6 +58,8 @@ jobs:
     permissions:
       contents: read
       issues: write
+      # In a public repo, holes go to code scanning, which only its owner sees.
+      security-events: write
     env:
       SCAN: ${{ matrix.scan }}
       TOKEN_IS_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}

@@ -155,7 +155,11 @@ def test_the_scan_can_only_read() -> None:
     assert "show_full_output" not in step["with"]
     assert workflow()["permissions"] == {}
     allowed = workflow()["jobs"]["claude"]["permissions"]
-    assert allowed == {"contents": "read", "issues": "write"}
+    assert allowed == {
+        "contents": "read",
+        "issues": "write",
+        "security-events": "write",
+    }
 
 
 def test_what_was_found_stays_out_of_the_log() -> None:
