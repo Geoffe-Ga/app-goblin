@@ -16,6 +16,10 @@ from sync_skills import SOURCE_FOLDER
 
 IS_PRIVATE = "It's private, and the list is public. Take it off."
 IS_ARCHIVED = "It's archived, so nobody can change it. Take it off."
+IS_OPEN = (
+    "The key could push straight to its {} branch. Lock that first, with the steps in "
+    "docs/skill-updates.md, at https://github.com/{}/settings/rules."
+)
 TOO_MANY = "It has more files than GitHub lists at once."
 WRONG_FILE = "GitHub saved a file that isn't the one it was sent."
 
@@ -70,6 +74,20 @@ class Target:
         if facts["archived"]:
             raise TargetError(IS_ARCHIVED)
         return str(facts["default_branch"])
+
+    def check_lock(self, branch: str) -> None:
+        """Refuse a branch that this key could change without a pull request.
+
+        A key that may write a branch may write all of them, so only the repo's own
+        rules can keep it away from this one.
+        """
+        for rule in self.ask(f"/rules/branches/{escape(branch, safe='')}"):
+            parts = pick(rule, "type", "ruleset_id")
+            if parts["type"] == "pull_request":
+                rules = self.ask(f"/rulesets/{parts['ruleset_id']}")
+                if rules.get("current_user_can_bypass") == "never":
+                    return
+        raise TargetError(IS_OPEN.format(branch, self.repo))
 
     def take_snapshot(self, branch: str) -> Snapshot:
         """Return the skills on a branch.
