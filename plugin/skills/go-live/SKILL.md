@@ -127,3 +127,7 @@ If the broken version changed the shape of the database, don't go back by yourse
 ## When the app gets a database
 
 Before the first issue that keeps something in Postgres goes live, read [the page on the database](references/database.md). It makes sure that nothing changes the database without a backup that was tested.
+
+## The launch
+
+When the app is built and designed, or the person asks to open it to real people, read [the page on the launch](references/launch.md). Until that yes, the app stays a test version.

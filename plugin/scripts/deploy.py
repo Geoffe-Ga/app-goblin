@@ -6,6 +6,8 @@
     budget FOLDER    keep what the person set as an alert for Railway's bill
     backup FOLDER    keep the proof of a tested backup, from the log of a deploy
     watch FOLDER     follow a deploy, and say when to go back to the last good one
+    ready FOLDER     write the page that the person says yes to before the launch
+    launch FOLDER    open the app to real people, after that yes
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
 """
@@ -13,12 +15,23 @@ Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
 import argparse
 import re
 import sys
+from collections.abc import Iterable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
+import interview
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.deploy.backup import BackupError, read_proof
 from goblin.deploy.budget import Budget, BudgetError, read, save
 from goblin.deploy.first_look import find_problems
+from goblin.deploy.launch import (
+    PAGE,
+    Facts,
+    LaunchError,
+    find_missing,
+    launch,
+    write_page,
+)
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
 from goblin.deploy.record import RecordError, change_live, read_live
 from goblin.deploy.secrets import NAME, Needed, find_in_code, find_needed
@@ -28,6 +41,7 @@ from goblin.github.repo import repo_name
 from goblin.safety.secrets import GitError
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
+PAGE_PATH = re.compile(r"(?:/[a-z0-9-]+)+", re.IGNORECASE)
 WRONG_COMMIT = "write the whole commit, all 40 letters and digits"
 IN_CODE = (
     "Stop. There's a key or a password in the code, so don't put it online yet. "
@@ -53,6 +67,7 @@ STOPS = (
     BadAddressError,
     BudgetError,
     GitError,
+    LaunchError,
     NotReadyError,
     RecordError,
 )
@@ -148,6 +163,55 @@ def run_watch(options: argparse.Namespace) -> list[str]:
     if report.outcome is not Outcome.LIVE:
         raise NotReadyError(said)
     return [said]
+
+
+def run_ready(options: argparse.Namespace) -> list[str]:
+    """Write the page for the launch, or name everything that's missing."""
+    app, now = options.folder, datetime.now(UTC)
+    facts = Facts(
+        main_job=options.main_job,
+        who=options.who,
+        about_people=tuple(options.about_people),
+        other=tuple(options.keeps),
+        privacy_page=options.privacy_page,
+    )
+    address = read_live(app).get("address")
+    ask = open_site(clean_address(str(address))) if address else None
+    missing = [*find_missing(app, facts, ask, now), *check_advice(app)]
+    if missing:
+        raise NotReadyError("\n".join(["Not ready to launch.", *_bullets(missing)]))
+    write_page(app, facts, now)
+    return [f"Show the person docs/goblin/{PAGE}, whole, and ask for their yes."]
+
+
+def check_advice(app: Path) -> Iterator[str]:
+    """Say why real people's data can't go in yet, if the interview says so."""
+    try:
+        interview.ask_for_advice(argparse.Namespace(folder=app))
+    except interview.IdeaError as error:
+        yield str(error)
+
+
+def run_launch(options: argparse.Namespace) -> list[str]:
+    """Take the test mark away, once the yes is there."""
+    today = datetime.now(UTC).date()
+    written = launch(options.folder, options.message, today)
+    return [
+        *(f"Wrote {name}" for name in written),
+        "Send these in a pull request. The app opens to real people when it's merged.",
+    ]
+
+
+def _bullets(lines: Iterable[str]) -> Iterator[str]:
+    """Write each line as one of a list."""
+    return (f"- {line}" for line in lines)
+
+
+def page_path(text: str) -> str:
+    """Accept a path on the app's own site, and no other address."""
+    if not PAGE_PATH.fullmatch(text):
+        raise argparse.ArgumentTypeError("write the path only, like /privacy")
+    return text
 
 
 def commit_name(text: str) -> str:
@@ -267,6 +331,40 @@ def build_parser() -> argparse.ArgumentParser:
         "--minutes", type=int, default=8, help="how long to look, 8 if left out"
     )
     watching.set_defaults(run=run_watch)
+    asking = commands.add_parser(
+        "ready", help="write the page that the person says yes to before the launch"
+    )
+    asking.add_argument("folder", type=Path, help="a clone of the app's repo")
+    asking.add_argument(
+        "--main-job", required=True, help="what they should try on a phone, in a line"
+    )
+    asking.add_argument("--who", required=True, help="who can open the app")
+    asking.add_argument(
+        "--about-people",
+        action="append",
+        default=[],
+        metavar="WHAT",
+        help='one thing it keeps about people, like "phone numbers". Repeat it',
+    )
+    asking.add_argument(
+        "--keeps",
+        action="append",
+        default=[],
+        metavar="WHAT",
+        help='one other thing it keeps, like "opening hours". Repeat it',
+    )
+    asking.add_argument(
+        "--privacy-page", type=page_path, help="its path, like /privacy"
+    )
+    asking.set_defaults(run=run_ready)
+    opening = commands.add_parser(
+        "launch", help="open the app to real people, after their yes"
+    )
+    opening.add_argument("folder", type=Path, help="a clone of the app's repo")
+    opening.add_argument(
+        "--message", required=True, help="the person's yes, which you read in chat"
+    )
+    opening.set_defaults(run=run_launch)
     return parser
 
 
