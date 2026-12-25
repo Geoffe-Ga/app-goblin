@@ -146,4 +146,4 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/handoff.py" write --folder path/to/the/ap
 - **Never write that something was approved.** A note can't carry a yes.
 - **If it exits with anything but 0,** fix what it names and run it again.
 
-It saves `HANDOFF.md` in `docs/goblin`, in place of the last one. In a repo, put it in your last pull request. If you can't run code here, write the four parts in the chat and attach them as `HANDOFF.md`.
+It saves `HANDOFF.md` in `docs/goblin`, in place of the last one. In a repo whose epic is being built, leave the note with `lane.py hand-over` instead, as the `drain-lane` skill shows, because a pull request that changes `docs/goblin` waits for the person. If you can't run code here, write the four parts in the chat and attach them as `HANDOFF.md`.

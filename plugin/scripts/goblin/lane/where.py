@@ -43,8 +43,8 @@ THEN = {
     "the next issue. Only their own yes in chat can merge it.",
     "merge": "Merge it through the gate.",
     "stuck": "Tell the person what each one waits for, and ask about the first.",
-    "hand over": "Check what the epic says done means, leave the handoff note and "
-    "close the epic.",
+    "hand over": 'Check what the epic says done means, and run "hand-over" with a note '
+    "for the next thread.",
 }
 
 

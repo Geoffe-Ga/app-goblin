@@ -10,6 +10,8 @@
     push OWNER/REPO --folder CLONE    check what goes out, and push the round's fixes
     park OWNER/REPO NUMBER --because tries|person --body-file FILE
                                       put it aside, so the lane is free
+    hand-over OWNER/REPO EPIC --note FILE [--halfway]
+                                      leave a note, and close a finished epic
     unpark OWNER/REPO ISSUE           go on with it, once the person decided
     merge OWNER/REPO NUMBER --folder CLONE --message ID
                                       merge it, if every rule of the gate agrees
@@ -30,9 +32,10 @@ from typing import Any
 
 from check_pr_text import find_problems
 from goblin.github.client import API, Client, HelperError
-from goblin.github.commands import add_body, add_command, number
+from goblin.github.commands import add_body, add_command, number, text_from
 from goblin.github.repo import find_cause
 from goblin.lane.checkpoint import save, start
+from goblin.lane.handoff import hand_over
 from goblin.lane.intake import refuse_unapproved
 from goblin.lane.park import Why, park, unpark
 from goblin.lane.pulls import merge_through_gate, open_for
@@ -85,6 +88,13 @@ def run_unpark(client: Client, options: argparse.Namespace) -> Any:
     return unpark(client, options.repo, options.issue)
 
 
+def run_hand_over(client: Client, options: argparse.Namespace) -> Any:
+    """Leave a note for the next thread."""
+    return hand_over(
+        client, options.repo, options.epic, options.note, halfway=options.halfway
+    )
+
+
 def run_merge(client: Client, options: argparse.Namespace) -> Any:
     """Merge a pull request if the gate agrees."""
     return merge_through_gate(
@@ -131,6 +141,22 @@ def build_parser() -> argparse.ArgumentParser:
         commands, "unpark", run_unpark, "go on with it, once the person decided"
     )
     unparking.add_argument("issue", type=number, help="the issue that was put aside")
+    leaving = add_command(
+        commands, "hand-over", run_hand_over, "leave a note, and close a finished epic"
+    )
+    leaving.add_argument("epic", type=number, help="the epic this thread works on")
+    leaving.add_argument(
+        "--note",
+        type=text_from,
+        required=True,
+        metavar="FILE",
+        help="the draft in JSON, as handoff.py takes it, or - for standard input",
+    )
+    leaving.add_argument(
+        "--halfway",
+        action="store_true",
+        help="stop before the epic is finished, and leave it open",
+    )
     merging = add_command(
         commands, "merge", run_merge, "merge it, if every rule of the gate agrees"
     )

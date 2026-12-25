@@ -46,6 +46,7 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
     put_checks_on_github(fake, "success")
     set_pages(fake, PULLS, [], query="state=open&")
     set_pages(fake, ISSUES, [], query=PAUSED)
+    set_pages(fake, f"{ISSUES}/comments", [])
     tree = [
         {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
     ]

@@ -155,14 +155,38 @@ Tell the person that the app is paused, and begin nothing. A pull request that w
 
 ## stuck
 
-Every open issue was put aside or waits for one that was. Tell the person what the first one waits for, and ask what to do.
+Every open issue was put aside or waits for one that was. Tell the person what the first one waits for, and ask what to do. Then stop halfway, as shown below.
 
 ## hand over
 
 Every issue in the epic is closed.
 
 1. Check each line under "Done means" in the epic, by trying it. If one isn't true, tell the person what's missing. Their yes covers the list and no more, so what you add to the plan needs a new one.
-2. Leave a handoff note, the way the `start` skill says.
-3. Close the epic, and tell the person in a few lines what their app can do now.
+2. Draft a note for the next thread, in the form that the `start` skill shows under "Before you stop". That thread knows only the note, the plan and the code, so write down what surprised you and what didn't work.
+3. Leave it, and close the epic:
 
-The next epic gets a thread of its own.
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" hand-over owner/name EPIC --note draft.json
+```
+
+4. Save what the epic took, as a few numbers in the person's own private repo. The next scope step forecasts from them. If it can't, pass on why and go on:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/forecast.py" record owner/name EPIC
+```
+
+5. Tell the person in a few lines what their app can do now, and that `next_epic` comes next. If it's null, say what `why` says.
+
+**The next epic gets a thread of its own,** and the main chat starts it. Don't start it here. If you are the main chat, start a thread with the number of the epic, the address of the repo and the person's own message with their yes, and tell it to use this skill.
+
+## When you have to stop halfway
+
+That's when the person says so, or when you hear that their Claude limit is nearly used up or has run out.
+
+1. Run `lane.py save` right away, before anything else.
+2. Leave a note with `lane.py hand-over`, as above, and add `--halfway`. The epic stays open.
+3. Tell the person where it stands. If it's the limit, say when it resets, if you know, and that the work goes on after that. Never suggest that they buy more to go on.
+
+When the limit is back, or somebody says to carry on, ask for the step as always. GitHub still has everything, so nothing that was merged gets done again. In the main chat, set a reminder for the time of the reset, and start the thread again then.
+
+A limit can also hit with no warning, and then nobody gets to save. That's why you save after every step.
