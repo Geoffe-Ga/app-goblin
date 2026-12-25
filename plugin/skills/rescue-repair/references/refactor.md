@@ -88,4 +88,12 @@ If you find a bug, file an issue for it and leave it as it is. Somebody may coun
 
 ## 6. When every issue is closed
 
+With the main branch up to date again, compare the app with how it was before:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" report --app path/to/the/code
+```
+
+Give the person the paragraph, and the numbers if they want them. **If a number got worse, say which one and why, in the same message.** More lines can be fair, because small functions take more room. A function that got harder isn't: say what you'd do about it. If this clean-up isn't the newest one in the plan, name it with `--epic`.
+
 If `plan` said that more functions wait, start again at part 1 with a list and a yes of its own. Ask first whether that's worth it to them. Otherwise go on with [new features](../SKILL.md#7-go-on-to-new-features).

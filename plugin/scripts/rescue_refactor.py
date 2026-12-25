@@ -5,6 +5,7 @@
     rescue_refactor.py show --app FOLDER
     rescue_refactor.py file OWNER/REPO --app FOLDER --message ID
     rescue_refactor.py check --app FOLDER
+    rescue_refactor.py report --app FOLDER [--epic E1]
     rescue_refactor.py join OWNER/REPO --app FOLDER --folder WAITING
 
 `rank` says which files are the most tangled, change the most and hold up the most of
@@ -17,6 +18,9 @@ puts it on GitHub after that yes, once.
 
 `check` compares a branch with the main one: whether the app does what it did, and
 whether every test from before is still there. Tests may be added.
+
+`report` compares the app as it was when a clean-up was planned with the app now, in
+four numbers and one paragraph. It names each number that got worse.
 
 `join` ends the rescue. Once every leak that the yes covers is closed and the clean-up
 is done, it writes what the app does today into IDEA.md, below the person's own words.
@@ -42,7 +46,7 @@ from goblin.github.commands import add_command
 from goblin.github.repo import find_cause
 from goblin.rescue.checks.plan import PlanError
 from goblin.rescue.files import read_app
-from goblin.rescue.refactor import kept
+from goblin.rescue.refactor import kept, report
 from goblin.rescue.refactor.plan import (
     STEP,
     find_scope,
@@ -138,6 +142,11 @@ def run_check(_: Client, options: argparse.Namespace) -> str:
     return said
 
 
+def run_report(_: Client, options: argparse.Namespace) -> str:
+    """Say in numbers and plain words what a clean-up changed."""
+    return report.describe(report.compare(options.app, options.epic))
+
+
 def run_join(client: Client, options: argparse.Namespace) -> str:
     """End the rescue, so that new features start at the decision sheet."""
     path = plan_file(options.app)
@@ -177,6 +186,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--main-branch", help="the branch that people use, if git doesn't know it"
     )
     checking.set_defaults(run=run_check)
+    reporting = commands.add_parser("report", help=run_report.__doc__)
+    reporting.add_argument("--epic", help="the clean-up's ID, if it isn't the newest")
+    reporting.set_defaults(run=run_report)
     for command in commands.choices.values():
         command.add_argument("--app", type=Path, required=True, help="the app's code")
     return parser
