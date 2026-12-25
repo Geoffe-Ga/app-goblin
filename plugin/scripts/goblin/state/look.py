@@ -75,7 +75,7 @@ def look_in_repo(client: Client, repo: str) -> Found:
     address = f"/repos/{repo}/contents/{PLANNING_FOLDER}"
     files = _files_on_github(client, address)
     idea = _bytes_on_github(client, address) if "IDEA.md" in files else b""
-    half_built = _unplanned(files) and _holds_code(files_on_github(client, repo))
+    half_built = _unplanned(files) and _holds_code(_paths_on_github(client, repo))
     return Found(files, _has_answers(idea), True, half_built)
 
 
@@ -97,6 +97,8 @@ def _holds_code(paths: Iterable[str]) -> bool:
 def _paths_in(folder: Path) -> Iterator[str]:
     """Name the files in a folder and in the folders right under it."""
     for path in folder.iterdir():
+        if path.name.startswith("."):
+            continue
         inside = path.iterdir() if path.is_dir() else (path,)
         yield from (
             each.relative_to(folder).as_posix() for each in inside if each.is_file()
@@ -141,7 +143,21 @@ def files_on_github(client: Client, repo: str) -> dict[str, str]:
     GitHub cuts the list of a huge repo short, so a file that isn't in it may
     still be there.
     """
-    tree = client.request("GET", f"/repos/{repo}/git/trees/HEAD?recursive=1")
+    return _tree(client, f"/repos/{repo}/git/trees/HEAD?recursive=1")
+
+
+def _paths_on_github(client: Client, repo: str) -> Iterator[str]:
+    """Name the files at the top, and only then every other one.
+
+    The top is never cut short, and it's usually enough.
+    """
+    yield from _tree(client, f"/repos/{repo}/git/trees/HEAD")
+    yield from files_on_github(client, repo)
+
+
+def _tree(client: Client, address: str) -> dict[str, str]:
+    """Read one of git's lists of files, and leave its folders out."""
+    tree = client.request("GET", address)
     try:
         return {
             each["path"]: each["sha"] for each in tree["tree"] if each["type"] == "blob"
