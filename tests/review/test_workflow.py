@@ -103,6 +103,13 @@ def test_job_skips_forks_and_failed_checks() -> None:
     assert "conclusion == 'success'" in condition
 
 
+def test_a_fork_cannot_cancel_a_review_here() -> None:
+    """Two repos can hold a branch with the same name."""
+    group = load(ROOT / ".github/workflows/claude-review.yml")["concurrency"]["group"]
+
+    assert "head_repository.id" in group
+
+
 def test_no_step_pastes_outside_text_into_a_script() -> None:
     """Values reach scripts as settings, so a branch name can't be a command."""
     commands = [step.get("run", "") for step in review_job()["steps"]]

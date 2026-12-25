@@ -9,8 +9,12 @@ run-name: "Review of ${{ github.event.workflow_run.head_sha }}"
     workflows: [CI]
     types: [completed]
 
+# The repo is part of the group, so a fork's branch with the same name can't
+# cancel a review here.
 concurrency:
-  group: claude-review-${{ github.event.workflow_run.head_branch }}
+  group: >-
+    claude-review-${{ github.event.workflow_run.head_repository.id }}-${{
+    github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 permissions: {}
