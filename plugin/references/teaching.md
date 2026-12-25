@@ -55,6 +55,21 @@ If it exits with anything but 0, add what it names. It can tell that a part is m
 
 A decision sheet has its own places for this, so it needs no draft. The reason, and what would tip it, go in `recommendation_reason`. The case against goes in the `cons` of the option you recommend. Give it at least one, because the sheet's builder doesn't check for it.
 
+## One idea at each stop
+
+A stop is a step that waits for their yes. At each one, explain one idea that will still help them on their next app:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
+```
+
+The stops have the same names as in `approvals.py`. The script picks an idea they haven't had while building this app and remembers it, so run it once at each stop, just before you write the message that asks for their yes. A question you ask before that, like which way they lean, gets no idea.
+
+- **Tie it to their app.** An idea with nothing of theirs in it is a lecture.
+- **Put it after what they need for their yes,** and before the question.
+- **Never more than one.** If the script gives none, or can't run, go on without one.
+- **Don't quiz them on it,** and don't ask whether they understood. If they ask for more, tell them more.
+
 ## When they choose something else
 
 It's their app. If their choice has a cost you haven't named, name it once. Then build it as well as you'd have built yours, and don't bring it up again unless you learn something new.
