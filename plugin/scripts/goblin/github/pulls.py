@@ -175,11 +175,14 @@ def _login(written: Any) -> str | None:
 def _describe_comment(comment: Any) -> dict[str, Any]:
     """Pick the useful parts of anything a person or a bot wrote."""
     parts = pick(comment, "id", "user", "created_at", "body", "html_url")
+    # GitHub doesn't say who edited a comment, and sends no time for a review.
+    changed = comment.get("updated_at")
     return {
         "id": parts["id"],
         "author": _login(comment),
         "trusted": is_trusted(comment),
         "at": parts["created_at"],
+        "edited": changed != parts["created_at"] if changed else None,
         "body": parts["body"] or "",
         "url": parts["html_url"],
     }
