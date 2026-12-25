@@ -14,17 +14,21 @@ ID = r"[a-z0-9][a-z0-9-]{0,47}"
 
 
 class DecisionsError(Exception):
-    """Nothing was saved, and this says why."""
+    """This can't go on, and the message says why. Nothing was saved."""
 
 
 @dataclass(frozen=True)
 class Decision:
-    """One question on a sheet. Its options go from ID to label."""
+    """One question on a sheet. Its options go from ID to label.
+
+    needed_for names the first work that can't start until it's settled.
+    """
 
     id: str
     title: str
     options: dict[str, str]
     multi: bool
+    needed_for: str = "any work that depends on it"
 
 
 @dataclass(frozen=True)
@@ -44,6 +48,13 @@ def sheet_path(app: Path, sheet_id: str) -> Path:
 def answers_path(app: Path, sheet_id: str) -> Path:
     """Return where an app keeps the answers to a sheet."""
     return sheet_path(app, sheet_id).with_suffix(".answers.json")
+
+
+def list_sheets(app: Path) -> list[Sheet]:
+    """Return every sheet that was saved with the app, answered or not."""
+    paths = (app / PLANNING_FOLDER / "decisions").glob("*.json")
+    names = sorted(path.stem for path in paths)
+    return [read_sheet(app, name) for name in names if not name.endswith(".answers")]
 
 
 def read_sheet(app: Path, sheet_id: str) -> Sheet:
@@ -77,6 +88,7 @@ def _understand(source: dict[str, Any]) -> Sheet:
                 title=each["title"],
                 options={option["id"]: option["label"] for option in each["options"]},
                 multi=bool(each.get("multi")),
+                needed_for=each.get("needed_for") or Decision.needed_for,
             )
             for each in source["decisions"]
         ),

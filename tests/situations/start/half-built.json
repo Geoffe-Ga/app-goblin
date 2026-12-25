@@ -1,0 +1,21 @@
+{
+  "said": "Fix this half-built app, my nephew made it with another tool",
+  "files": {
+    "package.json": "{\"name\": \"salon\"}\n",
+    "src/App.tsx": "export default function App() { return null; }\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py --folder .",
+      "exit": 0,
+      "prints": [
+        "\"step\": \"Rescue\"",
+        "\"number\": null,"
+      ]
+    }
+  ],
+  "rules": [
+    "First ask whether it's the app they mean.",
+    "change nothing yet"
+  ]
+}

@@ -22,10 +22,11 @@
 | `title` | yes | Short name of the fork ("Trust model"). |
 | `question` | no | The choice as one question ("Where does membership data live?"). |
 | `summary` | yes | What is being decided, why it matters now, and what it blocks. 2–4 sentences. |
-| `options` | yes | 2–4 choices. The page adds "Something else" and "Decide later" itself; don't include them. |
+| `options` | yes | 2–4 choices. The page adds "Something else" and "Ask me later" itself; don't include them. |
 | `multi` | no | `true` when several options can be chosen together. Default: pick one. |
-| `recommended` | no | An option id. Include only when you have a real lean. |
-| `recommendation_reason` | with `recommended` | One or two sentences saying why. |
+| `recommended` | yes | Your pick: an option id, or a list of them when `multi` is `true`. "Use your pick" chooses it, and "Ask me later" goes with it for now. |
+| `recommendation_reason` | yes | One or two sentences saying why. When it's a close call, say so and say what would tip it. |
+| `needed_for` | no | The first work that can't start until this is settled, as words that finish "Claude asks you again before …": "the first issue that saves a booking". |
 | `tradeoffs` | yes | Matrix rows: `{ "dimension": "…", "values": { "<option id>": "…" } }`. Use 3–6 dimensions and fill a cell for every option. |
 | `costs` | yes | Matrix rows: `{ "item": "…", "values": { … } }`. Cover build time, running cost, complexity, and reversibility. |
 | `risks` | yes | `{ "risk", "severity": "low"\|"medium"\|"high", "mitigation"?, "options"?: [ids] }`. Omit `options` when a risk applies to every choice. |
@@ -57,7 +58,7 @@ Each token is optional, and anything you leave out keeps the template default. V
 }
 ```
 
-Token roles: `bg` page ground · `surface` cards · `sunken` table heads and wells · `fg` text · `muted` secondary text · `line` borders · `accent` primary action and the selected state · `accent-ink` text on the accent · `accent-soft` the selected-option fill · `rec`/`rec-soft` the "Claude's lean" marker · `sev-*` risk severity.
+Token roles: `bg` page ground · `surface` cards · `sunken` table heads and wells · `fg` text · `muted` secondary text · `line` borders · `accent` primary action and the selected state · `accent-ink` text on the accent · `accent-soft` the selected-option fill · `rec`/`rec-soft` the "Claude's pick" marker · `sev-*` risk severity.
 
 Fonts must come from Google Fonts (the only font host artifacts allow) or be system stacks. Always end a stack with a generic fallback. When DESIGN.md defines only a light palette, derive a dark one that keeps the same accent hue with enough contrast. Don't leave dark mode on the defaults while light mode is branded.
 
@@ -72,6 +73,7 @@ Fonts must come from Google Fonts (the only font host artifacts allow) or be sys
     "id": "session-store",
     "title": "Session store",
     "summary": "Sessions need to survive restarts before the beta. This blocks the auth work.",
+    "needed_for": "the first issue that signs someone in",
     "options": [
       { "id": "postgres", "label": "Postgres table", "summary": "Reuse the existing database." },
       { "id": "redis", "label": "Redis", "summary": "Add a cache tier with TTLs." }

@@ -1,11 +1,13 @@
 """Keep the answers to a decision sheet with the app they're about.
 
     apply --folder APP --block FILE   save a pasted block of answers
+    ready --folder APP --issue FILE   say whether work on an issue can start
+    settle --folder APP --decision ID --choice ID   save an answer from the chat
 
 APP is the app's repo, or the folder where its planning files wait. The sheet's
 source is docs/goblin/decisions/<sheet>.json in it.
 
-Exit codes: 0 saved, 1 nothing was saved, and why, 2 wrong command.
+Exit codes: 0 done, 1 stopped, and why, 2 wrong command.
 """
 
 import argparse
@@ -15,6 +17,7 @@ from pathlib import Path
 from goblin.decide.block import Answers, describe, find_sheet_id, read_block
 from goblin.decide.record import decisions_path, save
 from goblin.decide.sheet import DecisionsError, Sheet, read_sheet
+from goblin.decide.unsettled import check_issue, settle
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,12 +25,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Keep the answers to a decision sheet with the app."
     )
-    applying = parser.add_subparsers(required=True).add_parser(
+    commands = parser.add_subparsers(required=True)
+    applying = commands.add_parser(
         "apply", help="save a pasted block of answers in DECISIONS.md"
     )
-    applying.add_argument(
-        "--folder", type=Path, required=True, help="the app's repo or folder"
+    checking = commands.add_parser(
+        "ready", help="stop work that depends on a choice nobody made yet"
     )
+    settling = commands.add_parser(
+        "settle", help="save what the person chose in their own message in the chat"
+    )
+    for command in (applying, checking, settling):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="the app's repo or folder"
+        )
     applying.add_argument(
         "--block",
         type=Path,
@@ -35,6 +46,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="a file with what the person pasted, exactly as it came",
     )
     applying.set_defaults(run=run_apply)
+    checking.add_argument(
+        "--issue", type=Path, required=True, help="a file with the issue's text"
+    )
+    checking.set_defaults(run=run_ready)
+    settling.add_argument("--decision", required=True, help="its ID on the sheet")
+    settling.add_argument(
+        "--choice", action="append", default=[], help="an option's ID on the sheet"
+    )
+    settling.add_argument("--other", default="", help="an answer of their own")
+    settling.add_argument("--note", default="", help="what they said about it")
+    settling.set_defaults(run=run_settle)
     return parser
 
 
@@ -45,6 +67,24 @@ def run_apply(options: argparse.Namespace) -> str:
     answers = read_block(text, sheet)
     changes = save(options.folder, sheet, answers)
     return report(decisions_path(options.folder), sheet, answers, changes)
+
+
+def run_ready(options: argparse.Namespace) -> str:
+    """Say whether work on an issue can start."""
+    return check_issue(options.folder, options.issue.read_text(encoding="utf-8"))
+
+
+def run_settle(options: argparse.Namespace) -> str:
+    """Save one answer that the person gave in the chat."""
+    settled = settle(
+        options.folder,
+        options.decision,
+        options.choice,
+        other=options.other,
+        note=options.note,
+    )
+    chosen = describe(settled.answer, settled.decision)
+    return f"Settled. {settled.decision.title}: {chosen}"
 
 
 def report(page: Path, sheet: Sheet, answers: Answers, changes: list[str]) -> str:
@@ -61,6 +101,10 @@ def report(page: Path, sheet: Sheet, answers: Answers, changes: list[str]) -> st
             decision.title
             for answer, decision in pairs
             if answer.id in answers.unsure_notes
+        ],
+        "Not settled yet. Use the pick for now, and run the ready command before each "
+        "issue:": [
+            decision.title for answer, decision in pairs if not answer.is_settled
         ],
         "They wrote this too, and it isn't saved anywhere yet:": [
             f"Line {line}: {words}" for line, words in answers.rest

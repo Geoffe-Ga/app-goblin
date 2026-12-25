@@ -10,7 +10,7 @@ import re
 from dataclasses import asdict
 from pathlib import Path
 
-from goblin.decide.block import Answer, Answers, describe
+from goblin.decide.block import Answer, Answers, describe, name_the_pick, read_answer
 from goblin.decide.sheet import (
     Decision,
     DecisionsError,
@@ -42,7 +42,7 @@ def save(app: Path, sheet: Sheet, answers: Answers) -> list[str]:
     before = page.read_bytes().decode("utf-8") if page.exists() else TITLE
     after = put_part(before, sheet.id, write_part(sheet, answers))
     changes = _find_changes(app, sheet, answers)
-    held = {"sheet": sheet.id, "answers": [asdict(each) for each in answers.answers]}
+    held = {"sheet": sheet.id, "answers": [_as_data(each) for each in answers.answers]}
     _write_whole(page, after)
     _write_whole(
         answers_path(app, sheet.id),
@@ -59,12 +59,23 @@ def write_part(sheet: Sheet, answers: Answers) -> str:
         f"The options and the case for each are in [the sheet]({source}).",
     ]
     for answer, decision in zip(answers.answers, sheet.decisions, strict=True):
-        choice = f"**{describe(answer, decision)}** (`{decision.id}`)"
-        parts += [f"### {decision.title}", choice]
+        parts += [f"### {decision.title}", _write_choice(answer, decision)]
         if answer.notes:
             lines = answer.notes.split("\n")
             parts.append("\n".join(f"> {line}".rstrip() for line in lines))
     return "\n\n".join(parts)
+
+
+def _write_choice(answer: Answer, decision: Decision) -> str:
+    """Write what was chosen, and say it when that isn't settled."""
+    if answer.is_settled:
+        return f"**{describe(answer, decision)}** (`{decision.id}`)"
+    pick = name_the_pick(answer, decision)
+    now = f"{pick} for now" if pick else describe(answer, decision)
+    return (
+        f"**Not settled: {now}** (`{decision.id}`)\n\n"
+        f"Ask again before {decision.needed_for}."
+    )
 
 
 def put_part(text: str, sheet_id: str, part: str) -> str:
@@ -107,23 +118,39 @@ def _fingerprint(part: str) -> str:
     return hashlib.sha256(plain.encode()).hexdigest()[:16]
 
 
-def _find_changes(app: Path, sheet: Sheet, answers: Answers) -> list[str]:
-    """Name each decision that had another choice or note the last time."""
+def load_answers(app: Path, sheet: Sheet) -> list[Answer]:
+    """Return the saved answer to each question. One with none is still open.
+
+    Raises:
+        DecisionsError: The file isn't as it was written.
+    """
     path = answers_path(app, sheet.id)
-    if not path.exists():
-        return []
     try:
         held = json.loads(path.read_text(encoding="utf-8"))["answers"]
-        last = {
-            each["id"]: Answer(**each | {"choice": tuple(each["choice"])})
-            for each in held
-        }
-    except (ValueError, KeyError, TypeError) as error:
+        saved = {each["id"]: read_answer(each) for each in held}
+    except FileNotFoundError:
+        saved = {}
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise DecisionsError(f"{path} can't be read: {error!r}") from error
+    return [saved.get(each.id, Answer(each.id)) for each in sheet.decisions]
+
+
+def _as_data(answer: Answer) -> dict[str, object]:
+    """Return an answer the way the page writes it."""
+    held = asdict(answer)
+    if not answer.for_now:
+        del held["for_now"]
+    return held
+
+
+def _find_changes(app: Path, sheet: Sheet, answers: Answers) -> list[str]:
+    """Name each decision that had another choice or note the last time."""
     return [
-        f"{decision.title}: {_say_before(last[answer.id], decision)}"
-        for answer, decision in zip(answers.answers, sheet.decisions, strict=True)
-        if last.get(answer.id, answer) != answer
+        f"{decision.title}: {_say_before(before, decision)}"
+        for before, answer, decision in zip(
+            load_answers(app, sheet), answers.answers, sheet.decisions, strict=True
+        )
+        if before not in {answer, Answer(answer.id)}
     ]
 
 

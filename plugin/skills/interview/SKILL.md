@@ -30,6 +30,8 @@ Show them the summary and ask them to correct it, in the same message as your fi
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file.
 
+**Look for [sensitive data](references/sensitive-data.md) in every message of theirs, the first one included.** That's health, children, money and proof of who someone is. If the app would hold any of it, read that page before you save or answer. It says what to tell them before your next question, and when to advise a professional before anything is designed.
+
 **If their words hold a password or a key,** don't save it or repeat it. Put `[a key was here]` in its place, and tell them to replace the key, because it's now in the chat's history.
 
 **If you can't run code here,** write IDEA.md yourself in this form, and attach it so they can keep it:
@@ -53,12 +55,12 @@ Up to two rounds, with five questions at most in each, and only what would chang
 1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle.
 2. **Ask round one** in one message, under the summary. If their words settle everything, skip to the play-back.
 3. **Save what they answer** with the command from part 1, word for word. Put your questions in a third file and add `--asked questions.txt`, because a "yes" means nothing without them. The new summary covers the idea with their answers in it. Where they said "you choose", it says the choice is App Goblin's.
-4. **Ask round two** only about what the answers opened up or left unclear, under the new summary. Save those answers too.
+4. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Save those answers too.
 
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 
 ## 3. Play it back
 
-Say in a few short lines what you'll take into the next step: who it's for, what the first version does, what it must never do, what it remembers, where it runs and what done looks like. Mark each guess of yours as a guess. Ask whether it's right.
+Say in a few short lines what you'll take into the next step: who it's for, what the first version does, what it must never do, what it remembers, where it runs and what done looks like. If it would hold sensitive data, say which kind and what they chose. Mark each guess of yours as a guess. Ask whether it's right.
 
-A correction changes the play-back, so show it again and ask again. Only after their yes, in their own message in this chat, add it to the end of IDEA.md under the heading `## Interview answers`. That heading is what opens the next step, so don't use it for anything else.
+A correction changes the play-back, so show it again and ask again. Only after their yes, in their own message in this chat, add it to the end of IDEA.md under the heading `## Interview answers`. That heading is what opens the next step, so don't use it for anything else. If they chose to get advice first, the yes waits until they've had it.

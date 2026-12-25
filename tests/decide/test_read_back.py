@@ -3,123 +3,21 @@
 import json
 import re
 from pathlib import Path
-from typing import Any
 
-import decisions
 import pytest
 
-SHEET: dict[str, Any] = {
-    "id": "2026-12-25-salon",
-    "title": "Salon Calls",
-    "decisions": [
-        {
-            "id": "database",
-            "title": "Where bookings live",
-            "options": [
-                {"id": "postgres", "label": "Postgres"},
-                {"id": "sqlite", "label": "SQLite file"},
-            ],
-        },
-        {
-            "id": "reminders",
-            "title": "Reminders",
-            "multi": True,
-            "options": [
-                {"id": "email", "label": "Email"},
-                {"id": "text", "label": "Text message"},
-            ],
-        },
-        {
-            "id": "payments",
-            "title": "Payments",
-            "options": [
-                {"id": "none", "label": "At the desk"},
-                {"id": "card", "label": "Card online"},
-            ],
-        },
-    ],
-}
-# Copied from the page. A note holds a code fence, an accent and a mark that
-# could end the part of DECISIONS.md it goes into.
-NOTE = "Back it up.\n\n```json\n{}\n```\n<!-- end of 2026-12-25-salon, café -->"
-LISTED_NOTE = (
-    "Back it up. / ```json / {} / ``` / <!-- end of 2026-12-25-salon, café -->"
+from tests.decide.salon import (
+    ANSWERS,
+    LIST,
+    LISTED_NOTE,
+    NOTE,
+    SHEET,
+    apply,
+    block,
+    changed,
+    page_of,
+    saved,
 )
-ANSWERS: list[dict[str, Any]] = [
-    {
-        "id": "database",
-        "status": "decided",
-        "choice": ["postgres"],
-        "other": "",
-        "notes": NOTE,
-    },
-    {
-        "id": "reminders",
-        "status": "decided",
-        "choice": ["email", "__other"],
-        "other": "a phone call",
-        "notes": "",
-    },
-    {
-        "id": "payments",
-        "status": "deferred",
-        "choice": ["__defer"],
-        "other": "",
-        "notes": "",
-    },
-]
-LIST = f"""<!-- decide-answers sheet=2026-12-25-salon -->
-# Decisions: Salon Calls
-
-1. **Where bookings live** (`database`): Postgres
-   - Notes: {LISTED_NOTE}
-2. **Reminders** (`reminders`): Email; Other: a phone call
-3. **Payments** (`payments`): Decide later
-"""
-
-
-def block(answers: object = ANSWERS, sheet: str = "2026-12-25-salon") -> str:
-    """Write a block the way the page does."""
-    data = json.dumps(
-        {"sheet": sheet, "answers": answers}, indent=2, ensure_ascii=False
-    )
-    return f"{LIST}\n```json\n{data}\n```"
-
-
-def changed(place: int, **values: object) -> list[dict[str, Any]]:
-    """Return the answers with one of them changed."""
-    return [
-        each | values if number == place else each
-        for number, each in enumerate(ANSWERS)
-    ]
-
-
-@pytest.fixture(name="app")
-def make_app(tmp_path: Path) -> Path:
-    """Make an app's folder that holds the source of a sheet."""
-    folder = tmp_path / "salon"
-    kept = folder / "docs/goblin/decisions"
-    kept.mkdir(parents=True)
-    (kept / f"{SHEET['id']}.json").write_text(json.dumps(SHEET), encoding="utf-8")
-    return folder
-
-
-def apply(app: Path, text: str) -> int:
-    """Save a pasted block."""
-    pasted = app.parent / "pasted.md"
-    pasted.write_bytes(text.encode())
-    return decisions.main(["apply", "--folder", str(app), "--block", str(pasted)])
-
-
-def page_of(app: Path) -> Path:
-    """Return the app's decisions file."""
-    return app / "docs/goblin/DECISIONS.md"
-
-
-def saved(app: Path) -> Any:
-    """Return the saved answers."""
-    path = app / "docs/goblin/decisions/2026-12-25-salon.answers.json"
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_every_answer_and_note_is_saved(
@@ -137,14 +35,17 @@ def test_every_answer_and_note_is_saved(
         "[the sheet](decisions/2026-12-25-salon.json).\n\n"
         f"### Where bookings live\n\n**Postgres** (`database`)\n\n{quoted}\n\n"
         "### Reminders\n\n**Email; Other: a phone call** (`reminders`)\n\n"
-        "### Payments\n\n**Decide later** (`payments`)\n\n"
+        "### Payments\n\n**Not settled: At the desk for now** (`payments`)\n\n"
+        "Ask again before the first issue that takes money.\n\n"
     ) in page
     assert saved(app) == {"sheet": "2026-12-25-salon", "answers": ANSWERS}
     assert capsys.readouterr().out == (
         f"Saved in {page_of(app)}:\n"
         "- Where bookings live: Postgres\n"
         "- Reminders: Email; Other: a phone call\n"
-        "- Payments: Decide later\n"
+        "- Payments: Ask me later (At the desk for now)\n"
+        "Not settled yet. Use the pick for now, and run the ready command before "
+        "each issue:\n- Payments\n"
     )
 
 
@@ -172,7 +73,10 @@ def test_a_note_edited_in_the_list_is_kept(
 
 def test_a_note_added_to_the_list_is_kept(app: Path) -> None:
     """The page wrote no note there, and the person did."""
-    text = block().replace("Decide later\n", "Decide later\n- Notes: Ask Ana\n")
+    text = block().replace(
+        "Ask me later (At the desk for now)\n",
+        "Ask me later (At the desk for now)\n- Notes: Ask Ana\n",
+    )
     assert apply(app, text) == 0
     assert saved(app)["answers"][2]["notes"] == "Ask Ana"
 
@@ -182,7 +86,10 @@ def test_other_words_are_handed_back(
 ) -> None:
     """What isn't an answer is shown with its line, wherever it stands."""
     text = f"Here you go!\n{block()}\nAnd make it blue."
-    text = text.replace("Decide later\n", "Decide later\nmaybe in spring\n")
+    text = text.replace(
+        "Ask me later (At the desk for now)\n",
+        "Ask me later (At the desk for now)\nmaybe in spring\n",
+    )
     last = text.count("\n") + 1
     assert apply(app, text) == 0
     assert capsys.readouterr().out.endswith(
@@ -203,14 +110,16 @@ def test_a_paste_with_other_line_endings_works(app: Path) -> None:
 def test_an_unanswered_question_shows(app: Path) -> None:
     """A question the person skipped, or left blank, isn't a decision."""
     blank = {"choice": ["__other"], "status": "open"}
-    answers = changed(2, choice=[], status="open")
+    answers = changed(2, choice=[], status="open", for_now=[])
     answers[0] = answers[0] | blank
-    text = block(answers).replace("): Decide later", "): no answer")
+    text = block(answers).replace(
+        "): Ask me later (At the desk for now)", "): no answer"
+    )
     text = text.replace("): Postgres", "): Other: (blank)")
     assert apply(app, text) == 0
     page = page_of(app).read_text(encoding="utf-8")
-    assert "**no answer** (`payments`)" in page
-    assert "**Other: (blank)** (`database`)" in page
+    assert "**Not settled: no answer** (`payments`)" in page
+    assert "**Not settled: Other: (blank)** (`database`)" in page
 
 
 def damage(old: str, new: str) -> str:
@@ -251,6 +160,10 @@ DATABASE, REMINDERS, PAYMENTS = 14, 23, 33
             REMINDERS,
             "Reminders: it has more than one choice",
         ),
+        (block(changed(2, for_now=["cash"])), PAYMENTS, "cash isn't one of its"),
+        (block(changed(2, for_now=[])), PAYMENTS, "the pick for now doesn't fit"),
+        (block(changed(0, for_now=["sqlite"])), DATABASE, "the pick for now"),
+        (block(changed(2, for_now="none")), PAYMENTS, "isn't made of words"),
         (block(changed(2, status="decided")), PAYMENTS, '"decided" doesn\'t fit'),
         (
             damage("(`database`): Postgres", "(`database`): SQLite file"),
