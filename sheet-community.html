@@ -757,7 +757,7 @@ $('reset').onclick=()=>{state=EMPTY();save();render();$('msg').textContent='Clea
 render();
 }
 </script>
-<script>{const D=JSON.parse(document.getElementById('questions').textContent),L=JSON.parse(document.getElementById('looks').textContent);
+<script>document.querySelector('main').hidden=true;setTimeout(()=>{const D=JSON.parse(document.getElementById('questions').textContent),L=JSON.parse(document.getElementById('looks').textContent);
 const base=Object.fromEntries(D.questions.map(q=>[q.id,q.options[0].id]));
 const rows=[['suggested',{}]];const n=Math.max(...D.questions.map(q=>q.options.length));
 for(let i=1;i<n;i++)rows.push(['option '+(i+1)+(i%2?' dark':''),Object.fromEntries(D.questions.map(q=>[q.id,q.id==='theme'?(i%2?'dark':'light'):q.options[i%q.options.length].id]))]);
@@ -765,5 +765,5 @@ const w=document.createElement('div');w.setAttribute('aria-hidden','true');w.sty
 for(const[t,p]of rows)for(const s of D.screens){const el=document.createElement('div');el.className='w';el.style.minHeight='640px';el.style.width='340px';const k={...base,...p};
 Object.entries(k).forEach(([a,b])=>el.setAttribute('data-'+a,b));L.looks.filter(l=>Object.entries(l.when||{}).every(([a,b])=>k[a]===b)).forEach(l=>{Object.entries(l.colors||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b));Object.entries(l.sizes||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b+'px'))});
 el.innerHTML=document.getElementById('screen-'+s.id).innerHTML;w.append(el)}
-document.querySelector('main').replaceWith(w)}</script></body>
+document.querySelector('main').replaceWith(w)},4000)</script></body>
 </html>
