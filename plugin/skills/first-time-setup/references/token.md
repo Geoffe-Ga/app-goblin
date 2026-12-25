@@ -8,7 +8,7 @@ It takes a computer with a terminal, a paid Claude plan and admin rights on the 
 
 - **Their own:** the first one below.
 - **One they borrow from somebody they trust:** the second one.
-- **A shared one, like in a library, or none:** wait. Until there's a token, they read each pull request and press **Merge** themselves, and building goes on.
+- **A shared one, like in a library, or none:** wait, and go by [the page for a phone](phone.md). Until there's a token, they read each pull request and press **Merge** themselves, and building goes on.
 
 ## On their own computer
 
