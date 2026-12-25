@@ -1,11 +1,13 @@
 """The start skill is the way in, and names only what the plugin has."""
 
+import json
 import re
 from pathlib import Path
 
 import pytest
 import session_start
 import yaml
+from goblin.state.handoff import read_note
 
 PLUGIN = Path(__file__).parents[2] / "plugin"
 SKILL = PLUGIN / "skills" / "start" / "SKILL.md"
@@ -76,3 +78,16 @@ def test_a_new_app_hears_its_limits_before_the_plan_goes_on() -> None:
     assert "before you plan further" in paragraph
     # A real kind here would be run as it stands, whatever they want to build.
     assert after.startswith("KIND\n")
+
+
+def test_the_example_of_a_note_would_be_saved() -> None:
+    """Claude copies the shape that the skill shows."""
+    examples = re.findall(
+        r"^```json\n(.+?)^```",
+        SKILL.read_text(encoding="utf-8"),
+        re.DOTALL | re.MULTILINE,
+    )
+
+    assert [read_note(json.loads(example)).next for example in examples] == [
+        "Build #13 with a failing test first."
+    ]
