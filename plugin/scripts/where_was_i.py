@@ -32,7 +32,8 @@ def look(options: argparse.Namespace, api: str) -> Found:
         on_github = look_in_repo(Client(options.key, api), options.repo)
         if on_github.files or not options.folder:
             return on_github
-        # The repo doesn't hold the plan yet, so it isn't set up.
+        # The repo doesn't hold the plan yet, so it isn't set up. Code can come
+        # first, because repo setup makes the scaffold before it moves the plan in.
         waiting = look_in_folder(options.folder)
         return waiting if waiting.files or waiting.half_built else on_github
     return look_in_folder(options.folder)

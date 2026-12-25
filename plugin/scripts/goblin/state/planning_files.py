@@ -18,7 +18,7 @@ LONGEST_NAME = 60
 
 
 class PlanningFilesError(Exception):
-    """The files can't be moved safely, so nothing was changed."""
+    """The files can't be moved safely. Nothing was replaced or removed."""
 
 
 def waiting_folder(app: str, channel: Path = CHANNEL_FOLDER) -> Path | None:
@@ -49,7 +49,7 @@ def read_waiting(folder: Path) -> dict[str, bytes]:
     paths = _waiting_paths(folder)
     for path in paths.values():
         # A link could bring any file on this computer into the repo.
-        if path.is_symlink():
+        if _behind_a_link(folder, path):
             raise PlanningFilesError(f"{path} is a link. Put the file itself there.")
     files = {name: path.read_bytes() for name, path in paths.items()}
     if not files:
@@ -70,14 +70,23 @@ def copy_into_clone(folder: Path, clone: Path) -> list[str]:
     if not (clone / ".git").exists():
         raise PlanningFilesError(f"{clone} isn't a clone of a repo.")
     files = read_waiting(folder)
-    new = {name: held for name, held in files.items() if not _there(clone / name)}
-    _refuse_differences(clone, {name: files[name] for name in files.keys() - new})
-    for name, held in new.items():
-        (clone / name).parent.mkdir(parents=True, exist_ok=True)
-        with (clone / name).open("xb") as copy:
-            copy.write(held)
-    _refuse_differences(clone, new)
+    _refuse_clashes(clone, files)
+    for name, held in files.items():
+        if not (clone / name).exists():
+            write_new(clone / name, held)
+    if broken := _differences(clone, files):
+        raise PlanningFilesError(
+            f"{', '.join(broken)} didn't arrive whole in {clone}. "
+            "Delete that copy and run this again. The waiting one is safe."
+        )
     return sorted(files)
+
+
+def write_new(path: Path, held: bytes) -> None:
+    """Write a file that isn't there yet, and the folders above it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as copy:
+        copy.write(held)
 
 
 def clear_waiting(client: Client, repo: str, folder: Path) -> list[str]:
@@ -124,7 +133,7 @@ def _waiting_paths(folder: Path) -> dict[str, Path]:
     return {
         f"{PLANNING_FOLDER}/{name}": path
         for name, path in loose.items()
-        if _there(path)
+        if path.exists() or path.is_symlink()
     }
 
 
@@ -133,20 +142,28 @@ def _plain_folder(path: Path) -> bool:
     return path.is_dir() and not path.is_symlink()
 
 
-def _there(path: Path) -> bool:
-    """Say whether anything has this name, a broken link included."""
-    return path.exists() or path.is_symlink()
+def _behind_a_link(top: Path, path: Path) -> bool:
+    """Say whether a link anywhere under the top leads this path elsewhere."""
+    return path.resolve() != top.resolve() / path.relative_to(top)
 
 
-def _refuse_differences(clone: Path, files: dict[str, bytes]) -> None:
-    """Stop when a file in the clone isn't the waiting one, byte for byte."""
-    different = [
-        name
-        for name, held in sorted(files.items())
-        if not (clone / name).is_file() or (clone / name).read_bytes() != held
-    ]
-    if different:
+def _refuse_clashes(clone: Path, files: dict[str, bytes]) -> None:
+    """Stop before anything is written if one file can't go where it should."""
+    linked = [name for name in sorted(files) if _behind_a_link(clone, clone / name)]
+    if linked:
+        raise PlanningFilesError(f"A link in {clone} leads {linked[0]} elsewhere.")
+    there = {name: held for name, held in files.items() if (clone / name).exists()}
+    if different := _differences(clone, there):
         raise PlanningFilesError(
             f"{clone} already has a different {', '.join(different)}. "
             "Ask the person which one to keep."
         )
+
+
+def _differences(clone: Path, files: dict[str, bytes]) -> list[str]:
+    """Name the files in the clone that aren't these, byte for byte."""
+    return [
+        name
+        for name, held in sorted(files.items())
+        if not (clone / name).is_file() or (clone / name).read_bytes() != held
+    ]

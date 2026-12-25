@@ -142,31 +142,69 @@ def test_never_replaces_a_different_file(
     assert held_in(clone / "docs") == {"goblin/SPEC.md": b"theirs"}
 
 
-def test_never_writes_through_a_link(waiting: Path, clone: Path) -> None:
-    """A broken link in the clone would send a file somewhere else."""
+@pytest.mark.parametrize("link", ["docs", "docs/goblin", "docs/goblin/IDEA.md"])
+def test_never_writes_through_a_link(
+    waiting: Path, clone: Path, capsys: pytest.CaptureFixture[str], link: str
+) -> None:
+    """A link in the clone would send the files somewhere else."""
     elsewhere = clone.parent / "elsewhere"
-    (clone / "docs" / "goblin").mkdir(parents=True)
-    (clone / "docs" / "goblin" / "IDEA.md").symlink_to(elsewhere)
+    if not link.endswith(".md"):
+        elsewhere.mkdir()
+    (clone / link).parent.mkdir(parents=True, exist_ok=True)
+    (clone / link).symlink_to(elsewhere)
 
     assert copy(waiting, clone) == 1
-    assert not elsewhere.exists()
+
+    assert "leads docs/goblin/IDEA.md elsewhere" in capsys.readouterr().err
+    assert not elsewhere.exists() or not list(elsewhere.iterdir())
 
 
-@pytest.mark.parametrize("name", ["key.txt", "folder"])
+@pytest.mark.parametrize(
+    "link", ["docs", "docs/goblin", "docs/goblin/more", "docs/goblin/IDEA.md"]
+)
 def test_never_copies_what_a_link_points_to(
-    waiting: Path, clone: Path, capsys: pytest.CaptureFixture[str], name: str
+    tmp_path: Path, clone: Path, capsys: pytest.CaptureFixture[str], link: str
 ) -> None:
     """A link could bring a private file into a public repo."""
-    target = clone.parent / name
-    if name == "folder":
-        target.mkdir()
-    else:
-        target.write_text("private", encoding="utf-8")
-    (waiting / "docs" / "goblin" / name).symlink_to(target)
+    private = write(tmp_path / "private", {"goblin/key.md": b"x", "key.md": b"x"})
+    folder = tmp_path / "linked"
+    (folder / link).parent.mkdir(parents=True)
+    is_file = link.endswith(".md")
+    (folder / link).symlink_to(private / "key.md" if is_file else private)
 
-    assert copy(waiting, clone) == 1
+    assert copy(folder, clone) == 1
+
     assert "is a link" in capsys.readouterr().err
     assert not (clone / "docs").exists()
+
+
+def test_a_broken_loose_link_is_not_overlooked(tmp_path: Path, clone: Path) -> None:
+    """The person thinks there's an idea here, so silence would lose it."""
+    loose = write(tmp_path / "loose", {"SPEC.md": b"spec"})
+    (loose / "IDEA.md").symlink_to(tmp_path / "gone")
+
+    assert copy(loose, clone) == 1
+    assert not (clone / "docs").exists()
+
+
+def test_a_copy_that_arrives_broken_is_reported(
+    waiting: Path,
+    clone: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A full disk can cut a file short."""
+
+    def cut_short(path: Path, held: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(held[:1])
+
+    monkeypatch.setattr("goblin.state.planning_files.write_new", cut_short)
+
+    assert copy(waiting, clone) == 1
+
+    assert "didn't arrive whole" in capsys.readouterr().err
+    assert held_in(waiting) == FILES
 
 
 def test_copies_only_into_a_clone(

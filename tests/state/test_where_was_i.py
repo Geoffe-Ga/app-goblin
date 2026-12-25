@@ -375,6 +375,20 @@ def test_code_in_either_place_goes_to_the_rescue(
     assert answer["step"] == "Rescue"
 
 
+def test_a_scaffold_does_not_hide_the_plan_that_still_waits(
+    tmp_path: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Repo setup stopped halfway: the code is in, and the plan isn't yet."""
+    put_on_github(fake, {})
+    tree = [{"path": "app.py", "type": "blob", "sha": "ab"}]
+    fake.on("GET", TREE, Answer(body={"tree": tree}))
+    folder = str(fill(tmp_path, SCOPED))
+
+    answer = ask(capsys, "--repo", "o/r", "--folder", folder, api=fake.url)
+
+    assert answer["step"] == "Repo"
+
+
 @pytest.mark.parametrize("arguments", [[], ["--repo", "../r"]])
 def test_it_needs_a_place_to_look(arguments: list[str]) -> None:
     """A wrong command gets no step."""
