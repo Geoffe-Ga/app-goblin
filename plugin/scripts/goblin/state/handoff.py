@@ -8,6 +8,7 @@ anybody, so the next thread reads it as claims and compares them with GitHub.
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 from http import HTTPStatus
 from pathlib import Path
@@ -15,7 +16,7 @@ from typing import Any
 
 from goblin.github.client import Client, GitHubError, pick
 from goblin.github.issues import MARKER, is_trusted
-from goblin.github.pages import read_all
+from goblin.github.pages import find_first
 from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import find_secrets
 from goblin.safety.trusted_read import NotOnMainError, read_from_main
@@ -143,25 +144,38 @@ def find_note_on_github(client: Client, repo: str) -> tuple[str, str] | None:
         on_main = read_from_main(client, repo, path)
     except NotOnMainError:
         on_main = None
-    comment = _find_comment(client, repo)
-    if comment and (
-        on_main is None or comment["created_at"] > _date(client, repo, path)
-    ):
+    date = None if on_main is None else _date(client, repo, path)
+    comment = _find_comment(client, repo, date)
+    if comment:
         epic = comment["issue_url"].rpartition("/")[-1]
         text = comment["body"].removeprefix(COMMENT).lstrip()
         return text, f"the handoff note on #{epic} in {repo}"
     return None if on_main is None else (on_main, f"{HANDOFF_FILE} in {repo}")
 
 
-def _find_comment(client: Client, repo: str) -> dict[str, Any] | None:
-    """Return the newest note under an issue. A stranger's doesn't count."""
-    comments = read_all(client, f"/repos/{repo}/issues/comments")
-    notes = [
-        comment
-        for comment in sorted(comments, key=lambda each: str(each["created_at"]))
-        if is_trusted(comment) and (comment["body"] or "").startswith(COMMENT)
-    ]
-    return notes[-1] if notes else None
+def _find_comment(
+    client: Client, repo: str, after: str | None
+) -> dict[str, Any] | None:
+    """Return the newest note under an issue, if it's newer than a time."""
+    newest_first = {"sort": "created", "direction": "desc"}
+    # GitHub leaves out what nobody touched since then. An older comment that was
+    # edited still comes along.
+    since = {"since": after} if after else {}
+    path = f"/repos/{repo}/issues/comments"
+    comment = find_first(client, path, is_note, **newest_first, **since)
+    if comment and after and _time(comment["created_at"]) <= _time(after):
+        return None
+    return comment
+
+
+def is_note(comment: dict[str, Any]) -> bool:
+    """Say whether a comment is a handoff note. A stranger's doesn't count."""
+    return is_trusted(comment) and (comment["body"] or "").startswith(COMMENT)
+
+
+def _time(written: str) -> datetime:
+    """Read a time the way GitHub writes it."""
+    return datetime.fromisoformat(written)
 
 
 def _date(client: Client, repo: str, path: str) -> str:

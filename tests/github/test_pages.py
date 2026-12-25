@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from goblin.github.client import Client, GitHubError
-from goblin.github.pages import IncompleteListError, read_all
+from goblin.github.pages import IncompleteListError, find_first, read_all
 
 from tests.github.fake import Answer, FakeGitHub, set_pages
 
@@ -114,3 +114,30 @@ def test_an_answer_that_is_not_a_list_is_a_failure(
 
     with pytest.raises(GitHubError, match="not a list"):
         read_all(Client("key", fake.url), ISSUES)
+
+
+def test_the_first_that_fits_needs_no_more_pages(fake: FakeGitHub) -> None:
+    """A long history costs one question when the newest item is the one."""
+    items = [{"id": number} for number in range(250)]
+    set_pages(fake, "/list", items, query="direction=desc&")
+    client = Client("not-a-real-key", fake.url)
+
+    def find(wanted: int) -> Any:
+        """Look for one item, and forget the questions from before."""
+        fake.received.clear()
+        return find_first(
+            client, "/list", lambda item: item["id"] == wanted, direction="desc"
+        )
+
+    assert (find(7), len(fake.received)) == ({"id": 7}, 1)
+    assert (find(120), len(fake.received)) == ({"id": 120}, 2)
+    assert (find(999), len(fake.received)) == (None, 4)
+
+
+def test_a_missing_page_isnt_the_end_of_the_search(fake: FakeGitHub) -> None:
+    """The item could have been on it."""
+    set_pages(fake, "/list", [{"id": number} for number in range(150)])
+    fake.on("GET", "/list?per_page=100&page=2", Answer(body=[]))
+
+    with pytest.raises(IncompleteListError, match="page 2 is missing"):
+        find_first(Client("not-a-real-key", fake.url), "/list", lambda _item: False)

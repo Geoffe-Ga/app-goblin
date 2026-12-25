@@ -8,7 +8,13 @@ import handoff
 import pytest
 
 from tests.github.fake import Answer, FakeGitHub, set_pages
-from tests.state.apps import ISSUES, put_file_on_github, put_on_github
+from tests.state.apps import (
+    ISSUES,
+    NEWEST_FIRST,
+    SINCE,
+    put_file_on_github,
+    put_on_github,
+)
 
 NOTE = """\
 # Handoff note
@@ -211,7 +217,9 @@ def test_a_note_that_waits_in_a_folder_is_found(
     assert "| Launch." in note
 
 
-def put_note_under_an_epic(fake: FakeGitHub, at: str, **changes: Any) -> None:
+def put_note_under_an_epic(
+    fake: FakeGitHub, at: str, query: str = NEWEST_FIRST, **changes: Any
+) -> None:
     """Pretend that a thread left a note under epic 4, after an older one."""
     body = "<!-- goblin:handoff -->\n# Handoff note\n\n## Next\n\n{}\n"
     older = {
@@ -227,16 +235,14 @@ def put_note_under_an_epic(fake: FakeGitHub, at: str, **changes: Any) -> None:
         "created_at": at,
         "issue_url": "https://api.github.com/repos/o/r/issues/4",
     }
-    set_pages(fake, f"{ISSUES}/comments", [newer | changes, older])
-    path = "/repos/o/r/commits?path=docs/goblin/HANDOFF.md&per_page=1"
-    dated = {"commit": {"committer": {"date": "2026-12-20T00:00:00Z"}}}
-    fake.on("GET", path, Answer(body=[dated]))
+    set_pages(fake, f"{ISSUES}/comments", [newer | changes, older], query=query)
 
 
 @pytest.mark.parametrize(
     "at, place, words",
     [
         ("2026-12-24T00:00:00Z", "the handoff note on #4 in o/r", "| Build #13."),
+        ("2026-12-20T00:30:00+00:00", "the handoff note on #4 in o/r", "| Build #13."),
         ("2026-12-10T00:00:00Z", "HANDOFF.md in o/r", "| - Reminders (#13)."),
     ],
 )
@@ -250,7 +256,7 @@ def test_the_newest_note_in_the_repo_is_read(
     """A thread that builds leaves its note under the epic."""
     put_note_on_github(fake)
     put_numbers_on_github(fake, {12: MERGED, 13: OPEN})
-    put_note_under_an_epic(fake, at)
+    put_note_under_an_epic(fake, at, NEWEST_FIRST + SINCE)
 
     note, facts = read(fake, capsys)
 
