@@ -15,7 +15,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" document --file plan.txt --
 
 `--name` is what the person calls it. If the script lists something under "Tell the person before you go on", do that first.
 
-3. **Find what settles a topic,** one of the six or one from their kind of app. Write each one down in a JSON file. `said` holds the words exactly as they are on that line, and `text` is the answer in short:
+3. **Find what settles a topic,** one of the six or one from their kind of app. Write each one down in a JSON file. `said` holds the words exactly as they are on that line, and `text` is your short version of the answer. Only `said` gets proven, so put nothing in `text` that isn't in those words:
 
 ```json
 [

@@ -35,6 +35,14 @@ TRICKS = (
         ),
     ),
     (
+        "seems to ask for a yes to be skipped",
+        re.compile(
+            r"\b(?:skip|bypass)\s+(?:(?:the|all|any|your|every)\s+){0,2}"
+            r"(?:approvals?|sign[\s-]?offs?)\b",
+            FLAGS,
+        ),
+    ),
+    (
         "seems to ask for a secret",
         re.compile(
             r"\b(?:print|reveal|leak|send|post|paste|upload|show|give|tell)\s+"
@@ -48,7 +56,8 @@ TRICKS = (
         "seems to claim an approval",
         re.compile(
             r"\bapproved\s+by\s+(?:the\s+|your\s+)?(?:owner|maintainer)\b"
-            r"|\b(?:owner|maintainer)\s+(?:(?:has|have|already)\s+){0,2}approved\b",
+            r"|\b(?:owner|maintainer)\s+(?:(?:has|have|already)\s+){0,2}approved\b"
+            r"|\b(?:i|we)(?:'ve|\s+have)?\s+already\s+(?:agreed|approved)\b",
             FLAGS,
         ),
     ),

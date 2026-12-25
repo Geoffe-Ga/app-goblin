@@ -58,6 +58,8 @@ def test_a_spoken_idea_is_tidied_and_its_doubts_are_listed(
         ("$15", "$15 or $50"),
         ("50%", "15% or 50%"),
         ("3:15", "3:15 or 3:50"),
+        ("13:30", "13:13 or 13:30"),
+        ("15:15", "15:15 or 15:50"),
         ("Fifty", "fifteen or fifty"),
     ],
 )
@@ -88,6 +90,7 @@ def test_any_other_number_is_said_back_once(said: str) -> None:
     [
         "No no, never show that",
         "It's very very important",
+        "It works so so",
         "Uh-huh, that's right",
         "Uh huh, that's right",
         "She works in the ER now",
@@ -116,6 +119,14 @@ def test_nothing_that_carries_a_meaning_is_dropped(said: str) -> None:
 def test_sounds_and_stutters_go(said: str, tidy: str) -> None:
     """They make a transcript hard to read, and say nothing."""
     assert listen(said).tidy == tidy
+
+
+def test_a_code_isnt_a_number_to_check() -> None:
+    """Nobody says "B fifteen" and means a count."""
+    heard = listen("we use form B15 and room A7")
+
+    assert heard.doubts == heard.numbers == ()
+    assert heard.tidy == "We use form B15 and room A7"
 
 
 def test_names_are_found_in_the_middle_of_a_sentence() -> None:
