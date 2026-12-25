@@ -86,8 +86,11 @@ def _is_words(held: Any) -> bool:
 
 
 def _is_counts(held: Any) -> bool:
-    """Say whether something is a number for each name."""
-    return isinstance(held, dict) and all(isinstance(n, int) for n in held.values())
+    """Say whether something is a whole number for each name."""
+    # Python takes true for a 1, and it's no count.
+    return isinstance(held, dict) and all(
+        isinstance(n, int) and not isinstance(n, bool) for n in held.values()
+    )
 
 
 def write_report(contents: Contents, opening: str) -> Report:
