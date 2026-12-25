@@ -14,6 +14,8 @@ git diff
 
 Before that, run `python3 plugin/scripts/cost_note.py check`. If a price was read more than 90 days ago, read its page again and correct `plugin/references/costs.md` in a pull request of its own.
 
+Also run `./scripts/check_directory.sh`. It lists what Claude's directory would still ask for, and [the checklist](directory/checklist.md) says what to do about each one.
+
 The script raises the number in the plugin and the package, and writes the entry in `CHANGELOG.md` from the titles of the pull requests merged since the last release. It refuses a number that isn't higher, and it commits nothing.
 
 Read the entry and fix any line a newcomer wouldn't follow. Then commit, and open a pull request titled `chore(release): 0.2.0`. It passes the same gates as any other. The release is out when it merges.

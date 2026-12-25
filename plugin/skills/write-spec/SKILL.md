@@ -29,7 +29,7 @@ A feature is something the person could name, and could ask to leave out. List e
 - **Needed:** they didn't say it, and the app isn't safe or usable without it.
 - **Added:** you'd suggest it.
 
-Put the ones that matter most first.
+Put the ones that matter most first, and name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
@@ -61,6 +61,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" write --folder path/to/the/app
 ```
 
 It makes `docs/goblin/SPEC.md`. If it exits with anything but 0, nothing was written: fix each line it names in `spec.json`.
+
+Then prove that nothing they settled was left out:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" trace --folder path/to/the/app
+```
+
+It names each answer and decision that no feature carries out. Give it a real place, and never point at a feature that doesn't do it.
 
 **Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
 
@@ -94,4 +102,12 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app 
 
 `SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
 
-Read them everything it prints. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on. Then show both pages and ask for the `scope` yes, the way the `start` skill says. Nothing gets built before that.
+Read them everything it prints. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
+
+Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
+```
+
+Where a size leaves something open, say what you'd do about it in the form of [these four parts](../../references/teaching.md). Nothing gets built before their yes.

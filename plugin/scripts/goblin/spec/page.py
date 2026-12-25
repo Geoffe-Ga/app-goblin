@@ -123,7 +123,7 @@ def say_origin(feature: Feature) -> str:
     origin = ORIGIN_WORDS[feature.origin].format(plain(feature.quote))
     if feature.origin != "added":
         origin += f" {feature.asks_for} is enough for that."
-    return f"{origin} Its ID is `{feature.id}`."
+    return f"{origin} Its ID is `{feature.id}`.{_say_what_it_carries(feature)}"
 
 
 def write_findings(spec: Spec) -> Iterator[str]:
@@ -183,6 +183,12 @@ def _write_need(feature: Feature, need: Need) -> str:
         f"- **From {need.since},** {plain(feature.name)} needs `{need.feature}` at "
         f"{need.at_least} or higher. {plain(need.why)}"
     )
+
+
+def _say_what_it_carries(feature: Feature) -> str:
+    """Name the answers and decisions behind a feature, if it has any."""
+    names = ", ".join(f"`{name}`" for name in feature.carries_out)
+    return f" It carries out {names}." if names else ""
 
 
 def _write_size(stop: str, size: Size) -> Iterator[str]:

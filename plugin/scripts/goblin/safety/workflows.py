@@ -65,6 +65,8 @@ OWN_CODE = re.compile(
 GETS_CODE = re.compile(
     r"\bgh\s+pr\s+checkout\b|\brefs/pull/|\bpull/[^\s/]+/(?:head|merge)\b"
 )
+# A command goes on after a backslash at the end of its line.
+GOES_ON = re.compile(r"\\\n")
 GIT_MOVES = re.compile(
     r"\bgit\b[^\n;|&]*\b(?:fetch|checkout|switch|pull|clone|merge|reset|worktree)\b"
     r"[^\n]*"
@@ -135,7 +137,7 @@ def words(node: Node | None) -> Iterator[Scalar]:
 
 
 def located(text: str) -> Iterator[tuple[int, str]]:
-    """Return each ${{ }}, with how many lines down it starts.
+    """Return each ${{ }}, with the place where it starts.
 
     They come back in the one spelling that the patterns know. GitHub doesn't
     mind capitals, and reads github['head_ref'] like github.head_ref.
@@ -143,7 +145,7 @@ def located(text: str) -> Iterator[tuple[int, str]]:
     for match in EXPRESSION.finditer(text):
         dotted = IN_BRACKETS.sub(r".\1", match[1])
         spelled = re.sub(r"\s*\.\s*", ".", dotted).lower()
-        yield text.count("\n", 0, match.start()), spelled
+        yield match.start(), spelled
 
 
 def expressions(text: str) -> list[str]:
@@ -210,6 +212,7 @@ def their_settings(nodes: list[Node]) -> Iterator[str]:
 
 def script_gets_code(script: str, settings: list[str]) -> bool:
     """Say whether commands fetch a stranger's code."""
+    script = GOES_ON.sub(" ", script)
     if GETS_CODE.search(script):
         return True
     moves = " ".join(match[0] for match in GIT_MOVES.finditer(script))
@@ -230,9 +233,9 @@ def check_step(step: Node, settings: list[str]) -> Iterator[tuple[int, str]]:
     if isinstance(script, Scalar):
         if script_gets_code(script.text, settings):
             yield script.line, RUNS_CODE
-        for down, expression in located(script.text):
+        for at, expression in located(script.text):
             if holds_their_words(expression):
-                yield script.line + down, RUNS_WORDS
+                yield script.line_at(at), RUNS_WORDS
 
 
 def check_job(workflow: Node, job: Node) -> Iterator[tuple[int, str]]:

@@ -241,10 +241,13 @@ def test_every_choice_the_spec_rests_on_is_listed(
     "broken",
     [
         "{",
+        "[3]",
         '[{"id": "x"}]',
         json.dumps([WHOLE | {"ask_again": []}]),
         json.dumps([WHOLE | {"ask_again": {"database": 3}}]),
         json.dumps([WHOLE | {"matters_for": [3]}]),
+        json.dumps([WHOLE | {"matters_for": "database"}]),
+        json.dumps([WHOLE | {"more": "words"}]),
         json.dumps([WHOLE | {"reason": None}]),
     ],
 )

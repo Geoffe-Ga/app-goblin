@@ -41,7 +41,7 @@ class Feature:
     """One thing a person could name, and could ask to leave out.
 
     What was asked for lands at one stop. The pick is the stop the goblin would
-    build, and why.
+    build, and why. It carries out answers and decisions, each named by its ID.
     """
 
     id: str
@@ -52,6 +52,7 @@ class Feature:
     pick: str
     why: str
     needs: tuple[Need, ...]
+    carries_out: tuple[str, ...]
     sizes: tuple[Size, ...]
 
 
@@ -120,6 +121,7 @@ def _build(held: dict[str, Any]) -> Spec:
                 pick=each["pick"],
                 why=one_line(each["why"]),
                 needs=tuple(map(build_need, each.get("needs", []))),
+                carries_out=tuple(each.get("carries_out", ())),
                 sizes=tuple(
                     Size(
                         adds=tuple(map(one_line, size["adds"])),
@@ -177,7 +179,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         where,
         words=("name", "why"),
         may=("quote",),
-        others=("id", "origin", "asks_for", "pick", "needs", "sizes"),
+        others=("id", "origin", "asks_for", "pick", "carries_out", "needs", "sizes"),
     )
     if not re.fullmatch(ID, str(part_of(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
@@ -188,6 +190,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         yield f'{where} was asked for, so it needs the "quote" that asks for it.'
     yield from _check_stops(held, where)
     yield from check_needs(part_of(held, "needs", []), where)
+    yield from check_lines(part_of(held, "carries_out", []), "carries_out", where)
     sizes = part_of(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
         yield f"{where} needs five sizes: {', '.join(STOPS)}."
