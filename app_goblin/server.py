@@ -1,7 +1,8 @@
 """A small MCP server that answers facts about App Goblin.
 
 It's open to anyone, so it holds nothing worth protecting: no accounts, no
-stored questions and no log of what a caller sent.
+stored questions and no log of what a caller sent. All it can keep is how often
+each tool was called on a day.
 """
 
 import logging
@@ -23,6 +24,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from app_goblin import __version__
+from app_goblin.counts import Counts, find_file
 from app_goblin.limits import RateLimit
 from app_goblin.steps import next_step
 
@@ -101,6 +103,19 @@ def caller_of(request: Request[State] | None, *, behind_edge: bool) -> str:
     return request.headers.get("x-real-ip", direct) if behind_edge else direct
 
 
+def count_calls(counts: Counts) -> ServerMiddleware[Any]:
+    """Count each tool call that gets this far, by the tool's name alone."""
+
+    async def check(
+        ctx: ServerRequestContext[Any, Any], call_next: CallNext
+    ) -> HandlerResult:
+        if ctx.method == "tools/call":
+            counts.add((ctx.params or {}).get("name"))
+        return await call_next(ctx)
+
+    return check
+
+
 def slow_down(limit: RateLimit, *, behind_edge: bool) -> ServerMiddleware[Any]:
     """Answer a flood of tool calls with a wait, before any work is done."""
 
@@ -123,25 +138,31 @@ def slow_down(limit: RateLimit, *, behind_edge: bool) -> ServerMiddleware[Any]:
 def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
     """Build the web app: the tools at /mcp and a health check at /health."""
     behind_edge = os.environ.get(BEHIND_EDGE) == "1"
+    tools = [
+        make_tool(
+            current_version,
+            "Current version",
+            "Gives the current version number of the App Goblin plugin. Useful "
+            "for seeing whether an installed copy is out of date.",
+        ),
+        make_tool(
+            next_step,
+            "Next step",
+            "Names the step that an app built with App Goblin is on, and the "
+            "fact that puts it there. Useful when someone asks what comes next.",
+        ),
+    ]
+    middleware = [slow_down(RateLimit(clock=clock), behind_edge=behind_edge)]
+    # After the limit, so a flood neither counts nor writes to the disk.
+    if file := find_file():
+        names = frozenset(tool.name for tool in tools)
+        middleware.append(count_calls(Counts(file, names, __version__)))
     server = MCPServer(
         "App Goblin",
         version=__version__,
         log_level="ERROR",
-        tools=[
-            make_tool(
-                current_version,
-                "Current version",
-                "Gives the current version number of the App Goblin plugin. Useful "
-                "for seeing whether an installed copy is out of date.",
-            ),
-            make_tool(
-                next_step,
-                "Next step",
-                "Names the step that an app built with App Goblin is on, and the "
-                "fact that puts it there. Useful when someone asks what comes next.",
-            ),
-        ],
-        middleware=[slow_down(RateLimit(clock=clock), behind_edge=behind_edge)],
+        tools=tools,
+        middleware=middleware,
     )
     server.custom_route("/health", methods=["GET"])(health)
     # Stateless, so any copy of the server can answer and none remembers a caller.
