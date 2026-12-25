@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "fb960399d716c98eac917e46690e70ed828d3d6b",
+  "commit": "1d8f70c20ea0ff1c986d2e85163f12978a2e6e5e",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -61,11 +61,11 @@
       "scripts/verify_scan_citations.py": "cebdf6d9eb245b2f32ae7bc756600ff94750d5b84416be22c7386dfe419563b2"
     },
     "scope-slider": {
-      "SKILL.md": "3eb604d4233fbb490185613883fa71b8637515f5eb6f2c80b0758dd5fc11feff",
-      "assets/template.html": "113c63cc8bd8f68352dcfba10adf7e0fa52e9f5fe7ab99ad72d42748bdde0e14",
-      "references/example-sheet.json": "c09f5bd0840c24f02da92be7a246f89b10bd8f73b79645c42619377807927650",
-      "references/schema.md": "19dd264c513fca63b788523f2063c9c636f0cca6602ebb291fbfbd67ca7f314f",
-      "scripts/build.py": "7c2ace5abe350c77bced66937aab10ec1c968c4ade69a7b567bad404c24145d8"
+      "SKILL.md": "f058ecd4f0ccc6e304d8f9c75f9a7a10df9e7f645f905073f78f35027c9335fd",
+      "assets/template.html": "c8ae97409f475050cc1273e0d8b5f73a151fa29123cd86923aa64215f6a9112b",
+      "references/example-sheet.json": "79a0b54024a75b4521d1d493c1c6639e3074d98b54e27dd87cdd398fb1f7eccb",
+      "references/schema.md": "addd3b8f0715ccab6d59773a703855d1b753d05679e28b543855840ca05217f8",
+      "scripts/build.py": "ede329c895699fc0fbc3ff5e077ecc937988d13d10310c769444c95942fe03d7"
     },
     "security": {
       "SKILL.md": "5bc6502922ecf73de15795880459d8900d7486ec8b0daf51d01674e7e6c22a90",

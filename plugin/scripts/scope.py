@@ -1,6 +1,7 @@
 """Turn the choices from the scope slider into the plan.
 
-    apply --folder APP --brief FILE   save the choices that a person pasted back
+    apply --folder APP --brief FILE              save the choices they pasted back
+    change --folder APP --feature ID --size Lean  set one feature after that
 
 APP is the app's repo, or the folder where its planning files wait. SPEC.md then
 holds only the chosen sizes, SCOPE.md lists the choices, and the rest goes to "Not
@@ -13,9 +14,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from goblin.scope.brief import Brief, read_brief
-from goblin.scope.pages import count, list_notes, list_risks, save_plan
+from goblin.scope.brief import read_brief
+from goblin.scope.choices import Scope, change, read_scope
+from goblin.scope.pages import count, list_breaks, list_notes, list_risks, save_plan
 from goblin.spec.data import SpecError, read_spec
+from goblin.spec.stops import STOPS
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,12 +26,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Turn the choices from the scope slider into the plan."
     )
-    applying = parser.add_subparsers(required=True).add_parser(
-        "apply", help="save the choices, and cut the rest"
-    )
-    applying.add_argument(
-        "--folder", type=Path, required=True, help="the app's repo or folder"
-    )
+    commands = parser.add_subparsers(required=True)
+    applying = commands.add_parser("apply", help="save the choices, and cut the rest")
+    changing = commands.add_parser("change", help="set one feature to another size")
+    for command in (applying, changing):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="the app's repo or folder"
+        )
     applying.add_argument(
         "--brief",
         type=Path,
@@ -36,6 +40,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="a file with what the person pasted, exactly as it came",
     )
     applying.set_defaults(run=run_apply)
+    changing.add_argument("--feature", required=True, help="its ID in SPEC.md")
+    changing.add_argument("--size", required=True, choices=STOPS)
+    changing.set_defaults(run=run_change)
     return parser
 
 
@@ -44,24 +51,33 @@ def run_apply(options: argparse.Namespace) -> str:
     text = options.brief.read_bytes().decode("utf-8")
     brief = read_brief(text, read_spec(options.folder))
     save_plan(options.folder, brief.scope)
-    return report(brief)
+    return report(brief.scope, brief.rest)
 
 
-def report(brief: Brief) -> str:
+def run_change(options: argparse.Namespace) -> str:
+    """Set one feature to the size the person asked for in the chat."""
+    before = read_scope(options.folder, read_spec(options.folder))
+    scope = change(before, options.feature, options.size)
+    save_plan(options.folder, scope)
+    return report(scope)
+
+
+def report(scope: Scope, rest: tuple[str, ...] = ()) -> str:
     """Say what was saved, and what still needs someone to read it."""
-    scope = brief.scope
     said = (
         f"Saved in SCOPE.md and SPEC.md. The plan is about {count(scope.issues)}, and "
         f"the full spec was about {scope.spec.widest}."
     )
     parts = {
+        "These cuts break something they keep. Ask which way out they want, and set it "
+        "with the change command:": list_breaks(scope),
         "Tell them what these sizes leave open:": list_risks(scope),
         "They wrote this beside the sizes. Where it asks for something else, change "
         "spec.json and make the slider again:": [
             *list_notes(scope),
             *filter(None, scope.note.splitlines()),
         ],
-        "This was in the paste too, and it isn't saved anywhere:": brief.rest,
+        "This was in the paste too, and it isn't saved anywhere:": rest,
     }
     lines = [
         "\n".join([title, *(f"- {line}" for line in held)])

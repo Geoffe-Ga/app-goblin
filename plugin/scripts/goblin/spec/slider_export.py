@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from goblin.decide.page import write_data, write_together
-from goblin.spec.data import STOPS, Feature, Spec, SpecError, spec_path
+from goblin.spec.data import Feature, Spec, SpecError, spec_path
 from goblin.spec.gaps import not_attacked
 from goblin.spec.page import (
     NOTHING,
@@ -16,6 +16,7 @@ from goblin.spec.page import (
     version_of,
     write_page,
 )
+from goblin.spec.stops import STOPS
 from goblin.state.look import PLANNING_FOLDER
 
 # The slider's own words for where a feature came from.
@@ -86,6 +87,15 @@ def _export_feature(feature: Feature) -> dict[str, Any]:
         "asked": STOPS.index(feature.asks_for) + 1,
         "now": len(STOPS),
         "basis": f"{say_pick(feature)} Each size is a guess, counted in issues.",
+        "needs": [
+            {
+                "id": need.feature,
+                "from": STOPS.index(need.since) + 1,
+                "at": STOPS.index(need.at_least) + 1,
+                "why": need.why,
+            }
+            for need in feature.needs
+        ],
         "levels": export_sizes(feature),
     }
     return held | {"quote": feature.quote} if feature.quote else held

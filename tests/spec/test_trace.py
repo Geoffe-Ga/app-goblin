@@ -35,7 +35,7 @@ def test_removing_a_feature_names_what_lost_its_home(
     settled: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The person's own words show what would go missing."""
-    del held["features"][1]
+    del held["features"][1], held["features"][0]["needs"]
 
     assert trace(settled, held) == 1
     assert capsys.readouterr().err.splitlines() == [

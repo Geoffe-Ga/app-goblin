@@ -145,6 +145,8 @@ input[type="range"]::-moz-range-thumb {
 
 .detail { display: grid; gap: 6px; }
 .risk { padding: 8px 12px; border-radius: 8px; background: var(--sunken); border-left: 4px solid var(--sev-med); font-size: 14px; }
+.breaks { display: grid; gap: 8px; }
+.break { padding: 8px 12px; border-radius: 8px; background: var(--rec-soft); border-left: 4px solid var(--sev-high); font-size: 14px; display: grid; gap: 8px; }
 .refs { font-family: var(--font-mono); }
 .field {
   font: inherit; font-size: 14px; width: 100%; padding: 8px 12px; border-radius: 8px;
@@ -264,6 +266,8 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   // No prototype, so a feature id like "constructor" is just a key.
   var state = { stops: Object.create(null), featureNotes: Object.create(null), notes: "" };
   var cards = [];
+  var BY_ID = Object.create(null);
+  DATA.features.forEach(function (f) { BY_ID[f.id] = f; });
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -328,6 +332,28 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     });
     return rows;
   }
+
+  // Each kept feature that a cut leaves without something it needs.
+  function breaks() {
+    var found = [];
+    DATA.features.forEach(function (f) {
+      (f.needs || []).forEach(function (need) {
+        var other = BY_ID[need.id];
+        if (target(f) >= need.from && target(other) < need.at) found.push({ f: f, other: other, need: need });
+      });
+    });
+    return found;
+  }
+  function breakText(b) {
+    return oneLine(b.f.name) + " at " + stopName(target(b.f)) + " needs " + oneLine(b.other.name) + " at " +
+      stopName(b.need.at) + " or higher, and that is at " + stopName(target(b.other)) + ". " + oneLine(b.need.why);
+  }
+  // Two ways out: keep what is needed, or cut what needs it.
+  function waysOut(b) {
+    return [{ f: b.other, stop: b.need.at }, { f: b.f, stop: b.need.from - 1 }];
+  }
+  function wayText(way) { return "Set " + oneLine(way.f.name) + " to " + SCALE[way.stop - 1].name; }
+
   function totalCells(r) {
     return [r.unit, fmt(r.asked), fmt(r.now), fmt(r.target), change(r.now, r.target)];
   }
@@ -382,6 +408,12 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       "## Changes to make",
       moved.length ? moved.map(changeBlock).join("\n\n") : "None. The reviewer kept every feature at its current size."
     ];
+    var broken = breaks();
+    if (broken.length) {
+      parts.push("## Cuts that break something kept\n\n" +
+        "Ask the reviewer which way out to take for each of these before you change anything.\n\n" +
+        broken.map(function (b) { return "- " + breakText(b) + " Ways out: " + waysOut(b).map(wayText).join(", or ") + "."; }).join("\n"));
+    }
     if (kept.length) parts.push("## Keep exactly as they are\n\n" + kept.map(keepLine).join("\n"));
     if (state.notes.trim()) parts.push("## Reviewer notes\n\n" + fenced(state.notes.trim()));
     parts.push("## The scale\n\n" + numbered(SCALE.map(function (s) { return s.name + ": " + s.means; })));
@@ -393,9 +425,11 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     cards.forEach(function (paint) { paint(); });
     var moved = DATA.features.filter(function (f) { return target(f) !== f.now; }).length;
     var rows = totals();
-    $("running").textContent = moved === 0 ? "No changes yet"
+    var broken = breaks().length;
+    $("running").textContent = (moved === 0 ? "No changes yet"
       : moved + (moved === 1 ? " feature" : " features") + " changed: " +
-        rows.map(function (r) { return change(r.now, r.target, r.unit); }).join(" \u00b7 ");
+        rows.map(function (r) { return change(r.now, r.target, r.unit); }).join(" \u00b7 ")) +
+      (broken ? " \u00b7 " + broken + (broken === 1 ? " warning" : " warnings") : "");
     $("totals").textContent = "";
     $("totals").appendChild(h("tr", null));
     TOTAL_HEADS.forEach(function (text) { $("totals").firstChild.appendChild(h("th", { scope: "col", text: text })); });
@@ -428,6 +462,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     var delta = h("span", { class: "delta" });
     var scope = h("p");
     var risk = h("p", { class: "risk" });
+    var warnings = h("div", { class: "breaks" });
     var note = h("input", {
       class: "field", type: "text", placeholder: "Note for Claude (optional)", "aria-label": "Note on " + f.name,
       oninput: function () { state.featureNotes[f.id] = note.value; changed(); }
@@ -437,7 +472,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
         h("span", { class: "chip", "data-tone": f.origin, text: ORIGIN[f.origin].chip }), rel, delta),
       f.quote ? h("p", { class: "small muted", text: "The ask says: \u201c" + f.quote + "\u201d" }) : null,
       h("div", { class: "slider" }, input, stopRow),
-      h("div", { class: "detail" }, scope, risk,
+      h("div", { class: "detail" }, scope, risk, warnings,
         h("p", { class: "small muted", text: "Size in " + unitOf(f) + ". " + f.basis }),
         f.refs && f.refs.length ? h("p", { class: "small muted refs", text: f.refs.join(" \u00b7 ") }) : null),
       note);
@@ -456,6 +491,17 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       scope.textContent = SCALE[t - 1].name + ": " + level.scope;
       risk.textContent = level.risk ? "Risk at this size: " + level.risk : "";
       risk.hidden = !level.risk;
+      warnings.textContent = "";
+      breaks().forEach(function (b) {
+        if (b.f !== f && b.other !== f) return;
+        var actions = h("div", { class: "actions" });
+        waysOut(b).forEach(function (way) {
+          // The button goes away with the warning, so the focus moves to the slider.
+          actions.appendChild(h("button", { class: "btn", type: "button", text: wayText(way),
+            onclick: function () { setStop(way.f, way.stop); changed(); input.focus(); } }));
+        });
+        warnings.appendChild(h("div", { class: "break" }, h("p", { text: breakText(b) }), actions));
+      });
       if (note.value !== (state.featureNotes[f.id] || "")) note.value = state.featureNotes[f.id] || "";
     });
     return card;

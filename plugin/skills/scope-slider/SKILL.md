@@ -15,7 +15,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.0.2
+  version: 1.1.0
 ---
 
 # Scope Slider
@@ -49,6 +49,8 @@ Write a concrete `scope` for each stop, because Claude will later build or cut t
 
 Add a `risk` to every stop that drops something the ask needs, or that removes a security, privacy or data-loss guard. The user has to see that cost when the slider lands there.
 
+Where one feature can't work or isn't safe without another, say so in its `needs`: from which stop, and which stop of the other one is enough. The page warns when a cut breaks that.
+
 ### Step 4: Estimate the Size at Each Stop
 
 Pick the unit that measures this work, measure what exists, and estimate the rest from it. Say in `basis` which numbers are measured. [references/schema.md](references/schema.md#choosing-the-unit) covers the units and the method.
@@ -78,7 +80,16 @@ Tell the user in a sentence or two: move the sliders, press **Copy for Claude**,
 
 ### Step 7: Apply the Pasted Brief
 
-A pasted brief starts with `<!-- scope-slider-choices sheet=<id> -->` and stands on its own. Follow its "How to apply this" section:
+A pasted brief starts with `<!-- scope-slider-choices sheet=<id> -->` and stands on its own.
+
+For an App Goblin spec (the project has `docs/goblin/spec.json`, and `${CLAUDE_PLUGIN_ROOT}/scripts/scope.py` exists), save the brief to a file exactly as it came and let the script write the plan. Read them what it prints, and stop there. `change` sets one feature, for a way out or a size that they give in chat:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder <project> --brief <file>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" change --folder <project> --feature <id> --size Lean
+```
+
+Everywhere else, apply it yourself. If it has a part called "Cuts that break something kept", ask which way out to take for each line first. Then follow its "How to apply this" section:
 
 - `planned`: make the plan or spec match the chosen stops, list what was cut under "Not in this version", and stop for the user's confirmation before building.
 - `built`: make the cuts and additions, run the project's checks, and report estimated against actual size. Don't commit or push until the user says so.

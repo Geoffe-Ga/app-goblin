@@ -113,6 +113,14 @@
       "origin": "added",
       "pick": "Skeletal",
       "why": "Nobody asked, and recording takes someone's time.",
+      "needs": [
+        {
+          "feature": "sign-in",
+          "from": "Solid",
+          "at_least": "Solid",
+          "why": "A recording has a singer's voice on it, and a shared password spreads."
+        }
+      ],
       "sizes": [
         {
           "adds": [],

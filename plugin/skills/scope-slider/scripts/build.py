@@ -41,7 +41,8 @@ FONTS_URL_RE = re.compile(r"https://fonts\.googleapis\.com/css2\?[A-Za-z0-9=&:;,
 MARKER_RE = re.compile(r"<!--__SCOPE_FONTS__-->|/\*__SCOPE_THEME__\*/|__SCOPE_TITLE__|__SCOPE_DATA__")
 
 SHEET_KEYS = {"id", "title", "stage", "source", "work", "unit", "ask", "summary", "unsure", "features", "theme"}
-FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "unit", "basis", "refs", "levels"}
+FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "unit", "basis", "refs", "needs", "levels"}
+NEED_KEYS = {"id", "from", "at", "why"}
 LEVEL_KEYS = {"scope", "size", "risk"}
 THEME_KEYS = {"light", "dark", "fonts", "fontsUrl", "radius", "source"}
 # The same tokens as the decide skill, so one theme block brands both sheets.
@@ -110,11 +111,11 @@ def _check_strings(obj: dict[str, Any], key: str, where: str, problems: list[str
         problems.append(f"{where}: '{key}' must be a list of strings")
 
 
-def _check_stop(feature: dict[str, Any], key: str, where: str, problems: list[str]) -> None:
+def _check_stop(obj: dict[str, Any], key: str, where: str, problems: list[str], *, lowest: int = 1) -> None:
     """Report a marker that is not a whole stop on the scale."""
-    value = feature.get(key)
-    if type(value) is not int or not 1 <= value <= STOPS:
-        problems.append(f"{where}: '{key}' must be a stop from 1 to {STOPS}")
+    value = obj.get(key)
+    if type(value) is not int or not lowest <= value <= STOPS:
+        problems.append(f"{where}: '{key}' must be a stop from {lowest} to {STOPS}")
 
 
 def _check_levels(levels: object, where: str, problems: list[str]) -> None:
@@ -152,6 +153,32 @@ def _check_origin(feature: dict[str, Any], where: str, problems: list[str]) -> N
         problems.append(f"{where}: a 'surfaced' feature was not asked for, so 'asked' must be 1")
 
 
+def _check_needs(needs: object, where: str, problems: list[str]) -> None:
+    """Check the shape of each need. Stop 1 needs nothing, or there would be no way out below it."""
+    if not isinstance(needs, list):
+        problems.append(f"{where}: 'needs' must be a list")
+        return
+    for i, need in enumerate(needs):
+        spot = f"{where}.needs[{i}]"
+        if not isinstance(need, dict):
+            problems.append(f"{spot}: must be an object")
+            continue
+        _check_keys(need, NEED_KEYS, spot, problems)
+        _check_text(need, ("id", "why"), spot, problems, required=True)
+        for key in ("from", "at"):
+            _check_stop(need, key, spot, problems, lowest=2)
+
+
+def _check_needed(features: list[Any], seen: set[str], problems: list[str]) -> None:
+    """Report a need that points at the feature itself, or at nothing on the sheet."""
+    for i, feature in enumerate(features):
+        needs = feature.get("needs") if isinstance(feature, dict) else None
+        for need in needs if isinstance(needs, list) else []:
+            wanted = need.get("id") if isinstance(need, dict) else None
+            if isinstance(wanted, str) and (wanted not in seen or wanted == feature.get("id")):
+                problems.append(f"features[{i}]: 'needs' names '{wanted}', which is not another feature on this sheet")
+
+
 def _check_feature(feature: object, i: int, seen: set[str], problems: list[str]) -> None:
     """Validate one feature and record its id in seen to catch duplicates."""
     where = f"features[{i}]"
@@ -173,6 +200,7 @@ def _check_feature(feature: object, i: int, seen: set[str], problems: list[str])
     _check_stop(feature, "now", where, problems)
     _check_origin(feature, where, problems)
     _check_strings(feature, "refs", where, problems)
+    _check_needs(feature.get("needs", []), where, problems)
     _check_levels(feature.get("levels"), where, problems)
 
 
@@ -259,6 +287,7 @@ def validate(sheet: object) -> None:
     seen: set[str] = set()
     for i, feature in enumerate(features):
         _check_feature(feature, i, seen, problems)
+    _check_needed(features, seen, problems)
     _check_theme(sheet.get("theme"), problems)
     _check_secrets(sheet, problems)
     if problems:

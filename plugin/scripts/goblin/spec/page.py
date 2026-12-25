@@ -9,9 +9,11 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from goblin.spec.data import STOPS, Feature, Size, Spec, SpecError, spec_path
+from goblin.spec.data import Feature, Size, Spec, SpecError, spec_path
 from goblin.spec.facts import Fact
 from goblin.spec.gaps import Gaps, not_attacked
+from goblin.spec.needs import Need
+from goblin.spec.stops import STOPS
 
 LAST_LINE = "<!-- made from {} by {}, fingerprint {} -->"
 MADE = re.compile(
@@ -166,10 +168,20 @@ def _write_feature(feature: Feature) -> Iterator[str]:
     yield f"## {plain(feature.name)}"
     yield say_origin(feature)
     yield plain(say_pick(feature))
+    if feature.needs:
+        yield "\n".join(_write_need(feature, need) for need in feature.needs)
     yield "\n".join(
         line
         for stop, size in zip(STOPS, feature.sizes, strict=True)
         for line in _write_size(stop, size)
+    )
+
+
+def _write_need(feature: Feature, need: Need) -> str:
+    """Say what a feature needs from another one, which goes by its ID."""
+    return (
+        f"- **From {need.since},** {plain(feature.name)} needs `{need.feature}` at "
+        f"{need.at_least} or higher. {plain(need.why)}"
     )
 
 

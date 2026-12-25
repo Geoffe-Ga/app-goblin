@@ -48,6 +48,7 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 - "Done means" is what someone could check when it's built. The smallest size that adds anything needs a line, because it may be the one they pick.
 - Count in issues, each about one small pull request. The number is the total up to that size. It's a guess, so say so when you show it.
 - Add a **risk** where a small size leaves out something that protects people or their data.
+- Say what it **needs** from another feature, like merging by itself needs a review. A cut that breaks that then brings up a warning.
 
 Then pick the size you'd build, and say why in a sentence. The slider shows it beside the size they asked for, and they decide.
 
@@ -101,4 +102,12 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app 
 
 `SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
 
-Read them everything it prints. A note of theirs can ask for more or less than a size holds, so settle each one before you go on. Then show both pages and ask for the `scope` yes, the way the `start` skill says. Nothing gets built before that.
+Read them everything it prints. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
+
+Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
+```
+
+Where a size leaves something open, say what you'd do about it in the form of [these four parts](../../references/teaching.md). Nothing gets built before their yes.

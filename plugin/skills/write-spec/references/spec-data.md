@@ -32,6 +32,14 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
       "asks_for": "Lean",
       "pick": "Solid",
       "why": "Without a way to cancel, people call, and that's what they want to stop.",
+      "needs": [
+        {
+          "feature": "staff-sign-in",
+          "from": "Lean",
+          "at_least": "Lean",
+          "why": "The salon sets its free times there, and nobody else may."
+        }
+      ],
       "carries_out": ["A1", "A2", "A4", "A6"],
       "sizes": [
         {
@@ -106,6 +114,7 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 - **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words.
 - **`asks_for`** is the size where their ask lands, or the smallest one that works for a `needed` feature. Leave it out when the origin is `added`.
 - **`pick`** is the size you'd build, and **`why`** is the reason in a sentence that would sway them.
+- **`needs`** names each other feature that this one can't work without, or isn't safe without. `from` is the smallest size of this one that needs it, Lean or bigger, and `at_least` is the size of the other one that's enough. The slider warns when a cut breaks that. Leave it out if there's nothing.
 - **`carries_out`** names the answers and decisions behind the feature: `A3` for an answer in IDEA.md, and the ID on the sheet for a decision. When two sheets use the same ID, put the sheet's in front, like `2026-12-25-salon/database`. Every one of them needs a feature. An `added` feature may have none.
 - **`sizes`** are five, from Skeletal to Bloated.
 - **`adds`** is what this size has that the one before hasn't. Only the first may be empty, for "not in the app".

@@ -67,6 +67,16 @@ def test_every_feature_and_size_matches_the_spec(
             assert level["scope"].endswith(" ".join(size["adds"]) or "Not in the app.")
 
 
+def test_the_slider_knows_what_needs_what(planned: Path) -> None:
+    """The page warns when a cut breaks a need, so it gets them as numbers."""
+    make_sheet(planned)
+
+    booking, staff, _ = read_sheet(planned)["features"]
+    why = "The salon sets its free times there, and nobody else may."
+    assert booking["needs"] == [{"id": "staff-sign-in", "from": 2, "at": 2, "why": why}]
+    assert staff["needs"] == []
+
+
 def test_the_sheet_says_what_was_asked_and_how_big_it_is(planned: Path) -> None:
     """The slider's words differ from the spec's, and the meaning doesn't."""
     make_sheet(planned)

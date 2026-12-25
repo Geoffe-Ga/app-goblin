@@ -11,9 +11,10 @@ from dataclasses import dataclass, field
 
 from goblin.decide.sheet import ID
 from goblin.scope.choices import Choice, Scope
-from goblin.spec.data import STOPS, Feature, Spec, SpecError
+from goblin.spec.data import Feature, Spec, SpecError
 from goblin.spec.page import version_of, write_page
 from goblin.spec.slider_export import export_sizes
+from goblin.spec.stops import STOPS
 
 START = re.compile(rf"<!--\s*scope-slider-choices sheet={ID}\s*-->")
 FENCE = re.compile(r"`{3,}text")
@@ -28,6 +29,7 @@ TOTALS = "## Estimated size"
 MOVED = "## Changes to make"
 KEPT = "## Keep exactly as they are"
 NOTES = "## Reviewer notes"
+BROKEN = "## Cuts that break something kept"
 SCALE = "## The scale"
 STEPS = "## How to apply this"
 # What the page writes in each part, apart from what the person chose and wrote.
@@ -37,6 +39,8 @@ PAGES_OWN = {
     TOTALS: r"These are estimates.*|\|.*\|",
     MOVED: r"None\. The reviewer .*|- (Estimated impact|Origin|Against the ask"
     r"|What the plan has|Risk the reviewer accepted): .*",
+    # Which cuts break something is worked out again from the spec.
+    BROKEN: r"Ask the reviewer which way out .*|- .* Ways out: .*",
     KEPT: "",
     NOTES: "",
     SCALE: r"\d+\. .*",
@@ -238,6 +242,9 @@ def _check_total(lines: list[str], scope: Scope) -> None:
 def _find_rest(parts: dict[str, _Part]) -> Iterator[str]:
     """Yield the lines that the page didn't write, outside the choices."""
     for heading, part in parts.items():
+        # The page itself writes a fence in these two parts only.
+        if heading not in {ASK, NOTES}:
+            yield from part.fenced
         if heading not in {MOVED, KEPT}:
             yield from _not_the_pages(heading, part.lines)
 

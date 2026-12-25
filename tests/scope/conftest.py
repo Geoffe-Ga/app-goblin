@@ -47,6 +47,12 @@ def data(app: Path, name: str) -> Any:
     return json.loads(page(app, name))
 
 
+def change(app: Path, feature: str, size: str) -> int:
+    """Set one feature to another size."""
+    command = ["change", "--folder", str(app), "--feature", feature, "--size", size]
+    return scope.main(command)
+
+
 def apply(app: Path, text: str) -> int:
     """Save a pasted brief."""
     path = app.parent / "brief.md"

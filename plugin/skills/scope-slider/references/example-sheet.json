@@ -36,6 +36,9 @@
       "now": 4,
       "basis": "Now is measured with git diff --numstat. The other stops are estimates.",
       "refs": ["app/accounts/preferences.py:12"],
+      "needs": [
+        { "id": "daily-job", "from": 4, "at": 2, "why": "A choice of days ahead means nothing if the job doesn't run every day." }
+      ],
       "levels": [
         { "scope": "Not present. Every borrower gets the reminder.", "size": 0, "risk": "Borrowers have no way to turn the emails off." },
         { "scope": "A link in the email that turns reminders off.", "size": 25 },
