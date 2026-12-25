@@ -19,7 +19,7 @@ An ordinary name, email address, phone number or delivery address isn't on this 
 
 ## Say it before your next question
 
-Save their words first, as always. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so the summary and your questions wait.
+Save their words, with a real person's private details left out, as the skill says. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so the summary and your questions wait.
 
 1. **What you noticed,** from their own words.
 2. **What it means for their app.** Who could be hurt if it leaked, and that laws may apply. They differ by country and state, so don't say which ones do, or that the app will follow them.
@@ -49,17 +49,13 @@ End that message by asking which way they want to go, with your pick and the rea
 
 - **Need less:** change the idea so the app doesn't hold it.
 - **Ask first:** go through the questions now, and get the advice before the next step.
-- **Try it with made-up people:** build it to see if it works, with no real person's information in it until they have the advice.
+- **Try it with made-up people:** build it to see if it works, with no real person's information in it until they have the advice. Bring the advice up again when they want real people to use it.
 
 Going on with real people's information and no advice is theirs to decide too. Say the risk once, write down what they chose, and don't argue. Never call the app safe, legal or compliant.
 
 This doesn't count as one of the two rounds. When they've answered, save the answer like any other and ask round one.
 
 Put what you noticed in the summary, like "It would hold children's health information". In the play-back, add a line with the kinds, what they chose, and whether they've had the advice. The next steps read it there. If they chose to ask first, stop after the play-back: their yes comes once they've had the advice.
-
-## Details about a real person
-
-The idea file can end up in a repo that others can read. If their words hold a real person's details, like "my son Theo has asthma", ask before you save them. If they'd rather keep it out, put `[a name was here]` in its place.
 
 ## An example
 

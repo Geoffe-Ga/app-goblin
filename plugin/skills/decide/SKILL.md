@@ -16,7 +16,7 @@ description: >-
   record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # Decide
@@ -78,7 +78,7 @@ The page can always be built again, so keep it out of the repo. The script print
 
 ### Step 5: Publish and Hand Off
 
-- **Artifact tool available:** publish the generated `.html` with `icon: "checklist"` and a one-sentence `description`. The template already meets the artifact page contract, so publish it as-is. Republishing the same file path updates the same link.
+- **Artifact tool available:** publish the generated `.html` with `icon: "checklist"` and a one-sentence `description`. The page is a whole HTML document that needs nothing added, so publish it as it is. Republishing the same file path updates the same link.
 - **No Artifact tool:** open it locally (`open <file>` on macOS, `xdg-open` on Linux) and give the full path.
 
 Then tell the user in a sentence or two: work through the sheet, press **Copy for Claude**, and paste the result here. End the turn. Don't wait or poll for answers.
@@ -129,7 +129,7 @@ User: "/decide should this helper be called `parse_row` or `parse_line`?" There 
 
 ### The user wants to reopen an old sheet
 
-Build the page again from the saved JSON, and change nothing in it. In the browser they used before, their answers are still there. Anywhere else, they paste the block they copied, or the saved answers if the project keeps them, into **Restore answers**.
+Build the page again from the saved JSON, and change nothing in it but what the builder asks for. A sheet from before version 1.2.0 can lack a pick, for example. In the browser they used before, their answers are still there. Anywhere else, they paste the block they copied, or the saved answers if the project keeps them, into **Restore answers**.
 
 ### The build rejects a theme value
 
@@ -141,7 +141,7 @@ Answers live in that browser only (localStorage). A different browser or device,
 
 ### Copy for Claude did nothing
 
-Some app views block clipboard access. The page then selects the full answer text in the "What gets copied" box for a manual Ctrl+C or ⌘C. That box is always visible at the bottom.
+Some app views block clipboard access. The page then says so and selects the full answer text in the "What gets copied" box, to copy by hand with Ctrl+C, ⌘C or a long press. That box is always visible at the bottom.
 
 ### The build crashes with `FileNotFoundError` on `assets/template.html`
 

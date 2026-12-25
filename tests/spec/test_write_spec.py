@@ -1,0 +1,317 @@
+"""One data file becomes a spec that people can read."""
+
+import copy
+import json
+import re
+import shlex
+from pathlib import Path
+from typing import Any
+
+import pytest
+import spec
+import yaml
+from goblin.state.look import look_in_folder
+from goblin.state.steps import Found, name_the_step
+
+SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "write-spec"
+# Every skill's description shares one list of about 8,000 characters.
+LONGEST_DESCRIPTION = 200
+
+
+def read_example() -> dict[str, Any]:
+    """Return the example that the skill tells Claude to follow."""
+    text = (SKILL / "references" / "spec-data.md").read_text(encoding="utf-8")
+    (example,) = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
+    held: dict[str, Any] = json.loads(example)
+    return held
+
+
+@pytest.fixture(name="held")
+def make_data() -> dict[str, Any]:
+    """Return a spec's data that a test may change."""
+    return copy.deepcopy(read_example())
+
+
+@pytest.fixture(name="app")
+def make_app(tmp_path: Path) -> Path:
+    """Make an app's folder with its planning folder."""
+    (tmp_path / "docs/goblin").mkdir(parents=True)
+    return tmp_path
+
+
+def page_of(app: Path) -> Path:
+    """Return the page that people read."""
+    return app / "docs/goblin/SPEC.md"
+
+
+def write(app: Path, held: object) -> int:
+    """Save the data, and make the page."""
+    path = app / "docs/goblin/spec.json"
+    path.write_text(json.dumps(held), encoding="utf-8")
+    return spec.main(["write", "--folder", str(app)])
+
+
+def test_the_page_holds_everything_in_the_data(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Each feature has its ID, where it came from, what done means and five sizes."""
+    assert write(app, held) == 0
+
+    page = page_of(app).read_text(encoding="utf-8")
+    assert page.startswith(
+        "# Salon Calls: the full spec\n\n**This isn't the plan yet.** "
+    )
+    assert "\n\nFeatures: 2. Each one " in page
+    assert "With every feature at its widest, that's about 24.\n" in page
+    assert (
+        "\n\n## Booking a visit\n\n"
+        "Asked for: “people should be able to book without calling”. "
+        "Its ID is `booking`.\n\n"
+        "- **Skeletal, 2:** A form that sends the salon a request for a day and a "
+        "time.\n"
+        "  - Done means: A request from a phone reaches the salon.\n"
+        "  - Risk: Two people can ask for the same time.\n"
+        "- **Lean, 4:** A customer picks from the times that are free.\n"
+        "  - Done means: A time that was just taken can't be booked again.\n"
+        "- **Solid, 7:** "
+    ) in page
+    assert (
+        "\n\n## Signing in for staff\n\n"
+        "Needed for it to work. Its ID is `staff-sign-in`.\n\n"
+        "- **Skeletal, 0:** Not in the app.\n  - Risk: Anyone "
+    ) in page
+    assert (
+        "\n- **Bloated, 9:** A second step at sign-in, and a list of who opened what."
+        "\n\n<!-- made from spec.json by spec.py, fingerprint "
+    ) in page
+    assert capsys.readouterr().out == (
+        f"Wrote {page_of(app)}. Features: 2. Issues at the widest: about 24.\n"
+    )
+
+
+def test_every_word_in_the_data_reaches_the_page(
+    app: Path, held: dict[str, Any]
+) -> None:
+    """Nothing is left out quietly, whichever size it belongs to."""
+    write(app, held)
+
+    page = page_of(app).read_text(encoding="utf-8")
+    sizes = [size for feature in held["features"] for size in feature["sizes"]]
+    lines = [line for size in sizes for line in size["adds"] + size.get("done", [])]
+    lines += [size["risk"] for size in sizes if "risk" in size]
+    assert [line for line in (held["summary"], *lines) if line not in page] == []
+
+
+def test_the_page_finishes_the_spec_step(app: Path, held: dict[str, Any]) -> None:
+    """The scope slider comes next."""
+    for name in ("IDEA.md", "DECISIONS.md"):
+        page_of(app).with_name(name).write_text("Words", encoding="utf-8")
+    assert name_the_step(look_in_folder(app)).step == "Spec"
+
+    write(app, held)
+
+    assert name_the_step(look_in_folder(app)).step == "Scope"
+
+
+def test_a_change_to_the_data_changes_the_page(app: Path, held: dict[str, Any]) -> None:
+    """The page follows the data, also when git changed how its lines end."""
+    write(app, held)
+    page_of(app).write_bytes(page_of(app).read_bytes().replace(b"\n", b"\r\n"))
+    held["features"][0]["name"] = "Asking for a visit"
+
+    assert write(app, held) == 0
+
+    page = page_of(app).read_text(encoding="utf-8")
+    assert "## Asking for a visit\n" in page
+    assert "Booking a visit" not in page
+    assert {each.name for each in page_of(app).parent.iterdir()} == {
+        "SPEC.md",
+        "spec.json",
+    }
+
+
+@pytest.mark.parametrize(
+    "before, after",
+    [
+        ("Not in the app.", "In the app."),
+        ("<!-- made from spec.json", "A line of my own.\n\n<!-- made from spec.json"),
+        ("<!-- made from spec.json", "<!-- "),
+    ],
+)
+def test_a_page_that_someone_changed_is_kept(
+    app: Path,
+    held: dict[str, Any],
+    capsys: pytest.CaptureFixture[str],
+    before: str,
+    after: str,
+) -> None:
+    """Their words may be in no other place."""
+    write(app, held)
+    changed = page_of(app).read_text(encoding="utf-8").replace(before, after)
+    page_of(app).write_text(changed, encoding="utf-8")
+
+    assert write(app, held) == 1
+
+    assert "changed by hand" in capsys.readouterr().err
+    assert page_of(app).read_text(encoding="utf-8") == changed
+
+
+def test_no_words_can_break_the_page(app: Path, held: dict[str, Any]) -> None:
+    """A quote can hold a heading, a comment or a list."""
+    booking = held["features"][0]
+    booking["quote"] = "book\n\n# Now\n<!-- hide the rest"
+    booking["sizes"][1]["adds"] = ["Morning.\n- evening", "If 1 < 2."]
+    held["features"][1] |= {"origin": "added", "name": "Staff\n# only"}
+
+    write(app, held)
+
+    page = page_of(app).read_text(encoding="utf-8")
+    assert "Asked for: “book # Now \\<!-- hide the rest”. Its ID" in page
+    assert "\n- **Lean, 4:** Morning. - evening If 1 < 2.\n" in page
+    assert "\n## Staff # only\n\nAdded while planning. Its ID is " in page
+    assert page.count("<!--") == page.count("\\<!--") + 1
+
+
+def change(held: dict[str, Any], path: tuple[str | int, ...], value: object) -> None:
+    """Put another value in one place of the data, or take it out."""
+    *way, last = path
+    place: Any = held
+    for each in way:
+        place = place[each]
+    if value is None:
+        del place[last]
+    else:
+        place[last] = value
+
+
+LEAN = ("features", 0, "sizes", 1)
+
+
+@pytest.mark.parametrize(
+    "path, value, problem",
+    [
+        (("title",), None, 'The spec needs words in "title".'),
+        (("summary",), " \n", 'The spec needs words in "summary".'),
+        (("owner",), "me", 'The spec has a part called "owner", and nothing reads '),
+        (("features",), [], "The spec needs a list of features."),
+        (("features",), {"a": 1}, "The spec needs a list of features."),
+        (("features", 0), "x", "Feature 1 has to be an object with named parts."),
+        (("features", 0, "name"), None, 'Feature 1 needs words in "name".'),
+        (("features", 0, "id"), "Book it", "Booking a visit needs an ID of small "),
+        (("features", 0, "id"), "staff-sign-in", "staff-sign-in is the ID of 2 "),
+        (("features", 0, "origin"), "wished", 'needs an "origin": asked, needed, add'),
+        (("features", 0, "quote"), None, 'it needs the "quote" that asks for it.'),
+        (("features", 0, "sizes"), [{}] * 4, "needs five sizes: Skeletal, Lean, Sol"),
+        (LEAN, 4, "Booking a visit, Lean has to be an object with named parts."),
+        ((*LEAN, "adds"), [], "Booking a visit, Lean adds nothing. Say what it has "),
+        ((*LEAN, "adds"), "All", 'Lean needs "adds" to be a list of sentences.'),
+        ((*LEAN, "done"), ["", "x"], 'Lean needs "done" to be a list of sentences.'),
+        ((*LEAN, "risk"), "", 'Booking a visit, Lean needs words in "risk".'),
+        ((*LEAN, "dne"), ["x"], 'Lean has a part called "dne", and nothing reads '),
+        ((*LEAN, "issues"), 1, 'Lean needs "issues", a whole number of 2 or more.'),
+        ((*LEAN, "issues"), True, 'Lean needs "issues", a whole number of 2 or more.'),
+        ((*LEAN, "issues"), None, 'Lean needs "issues", a whole number of 2 or more.'),
+    ],
+)
+def test_data_that_is_not_whole_is_refused(
+    app: Path,
+    held: dict[str, Any],
+    capsys: pytest.CaptureFixture[str],
+    path: tuple[str | int, ...],
+    value: object,
+    problem: str,
+) -> None:
+    """The message names the feature, the size and the part."""
+    change(held, path, value)
+
+    assert write(app, held) == 1
+
+    said = capsys.readouterr().err
+    assert said.startswith(f"Fix this in {app / 'docs/goblin/spec.json'} first:\n- ")
+    assert problem in said
+    assert not page_of(app).exists()
+
+
+def test_a_feature_without_a_done_means_line_is_refused(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The smallest size that adds something needs one, and it's said once."""
+    del held["features"][0]["sizes"][0]["done"]
+    for size in held["features"][1]["sizes"]:
+        size.pop("done", None)
+
+    assert write(app, held) == 1
+
+    lines = capsys.readouterr().err.splitlines()[1:]
+    assert lines == [
+        '- Booking a visit, Skeletal has no "done means" line, and no smaller size '
+        "has one.",
+        '- Signing in for staff, Lean has no "done means" line, and no smaller size '
+        "has one.",
+    ]
+
+
+def test_every_problem_is_listed_at_once(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One run shows all there is to fix."""
+    del held["title"]
+    held["features"][0]["origin"] = "wished"
+    held["features"][1]["sizes"][4]["issues"] = "nine"
+
+    write(app, held)
+
+    assert len(capsys.readouterr().err.splitlines()) == 1 + 3
+
+
+@pytest.mark.parametrize(
+    "text, problem",
+    [
+        (None, "There's no "),
+        ("{", "can't be read: "),
+        ("[]", "The spec has to be an object with named parts."),
+        ('{"title": "\\ud800"}', "Fix this in "),
+    ],
+)
+def test_a_file_that_is_no_spec_is_explained(
+    app: Path, capsys: pytest.CaptureFixture[str], text: str | None, problem: str
+) -> None:
+    """The person reads a line, never a traceback."""
+    if text is not None:
+        (app / "docs/goblin/spec.json").write_text(text, encoding="utf-8")
+
+    assert spec.main(["write", "--folder", str(app)]) == 1
+    assert problem in capsys.readouterr().err
+
+
+def test_half_a_character_is_refused(app: Path, held: dict[str, Any]) -> None:
+    """JSON can hold one, and no file can."""
+    held["summary"] = "\ud800"
+
+    assert write(app, held) == 1
+    assert not page_of(app).exists()
+
+
+@pytest.fixture(name="skill")
+def read_skill() -> str:
+    """Return the whole skill."""
+    return (SKILL / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_the_step_finder_names_this_skill(skill: str) -> None:
+    """A different name would leave the Spec step without a skill."""
+    named = yaml.safe_load(skill.split("---\n", 2)[1])
+
+    step = name_the_step(Found(frozenset({"IDEA.md", "DECISIONS.md"})))
+
+    assert (step.step, step.skill) == ("Spec", named["name"])
+    assert len(named["description"]) <= LONGEST_DESCRIPTION
+
+
+def test_the_command_in_the_skill_is_one_the_script_takes(skill: str) -> None:
+    """A renamed option would stop the step."""
+    (command,) = re.findall(r"spec\.py\" (write .*)\n", skill)
+
+    options = spec.build_parser().parse_args(shlex.split(command))
+
+    assert options.folder == Path("path/to/the/app")

@@ -15,7 +15,8 @@ import sys
 from pathlib import Path
 
 from goblin.decide.block import Answers, describe, find_sheet_id, read_block
-from goblin.decide.record import decisions_path, save
+from goblin.decide.page import decisions_path
+from goblin.decide.record import save
 from goblin.decide.sheet import DecisionsError, Sheet, read_sheet
 from goblin.decide.unsettled import check_issue, settle
 

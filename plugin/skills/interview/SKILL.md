@@ -15,7 +15,7 @@ No app folder yet, or not sure which step this is? Use the `start` skill first.
 ## 1. Write the idea down
 
 1. **Get the idea.** If they haven't said what they want to build, ask that one question. Ask nothing else yet.
-2. **Save their words.** Put what they wrote about the app in a file in a temporary folder, and not in the app's own. Use your file tool and not the shell, which can change characters. Keep every typo, and leave nothing out.
+2. **Save their words.** Put what they wrote about the app in a file in a temporary folder, and not in the app's own. Use your file tool and not the shell, which can change characters. Keep every typo, and leave nothing out, except what the rules below name.
 3. **Save a summary.** Put a sentence or two in a second file: who it's for and what it does. Use only what they said, and guess nothing. It goes in the file and to them, so write "a plant reminder for one person", not "you" or "they".
 4. **Add both to the idea file:**
 
@@ -26,13 +26,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" idea --folder path/to/the/a
 
 The date is the day they said it, where they are. If the script exits with anything but 0, nothing was added: tell the person why.
 
-Show them the summary and ask them to correct it, in the same message as your first questions.
+Show them the summary and ask them to correct it, in the same message as your first questions. If there's sensitive data to talk about, that message goes first, on its own.
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file.
 
 **Look for [sensitive data](references/sensitive-data.md) in every message of theirs, the first one included.** That's health, children, money and proof of who someone is. If the app would hold any of it, read that page before you save or answer. It says what to tell them before your next question, and when to advise a professional before anything is designed.
 
 **If their words hold a password or a key,** don't save it or repeat it. Put `[a key was here]` in its place, and tell them to replace the key, because it's now in the chat's history.
+
+**If they tell you something private about a real person,** like "my son Theo has asthma", put `[a name was here]` in place of the name before you save anything. Do the same for an address or a birthday. The file can end up in a repo that others can read. Say what you left out, and save it as they wrote it only if they ask you to.
 
 **If you can't run code here,** write IDEA.md yourself in this form, and attach it so they can keep it:
 

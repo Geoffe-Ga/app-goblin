@@ -7,7 +7,7 @@ from typing import Any
 import github
 import pytest
 
-from tests.github.fake import Answer, FakeGitHub, set_pages
+from tests.github.fake import Answer, FakeGitHub, issue, set_pages
 from tests.github.script import run
 
 ISSUES = "/repos/o/r/issues"
@@ -20,21 +20,6 @@ def text_file(tmp_path: Path) -> str:
     path = tmp_path / "body.md"
     path.write_text("Do `this`.\nThen thät.\n", encoding="utf-8")
     return str(path)
-
-
-def issue(number: int, **changes: Any) -> dict[str, Any]:
-    """Make up an issue as GitHub sends it."""
-    return {
-        "id": 9000 + number,
-        "number": number,
-        "title": f"Issue {number}",
-        "state": "open",
-        "body": "Words",
-        "labels": [{"name": "Bug", "color": "ff0000"}],
-        "html_url": f"https://github.com/o/r/issues/{number}",
-        "user": {"login": "someone", "type": "User"},
-        "author_association": "OWNER",
-    } | changes
 
 
 def set_issues(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None:
