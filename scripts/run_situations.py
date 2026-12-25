@@ -2,6 +2,7 @@
 
     python3 scripts/run_situations.py            every skill
     python3 scripts/run_situations.py version    only the skills you name
+    python3 scripts/run_situations.py --since COMMIT    only what changed since then
 
 A situation is one JSON file, tests/situations/SKILL/NAME.json. It holds what the
 person said, the folder the skill worked in, the commands it ran with what they
@@ -28,6 +29,7 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN_ROOT = "${CLAUDE_PLUGIN_ROOT}"
 SKILL_DIR = "${CLAUDE_SKILL_DIR}"
+SITUATIONS = Path("tests/situations")
 TIME_LIMIT = 30.0
 
 
@@ -283,24 +285,74 @@ def check(path: Path, plugin: Path) -> bool:
     return True
 
 
-def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
-    """Replay the situations. Finding none to replay is a failure too."""
-    parser = argparse.ArgumentParser(
-        description="Replay recorded situations against the plugin's skills."
+def find_changed(root: Path, since: str) -> set[str]:
+    """Return the skills that may act differently since a commit.
+
+    A file outside the skills, like a script, can be used by any of them.
+
+    Raises:
+        RecordingError: Git doesn't know the commit.
+    """
+    command = ["git", "-C", str(root), "diff", "--name-only", "-z", "--no-renames"]
+    result = subprocess.run(  # nosec B603
+        [*command, "--end-of-options", since, "--", "plugin"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    parser.add_argument("skills", nargs="*", help="only these skills (default: all)")
-    names = parser.parse_args(argv).skills
-    recorded = root / "tests" / "situations"
-    paths = sorted(recorded.rglob("*.json"))
+    if result.returncode:
+        raise RecordingError(f"Git can't compare with {since}.")
+    here = {path.parent.name for path in (root / "plugin/skills").glob("*/SKILL.md")}
+    changed = set()
+    for name in filter(None, result.stdout.split("\0")):
+        parts = PurePosixPath(name).parts
+        changed |= {parts[2]} if parts[1] == "skills" and len(parts) > 3 else here
+    return changed & here
+
+
+def replay_named(root: Path, names: set[str]) -> int:
+    """Replay the situations of these skills, or all of them when none is named."""
+    paths = sorted((root / SITUATIONS).rglob("*.json"))
     if names:
         paths = [path for path in paths if path.parent.name in names]
-    missing = sorted({*names} - {path.parent.name for path in paths})
+    missing = sorted(names - {path.parent.name for path in paths})
     if missing or not paths:
         print(f"No situations for {', '.join(missing) or 'any skill'}", file=sys.stderr)
         return 1
     results = [check(path, root / "plugin") for path in paths]
     print(f"{sum(results)} of {len(results)} situations passed.")
     return 0 if all(results) else 1
+
+
+def replay_changed(root: Path, since: str) -> int:
+    """Replay what changed. A skill with no situations is named, and doesn't fail."""
+    try:
+        changed = find_changed(root, since)
+    except RecordingError as error:
+        print(error, file=sys.stderr)
+        return 1
+    recorded = {path.parent.name for path in (root / SITUATIONS).rglob("*.json")}
+    if unchecked := sorted(changed - recorded):
+        print(f"Changed, with no situations: {', '.join(unchecked)}")
+    if checked := changed & recorded:
+        return replay_named(root, checked)
+    print("No skill with a situation changed.")
+    return 0
+
+
+def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
+    """Replay the situations. Finding none to replay is a failure too."""
+    parser = argparse.ArgumentParser(
+        description="Replay recorded situations against the plugin's skills."
+    )
+    parser.add_argument("skills", nargs="*", help="only these skills (default: all)")
+    parser.add_argument("--since", help="only the skills that changed since a commit")
+    options = parser.parse_args(argv)
+    if options.since is None:
+        return replay_named(root, set(options.skills))
+    if options.skills:
+        parser.error("name the skills or a commit, not both")
+    return replay_changed(root, options.since)
 
 
 if __name__ == "__main__":

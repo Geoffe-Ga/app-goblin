@@ -13,6 +13,9 @@ MANIFEST = "plugin/.claude-plugin/plugin.json"
 PACKAGE = "app_goblin/__init__.py"
 CHANGELOG = "CHANGELOG.md"
 FEATURE = "plugin/feature.txt"
+RUNNER = "scripts/run_situations.py"
+SKILL = "plugin/skills/greet/SKILL.md"
+SITUATION = "tests/situations/greet/hello.json"
 
 
 class Clone:
@@ -21,7 +24,7 @@ class Clone:
     def __init__(self, root: Path) -> None:
         """Copy the release files in and commit them as version 0.1.0."""
         self.root = root
-        for name in ("scripts/release.sh", MANIFEST, PACKAGE):
+        for name in ("scripts/release.sh", RUNNER, MANIFEST, PACKAGE):
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, root / name)
         self.put_version("0.1.0")
@@ -135,6 +138,24 @@ def test_entry_lists_what_people_get_since_the_last_release(clone: Clone) -> Non
     intro, _, older = before.partition("## ")
     assert clone.read(CHANGELOG).startswith(intro + "## 0.2.0 (")
     assert clone.read(CHANGELOG).endswith("\n\n## " + older)
+
+
+def test_a_failing_situation_stops_the_release(clone: Clone) -> None:
+    """The skill lost what the situation leans on, so nothing is written."""
+    clone.change(SKILL, "Say hello first.", "feat: greet")
+    held = '{"said": "hi", "rules": ["Say hello first."]}'
+    clone.change(SITUATION, held, "test: hello")
+    clone.change(SKILL, "Say goodbye.", "feat: leave")
+
+    result = clone.release("0.2.0")
+
+    assert result.returncode == 1
+    assert 'greet/hello: FAILED, for "hi"' in result.stderr
+    assert "Not released: a skill that changed" in result.stderr
+    assert not clone.changed_files()
+
+    clone.change(SKILL, "Say hello first.", "fix: greet again")
+    assert clone.release("0.2.0").returncode == 0
 
 
 def test_second_release_starts_where_the_first_ended(clone: Clone) -> None:

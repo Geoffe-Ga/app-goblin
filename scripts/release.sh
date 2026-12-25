@@ -19,8 +19,9 @@ usage() {
 Usage: $(basename "$0") <version>
 
 Raises the version in the package and the plugin together, and writes the
-changelog entry from the changes merged since the last release. It changes
-three files and commits nothing. See docs/releasing.md for the whole path.
+changelog entry from the changes merged since the last release. First it replays
+the recorded situations of each skill that changed, and stops if one fails. It
+changes three files and commits nothing. See docs/releasing.md for the whole path.
 
 EXAMPLE:
     $(basename "$0") 0.2.0
@@ -101,6 +102,10 @@ is_higher "$NEW" "$CURRENT" ||
 # The last release is the last commit that changed the plugin's version line.
 LAST="$(git log -1 --format=%H -G'^  "version":' -- "$MANIFEST")"
 CHANGES="$(list_changes "$LAST")"
+
+# A skill that changed has to pass its recorded situations. Nothing is written yet.
+python3 scripts/run_situations.py --since "$LAST" ||
+    refuse "a skill that changed no longer fits a situation it was recorded in."
 
 sed "s/^  \"version\": \".*\",\$/  \"version\": \"$NEW\",/" "$MANIFEST" | rewrite "$MANIFEST"
 sed "s/^__version__ = \".*\"\$/__version__ = \"$NEW\"/" "$PACKAGE" | rewrite "$PACKAGE"
