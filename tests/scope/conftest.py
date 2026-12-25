@@ -15,7 +15,6 @@ import pytest
 import scope
 import spec
 from goblin.spec.data import read_spec
-from goblin.spec.page import version_of, write_page
 
 HERE = Path(__file__).parent
 
@@ -33,9 +32,8 @@ def make_app(tmp_path: Path) -> Path:
 @pytest.fixture(name="brief")
 def read_brief_file(app: Path) -> str:
     """Return what the person pastes back."""
-    version = version_of(write_page(read_spec(app)))
     kept = HERE / "brief.md"
-    return kept.read_text(encoding="utf-8").replace("{version}", version)
+    return kept.read_text(encoding="utf-8").replace("{version}", read_spec(app).version)
 
 
 def page(app: Path, name: str) -> str:

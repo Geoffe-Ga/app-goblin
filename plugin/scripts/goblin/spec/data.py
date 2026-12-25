@@ -1,10 +1,11 @@
 """Read a spec's data: its features, where each came from, and five sizes."""
 
+import hashlib
 import json
 import re
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -68,6 +69,28 @@ class Spec:
     facts: tuple[Fact, ...]
     gaps: Gaps
     features: tuple[Feature, ...]
+
+    @property
+    def version(self) -> str:
+        """Return a short name for the sizes there are to choose from.
+
+        The choices are tied to it. A fact, a reason or the page's own words can
+        change without it, because each size still means the same.
+        """
+        held = json.dumps(
+            [
+                {
+                    "id": each.id,
+                    "name": each.name,
+                    "pick": each.pick,
+                    "now": self.now(each),
+                    "needs": [asdict(need) for need in each.needs],
+                    "sizes": [asdict(size) for size in each.sizes],
+                }
+                for each in self.features
+            ]
+        )
+        return hashlib.sha256(held.encode()).hexdigest()[:16]
 
     @property
     def is_in_code(self) -> bool:

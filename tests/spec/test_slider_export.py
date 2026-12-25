@@ -124,19 +124,20 @@ def test_the_sliders_own_builder_takes_it(planned: Path) -> None:
     assert "Salon Calls" in page
 
 
-def test_the_version_is_the_one_on_the_page(
+def test_the_version_changes_with_the_sizes_and_not_with_the_words(
     planned: Path, held: dict[str, Any]
 ) -> None:
-    """The brief brings it back, so choices about an older spec can be told apart."""
+    """The brief brings it back, so choices about other sizes can be told apart."""
     make_sheet(planned)
     first = read_sheet(planned)["work"]
-    page = (planned / "docs/goblin/SPEC.md").read_text(encoding="utf-8")
-    assert f"fingerprint {first.rpartition(' ')[2]} -->\n" in page
 
-    held["summary"] = "Another page."
+    save(planned, held | {"summary": "Another page.", "facts": []})
+    make_sheet(planned)
+    assert read_sheet(planned)["work"] == first
+
+    held["features"][0]["sizes"][0]["adds"] = ["A page with the salon's number."]
     save(planned, held)
     make_sheet(planned)
-
     assert read_sheet(planned)["work"] != first
 
 

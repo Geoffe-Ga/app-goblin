@@ -15,7 +15,6 @@ from goblin.spec.page import (
     page_path,
     say_pick,
     say_unknown,
-    version_of,
     write_page,
 )
 from goblin.spec.stops import STOPS
@@ -61,18 +60,18 @@ def save_slider_input(app: Path, spec: Spec, out: Path, code: Path) -> None:
             "today:\n" + "\n".join(f"- {each}" for each in unseen)
         )
     idea = path.with_name("IDEA.md").read_text(encoding="utf-8")
-    held = export(spec, idea, version_of(page))
+    held = export(spec, idea)
     write_together({out: write_data(held)})
 
 
-def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:
+def export(spec: Spec, idea: str) -> dict[str, Any]:
     """Return the slider's input. It comes back with the version in the brief."""
     return {
         "id": _name_the_sheet(spec.title),
         "title": spec.title,
         "stage": "built" if spec.is_in_code else "planned",
         "source": f"The idea and the interview, from {PLANNING_FOLDER}/IDEA.md",
-        "work": f"The full spec in {PLANNING_FOLDER}/SPEC.md, version {version}",
+        "work": f"The full spec in {PLANNING_FOLDER}/SPEC.md, version {spec.version}",
         "unit": UNIT,
         "first": MATTER_MOST,
         "ask": idea,

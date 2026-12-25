@@ -11,7 +11,6 @@ import pytest
 from goblin.scope.choices import Choice, Scope
 from goblin.scope.pages import save_plan
 from goblin.spec.data import read_spec
-from goblin.spec.page import version_of, write_page
 
 SKILLS = Path(__file__).parents[2] / "plugin/skills"
 IN_THE_REPO = ("server/main.py", "page/index.html", "scripts/check-all.sh")
@@ -55,7 +54,7 @@ def set_scope(app: Path, **sizes: str) -> None:
     choices = tuple(
         Choice(each, sizes.get(each.id, each.pick)) for each in spec.features
     )
-    save_plan(app, Scope(spec, version_of(write_page(spec)), choices))
+    save_plan(app, Scope(spec, spec.version, choices))
 
 
 def change(app: Path, how: Change) -> None:

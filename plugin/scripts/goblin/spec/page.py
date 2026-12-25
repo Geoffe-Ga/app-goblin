@@ -9,6 +9,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+from goblin.scope.words import UNIT, UNIT_MEANS
 from goblin.spec.data import Feature, Size, Spec, SpecError, spec_path
 from goblin.spec.facts import Fact
 from goblin.spec.gaps import Gaps, not_attacked
@@ -26,9 +27,9 @@ purpose. The scope slider trims it next, and nothing gets built before that.
 {summary}
 
 Features: {count}. Each one comes in five sizes, and a size holds everything in the \
-ones before it. The number beside a size is a guess at how many issues it takes in \
-all. An issue is one small piece of work. With every feature at its widest, that's \
-about {issues}. App Goblin's picks come to about {picked}.
+ones before it. The number beside a size is a guess at how many {unit} it takes in \
+all. {meaning} With every feature at its widest, that's about {widest}. App Goblin's \
+picks come to about {picked}.
 
 It builds on [the idea](IDEA.md) and [the decisions](DECISIONS.md)."""
 ORIGIN_WORDS = {
@@ -86,7 +87,9 @@ def write_page(spec: Spec) -> str:
         INTRO.format(
             summary=plain(spec.summary),
             count=len(spec.features),
-            issues=spec.widest,
+            unit=UNIT,
+            meaning=UNIT_MEANS,
+            widest=spec.widest,
             picked=spec.picked,
         ),
     ]
@@ -100,11 +103,6 @@ def finish_page(parts: list[str], source: str, script: str) -> str:
     """Put a page together, with its fingerprint in the last line."""
     page = "\n\n".join(parts)
     return f"{page}\n\n{LAST_LINE.format(source, script, _fingerprint(page))}\n"
-
-
-def version_of(page: str) -> str:
-    """Return the fingerprint in a page's last line."""
-    return page.rsplit(" ", 2)[1]
 
 
 def say_pick(feature: Feature) -> str:
