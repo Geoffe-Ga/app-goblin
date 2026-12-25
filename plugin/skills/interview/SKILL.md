@@ -30,6 +30,14 @@ Show them the summary and ask them to correct it, in the same message as your fi
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file. If they had agreed to the answers, that yes no longer counts: put the change in the answers and go to part 3.
 
+**If they said it out loud,** save the transcript as their words, just as it came. Then work from a tidy copy of it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" voice --file words.txt
+```
+
+A number in square brackets, like `[fifteen or fifty?]`, sounds like another one. Ask which it is, and never pick one, not even in the summary. Say the other numbers and the names back in one go, so they can correct them. A name that starts a sentence isn't on the list, so look for those yourself. Save what they answer like any other words of theirs.
+
 **Look for [sensitive data](references/sensitive-data.md) in every message of theirs, the first one included.** That's health, children, money and proof of who someone is. If the app would hold any of it, read that page before you save or answer. It says what to tell them before your next question, and when to advise a professional before anything is designed.
 
 **If their words hold a password or a key,** don't save it or repeat it. Put `[a key was here]` in its place, and tell them to replace the key, because it's now in the chat's history.
