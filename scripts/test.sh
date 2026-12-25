@@ -114,6 +114,7 @@ if $COVERAGE; then
     PYTEST_ARGS+=(
         --cov=app_goblin
         --cov=plugin/scripts
+        --cov=scripts/review
         --cov-branch
         --cov-report=term-missing
         --cov-report=html

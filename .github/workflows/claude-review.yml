@@ -1,0 +1,87 @@
+name: Claude review
+# The commit in the name lets a script prove which commit a run reviewed.
+run-name: "Review of ${{ github.event.workflow_run.head_sha }}"
+
+# This runs after CI passes, and always from the main branch. A pull request
+# can't change this file, the rules or the scripts that judge it.
+"on":
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+concurrency:
+  group: claude-review-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  review:
+    name: Review
+    # Strangers' forks get no review, because this job holds a key.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Find the pull request and gather the change
+        id: change
+        env:
+          TOKEN_IS_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: ./scripts/review/gather.sh
+
+      - name: Check out the change, to read and never to run
+        if: steps.change.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: pr-head
+          persist-credentials: false
+
+      - name: Set the change's own agent rules aside
+        if: steps.change.outputs.ready == 'true'
+        run: ./scripts/review/set_rules_aside.sh pr-head
+
+      - name: Review
+        id: claude
+        if: steps.change.outputs.ready == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Review one pull request. Read .github/review-rules.md first and
+            follow it. It names every file you need. Answer only with the
+            structured result: "review" is the review in Markdown, "reason" is
+            one or two sentences for the verdict, and "verdict" is LGTM,
+            COMMENTS or CHANGES_REQUESTED.
+          claude_args: >-
+            --max-turns 60
+            --allowed-tools "Read,Grep,Glob"
+            --disallowed-tools "Bash,Write,Edit,WebFetch,WebSearch,Task"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["verdict","reason","review"],"properties":{"verdict":{"type":"string","enum":["LGTM","COMMENTS","CHANGES_REQUESTED"]},"reason":{"type":"string"},"review":{"type":"string"}}}'
+
+      - name: Post the verdict
+        if: ${{ !cancelled() && steps.change.outputs.ready == 'true' }}
+        env:
+          REVIEW: ${{ steps.claude.outputs.structured_output }}
+          NUMBER: ${{ steps.change.outputs.number }}
+        run: ./scripts/review/post.sh
