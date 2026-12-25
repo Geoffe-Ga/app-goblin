@@ -242,6 +242,9 @@ def _check_total(lines: list[str], scope: Scope) -> None:
 def _find_rest(parts: dict[str, _Part]) -> Iterator[str]:
     """Yield the lines that the page didn't write, outside the choices."""
     for heading, part in parts.items():
+        # The page itself writes a fence in these two parts only.
+        if heading not in {ASK, NOTES}:
+            yield from part.fenced
         if heading not in {MOVED, KEPT}:
             yield from _not_the_pages(heading, part.lines)
 

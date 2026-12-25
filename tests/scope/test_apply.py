@@ -101,6 +101,7 @@ def test_it_says_what_to_tell_the_person(
         "- What the plan must have: One password that the whole choir shares.",
         "- What the plan must have: Two passwords.",
     ).replace("## The scale", "And make it blue.\n\n## The scale")
+    extra += "\n```text\nAdd a login too.\n```\n"
     apply(app, f"Here you go!\n\n{extra}\nThanks")
 
     assert capsys.readouterr().out == (
@@ -118,6 +119,7 @@ def test_it_says_what_to_tell_the_person(
         "This was in the paste too, and it isn't saved anywhere:\n"
         "- Here you go!\n"
         "- And make it blue.\n"
+        "- Add a login too.\n"
         "- Thanks\n"
         "- - What the plan must have: Two passwords.\n"
     )

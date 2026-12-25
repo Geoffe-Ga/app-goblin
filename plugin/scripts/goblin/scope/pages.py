@@ -41,7 +41,7 @@ def save_plan(app: Path, scope: Scope) -> None:
     spec_page = page_path(app)
     scope_page = spec_page.with_name("SCOPE.md")
     check_page(spec_page, "spec.json")
-    check_page(scope_page, "the slider")
+    check_page(scope_page, "a note on the slider")
     write_together(
         {
             spec_page: write_plan(scope),
