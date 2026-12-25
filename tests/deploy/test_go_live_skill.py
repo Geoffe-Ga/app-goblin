@@ -1,0 +1,66 @@
+"""The go-live skill gives commands that its scripts take."""
+
+import re
+import shlex
+from pathlib import Path
+
+import cost_note
+import deploy
+import pytest
+import yaml
+from goblin.deploy.prepare import Settings
+from goblin.state.steps import Found, name_the_step
+
+SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "go-live" / "SKILL.md"
+COMMAND = re.compile(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/(\w+)\.py" (.*)')
+
+
+@pytest.fixture(name="text")
+def read_skill() -> str:
+    """Return the whole skill."""
+    return SKILL.read_text(encoding="utf-8")
+
+
+def test_the_step_finder_names_this_skill(text: str) -> None:
+    """A different name would leave the launch without a skill."""
+    files = ("IDEA", "DECISIONS", "SPEC", "SCOPE", "DESIGN")
+    found = Found(
+        files=frozenset(f"{name}.md" for name in files),
+        interview_done=True,
+        has_repo=True,
+        issues="closed",
+    )
+
+    named = yaml.safe_load(text.split("---\n", 2)[1])
+
+    assert named["name"] == name_the_step(found).skill
+
+
+def test_every_command_is_one_the_scripts_take(text: str) -> None:
+    """A renamed option would stop the person halfway."""
+    parsers = {
+        "deploy": deploy.build_parser(),
+        "cost_note": cost_note.build_parser(["railway"]),
+    }
+    commands = COMMAND.findall(text)
+
+    assert {script for script, _ in commands} == {*parsers}
+    for script, words in commands:
+        parsers[script].parse_args(shlex.split(words))
+
+
+def test_the_example_of_a_server_is_one_the_script_takes(text: str) -> None:
+    """People copy the example and change it."""
+    (example,) = re.findall(r"like `(\w+\.\w+:\w+)`", text)
+
+    assert Settings("Salon", "example/salon", example)
+
+
+def test_the_cost_and_the_yes_come_before_railway(text: str) -> None:
+    """Nobody should find out what it costs from a bill."""
+    places = [
+        text.index(words)
+        for words in ("cost_note.py", "wait for their yes", "## 3. Put it on Railway")
+    ]
+
+    assert places == sorted(places)

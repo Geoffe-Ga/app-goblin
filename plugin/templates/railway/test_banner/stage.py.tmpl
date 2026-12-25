@@ -1,0 +1,113 @@
+"""Keep the app a test version until its launch.
+
+Until launched.txt is beside this file, every page says that it's a test version,
+search engines are asked to stay away and nobody can sign up. The launch adds
+that file, after the owner's yes.
+"""
+
+import re
+from pathlib import Path
+
+from starlette.datastructures import MutableHeaders
+from starlette.responses import PlainTextResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+LAUNCHED = Path(__file__).with_name("launched.txt")
+CLOSED = "This is a test version, so nobody can sign up yet."
+MARK = (
+    b'<p role="note" style="position:sticky;top:0;z-index:2147483647;margin:0;'
+    b"padding:8px;background:#fde047;color:#1a1a1a;font:16px/1.4 sans-serif;"
+    b'text-align:center">Test version. Everything here is made up, so please '
+    b"don't enter real details.</p>"
+)
+NOINDEX = {"x-robots-tag": "noindex"}
+
+# Name the address that signs people up like one of these, and it stays closed.
+SIGN_UP = re.compile(
+    r".*/(?:sign[-_]?up|register|registration|create[-_]?account|accounts|users)/*",
+    re.IGNORECASE,
+)
+PARTIAL = 206
+READS = frozenset({"GET", "HEAD", "OPTIONS"})
+BODY = re.compile(rb"<body\b[^>]*>", re.IGNORECASE)
+WHOLE_PAGE = re.compile(rb"<!doctype html|<html\b", re.IGNORECASE)
+
+
+def is_launched() -> bool:
+    """Say whether real people may come in.
+
+    Call this wherever someone could get an account another way, like the answer
+    from a "Sign in with" button.
+    """
+    return LAUNCHED.is_file()
+
+
+class UntilLaunch:
+    """Mark each page and turn sign-ups away, unless the app has launched."""
+
+    def __init__(self, app: ASGIApp, *, launched: bool) -> None:
+        """Take the app, and whether real people may come in."""
+        self.app = app
+        self.launched = launched
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Answer one request."""
+        if self.launched or scope["type"] != "http":
+            await self.app(scope, receive, send)
+        elif scope["method"] not in READS and SIGN_UP.fullmatch(scope["path"]):
+            await PlainTextResponse(CLOSED, 403, NOINDEX)(scope, receive, send)
+        else:
+            await self.app(_ask_plainly(scope), receive, _Marker(scope, send))
+
+
+class _Marker:
+    """Put the mark in a page on its way out, and let everything else through."""
+
+    def __init__(self, scope: Scope, send: Send) -> None:
+        """Take the way out."""
+        self.send = send
+        self.has_body = scope["method"] != "HEAD"
+        self.start: Message | None = None
+        self.page = b""
+
+    async def __call__(self, message: Message) -> None:
+        """Pass one part of the answer on, or hold it until the page is whole."""
+        if message["type"] == "http.response.start":
+            headers = MutableHeaders(scope=message)
+            headers.update(NOINDEX)
+            kind = headers.get("content-type", "")
+            if self.has_body and kind.startswith("text/html"):
+                self.start = message
+                return
+        elif self.start is not None:
+            self.page += message.get("body", b"")
+            if message.get("more_body"):
+                return
+            message = await self.open(self.start)
+        await self.send(message)
+
+    async def open(self, start: Message) -> Message:
+        """Start the answer, and return the page with the mark in it."""
+        # A part of a page has to stay as long as the answer says it is.
+        page = self.page if start["status"] == PARTIAL else add_mark(self.page)
+        headers = MutableHeaders(scope=start)
+        # A browser that kept this page would show the mark after the launch.
+        for name in ("etag", "last-modified"):
+            del headers[name]
+        headers["cache-control"] = "no-store"
+        headers["content-length"] = str(len(page))
+        await self.send(start)
+        return {"type": "http.response.body", "body": page}
+
+
+def add_mark(page: bytes) -> bytes:
+    """Put the mark at the top of a page. A piece of a page stays as it is."""
+    if found := BODY.search(page):
+        return page[: found.end()] + MARK + page[found.end() :]
+    return page + MARK if WHOLE_PAGE.search(page) else page
+
+
+def _ask_plainly(scope: Scope) -> Scope:
+    """Ask for the page itself, because the mark can't go into a zipped one."""
+    headers = [each for each in scope["headers"] if each[0] != b"accept-encoding"]
+    return {**scope, "headers": headers, "extensions": {}}

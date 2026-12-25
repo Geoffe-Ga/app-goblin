@@ -1,6 +1,7 @@
 """Take an app from its repo to an address that people can open.
 
     prepare FOLDER   add the files that a web app needs to run on Railway
+    live FOLDER      check the first live version, and remember its address
 
 Exit codes: 0 done, 1 it wasn't done, and why, 2 wrong command.
 """
@@ -9,8 +10,15 @@ import argparse
 import sys
 from pathlib import Path
 
+from goblin.deploy.first_look import find_problems
 from goblin.deploy.prepare import CannotPrepareError, Settings, prepare
+from goblin.deploy.record import RecordError, change_live
+from goblin.deploy.site import BadAddressError, clean_address, open_site
 from goblin.github.repo import repo_name
+
+
+class NotReadyError(Exception):
+    """The live app isn't what it should be. The message says how."""
 
 
 def run_prepare(options: argparse.Namespace) -> list[str]:
@@ -30,12 +38,25 @@ def run_prepare(options: argparse.Namespace) -> list[str]:
     ]
 
 
+def run_live(options: argparse.Namespace) -> list[str]:
+    """Check the first live version, and remember where it is."""
+    address = clean_address(options.address)
+    if problems := [*find_problems(open_site(address))]:
+        raise NotReadyError("\n".join(["Don't share the link yet.", *problems]))
+    change_live(options.folder, address=address)
+    return [
+        f"{address} is live as a test version, and sign-ups are closed.",
+        "Send docs/goblin/live.json in a pull request.",
+    ]
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
     parser = argparse.ArgumentParser(
         description="Take an app from its repo to an address that people can open."
     )
-    preparing = parser.add_subparsers(dest="command", required=True).add_parser(
+    commands = parser.add_subparsers(dest="command", required=True)
+    preparing = commands.add_parser(
         "prepare", help="add the files that a web app needs to run on Railway"
     )
     preparing.add_argument("folder", type=Path, help="a clone of the app's repo")
@@ -49,6 +70,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--replace", action="store_true", help="replace files that differ"
     )
     preparing.set_defaults(run=run_prepare)
+    looking = commands.add_parser(
+        "live", help="check the first live version, and remember its address"
+    )
+    looking.add_argument("folder", type=Path, help="a clone of the app's repo")
+    looking.add_argument("--address", required=True, help="the one Railway gave it")
+    looking.set_defaults(run=run_live)
     return parser
 
 
@@ -59,6 +86,9 @@ def main(argv: list[str] | None = None) -> int:
         lines = options.run(options)
     except CannotPrepareError as error:
         print(f"Nothing was written. {error}", file=sys.stderr)
+        return 1
+    except (BadAddressError, NotReadyError, RecordError) as error:
+        print(error, file=sys.stderr)
         return 1
     except OSError as error:
         print(f"This stopped before it was done: {error}", file=sys.stderr)

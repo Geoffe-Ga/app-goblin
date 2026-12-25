@@ -10,9 +10,10 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from goblin.deploy.first_look import HEALTH
+
 TEMPLATES = Path(__file__).resolve().parents[3] / "templates" / "railway"
 NEEDED = ("requirements.txt", "package.json", "package-lock.json")
-HEALTH = "/health"
 
 SERVER = re.compile(
     r"(?P<package>[a-z]\w*)(?P<rest>(?:\.[a-z_]\w*)+):(?P<name>[A-Za-z_]\w*)", re.ASCII
@@ -72,6 +73,7 @@ def render(settings: Settings) -> dict[str, str]:
         "dockerignore.tmpl": ".dockerignore",
         "railway.ts.tmpl": ".railway/railway.ts",
         "online.py.tmpl": f"{settings.package}/online.py",
+        "test_banner/stage.py.tmpl": f"{settings.package}/stage.py",
         "test_online.py.tmpl": "tests/test_online.py",
     }
     # One pass, so a value that looks like a blank is never filled in itself.
