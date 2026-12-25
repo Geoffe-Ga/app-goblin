@@ -143,6 +143,20 @@ def steps_with_a_yes(read: Reader) -> frozenset[str]:
     return frozenset(_parse_state(read(STATE_FILE))[APPROVALS])
 
 
+def was_shown(app: Path, step: str) -> bool:
+    """Say whether the person was shown a step's files as they are now.
+
+    Raises:
+        ApprovalError: The app has no folder for its plan, or the state file is
+            damaged.
+        OSError: A file can't be read.
+    """
+    folder = _planning_folder(app)
+    state = _read_state(folder)
+    held = [state[kind][step] for kind in (WAITING, APPROVALS) if step in state[kind]]
+    return any(not _changed(folder, _shown(entry)) for entry in held)
+
+
 def mend(app: Path) -> frozenset[str] | None:
     """Take out what's damaged in the state file, and keep what still holds.
 
