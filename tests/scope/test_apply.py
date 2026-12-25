@@ -18,10 +18,11 @@ def test_the_plan_holds_only_the_chosen_sizes(app: Path, brief: str) -> None:
 
     plan, _, cuts = page(app, "SPEC.md").partition("\n\n## Not in this version\n\n")
     assert plan.startswith("# Choir Songbook: the spec\n\n**This is the plan.** ")
-    assert "about 8 issues in all." in plan
+    assert "about 8 pieces of work in all." in plan
     assert (
         "\n\n## The song list\n\n"
-        "**Lean, about 4 issues.** Asked for: “all our sheet music in one place”. "
+        "**Lean, about 4 pieces of work.** "
+        "Asked for: “all our sheet music in one place”. "
         "Lean is enough for that. Its ID is `songs`.\n\n"
         "- Everyone opens one page with links to the sheet music.\n"
         "- The leader adds and removes songs.\n\n"
@@ -30,7 +31,7 @@ def test_the_plan_holds_only_the_chosen_sizes(app: Path, brief: str) -> None:
         "- A removed song is gone for everyone.\n\n"
         "**What this leaves open:** Two songs with one title look the same.\n\n"
         "## Signing in\n\n"
-        "**Lean, about 1 issue.** Needed for it to work. "
+        "**Lean, about 1 piece of work.** Needed for it to work. "
     ) in plan
     assert "## Not known yet\n\n- May a choir share scans of sheet music? " in plan
     assert "Practice recordings" not in plan
@@ -54,7 +55,7 @@ def test_the_scope_page_lists_sizes_risks_and_notes(app: Path, brief: str) -> No
 
     text = page(app, "SCOPE.md")
     assert (
-        "| Feature | Size | Issues |\n"
+        "| Feature | Size | Pieces of work |\n"
         "|---|---|---|\n"
         "| The song list | Lean | 4 |\n"
         "| Signing in | Lean | 1 |\n"
@@ -108,8 +109,8 @@ def test_it_says_what_to_tell_the_person(
     apply(app, f"Here you go!\n\n{extra}\nThanks")
 
     assert capsys.readouterr().out == (
-        "Saved in SCOPE.md and SPEC.md. The plan is about 8 issues, and the full spec "
-        "was about 39.\n"
+        "Saved in SCOPE.md and SPEC.md. The plan is about 8 pieces of work, and "
+        "the full spec was about 39.\n"
         "Nobody touched these sliders, so they stand at your picks. Say so when you "
         "ask for the yes:\n"
         "- Practice recordings: one for each voice (practice): Skeletal\n"
@@ -154,7 +155,7 @@ def test_nothing_moved_is_a_choice_too(app: Path, brief: str) -> None:
     ]
     top, _, rest = brief.partition("## Estimated size")
     text = (
-        f"{top}## Estimated size\n\n| issues | 6 | 39 | 39 | 0 |\n\n"
+        f"{top}## Estimated size\n\n| pieces of work | 6 | 39 | 39 | 0 |\n\n"
         "## Changes to make\n\n"
         "None. The reviewer kept every feature at its current size.\n\n"
         "## Keep exactly as they are\n\n" + "\n".join(kept) + "\n\n"
@@ -186,7 +187,7 @@ def test_nothing_moved_is_a_choice_too(app: Path, brief: str) -> None:
             "says nothing about Signing in.",
         ),
         ("to Skeletal (1 of 5)", "to Lean (2 of 5)", "come to 10. Part of it changed"),
-        ("| issues |", "| lines |", "The brief doesn't say how big it is."),
+        ("| pieces of work |", "| lines |", "The brief doesn't say how big it is."),
         (
             "## Keep exactly as they are\n\n- Printing: Bloated (",
             "## Keep exactly as they are\n\n- Print: Bloated (",

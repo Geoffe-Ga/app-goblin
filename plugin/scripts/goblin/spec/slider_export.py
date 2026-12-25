@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from goblin.decide.page import write_data, write_together
+from goblin.scope.words import MATTER_MOST, UNIT, UNIT_MEANS, count
 from goblin.spec.data import Feature, Spec, SpecError, spec_path
 from goblin.spec.gaps import not_attacked
 from goblin.spec.page import (
@@ -62,11 +63,13 @@ def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:
         "stage": "planned",
         "source": f"The idea and the interview, from {PLANNING_FOLDER}/IDEA.md",
         "work": f"The full spec in {PLANNING_FOLDER}/SPEC.md, version {version}",
-        "unit": "issues",
+        "unit": UNIT,
+        "first": MATTER_MOST,
         "ask": idea,
         "summary": (
-            f"{spec.summary} The spec is wide on purpose, about {spec.widest} issues. "
-            f"Every slider starts at App Goblin's pick, about {spec.picked} in all."
+            f"{spec.summary} The spec is wide on purpose, about "
+            f"{count(spec.widest)}. Every slider starts at App Goblin's pick, about "
+            f"{spec.picked} in all. {UNIT_MEANS}"
         ),
         "unsure": [
             "Every size is a guess. Nothing is built yet.",
@@ -86,7 +89,7 @@ def _export_feature(feature: Feature) -> dict[str, Any]:
         "asked": STOPS.index(feature.asks_for) + 1,
         "now": len(STOPS),
         "pick": STOPS.index(feature.pick) + 1,
-        "basis": f"{say_pick(feature)} Each size is a guess, counted in issues.",
+        "basis": f"{say_pick(feature)} Each size is a guess.",
         "needs": [
             {
                 "id": need.feature,

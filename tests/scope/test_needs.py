@@ -36,7 +36,7 @@ def test_a_cut_that_breaks_something_kept_is_said_twice(
     assert change(scoped, "practice", "Solid") == 0
 
     said = capsys.readouterr().out
-    assert "The plan is about 11 issues, " in said
+    assert "The plan is about 11 pieces of work, " in said
     assert (
         "These cuts break something they keep. Ask which way out they want, and set "
         f"it with the change command:\n- {BROKEN}\n"

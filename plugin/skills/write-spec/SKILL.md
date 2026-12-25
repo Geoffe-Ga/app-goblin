@@ -29,7 +29,7 @@ A feature is something the person could name, and could ask to leave out. List e
 - **Needed:** they didn't say it, and the app isn't safe or usable without it.
 - **Added:** you'd suggest it.
 
-Put the ones that matter most first, and name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
+Put the ones that matter most first: the slider opens on the first five, so those are the ones the app is nothing without. Name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
@@ -43,7 +43,7 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 | Thorough | The likely edge cases |
 | Bloated | Everything anyone could want from it |
 
-- Each size says what it **adds** to the one before, as something a person could see or do. "Add a phone number" works. "Better forms" doesn't.
+- Each size says what it **adds** to the one before, as something a person could see or do. "Add a phone number" works. "Better forms" doesn't, and neither does "Redis and a job queue": the script refuses a size that only names technology. How it's built comes later, in the issues.
 - What a decision settled holds at every size. If they chose sign-in by email, no size drops it.
 - "Done means" is what someone could check when it's built. The smallest size that adds anything needs a line, because it may be the one they pick.
 - Count in issues, each about one small pull request. The number is the total up to that size. It's a guess, so say so when you show it.

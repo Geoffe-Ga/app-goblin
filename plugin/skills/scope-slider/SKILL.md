@@ -15,7 +15,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.3.0
+  version: 1.4.0
 ---
 
 # Scope Slider
@@ -63,6 +63,7 @@ Write `<date>-<slug>.json` into the session's scratchpad directory if one is lis
 
 - Set `stage` to `planned` when nothing is built yet, or `built` when the work exists. The page's labels and the copied instructions follow it.
 - If the project has a `DESIGN.md`, map it onto `theme` the way `decide` does. Otherwise leave `theme` out.
+- With more than about eight features, put the ones that matter most at the top and set `first` to how many there are, at most five.
 - Keep the same `id` when you revise a sheet the user has already started, so their saved choices survive.
 
 ```bash
