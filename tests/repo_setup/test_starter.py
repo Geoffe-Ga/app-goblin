@@ -13,6 +13,7 @@ import repo_setup
 from goblin.setup.choices import Choices, SetupError, save_page
 from goblin.setup.starter import (
     GENERATOR,
+    PACKAGES,
     Written,
     Yeses,
     add_starter,
@@ -231,10 +232,10 @@ def test_the_starter_is_made_away_from_the_repo(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """It's installed for this one time, and only its files come back."""
-    commands: list[list[str]] = []
+    commands: list[tuple[list[str], Path | None]] = []
 
-    def pretend(command: list[str], minutes: int) -> None:
-        commands.append(command)
+    def pretend(command: list[str], minutes: int, home: Path | None) -> None:
+        commands.append((command, home))
         assert minutes > 0
         if "init" in command:
             made = Path(command[command.index("--output-dir") + 1], "salon", "src")
@@ -246,8 +247,61 @@ def test_the_starter_is_made_away_from_the_repo(
     files = make_starter(Choices("o/salon", "private", BOTH), pretend)
 
     assert files == {"src/a.py": b"1\n"}
-    assert [command[-1] for command in commands] == [GENERATOR, "--no-interactive"]
-    assert not Path(commands[0][0]).exists()
+    [packages, generator, green] = [command for command, _ in commands]
+    assert packages[-5:] == [
+        *("--require-hashes", "--only-binary", ":all:", "-r", str(PACKAGES))
+    ]
+    assert generator[-3:] == ["--no-deps", "--no-build-isolation", GENERATOR]
+    assert green[1] == "init"
+    # Whatever runs the generator's code gets an empty home.
+    homes = [home for _, home in commands]
+    assert homes[0] is None
+    assert homes[1] == homes[2] != Path.home()
+    assert not Path(green[0]).exists()
+
+
+def test_every_package_is_one_version_with_its_fingerprints() -> None:
+    """A newer one that nobody tried here can't slip in."""
+    held = PACKAGES.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+    packages = [line for line in held if not line.startswith("#")]
+
+    assert len(packages) > 9
+    for package in packages:
+        version, *prints = re.split(r"\s+--hash=", package.strip())
+        assert re.fullmatch(r"[a-z0-9-]+==[\w.]+( ; .+)?", version.strip()), version
+        assert prints
+        assert all(re.fullmatch(r"sha256:[0-9a-f]{64}", each) for each in prints)
+
+
+@pytest.mark.parametrize("apps", [[], ["one", "two"]])
+def test_a_generator_that_makes_no_app_is_explained(
+    monkeypatch: pytest.MonkeyPatch, apps: list[str]
+) -> None:
+    """Two would leave open which one is theirs."""
+
+    def pretend(command: list[str], _minutes: int, _home: Path | None) -> None:
+        if "init" in command:
+            for app in apps:
+                Path(command[command.index("--output-dir") + 1], app).mkdir()
+
+    monkeypatch.setattr(venv, "create", lambda *_args, **_named: None)
+
+    with pytest.raises(SetupError, match="exactly one app"):
+        make_starter(Choices("o/salon", "private", BOTH), pretend)
+
+
+def test_a_python_without_its_tools_is_explained(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Some systems ship Python without the part that this takes."""
+
+    def fail(*_args: object, **_named: object) -> None:
+        raise subprocess.CalledProcessError(1, "ensurepip")
+
+    monkeypatch.setattr(venv, "create", fail)
+
+    with pytest.raises(SetupError, match="takes the python3-venv package"):
+        make_starter(Choices("o/salon", "private", BOTH))
 
 
 def test_a_command_that_fails_passes_on_its_last_words() -> None:
@@ -272,8 +326,22 @@ def test_a_command_that_hangs_is_stopped(monkeypatch: pytest.MonkeyPatch) -> Non
         run(["pip"], 5)
 
 
-def test_a_downloaded_program_never_sees_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """It has no use for one, and it runs code from other people."""
+def test_a_program_finds_no_settings_in_an_empty_home(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Sign-ins are usually looked for there."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(Path.home()))
+    script = (
+        "import os, pathlib, sys; "
+        "sys.exit(f\"{pathlib.Path.home()} {'XDG_CONFIG_HOME' in os.environ}\")"
+    )
+
+    with pytest.raises(SetupError, match=re.escape(f"It said: {tmp_path} False")):
+        run([sys.executable, "-c", script], 1, tmp_path)
+
+
+def test_a_key_in_a_variable_is_not_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The generator has no use for one. This is no wall against files, though."""
     monkeypatch.setenv("GH_TOKEN", "not-a-real-key")
     script = "import os, sys; sys.exit('GH_TOKEN' in os.environ)"
 

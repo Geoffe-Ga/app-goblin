@@ -43,12 +43,14 @@ class Result(NamedTuple):
     """What one check found. With a next thing to do, the path stops there.
 
     A check with neither a proof nor a next thing couldn't see its step, and says
-    so by leaving both empty.
+    so by leaving both empty. Waits is for a step that somebody already began, so
+    that nobody begins it a second time.
     """
 
     proof: str = ""
     why: str = ""
     next: str = ""
+    waits: bool = False
 
 
 @dataclass
@@ -197,6 +199,7 @@ def check_first_pull(place: Place) -> Result:
                 why=f"Pull request #{pull['number']} is open.",
                 next=f"Read {pull['html_url']} and press Merge once its checks are "
                 "green.",
+                waits=True,
             )
     return Result(
         why="No pull request has been merged yet.",
