@@ -30,6 +30,7 @@ ATTRIBUTE = re.compile(
     rf"(?<![\w:.-]):?(?P<name>[a-zA-Z][\w-]*)"
     rf"(?:\s*=\s*(?P<value>{QUOTED}|{BRACES}|[^\s\"'{{}}>]+))?"
 )
+IN_BRACES = re.compile(rf"\{{\s*({QUOTED})\s*\}}")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 TITLE = re.compile(r"<title\b[^>]*>\s*\S")
 # These say that something is a picture, and not what it shows.
@@ -85,9 +86,16 @@ def _check_tag(page: str, tag: re.Match[str] | None) -> str:
 def _read_attributes(inside: str) -> dict[str, str]:
     """Return what a tag sets, without the quotes around it."""
     return {
-        found["name"].lower(): (found["value"] or "").strip("\"'")
+        found["name"].lower(): _unwrap(found["value"] or "")
         for found in ATTRIBUTE.finditer(inside)
     }
+
+
+def _unwrap(value: str) -> str:
+    """Take the quotes off a value, and the braces that JSX puts around them."""
+    if held := IN_BRACES.fullmatch(value):
+        value = held[1]
+    return value.strip("\"'")
 
 
 def _inside(page: str, tag: re.Match[str]) -> str:
