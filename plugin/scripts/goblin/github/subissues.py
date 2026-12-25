@@ -130,11 +130,12 @@ def _link(epic: Epic, missing: list[Any]) -> Epic:
         epic.client.request("POST", epic.path, {"sub_issue_id": child["id"]})
     wanted = epic.issue["number"]
     after = read_epic(epic.client, epic.repo, wanted)
-    order = epic.numbers + [child["number"] for child in missing]
-    if absent := [child for child in order if child not in after.numbers]:
+    added = [child["number"] for child in missing]
+    if absent := [child for child in added if child not in after.numbers]:
         raise NotListedYetError(wanted, absent)
     # GitHub doesn't promise where a new one goes, and somebody else may have
-    # added one meanwhile.
+    # added or unlinked one meanwhile.
+    order = [child for child in epic.numbers if child in after.numbers] + added
     return _sort(after, order + [n for n in after.numbers if n not in order])
 
 
