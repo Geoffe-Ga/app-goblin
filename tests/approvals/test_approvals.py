@@ -2,73 +2,36 @@
 
 import json
 from pathlib import Path
-from typing import Any
 
-import approvals
 import pytest
 from goblin.approvals.store import COVERS
 
-MESSAGE = "msg_01AbCdEf"
-FILES = ("IDEA.md", "DECISIONS.md", "SPEC.md", "SCOPE.md", "DESIGN.md", "EPIC.md")
-
-
-@pytest.fixture(name="app")
-def make_app(tmp_path: Path) -> Path:
-    """Make an app with every planning file in place."""
-    planning(tmp_path).mkdir(parents=True)
-    for name in FILES:
-        (planning(tmp_path) / name).write_text(f"# {name}\n\nBook a haircut.\n")
-    return tmp_path
-
-
-def planning(app: Path) -> Path:
-    """Return the folder that holds the plan."""
-    return app / "docs" / "goblin"
-
-
-def run(app: Path, command: str, step: str, *options: str) -> int:
-    """Run one command on this app."""
-    return approvals.main([command, step, "--folder", str(app), *options])
-
-
-def approve(app: Path, step: str, *files: str) -> None:
-    """Show a step's files and record a yes to them."""
-    named = [part for name in files for part in ("--file", name)]
-    assert run(app, "ask", step, *named) == 0
-    assert run(app, "record", step, "--message", MESSAGE) == 0
-
-
-def saved(app: Path) -> dict[str, Any]:
-    """Return what the state file holds."""
-    state: dict[str, Any] = json.loads((planning(app) / "state.json").read_text())
-    return state
-
-
-def save(app: Path, state: object) -> None:
-    """Replace the state file by hand."""
-    (planning(app) / "state.json").write_text(json.dumps(state))
-
-
-def refused(capsys: pytest.CaptureFixture[str]) -> str:
-    """Return the reason, after checking that nothing looks like a success."""
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    return captured.err
+from tests.approvals.apps import (
+    HELD,
+    IN_CHAT,
+    MESSAGE,
+    approve,
+    planning,
+    refused,
+    run,
+    save,
+    saved,
+)
 
 
 @pytest.mark.parametrize("step", COVERS)
 def test_a_yes_counts_while_nothing_changes(
     app: Path, capsys: pytest.CaptureFixture[str], step: str
 ) -> None:
-    """It names the message, and says that the message is what counts."""
+    """The person said yes to these files, and they're still the same."""
     approve(app, step, "EPIC.md")
     capsys.readouterr()
 
-    assert run(app, "check", step) == 0
+    assert run(app, "check", step, *HELD) == 0
 
     answer = capsys.readouterr().out
-    assert f"The {step} yes is message {MESSAGE}, " in answer
-    assert "Go by the message itself." in answer
+    files = ", ".join(sorted({*COVERS[step], "EPIC.md"}))
+    assert answer == f"The {step} yes covers this version of {files}.\n"
 
 
 def test_editing_one_word_of_the_spec_asks_again(
@@ -80,7 +43,7 @@ def test_editing_one_word_of_the_spec_asks_again(
     spec.write_text(spec.read_text().replace("haircut", "massage"))
     capsys.readouterr()
 
-    assert run(app, "check", "scope") == 1
+    assert run(app, "check", "scope", *HELD) == 1
 
     assert refused(capsys) == (
         "SPEC.md changed after the scope yes. Show what changed and ask again.\n"
@@ -96,7 +59,7 @@ def test_a_file_that_is_gone_counts_as_changed(
     (planning(app) / "SPEC.md").write_text("")
     capsys.readouterr()
 
-    assert run(app, "check", "scope") == 1
+    assert run(app, "check", "scope", *HELD) == 1
     assert "SCOPE.md and SPEC.md changed after" in refused(capsys)
 
 
@@ -104,11 +67,11 @@ def test_a_new_yes_covers_the_new_version(app: Path) -> None:
     """It takes the place of the old one."""
     approve(app, "design")
     (planning(app) / "DESIGN.md").write_text("Green, not blue.")
-    assert run(app, "check", "design") == 1
+    assert run(app, "check", "design", *HELD) == 1
 
     approve(app, "design")
 
-    assert run(app, "check", "design") == 0
+    assert run(app, "check", "design", *HELD) == 0
 
 
 def test_a_change_after_it_was_shown_gets_no_yes(
@@ -119,24 +82,24 @@ def test_a_change_after_it_was_shown_gets_no_yes(
     (planning(app) / "IDEA.md").write_text("Another idea.")
     capsys.readouterr()
 
-    assert run(app, "record", "interview", "--message", MESSAGE) == 1
+    assert run(app, "record", "interview", *IN_CHAT) == 1
 
     assert refused(capsys) == (
         "IDEA.md changed after it was shown. Show it and ask again.\n"
     )
-    assert run(app, "check", "interview") == 1
+    assert run(app, "check", "interview", *HELD) == 1
 
 
 def test_one_showing_gives_one_yes(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A later message needs to have been shown something too."""
-    assert run(app, "record", "decisions", "--message", MESSAGE) == 1
+    assert run(app, "record", "decisions", *IN_CHAT) == 1
     assert "Nothing was shown for the decisions yes" in refused(capsys)
 
     approve(app, "decisions")
 
-    assert run(app, "record", "decisions", "--message", MESSAGE) == 1
+    assert run(app, "record", "decisions", *IN_CHAT) == 1
 
 
 def test_a_yes_for_one_step_is_not_a_yes_for_another(
@@ -146,7 +109,7 @@ def test_a_yes_for_one_step_is_not_a_yes_for_another(
     approve(app, "interview")
     capsys.readouterr()
 
-    assert run(app, "check", "scope") == 1
+    assert run(app, "check", "scope", *HELD) == 1
     assert refused(capsys) == "No scope yes is recorded. Show it and ask.\n"
 
 
@@ -157,9 +120,9 @@ def test_a_yes_does_not_stretch_to_another_file(
     approve(app, "epic", "EPIC.md")
     capsys.readouterr()
 
-    assert run(app, "check", "epic", "--file", "EPIC.md") == 0
+    assert run(app, "check", "epic", *HELD, "--file", "EPIC.md") == 0
     capsys.readouterr()
-    assert run(app, "check", "epic", "--file", "SPEC.md") == 1
+    assert run(app, "check", "epic", *HELD, "--file", "SPEC.md") == 1
     assert "The epic yes didn't cover SPEC.md." in refused(capsys)
 
 
@@ -196,7 +159,7 @@ def test_line_endings_do_not_undo_a_yes(app: Path) -> None:
     design = planning(app) / "DESIGN.md"
     design.write_bytes(design.read_bytes().replace(b"\n", b"\r\n"))
 
-    assert run(app, "check", "design") == 0
+    assert run(app, "check", "design", *HELD) == 0
 
 
 @pytest.mark.parametrize("message", ["", "yes, go ahead", "yes\n", "-x", "a" * 101])
@@ -207,7 +170,7 @@ def test_the_message_is_an_id_and_not_its_words(
     assert run(app, "ask", "scope") == 0
     capsys.readouterr()
 
-    assert run(app, "record", "scope", f"--message={message}") == 1
+    assert run(app, "record", "scope", f"--message={message}", "--from", "chat") == 1
 
     assert "id or time" in refused(capsys)
     assert saved(app)["approvals"] == {}
@@ -216,7 +179,18 @@ def test_the_message_is_an_id_and_not_its_words(
 def test_a_time_can_point_to_the_message(app: Path) -> None:
     """Some of Claude's apps give messages no id."""
     assert run(app, "ask", "scope") == 0
-    assert run(app, "record", "scope", "--message", "2026-12-25T02:14:07+00:00") == 0
+    assert (
+        run(
+            app,
+            "record",
+            "scope",
+            "--message",
+            "2026-12-25T02:14:07+00:00",
+            "--from",
+            "chat",
+        )
+        == 0
+    )
 
 
 @pytest.mark.parametrize(
@@ -239,7 +213,7 @@ def test_a_file_in_a_folder_can_be_covered(app: Path) -> None:
 
     approve(app, "decisions", "sheets/decide.json")
 
-    assert run(app, "check", "decisions", "--file", "sheets/decide.json") == 0
+    assert run(app, "check", "decisions", *HELD, "--file", "sheets/decide.json") == 0
 
 
 def test_a_link_is_refused(
@@ -309,7 +283,7 @@ def test_a_damaged_state_file_holds_no_yes(
     """None of its words get through."""
     (planning(app) / "state.json").write_text(text)
 
-    assert run(app, "check", "scope") == 1
+    assert run(app, "check", "scope", *HELD) == 1
 
     assert refused(capsys) == (
         "state.json is damaged, so no yes in it counts. "
@@ -333,5 +307,5 @@ def test_a_made_up_fingerprint_does_not_count(
     """Copying a yes from another app or version gives the wrong one."""
     save(app, {"approvals": {"scope": {"message": f"chat:{MESSAGE}", "files": GOOD}}})
 
-    assert run(app, "check", "scope") == 1
+    assert run(app, "check", "scope", *HELD) == 1
     assert "SCOPE.md and SPEC.md changed after" in refused(capsys)

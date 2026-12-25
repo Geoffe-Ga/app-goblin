@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from goblin.approvals.source import MESSAGE, ApprovalError, Yes, confirm
 from goblin.state.github_state import STATE_FILE
 from goblin.state.look import PLANNING_FOLDER
 
@@ -27,20 +28,12 @@ COVERS: dict[str, tuple[str, ...]] = {
     "leaks": (),
     "refactor": (),
 }
-# A message's id, or its time where messages have none. There's no room for a
-# sentence, because the repo can be public.
-MESSAGE = re.compile(r"[A-Za-z0-9][\w.:+-]{0,99}", re.ASCII)
-NOT_AN_ID = "Give the message's id or time, and none of its words."
 # A bare id looks like a key to the scanners that check each commit.
 POINTER = "chat:"
 FILE_NAME = re.compile(r"\w[\w.-]*(?:/\w[\w.-]*)*", re.ASCII)
 WAITING, APPROVALS = "waiting", "approvals"
 
 Shown = dict[str, str]
-
-
-class ApprovalError(Exception):
-    """There's no yes to go by, and the message says why."""
 
 
 def ask(app: Path, step: str, extra: Iterable[str] = ()) -> list[str]:
@@ -68,7 +61,7 @@ def ask(app: Path, step: str, extra: Iterable[str] = ()) -> list[str]:
     return names
 
 
-def record(app: Path, step: str, message: str) -> list[str]:
+def record(app: Path, step: str, yes: Yes) -> list[str]:
     """Store which message said yes to what was shown.
 
     Returns:
@@ -78,27 +71,35 @@ def record(app: Path, step: str, message: str) -> list[str]:
         ApprovalError: Nothing was shown, or it has changed since.
         OSError: A file can't be read or written.
     """
-    if not MESSAGE.fullmatch(message):
-        raise ApprovalError(NOT_AN_ID)
     folder = _planning_folder(app)
     state = _read_state(folder)
     if step not in state[WAITING]:
         raise ApprovalError(f"Nothing was shown for the {step} yes. Show it first.")
+    # The state is only saved with the yes, so a refusal leaves the entry waiting.
     shown = _shown(state[WAITING].pop(step))
     if changed := _changed(folder, shown):
         raise ApprovalError(
             f"{_list(changed)} changed after it was shown. Show it and ask again."
         )
-    state[APPROVALS][step] = {"message": f"{POINTER}{message}", "files": shown}
+    state[APPROVALS][step] = {"message": f"{POINTER}{yes.message}", "files": shown}
     _write_state(folder, state)
     return sorted(shown)
 
 
-def check(app: Path, step: str, needed: Iterable[str] = ()) -> str:
-    """Return the message that said yes, if what it covered hasn't changed.
+def check(
+    app: Path, step: str, held: str | None, needed: Iterable[str] = ()
+) -> list[str]:
+    """Say what a yes covers, if it still counts.
+
+    Args:
+        app: The app's folder.
+        step: The step that needs the yes.
+        held: The person's message, which the caller read in chat.
+        needed: More files that the yes has to cover.
 
     Raises:
-        ApprovalError: The yes is missing, doesn't cover it, or no longer counts.
+        ApprovalError: The yes is missing, isn't the person's message, doesn't
+            cover it, or no longer counts.
         OSError: A file can't be read.
     """
     folder = _planning_folder(app)
@@ -114,7 +115,8 @@ def check(app: Path, step: str, needed: Iterable[str] = ()) -> str:
             f"{_list(changed)} changed after the {step} yes. "
             "Show what changed and ask again."
         )
-    return message
+    confirm(message, held)
+    return sorted(shown)
 
 
 def fingerprint(held: bytes) -> str:

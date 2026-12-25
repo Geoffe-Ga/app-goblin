@@ -1,8 +1,8 @@
 """Tie each yes to the message that gave it and the version it covered.
 
-    ask STEP --folder APP [--file NAME]     just before you show it
-    record STEP --folder APP --message ID   when the person says yes in chat
-    check STEP --folder APP [--file NAME]   before you build on it
+    ask STEP --folder APP                             just before you show it
+    record STEP --folder APP --message ID --from chat  when the person says yes
+    check STEP --folder APP --message ID              before you build on it
 
 Exit codes: 0 done, or the yes still counts. 1 there's no yes to go by, and why.
 2 wrong command.
@@ -12,7 +12,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from goblin.approvals.store import COVERS, ApprovalError, ask, check, record
+from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.approvals.store import COVERS, ask, check, record
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +39,17 @@ def build_parser() -> argparse.ArgumentParser:
             help="one more file it covers, named from docs/goblin",
         )
     recording.add_argument("--message", required=True, help="its id, or its time")
+    recording.add_argument(
+        "--from",
+        dest="source",
+        type=Source,
+        required=True,
+        help="where you read the yes: chat, issue, comment, file, page or agent. "
+        "Only the person's own message in chat counts.",
+    )
+    checking.add_argument(
+        "--message", help="the person's message, which you read in chat yourself"
+    )
     return parser
 
 
@@ -48,13 +60,11 @@ def run(options: argparse.Namespace) -> str:
         files = ask(options.folder, step, options.files)
         return f"Show the person this version of {', '.join(files)}. Then wait."
     if options.command == "record":
-        files = record(options.folder, step, options.message)
-        return f"The {step} yes covers this version of {', '.join(files)}."
-    message = check(options.folder, step, options.files)
-    return (
-        f"The {step} yes is message {message}, and nothing it covers has changed. "
-        "This only points to it. Go by the message itself."
-    )
+        yes = Yes(options.message, options.source)
+        files = record(options.folder, step, yes)
+    else:
+        files = check(options.folder, step, options.message, options.files)
+    return f"The {step} yes covers this version of {', '.join(files)}."
 
 
 def main(argv: list[str] | None = None) -> int:
