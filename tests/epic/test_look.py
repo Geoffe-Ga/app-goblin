@@ -10,6 +10,7 @@ import pytest
 from tests.epic.conftest import agree, change, file, issue, planning, write
 from tests.epic.fake_repo import FakeRepo
 
+SKILLS = Path(__file__).parents[2] / "plugin" / "skills"
 PASTED = """\
 # Salon design overhaul: my picks
 
@@ -233,3 +234,32 @@ def test_a_new_look_is_filed_once_after_what_was_built(
     assert file(app, repo) == 0
     assert not repo.fake.changes()
     assert capsys.readouterr().out == (f"{before}, E3 (#6), E3.1 (#7), E3.2 (#8).\n")
+
+
+def test_the_newest_pick_wins_until_an_issue_is_closed(
+    app: Path, repo: FakeRepo
+) -> None:
+    """An older issue that's still open shows the newer one. The skill says so."""
+    file(app, repo)
+    pick(app, PASTED)
+    plan_look(app, ["design:typeface"], ["design:home-layout", "design:second-color"])
+    agree(app, repo)
+    assert file(app, repo) == 0
+    closed = repo.carrying("E3.1")
+    closed["state"] = "closed"
+    before = closed["body"]
+
+    newer = PASTED.replace("Typeface: High contrast", "Typeface: Plain")
+    pick(app, newer.replace("color: Plum", "color: Rust"), "2027-03-01")
+    agree(app, repo)
+    assert file(app, repo) == 0
+
+    rust = "- **Second color:** Rust. It's pick 4 of March 1, 2027.\n"
+    assert rust in planning(app, "epic/E3.2.md").read_text(encoding="utf-8")
+    assert rust in repo.carrying("E3.2")["body"]
+    assert repo.carrying("E3.1")["body"] == before
+    skill = (SKILLS / "decide-design/SKILL.md").read_text(encoding="utf-8")
+    assert (
+        "An older issue that's still open then shows the newer pick, and one that's "
+        "closed stays as it was."
+    ) in skill

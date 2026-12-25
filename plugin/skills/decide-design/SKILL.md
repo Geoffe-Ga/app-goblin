@@ -9,7 +9,7 @@ description: >-
   decide), or for polishing one screen in a look that's already set.
 metadata:
   author: Geoff
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 # Decide Design
@@ -110,7 +110,7 @@ Leave out what stays as it is today, unless there's a note on it. What the owner
 
 **With App Goblin,** the look is one more epic of the app's plan. That's so when `${CLAUDE_PLUGIN_ROOT}/scripts/file_epic.py` and the project's `docs/goblin/epic.json` both exist. Use its `file-epic` skill from step 3 on, with these differences:
 
-- **Add to the plan that's there.** Give the epic the next ID that nobody has used, like E5, with issues E5.1 and on. Never start a file of its own or use E1 again, because the ID is what stops a second filing. A later round of picks gets a new epic too.
+- **Add to the plan that's there.** Give the epic the next ID that nobody has used, like E5, with issues E5.1 and on. Never start a file of its own or use E1 again, because the ID is what stops a second filing. A later round of picks gets a new epic too. An older issue that's still open then shows the newer pick, and one that's closed stays as it was.
 - **Name the picks in `builds`,** by the element's name in small letters with hyphens: `"builds": ["design:typeface", "design:home-layout"]`. The script stops at a part nobody picked, and at a pick without an issue.
 - **Say what has to come first in `after`.** Every issue waits for the foundation by itself. A layout that needs the new icons waits for those only if you say so.
 - **Leave the older epics as they are.** If one names a file that has moved since, correct that path. Issues that are closed on GitHub aren't touched.
@@ -136,12 +136,23 @@ Every issue of a new look changes the same styles and tokens. Side by side they'
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" raw --folder <project> --base origin/main
 ```
 
+   For the icons and the illustrations, App Goblin's `design.py` can draw a first set in the kit's colours: `draw` writes them and prints the HTML for each. Use what fits the picks, and make the rest yourself as original shapes. Never copy a known character, a logo or an artist's work. Then run `look` on every picture and on each page that shows one. It refuses a picture that's too heavy, one that a screen reader can't make sense of, and words that can't be read on it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" draw --folder <project> --app "<name>" --to <the folder with the app's pictures>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" look <picture-or-page>... --words <#colour> --words-in-dark <#colour>
+```
+
+   Leave the two colours out when no words sit on a picture.
+
 4. Merge it when every required check is green and the latest review verdict for its HEAD is LGTM. Only the owner merges one that changes a ratified record.
 5. Take the next one. If an issue is stuck or waits for the owner, go on with one that doesn't wait for it.
 
 ### Step 7: Report
 
 Give each PR with its state, what changed in `DESIGN.md`, any value you had to adjust for contrast (with the reason), and what is still open.
+
+If a choice is still hard to make by eye once real people use the app, App Goblin's `side-by-side` skill can let them settle it. It takes many visitors, so offer it only for an app that has them.
 
 ## Examples
 
