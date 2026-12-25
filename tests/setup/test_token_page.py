@@ -1,0 +1,88 @@
+"""The token goes from the person's screen into GitHub, and never through the chat."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+SKILLS = Path(__file__).parents[2] / "plugin" / "skills"
+OWN, BORROWED = "On their own computer", "On a borrowed computer"
+LEAKED = "If the token turns up in the chat"
+FORM = "https://github.com/OWNER/REPO/settings/secrets/actions/new"
+
+
+@pytest.fixture(name="sections")
+def read_sections() -> dict[str, str]:
+    """Return the page's sections by their headings, with the opening under ""."""
+    page = SKILLS / "first-time-setup" / "references" / "token.md"
+    opening, *rest = re.split(
+        r"^## ", page.read_text(encoding="utf-8"), flags=re.MULTILINE
+    )
+    parts = (section.partition("\n") for section in rest)
+    return {"": opening} | {heading: words for heading, _, words in parts}
+
+
+def in_order(text: str, *wanted: str) -> bool:
+    """Say whether the text has all of these, one after the other."""
+    places = [text.find(each) for each in wanted]
+    return -1 not in places and places == sorted(places)
+
+
+def test_the_chat_is_ruled_out_before_the_first_step(sections: dict[str, str]) -> None:
+    """Said afterwards, it comes too late."""
+    assert "It never goes in the chat. Say that before they start" in sections[""]
+
+
+def test_somebody_without_a_safe_computer_can_go_on(sections: dict[str, str]) -> None:
+    """Nobody should borrow a stranger's computer to keep building."""
+    [wait] = re.findall(r"^- \*\*A shared one.+$", sections[""], re.MULTILINE)
+
+    assert "wait" in wait
+    assert "press **Merge** themselves, and building goes on" in wait
+
+
+def test_their_own_computer_has_one_way_from_start_to_end(
+    sections: dict[str, str],
+) -> None:
+    """The name has to be exact, or the reviewer keeps waiting."""
+    steps = ("claude setup-token", "copy all of it", FORM, "CLAUDE_CODE_OAUTH_TOKEN")
+
+    assert in_order(sections[OWN], *steps, "**Add secret**")
+
+
+def test_a_borrowed_computer_keeps_nothing(sections: dict[str, str]) -> None:
+    """The next person at that computer finds neither a token nor a sign-in."""
+    steps = ("private window", "the only place it's saved", "Close the terminal window")
+
+    assert in_order(sections[BORROWED], *steps, "Sign out of GitHub and of Claude")
+    assert "no note, no file, no mail to themselves and no photo" in sections[BORROWED]
+
+
+def test_a_pasted_token_is_replaced_and_never_repeated(
+    sections: dict[str, str],
+) -> None:
+    """The answer to the person holds no token, and says what to do about it."""
+    [answer] = re.findall(r"^> (.+)$", sections[LEAKED], re.MULTILINE)
+
+    assert "don't repeat any part of it" in sections[LEAKED]
+    assert "make a new one" in answer
+    assert "I haven't used it" in answer
+    assert "doesn't switch the old one off" in sections[LEAKED]
+
+
+def test_no_page_shows_what_a_token_looks_like() -> None:
+    """An example is what people paste back, and what scanners take for a leak."""
+    pages = [*SKILLS.glob("first-time-setup/**/*.md")]
+    pages += SKILLS.glob("connect-reviewer/**/*.md")
+
+    assert pages
+    assert [page for page in pages if "sk-" in page.read_text(encoding="utf-8")] == []
+
+
+def test_the_reviewer_skill_leads_here_and_has_no_second_way() -> None:
+    """Two lists of the same steps would drift apart."""
+    skill = (SKILLS / "connect-reviewer" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "(../first-time-setup/references/token.md)" in skill
+    assert "claude setup-token" not in skill
+    assert "--try-again" in skill

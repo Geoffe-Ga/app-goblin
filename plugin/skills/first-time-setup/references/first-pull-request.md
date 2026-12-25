@@ -13,7 +13,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" check list OWNER/NAME COMMIT
 - **`passed`:** go on, if the list holds each check from the last time they ran on the main branch. One that hasn't shown up yet isn't in it.
 - **`failed`:** use the `ci-debugging` skill, and push a fix to the same pull request. Don't ask them to merge it anyway.
 - **`pending`:** wait, and look again.
-- **`none`:** nothing ran, and nothing will turn green by waiting. The usual cause is that GitHub has workflows turned off. Ask them to open the repo's **Actions** tab and turn them on, then push again.
+- **`none`:** right after a push, look again in a minute. If it's still `none`, nothing ran, and waiting won't turn it green. The usual cause is that GitHub has workflows turned off. Ask them to open the repo's **Actions** tab and turn them on, then push again.
 
 ## Give them the summary
 

@@ -40,12 +40,7 @@ If a file is already there and differs, show the person what would change. Add `
 
 ## Save the token
 
-Tell the person first what it does: each review uses some of their Claude plan, and the token works for one year. It takes a computer with Claude Code on it, and admin rights on the repo.
-
-1. In a terminal, run `claude setup-token` and approve it in the browser.
-2. Copy the token it prints.
-3. Open `https://github.com/OWNER/REPO/settings/secrets/actions/new`.
-4. Name it `CLAUDE_CODE_OAUTH_TOKEN`, paste the token as the secret, and press **Add secret**.
+The person does this on a computer, and you guide them with [the page on the token](../first-time-setup/references/token.md). It has one way for their own computer and one for a borrowed one. Without a computer it waits, and they press **Merge** themselves until then.
 
 Then prove it on the pull request that's still open:
 
@@ -57,7 +52,7 @@ Say it's connected only when the script answers `"connected": true`.
 
 ## Rules
 
-- **Never ask for the token,** and never take it in the chat. If someone pastes it, don't use it or repeat it. Say that it's now in the chat's history, and that the safe thing is to make a new one and save that.
+- **Never ask for the token,** and never take it in the chat. If someone pastes it, don't use it or repeat any part of it. The section on that in [the page on the token](../first-time-setup/references/token.md) says how to replace it.
 - **The Claude GitHub App isn't needed for this review.** The workflow posts with GitHub's own key for each run. If the person has the app for something else, leave it alone.
 - **Steer clear of `/install-github-app` here.** It saves the token, but it also opens a pull request with two more workflows. One is a second review that takes its rules from the pull request it judges. If they already ran it, the token is saved: close that pull request without merging it.
 - **Until it's connected, nothing merges by itself.** The person reads each pull request and presses **Merge**. Say so, so nobody waits for a review that can't come.

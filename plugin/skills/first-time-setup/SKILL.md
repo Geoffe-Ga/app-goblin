@@ -33,7 +33,7 @@ Say the step in a sentence, with why it's needed. The first time a word like thi
 | `Claude GitHub App` | Theirs | They install it and choose the repos. Use the section on the app in [the GitHub steps](references/github.md). |
 | `Repo` | Yours, after a yes | See "Ask before you make the repo" below. |
 | `First pull request` | You open it, they merge it | For a new app, the `repo-setup` skill opens it. Once it's open, ask for the merge as [the page on that](references/first-pull-request.md) says. |
-| `Review token` | Shared | Use the `connect-reviewer` skill. |
+| `Review token` | Theirs, with your help | Use the `connect-reviewer` skill. It leads to [the page on the token](references/token.md). |
 | `Railway` | Later | Setup is finished. Say so, and carry on with the app. |
 
 Wait for them, then run the script again. Move on only when the step is in `proven`. Their word that it's done isn't the check, because the usual slip is an app that was installed without the repo. Where the script still can't see it, say what it said and look at that step together.
