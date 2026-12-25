@@ -2,6 +2,8 @@
 
     start   build a page of samples from a starting point for this kind of app
     brand   say what a logo or a site tells about a brand, and what to ask
+    kit     start the brand's kit from its main color
+    tokens  write the kit out as the style sheet that the app uses
     check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
 
@@ -19,6 +21,15 @@ from pathlib import Path
 
 from goblin.design.brand import Brand, BrandError, read_brand
 from goblin.design.checks import find_problems
+from goblin.design.kit import (
+    MADE,
+    KitError,
+    kit_file,
+    make_kit,
+    read_kit,
+    write_kit,
+    write_tokens,
+)
 from goblin.design.page import PageError, read_page
 from goblin.design.partners import WHITE, find_uses
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
@@ -34,6 +45,11 @@ STARTED = (
     "Its samples pass the check as they are. Put the app's own words and today's look "
     "in, then check it again."
 )
+KIT_NEXT = (
+    "Fill in the voice with the person: how it sounds, what it says and what it never "
+    "says. Then write the tokens."
+)
+NOT_OURS = "{} holds something else. Pick another file for the tokens."
 SHARED = "the files they shared"
 FIX = "Fix each of these in the page, or leave that option out. Then check it again."
 
@@ -50,12 +66,24 @@ def build_parser() -> argparse.ArgumentParser:
     start.add_argument(
         "--page", type=Path, required=True, help="the HTML file to write, a new one"
     )
+    start.add_argument("--kit", type=Path, help="the brand's kit, to offer it first")
     start.set_defaults(run=start_page)
     brand = commands.add_parser("brand", help="read a brand from a logo or a site")
     brand.add_argument(
         "files", type=Path, nargs="+", help="a logo as SVG or PNG, or HTML and CSS"
     )
     brand.set_defaults(run=show_brand)
+    kit = commands.add_parser("kit", help="start a kit from the brand's main color")
+    kit.add_argument("--folder", type=Path, required=True, help="the app's folder")
+    kit.add_argument("--brand", required=True, help="the main color, like #1a2b3c")
+    kit.add_argument("--accent", default="", help="a second color")
+    kit.add_argument("--headings", default="", help="the font for headings")
+    kit.add_argument("--words", default="", help="the font for everything else")
+    kit.set_defaults(run=start_kit)
+    tokens = commands.add_parser("tokens", help="write the kit as a style sheet")
+    tokens.add_argument("--folder", type=Path, required=True, help="the app's folder")
+    tokens.add_argument("--css", type=Path, required=True, help="the file to write")
+    tokens.set_defaults(run=save_tokens)
     check = commands.add_parser("check", help="measure every sample on a page")
     check.add_argument("page", type=Path, help="the page, as an HTML file")
     check.set_defaults(run=check_samples)
@@ -76,7 +104,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def start_page(options: argparse.Namespace) -> int:
     """Write a page of samples, and never over a page that's already there."""
-    page = build_page(options.kind, options.app)
+    kit = read_kit(options.kit) if options.kit else None
+    page = build_page(options.kind, options.app, kit=kit)
     with options.page.open("x", encoding="utf-8") as file:
         file.write(page)
     print(f"Wrote {options.page}", STARTED, sep="\n")
@@ -112,6 +141,31 @@ def describe_brand(brand: Brand) -> Iterator[str]:
     yield from (f"{place}. {it}" for place, it in enumerate(brand.questions, 1))
 
 
+def start_kit(options: argparse.Namespace) -> int:
+    """Write a new kit, and never over one that a person may have changed."""
+    kit = make_kit(
+        options.brand,
+        options.accent,
+        headings=options.headings,
+        words=options.words,
+    )
+    path = kit_file(options.folder)
+    with path.open("x", encoding="utf-8") as file:
+        file.write(write_kit(kit))
+    print(f"Wrote {path}", KIT_NEXT, sep="\n")
+    return 0
+
+
+def save_tokens(options: argparse.Namespace) -> int:
+    """Write the kit's style sheet, over an older one of its own only."""
+    sheet = write_tokens(read_kit(kit_file(options.folder)))
+    if options.css.exists() and not options.css.read_text("utf-8").startswith(MADE):
+        raise KitError(NOT_OURS.format(options.css))
+    options.css.write_text(sheet, encoding="utf-8")
+    print(f"Wrote {options.css}")
+    return 0
+
+
 def check_samples(options: argparse.Namespace) -> int:
     """Name every sample that can't be read or pressed."""
     problems = find_problems(read_page(options.page.read_text(encoding="utf-8")))
@@ -139,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         code: int = options.run(options)
     except (
         BrandError,
+        KitError,
         PageError,
         PicksError,
         StarterError,

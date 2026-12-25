@@ -1,0 +1,23 @@
+{
+  "letters": {
+    "headings": "",
+    "words": "",
+    "headings weight": 700
+  },
+  "spacing": {
+    "small": 8,
+    "medium": 16,
+    "large": 24,
+    "huge": 48
+  },
+  "buttons": {
+    "height": 48,
+    "smallest": 44,
+    "corner": 12
+  },
+  "voice": {
+    "sounds": [],
+    "says": [],
+    "never says": []
+  }
+}

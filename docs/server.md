@@ -9,6 +9,8 @@ A small MCP server that works beside the plugin. It answers two questions and do
 
 The plugin never needs it. If it's down, every skill still works.
 
+Its address is in [`plugin/.mcp.json`](../plugin/.mcp.json) and nowhere else, so a move changes one line and goes out with a release. Claude connects to it when the plugin is added, or offers it among the plugin's connectors.
+
 ## What it keeps
 
 Nothing. There's no sign-in, no database and no access log. To limit how fast one caller can ask, it holds network addresses in memory. It drops each one at the next call after a quiet minute, and all of them when it stops.
@@ -48,6 +50,16 @@ There's no settings file in the repo. Railway has retired `railway.toml`: new se
 
 Give callers Railway's own address or a domain that points straight at it. If another site passes requests along, everybody shares that site's network address, and so one limit on calls.
 
+## Checked in each app
+
+Railway's own health check passes. No Claude app has called the live tools yet.
+
+| App | First call | What happened |
+|---|---|---|
+| Duet | Not yet | |
+| Claude chat | Not yet | |
+| Claude Code | Not yet | |
+
 ## Take it down
 
-Remove the service on Railway. Skills keep working.
+Remove `plugin/.mcp.json` in a release, then remove the service on Railway. Skills keep working all along.

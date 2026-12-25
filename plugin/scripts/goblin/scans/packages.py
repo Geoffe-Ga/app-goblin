@@ -10,6 +10,7 @@ from http import HTTPStatus
 from typing import Any
 
 from goblin.github.client import Client, GitHubError, HelperError
+from goblin.safety.quote import show_hidden
 from goblin.scans.filing import Draft, Run
 from goblin.scans.finding import quoted, short_title
 
@@ -24,7 +25,7 @@ NO_FIX = (
 )
 BODY = """\
 `{manifest}` asks for `{package}`, and there's a published security warning about it. \
-Versions {affected} have the problem.
+Versions `{affected}` have the problem.
 
 **What the warning says**
 
@@ -62,19 +63,36 @@ def read_warnings(client: Client, repo: str) -> list[Any]:
                 raise WarningsOffError(OFF) from error
             raise
         found += reply.json()
-        following = NEXT_PAGE.search(reply.headers.get("Link", ""))
-        path = following[1].removeprefix(client.api) if following else ""
+        path = _next_page(client, reply.headers.get("Link", ""))
     return found
+
+
+def _next_page(client: Client, links: str) -> str:
+    """Return the path of the next part, or nothing after the last one."""
+    following = NEXT_PAGE.search(links)
+    if not following:
+        return ""
+    address = following[1]
+    # The key goes along with the question, so it's only asked where the first was.
+    if not address.startswith(f"{client.api}/"):
+        raise GitHubError(HTTPStatus.OK, "the next page is on another server")
+    return address.removeprefix(client.api)
+
+
+def _plain(text: str) -> str:
+    """Write a name from outside so that it stays one piece of plain code."""
+    return show_hidden(" ".join(text.split())).replace("`", "'")
 
 
 def draft_warning(run: Run, warning: Any) -> Draft:
     """Write the issue for one warning."""
     dependency, flaw = warning["dependency"], warning["security_vulnerability"]
-    package, manifest = dependency["package"]["name"], dependency["manifest_path"]
+    package = _plain(dependency["package"]["name"])
+    manifest = _plain(dependency["manifest_path"])
     known_as = warning["security_advisory"]["ghsa_id"]
-    fixed = (flaw["first_patched_version"] or {}).get("identifier")
+    fixed = _plain((flaw["first_patched_version"] or {}).get("identifier") or "")
     place = f"{manifest}\n{package}\n{known_as}"
-    fix = f"Update {package} to {fixed} or later, and change nothing else."
+    fix = f"Update `{package}` to `{fixed}` or later, and change nothing else."
     title = f"Update {package} to {fixed}" if fixed else f"{package} has a warning"
     return Draft(
         fingerprint=hashlib.sha256(place.encode()).hexdigest()[:16],
@@ -83,7 +101,7 @@ def draft_warning(run: Run, warning: Any) -> Draft:
         body=BODY.format(
             manifest=manifest,
             package=package,
-            affected=flaw["vulnerable_version_range"],
+            affected=_plain(flaw["vulnerable_version_range"]),
             summary=quoted(warning["security_advisory"]["summary"]),
             fix=fix if fixed else NO_FIX,
             address=f"{run.home}/security/dependabot/{int(warning['number'])}",

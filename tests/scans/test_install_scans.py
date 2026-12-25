@@ -1,5 +1,6 @@
 """The scan goes into an app after a yes, and works there without the plugin."""
 
+import json
 import os
 import shlex
 import subprocess  # nosec B404 - runs this repo's own scripts
@@ -153,6 +154,9 @@ def test_the_scan_can_only_read() -> None:
 
     assert '--allowed-tools "Read,Grep,Glob"' in arguments
     assert "show_full_output" not in step["with"]
+    assert json.loads(step["with"]["settings"]) == {
+        "permissions": {"blockReadsOutsideWorkingDirectories": True}
+    }
     assert workflow()["permissions"] == {}
     allowed = workflow()["jobs"]["claude"]["permissions"]
     assert allowed == {

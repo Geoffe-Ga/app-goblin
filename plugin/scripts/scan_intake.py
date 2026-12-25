@@ -17,10 +17,10 @@ from pathlib import Path
 
 from goblin.github.client import Client, HelperError
 from goblin.github.repo import look_at_repo
-from goblin.scans.filing import Run, draft_findings, file_worst, filed_before
+from goblin.scans.filing import Draft, Run, draft_findings, file_worst, filed_before
 from goblin.scans.finding import BadAnswerError, read_answer
 from goblin.scans.packages import draft_warning, read_warnings
-from goblin.scans.private import known_alerts, tell_owner
+from goblin.scans.private import NoPrivatePlaceError, known_alerts, tell_owner
 from goblin.status.pause import read_pause
 
 # GitHub sets all of these in a workflow, apart from the key.
@@ -60,11 +60,25 @@ def save_known(client: Client, run: Run, options: argparse.Namespace) -> str:
     ]
     filed = len(known)
     if is_public(client, run):
-        known += known_alerts(client, run.repo)
+        known += _told(client, run, options.scan)
     options.path.write_text(json.dumps(known, indent=2) + "\n", encoding="utf-8")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         output.write("ready=true\n")
     return f"Earlier scans filed {filed}."
+
+
+def _told(client: Client, run: Run, scan: str) -> list[dict[str, str]]:
+    """Return what the owner was told before.
+
+    Without the private place, a security scan would find things that can't go
+    anywhere. Plain bugs still can.
+    """
+    try:
+        return known_alerts(client, run.repo)
+    except NoPrivatePlaceError:
+        if scan == "security":
+            raise
+        return []
 
 
 def file_answer(client: Client, run: Run, options: argparse.Namespace) -> str:
@@ -74,15 +88,28 @@ def file_answer(client: Client, run: Run, options: argparse.Namespace) -> str:
     if is_public(client, run):
         in_security = options.scan == "security"
         holes = {each.fingerprint for each in found if each.hole or in_security}
-        private = [draft for draft in drafts if draft.fingerprint in holes]
-        drafts = [draft for draft in drafts if draft.fingerprint not in holes]
-        where = (os.environ["GITHUB_SHA"], os.environ["GITHUB_REF"])
-        tell_owner(client, run.repo, where, private)
-        # What was dropped may have been a hole, so the public log leaves it out.
-        return file_worst(client, run.repo, drafts).text + IN_PRIVATE
+        return _file_in_public(client, run, drafts, holes)
     text = file_worst(client, run.repo, drafts).text
     if dropped := len(found) - len(drafts):
         text += f" {dropped} dropped, because the code doesn't show it."
+    return text
+
+
+def _file_in_public(
+    client: Client, run: Run, drafts: list[Draft], holes: set[str]
+) -> str:
+    """File the plain bugs, and then tell the owner about the holes.
+
+    What was dropped may have been a hole, so the public log leaves its count out.
+    """
+    plain = [draft for draft in drafts if draft.fingerprint not in holes]
+    private = [draft for draft in drafts if draft.fingerprint in holes]
+    text = file_worst(client, run.repo, plain).text + IN_PRIVATE
+    try:
+        tell_owner(client, run.repo, main_branch(client, run), private)
+    except HelperError:
+        print(text)
+        raise
     return text
 
 
@@ -100,6 +127,17 @@ def file_packages(client: Client, run: Run, _: argparse.Namespace) -> str:
 def is_public(client: Client, run: Run) -> bool:
     """Say whether anyone can read what gets filed. Only a clear no counts."""
     return look_at_repo(client, run.repo)["private"] is not True
+
+
+def main_branch(client: Client, run: Run) -> tuple[str, str]:
+    """Return the commit and the branch, which has to be the main one.
+
+    On another branch, a pull request could show an alert to everyone.
+    """
+    main = f"refs/heads/{look_at_repo(client, run.repo)['default_branch']}"
+    if os.environ["GITHUB_REF"] != main:
+        raise NoPrivatePlaceError
+    return run.commit, main
 
 
 def build_parser() -> argparse.ArgumentParser:

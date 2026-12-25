@@ -18,6 +18,9 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from goblin.design.kit import Kit
+from goblin.design.wear import OWN_FONTS, wear
+
 STARTERS = Path(__file__).resolve().parents[3] / "design" / "starters"
 FRAME, DATA, STYLES, SCREENS = (
     "frame.html",
@@ -40,8 +43,12 @@ def kinds(folder: Path = STARTERS) -> list[str]:
     return sorted(path.parent.name for path in folder.glob(f"*/{DATA}"))
 
 
-def build_page(kind: str, app: str, folder: Path = STARTERS) -> str:
+def build_page(
+    kind: str, app: str, folder: Path = STARTERS, kit: Kit | None = None
+) -> str:
     """Return a whole design page, with the app's own name on it.
+
+    With a kit, the brand's own look is the first option of its questions.
 
     Raises:
         StarterError: There's no such kind, the app has no name, or the starting
@@ -54,7 +61,7 @@ def build_page(kind: str, app: str, folder: Path = STARTERS) -> str:
         known = ", ".join(kinds(folder))
         raise StarterError(f"There's no starting point for {kind!r}, only for {known}.")
     try:
-        return _fill(folder, kind, name)
+        return _fill(folder, kind, name, kit)
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise StarterError(
             f"The {kind} starting point is damaged: {error!r}. "
@@ -62,14 +69,19 @@ def build_page(kind: str, app: str, folder: Path = STARTERS) -> str:
         ) from error
 
 
-def _fill(folder: Path, kind: str, name: str) -> str:
+def _fill(folder: Path, kind: str, name: str, kit: Kit | None) -> str:
     """Put one kind's parts in the gaps of the frame."""
     home = folder / kind
-    held = json.loads(_read(home / DATA))
+    held, styles = json.loads(_read(home / DATA)), _read(home / STYLES)
+    if kit:
+        held, styles = wear(kit, held, styles)
+    links = [held["fonts"], *held.get(OWN_FONTS, ())]
     parts = {
         "app": escape(name),
-        "fonts": escape(held["fonts"]),
-        "styles": _read(home / STYLES),
+        "fonts": "\n".join(
+            f'<link rel="stylesheet" href="{escape(link)}">' for link in links
+        ),
+        "styles": styles,
         "screens": _read(home / SCREENS).replace("{{app}}", escape(name)),
         "looks": _embed({part: held[part] for part in MEASURED}),
         "questions": _embed(
