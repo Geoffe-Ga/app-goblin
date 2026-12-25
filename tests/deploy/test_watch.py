@@ -127,7 +127,11 @@ def test_two_versions_that_take_turns_are_neither() -> None:
 @pytest.mark.parametrize(
     ("answer", "words"),
     [
-        (up(NEW), "aaaaaaa is live and healthy."),
+        (up(NEW), "aaaaaaa is live and healthy, and it's open to real people."),
+        (
+            Answer(200, "<p>Test version. Everything", NEW),
+            "aaaaaaa is live and healthy, and it's a test version.",
+        ),
         (up(OLD), "aaaaaaa didn't go live. bbbbbbb is still up and healthy,"),
         (up(""), "doesn't say which version it is."),
         (
@@ -175,7 +179,7 @@ def test_only_a_healthy_new_version_ends_well(
 ) -> None:
     """A skill can go by the exit code alone."""
     assert watch(up(NEW)) == 0
-    assert capsys.readouterr().out == "aaaaaaa is live and healthy.\n"
+    assert capsys.readouterr().out.startswith("aaaaaaa is live and healthy")
 
     assert watch(BROKEN) == 1
     assert "Go back to bbbbbbb" in capsys.readouterr().err

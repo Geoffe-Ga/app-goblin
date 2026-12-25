@@ -1,13 +1,16 @@
 """The go-live skill gives commands that its scripts take."""
 
+import argparse
 import re
 import shlex
 from pathlib import Path
 
+import approvals
 import cost_note
 import deploy
 import pytest
 import yaml
+from goblin.approvals.store import COVERS
 from goblin.deploy.prepare import Settings
 from goblin.state.steps import Found, name_the_step
 
@@ -45,9 +48,14 @@ def test_the_step_finder_names_this_skill(text: str) -> None:
 
 def test_every_command_is_one_the_scripts_take(text: str) -> None:
     """A renamed option would stop the person halfway."""
+    next_idea = argparse.ArgumentParser()
+    next_idea.add_argument("stop", choices=COVERS)
+    next_idea.add_argument("--folder", required=True)
     parsers = {
         "deploy": deploy.build_parser(),
         "cost_note": cost_note.build_parser(["railway"]),
+        "approvals": approvals.build_parser(),
+        "next_idea": next_idea,
     }
     pages = [page.read_text(encoding="utf-8") for page in PAGES.glob("*.md")]
     commands = COMMAND.findall("\n".join([text, *pages]))
