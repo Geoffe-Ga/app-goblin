@@ -81,13 +81,27 @@ class Target:
         A key that may write a branch may write all of them, so only the repo's own
         rules can keep it away from this one.
         """
-        for rule in self.ask(f"/rules/branches/{escape(branch, safe='')}"):
-            parts = pick(rule, "type", "ruleset_id")
-            if parts["type"] == "pull_request":
-                rules = self.ask(f"/rulesets/{parts['ruleset_id']}")
-                if rules.get("current_user_can_bypass") == "never":
-                    return
-        raise TargetError(IS_OPEN.format(branch, self.repo))
+        rules = self.ask(f"/rules/branches/{escape(branch, safe='')}")
+        parts = [pick(rule, "type", "ruleset_id") for rule in rules]
+        if not any(
+            part["type"] == "pull_request" and self.is_held(part["ruleset_id"])
+            for part in parts
+        ):
+            raise TargetError(IS_OPEN.format(branch, self.repo))
+
+    def is_held(self, ruleset: int) -> bool:
+        """Say whether this key can never set these rules aside.
+
+        GitHub can keep an organization's rules to itself. Those might let the key
+        through, so they don't count.
+        """
+        try:
+            rules = self.ask(f"/rulesets/{ruleset}")
+        except GitHubError as error:
+            if error.status == HTTPStatus.NOT_FOUND:
+                return False
+            raise
+        return bool(rules.get("current_user_can_bypass") == "never")
 
     def take_snapshot(self, branch: str) -> Snapshot:
         """Return the skills on a branch.
