@@ -28,7 +28,10 @@ SKILL_CALL = re.compile(r"`/?([a-z0-9]+(?:-[a-z0-9]+)*)` skill\b")
 LINK = re.compile(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)")
 OWN_FILE = re.compile(r"(?<![\w./}-])((?:scripts|references|assets)/[\w./-]*\w)")
 PLUGIN_FILE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*\w)")
-COPIED_FILE = re.compile(r"(?<![\w~./-])\.claude/(skills/[\w./-]*\w)")
+SKILL_FOLDER_FILE = re.compile(r"\$\{CLAUDE_SKILL_DIR\}/([\w./-]*\w)")
+REPO_FILE = re.compile(
+    r"\.claude/skills/[\w-]+/(?:scripts|references|assets)/[\w./-]*\w"
+)
 
 
 def files_in(folder: Path) -> dict[str, Path]:
@@ -91,11 +94,13 @@ def find_absent_files(plugin: Path) -> Iterator[str]:
             targets = {page.parent / path for path in LINK.findall(text)}
             targets |= {skill / path for path in OWN_FILE.findall(text)}
             targets |= {plugin / path for path in PLUGIN_FILE.findall(text)}
-            targets |= {plugin / path for path in COPIED_FILE.findall(text)}
+            targets |= {skill / path for path in SKILL_FOLDER_FILE.findall(text)}
+            where = page.relative_to(plugin.parent).as_posix()
             for target in sorted(targets):
                 if not target.exists():
-                    where = page.relative_to(plugin.parent).as_posix()
                     yield f"{where} points to {target.name}, which isn't shipped."
+            for path in sorted({*REPO_FILE.findall(text)}):
+                yield f"{where} points to {path}. An installed plugin isn't there."
 
 
 def main(root: Path = ROOT) -> int:

@@ -16,7 +16,7 @@ description: >-
   record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.0.4
+  version: 1.0.5
 ---
 
 # Decide
@@ -60,10 +60,10 @@ Keep the same sheet `id` when you revise a sheet the user has already started, s
 ### Step 4: Build
 
 ```bash
-python3 -I .claude/skills/decide/scripts/build.py <sheet>.json
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <sheet>.json
 ```
 
-(Use the skill's own directory if it is installed elsewhere, e.g. `~/.claude/skills/decide/`. The script is standard-library only and resolves its template relative to itself.)
+(`CLAUDE_SKILL_DIR` is this skill's own folder. If it wasn't filled in for you, use the folder that holds this file. The script is standard-library only and resolves its template relative to itself.)
 
 It prints the output path, or lists every problem and exits 1. Fix them all and rebuild. Don't edit the generated HTML by hand: change the JSON (or the template, for a real template bug) and rebuild.
 

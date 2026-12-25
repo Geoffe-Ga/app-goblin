@@ -15,7 +15,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.0.1
+  version: 1.0.2
 ---
 
 # Scope Slider
@@ -62,10 +62,10 @@ Write `<date>-<slug>.json` into the session's scratchpad directory if one is lis
 - Keep the same `id` when you revise a sheet the user has already started, so their saved choices survive.
 
 ```bash
-python3 -I .claude/skills/scope-slider/scripts/build.py <sheet>.json
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <sheet>.json
 ```
 
-(Use the skill's own directory if it is installed elsewhere, e.g. `~/.claude/skills/scope-slider/`. The script is standard-library only.)
+(`CLAUDE_SKILL_DIR` is this skill's own folder. If it wasn't filled in for you, use the folder that holds this file. The script is standard-library only.)
 
 It prints the output path, or lists every problem and exits 1. Fix the JSON and rebuild. Don't edit the generated HTML by hand.
 
