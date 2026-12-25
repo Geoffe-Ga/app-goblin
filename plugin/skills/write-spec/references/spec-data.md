@@ -6,6 +6,18 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 {
   "title": "Salon Calls",
   "summary": "A page where one salon's customers book a visit, so the phone rings less.",
+  "facts": [
+    {
+      "question": "Can a small salon send text messages for free?",
+      "answer": "No, each message costs money.",
+      "source": "the message service's price page",
+      "read": "2026-12-24"
+    },
+    {
+      "question": "How many people call on a busy day?",
+      "answer": "About 30."
+    }
+  ],
   "features": [
     {
       "id": "booking",
@@ -81,6 +93,7 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 }
 ```
 
+- **`facts`** are what was looked up, as [research](research.md) says. One without a `source` and the day it was `read` is listed as not known yet, with its answer as a guess. The list may be empty.
 - **`id`** is small letters, digits and hyphens. Keep it when the name changes, because choices are saved under it.
 - **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words.
 - **`asks_for`** is the size where their ask lands, or the smallest one that works for a `needed` feature. Leave it out when the origin is `added`.
