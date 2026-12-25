@@ -13,8 +13,12 @@ from goblin.scope.pages import save_plan
 from goblin.spec.data import read_spec
 from goblin.spec.page import version_of, write_page
 
+from tests.github.conftest import fake_github, key
+
 SKILLS = Path(__file__).parents[2] / "plugin/skills"
 IN_THE_REPO = ("server/main.py", "page/index.html", "scripts/check-all.sh")
+
+__all__ = ["fake_github", "key"]
 
 Change = Callable[[dict[str, Any]], object]
 

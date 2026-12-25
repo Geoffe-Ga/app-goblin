@@ -10,9 +10,15 @@ from goblin.spec.page import check_page, finish_page, plain
 from goblin.state.look import PLANNING_FOLDER
 
 CHECKS = "scripts/check-all.sh"
+# The data and the script, as the last line of a made page names them.
+FROM = ("epic.json", "file_epic.py")
 SKELETON = (
-    "This one opens its epic: the thinnest path that works from end to end. Give the "
-    "rest a made-up answer. Later issues replace those one at a time."
+    "This is the skeleton of the whole app: the thinnest path that works from end to "
+    "end. Give the rest a made-up answer. Later issues replace those one at a time."
+)
+OPENER = (
+    "This one opens its epic, and the others in it build on it. Keep it to the "
+    "smallest part that really works."
 )
 LIMITS = (
     "Build only the part named in the goal. The rest belongs to other issues.",
@@ -105,7 +111,7 @@ def write_issue(
 
 def finish(title: str, words: str) -> str:
     """Put a page together the way every made page is."""
-    return finish_page([f"# {plain(title)}", words], "epic.json", "file_epic.py")
+    return finish_page([f"# {plain(title)}", words], *FROM)
 
 
 def _list_facts(issue: Issue, epic: Epic, names: Names) -> str:
@@ -139,8 +145,10 @@ def _write_choice(choice: Choice) -> str:
 
 def _say_limits(issue: Issue, epic: Epic, app: Path) -> Iterator[str]:
     """Yield the limits that every issue has."""
-    if issue is epic.issues[0]:
+    if not issue.waits_for:
         yield SKELETON
+    elif issue is epic.issues[0]:
+        yield OPENER
     if (app / CHECKS).is_file():
         yield f"`./{CHECKS}` passes, and so does CI on the exact commit that merges."
     yield from LIMITS
