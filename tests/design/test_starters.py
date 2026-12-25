@@ -53,7 +53,7 @@ def distance(one: str, other: str) -> float:
 
 def test_the_common_kinds_of_apps_have_a_starting_point() -> None:
     """Each kind is a folder of its own."""
-    assert ["booking", "community", "content", "shop", "tool"] == KINDS
+    assert kinds() == ["booking", "community", "content", "shop", "tool"]
 
 
 @pytest.mark.parametrize(("one", "other"), combinations(KINDS, 2))
