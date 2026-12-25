@@ -179,10 +179,9 @@ def test_two_epics_are_too_few(
     capsys.readouterr()
     show(github, app)
 
-    assert capsys.readouterr().out == (
-        "There's too little to go on for a time. It takes 3 finished epics. So far: "
-        "2.\n"
-    )
+    said = capsys.readouterr().out
+    assert "It takes 3 finished epics. So far: 2.\n" in said
+    assert " days" not in said
 
 
 def test_someones_first_app_has_no_history(

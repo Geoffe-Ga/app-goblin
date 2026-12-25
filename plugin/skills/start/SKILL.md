@@ -122,7 +122,7 @@ It keeps each yes that's still whole, and names the ones that are lost. Ask for 
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show railway
 ```
 
-The steps with a price are `claude`, `github-checks` (a private repo) and `railway`. If the script says a price is old, read the page it names and tell them what it says now.
+The steps with a price are `claude`, `github-checks` (a private repo), `railway` and `database`. If the script says a price is old, read the page it names and tell them what it says now.
 
 ## Before you stop
 
