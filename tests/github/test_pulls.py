@@ -310,6 +310,7 @@ def comment(number: int, author: str | None = "reviewer", **more: Any) -> Any:
         "author_association": "COLLABORATOR",
         "body": f"Words {number}",
         "created_at": f"2026-12-25T00:00:{number:02}Z",
+        "updated_at": f"2026-12-25T00:00:{number:02}Z",
         "html_url": f"https://github.com/o/r/pull/7#{number}",
     } | more
 
@@ -338,12 +339,29 @@ def test_comments_holds_the_conversation_and_the_reviews(
         "author": "reviewer",
         "trusted": True,
         "at": "2026-12-25T00:00:01Z",
+        "edited": False,
         "body": "Words 1",
         "url": "https://github.com/o/r/pull/7#1",
     }
     # A review with no words and no decision only carries comments on lines.
     found = [(item["id"], item["kind"], item["author"]) for item in answer[1:]]
     assert found == [(3, "changes_requested", "reviewer"), (5, "comment", None)]
+
+
+def test_comments_says_which_ones_were_edited(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Someone else can turn a review's no into a yes, and its author stays."""
+    review = comment(3, state="APPROVED", submitted_at="2026-12-25T00:00:03Z")
+    # GitHub doesn't send when a review last changed.
+    del review["updated_at"]
+    talk = [comment(1), comment(2, updated_at="2026-12-25T00:09:00Z")]
+    set_pages(fake, "/repos/o/r/issues/7/comments", talk)
+    set_pages(fake, f"{PULL}/reviews", [review])
+
+    answer = run(fake, capsys, "pull", "comments", "o/r", "7")
+
+    assert [said["edited"] for said in answer] == [False, True, None]
 
 
 def on_line(number: int, author: str | None = "reviewer", **more: Any) -> Any:
@@ -424,6 +442,7 @@ def test_threads_names_the_file_and_line(
                 "author": author,
                 "trusted": True,
                 "at": f"2026-12-25T00:00:0{number}Z",
+                "edited": False,
                 "body": f"Words {number}",
                 "url": f"https://github.com/o/r/pull/7#{number}",
                 "id": number,
