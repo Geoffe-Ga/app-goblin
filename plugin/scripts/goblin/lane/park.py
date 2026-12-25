@@ -1,13 +1,14 @@
 """Put work aside when it can't go on, so the lane is free for the next issue.
 
-That's after three failed rounds, or when only the person can decide. The pull request
-becomes a draft, its issue gets a label that the picker passes over, and a comment says
-what was tried. The branch keeps the work.
+That's after too many failed rounds, or when only the person can decide. The pull
+request becomes a draft, its issue gets a label that the picker passes over, and a
+comment says what was tried. The branch keeps the work.
 """
 
 from enum import Enum
 from typing import Any
 
+from goblin import limits
 from goblin.epic.ready import BLOCKED
 from goblin.github.client import Client
 from goblin.github.issues import (
@@ -26,7 +27,6 @@ from goblin.review.trust import REVIEW_APP
 from goblin.review.verdict import NotAVerdictError, read_verdict
 from goblin.safety.secrets import find_secrets
 
-MOST_ROUNDS = 3
 LABEL = {
     "name": BLOCKED,
     "color": "b60205",
@@ -62,7 +62,7 @@ class Why(Enum):
 
 
 SAID = {
-    Why.TRIES: "Put aside after three failed rounds.",
+    Why.TRIES: "Put aside after {} failed rounds.",
     Why.PERSON: "Put aside until you decide.",
 }
 
@@ -117,7 +117,7 @@ def park(
     that stops halfway is sent back here.
 
     Raises:
-        RefusedError: It isn't the lane's, it had fewer than three failed rounds, or
+        RefusedError: It isn't the lane's, it still has tries left, or
             the text can't be posted.
         HelperError: GitHub failed, or can't make a draft here.
     """
@@ -133,7 +133,7 @@ def park(
     marker = f"{PARKED}{pull['commit'][:12]} -->"
     body = COMMENT.format(
         marker=marker,
-        why=SAID[why],
+        why=SAID[why].format(limits.TRIES),
         words=words.strip(),
         work=WORK.format(number=number),
     )
@@ -174,8 +174,8 @@ def unpark(client: Client, repo: str, issue: int) -> dict[str, Any]:
 def _refuse_early(client: Client, repo: str, pull: dict[str, Any]) -> None:
     """Stop when the issue still has tries left."""
     rounds = count_failed_rounds(client, repo, pull)
-    if rounds < MOST_ROUNDS:
-        raise RefusedError(TOO_EARLY.format(rounds, MOST_ROUNDS))
+    if rounds < limits.TRIES:
+        raise RefusedError(TOO_EARLY.format(rounds, limits.TRIES))
 
 
 def _refuse_words(words: str) -> None:

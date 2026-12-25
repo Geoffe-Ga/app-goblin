@@ -6,6 +6,7 @@ Titles stay out of the answer, because they're words from outside.
 
 from typing import Any, NamedTuple
 
+from goblin import limits
 from goblin.epic import picker
 from goblin.gate.decide import decide
 from goblin.gate.parts import NO, NOT_CHECKED, YES
@@ -15,7 +16,7 @@ from goblin.github.checks import FAILED, PASSED, PENDING, SKIPPED, read_checks
 from goblin.github.client import Client
 from goblin.github.pulls import list_threads, read_pull
 from goblin.lane.checkpoint import find_started
-from goblin.lane.park import MOST_ROUNDS, count_failed_rounds
+from goblin.lane.park import count_failed_rounds
 from goblin.lane.rules import find_builds
 from goblin.state.resume import red_main
 
@@ -108,8 +109,8 @@ def look_at_pull(
     step, rules = _judge(seen)
     reasons = [seen.why(rule) for rule in rules]
     # This asks GitHub three more things. Only a round that failed needs them.
-    if step == "fix" and count_failed_rounds(client, repo, build) >= MOST_ROUNDS:
-        step, reasons = "park", [f"{MOST_ROUNDS} rounds failed.", *reasons]
+    if step == "fix" and count_failed_rounds(client, repo, build) >= limits.TRIES:
+        step, reasons = "park", [f"{limits.TRIES} rounds failed.", *reasons]
     why = " ".join(reasons or ["Every rule for merging it agrees."])
     return _say(
         step,

@@ -32,7 +32,7 @@ THEIR_PART = {
     "Look": "your picks for the design",
     "Launch": "a try on your phone, then a yes",
 }
-# The label on an issue that was put aside after three failed tries.
+# The label on an issue that was put aside after too many failed tries.
 STUCK = "blocked"
 MAIN = {
     PASSED: "The main branch passes its checks.",

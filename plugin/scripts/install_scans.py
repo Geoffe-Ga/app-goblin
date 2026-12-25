@@ -14,6 +14,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from cost_note import COSTS, CostError, find_old, read_notes
+from goblin.limits import fill_limits
 from install_review import CannotInstallError, put
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -67,7 +68,7 @@ def parts() -> list[Path]:
 def files() -> dict[str, bytes]:
     """Return each file's place in the app and what's in it."""
     return {
-        target: (TEMPLATES / template).read_bytes()
+        target: fill_limits((TEMPLATES / template).read_text("utf-8")).encode()
         for template, target in TARGETS.items()
     } | {f"{HOME}/{part.as_posix()}": (SCRIPTS / part).read_bytes() for part in parts()}
 

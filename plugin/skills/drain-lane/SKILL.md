@@ -77,7 +77,7 @@ It looks for keys in every commit that goes out, and checks each workflow that c
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" open owner/name ISSUE --title "Save a booking" --body-file FILE
 ```
 
-It checks the text and the issue. Only one pull request is open at a time, so it stops while another one is. If it stops, fix what it names and run it again.
+It checks the text and the issue, and it stops while another pull request is under way. If it stops, fix what it names and run it again.
 
 ## wait
 
@@ -118,7 +118,7 @@ Ask for the next step after that. Tell the person nothing about a single merge u
 
 ## park
 
-Three rounds failed on this issue, so a fourth guess won't help. Write down what you tried, what happened each time and what you think is in the way, so that the person can decide something. Then put it aside:
+Too many rounds failed on this issue, so another guess won't help. `why` says how many. Write down what you tried, what happened each time and what you think is in the way, so that the person can decide something. Then put it aside:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" park owner/name NUMBER --because tries --body-file FILE
@@ -143,7 +143,7 @@ If they want something changed first, or decided how a parked issue should go on
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" unpark owner/name ISSUE
 ```
 
-It gets three new tries.
+It gets all its tries again.
 
 The pull request that brings the plan into the repo closes no issue and holds the yes itself, so it always goes this way. The lane never merges it.
 
