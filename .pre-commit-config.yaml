@@ -118,6 +118,8 @@ repos:
   rev: v1.4.0
   hooks:
   - id: detect-secrets
+    # Holds a commit and fingerprints, which look like keys. A script writes it.
+    exclude: ^plugin/skills\.lock\.json$
     args:
     - --baseline
     - .secrets.baseline

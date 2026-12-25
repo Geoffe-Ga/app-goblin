@@ -1,0 +1,230 @@
+"""The plugin's skills are copied from one pinned commit of their source."""
+
+import hashlib
+import json
+import subprocess  # nosec B404 - runs git on repos made here
+from pathlib import Path
+from typing import Any
+
+import pytest
+import sync_skills
+
+ROOT = Path(__file__).parent.parent
+SKILL = "---\nname: {name}\ndescription: A test skill\n---\n"
+
+
+def git(repo: Path, *args: str) -> str:
+    """Run git in a test repo, untouched by the settings of this computer."""
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+    plain = ["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
+    result = subprocess.run(  # nosec B603 B607 - fixed command
+        ["git", "-C", str(repo), *identity, *plain, *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
+def commit(repo: Path) -> str:
+    """Commit everything in a repo and return the commit."""
+    git(repo, "add", "--all")
+    git(repo, "commit", "--quiet", "--message", "x")
+    return git(repo, "rev-parse", "HEAD")
+
+
+def write(path: Path, content: bytes) -> None:
+    """Write a file and the folders above it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+
+
+def snapshot(folder: Path) -> dict[str, bytes]:
+    """Return every file under a folder with its bytes."""
+    return {
+        str(path.relative_to(folder)): path.read_bytes()
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+    }
+
+
+def read_lock(app: Path) -> dict[str, Any]:
+    """Return the app's lock file."""
+    lock: dict[str, Any] = json.loads(
+        (app / "plugin" / "skills.lock.json").read_text(encoding="utf-8")
+    )
+    return lock
+
+
+@pytest.fixture(name="source")
+def make_source(tmp_path: Path) -> Path:
+    """Make a skills repo: alpha has a script and odd line endings, beta doesn't."""
+    repo = tmp_path / "source"
+    skills = repo / ".claude" / "skills"
+    write(skills / "alpha" / "SKILL.md", SKILL.format(name="alpha").encode())
+    write(skills / "alpha" / "scripts" / "run.sh", b"#!/bin/sh\r\n\xff")
+    (skills / "alpha" / "scripts" / "run.sh").chmod(0o755)
+    write(skills / "beta" / "SKILL.md", SKILL.format(name="beta").encode())
+    write(skills / "not-a-skill" / "notes.md", b"no SKILL.md here")
+    git(tmp_path, "init", "--quiet", str(repo))
+    commit(repo)
+    return repo
+
+
+@pytest.fixture(name="app")
+def make_app(tmp_path: Path, source: Path) -> Path:
+    """Make an app with one skill of its own and a lock that lists none."""
+    app = tmp_path / "app"
+    write(app / "plugin" / "skills" / "own" / "SKILL.md", b"ours")
+    lock = {"source": str(source), "commit": git(source, "rev-parse", "HEAD")}
+    write(
+        app / "plugin" / "skills.lock.json",
+        json.dumps(lock | {"skills": {}}).encode(),
+    )
+    return app
+
+
+def test_the_lock_here_can_be_read() -> None:
+    """The lock names the source, one full commit and sorted skills."""
+    lock = sync_skills.read_lock(ROOT / "plugin" / "skills.lock.json")
+
+    assert lock.source == "https://github.com/Geoffe-Ga/well-worn-tools"
+    assert list(lock.skills) == sorted(lock.skills)
+
+
+def test_copies_exact_bytes_and_records_every_fingerprint(
+    app: Path, source: Path
+) -> None:
+    """What arrives is what the commit holds, with a SHA-256 for each file."""
+    assert sync_skills.main(["--add", "beta", "alpha"], root=app) == 0
+
+    original = source / ".claude" / "skills"
+    copies = app / "plugin" / "skills"
+    assert snapshot(copies / "alpha") == snapshot(original / "alpha")
+    assert (copies / "alpha" / "scripts" / "run.sh").stat().st_mode & 0o111
+    assert not (copies / "alpha" / "SKILL.md").stat().st_mode & 0o111
+    lock = read_lock(app)
+    assert list(lock["skills"]) == ["alpha", "beta"]
+    assert lock["skills"]["alpha"] == {
+        name: hashlib.sha256(content).hexdigest()
+        for name, content in snapshot(original / "alpha").items()
+    }
+
+
+def test_a_second_run_changes_nothing(app: Path) -> None:
+    """Running it again, with or without the names, leaves every byte alone."""
+    sync_skills.main(["--add", "alpha", "beta"], root=app)
+    first = snapshot(app)
+
+    assert sync_skills.main([], root=app) == 0
+    assert sync_skills.main(["--add", "alpha"], root=app) == 0
+    assert snapshot(app) == first
+
+
+def test_repairs_a_copy_that_was_edited(app: Path) -> None:
+    """A changed file, a missing file and an extra file are all put right."""
+    sync_skills.main(["--add", "alpha"], root=app)
+    first = snapshot(app)
+    alpha = app / "plugin" / "skills" / "alpha"
+    (alpha / "SKILL.md").write_bytes(b"edited")
+    (alpha / "scripts" / "run.sh").unlink()
+    (alpha / "extra.md").write_bytes(b"extra")
+
+    assert sync_skills.main([], root=app) == 0
+    assert snapshot(app) == first
+
+
+def test_reads_the_pinned_commit_until_told_to_move(app: Path, source: Path) -> None:
+    """New work at the source arrives only when the pin moves."""
+    sync_skills.main(["--add", "alpha"], root=app)
+    write(source / ".claude" / "skills" / "alpha" / "SKILL.md", b"newer")
+    git(source, "rm", "--quiet", ".claude/skills/alpha/scripts/run.sh")
+    newer = commit(source)
+    copy = app / "plugin" / "skills" / "alpha"
+
+    sync_skills.main([], root=app)
+    assert (copy / "SKILL.md").read_bytes() != b"newer"
+
+    assert sync_skills.main(["--commit", newer], root=app) == 0
+    assert snapshot(copy) == {"SKILL.md": b"newer"}
+    assert read_lock(app)["commit"] == newer
+
+
+def test_can_read_a_local_clone_without_recording_it(
+    app: Path, source: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """--source takes a path from where you stand and never reaches the lock."""
+    lock = read_lock(app) | {"source": "https://example.invalid/skills"}
+    write(app / "plugin" / "skills.lock.json", json.dumps(lock).encode())
+    monkeypatch.chdir(source.parent)
+
+    assert sync_skills.main(["--source", "./source", "--add", "beta"], root=app) == 0
+    assert read_lock(app)["source"] == "https://example.invalid/skills"
+
+
+@pytest.mark.parametrize(
+    "arguments, problem",
+    [
+        (["--add", "alpha", "gamma"], "gamma isn't a skill at"),
+        (["--add", "alpha", "not-a-skill"], "not-a-skill isn't a skill at"),
+        (["--add", "alpha", "../beta"], "'../beta' isn't a skill name"),
+        (["--add", "alpha", "own"], "own is one of the plugin's own skills"),
+        (["--add", "alpha", "--commit", "main"], "'main' isn't a full commit"),
+        (["--add", "alpha", "--commit", "0" * 40], "Can't get commit 0000"),
+        (["--add", "alpha", "--source", "nowhere"], "Can't get commit"),
+    ],
+)
+def test_a_problem_stops_it_before_anything_is_written(
+    app: Path, capsys: pytest.CaptureFixture[str], arguments: list[str], problem: str
+) -> None:
+    """One bad name or commit leaves every file as it was, and says why."""
+    first = snapshot(app)
+
+    assert sync_skills.main(arguments, root=app) == 1
+    assert problem in capsys.readouterr().err
+    assert snapshot(app) == first
+
+
+def test_refuses_a_link(
+    app: Path, source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A link could point outside the plugin once it's installed."""
+    (source / ".claude" / "skills" / "beta" / "link").symlink_to("/etc/passwd")
+    linked = commit(source)
+    first = snapshot(app)
+
+    assert sync_skills.main(["--add", "beta", "--commit", linked], root=app) == 1
+    assert "beta/link is a link" in capsys.readouterr().err
+    assert snapshot(app) == first
+
+
+@pytest.mark.parametrize(
+    "content, problem",
+    [
+        ("not json", "Can't read skills.lock.json"),
+        ("[]", "Can't read skills.lock.json"),
+        ("{}", "Can't read skills.lock.json"),
+        ('{"source": 1, "commit": "", "skills": {}}', "needs a source"),
+        ('{"source": "x", "commit": "y", "skills": []}', "needs a list of skills"),
+        ('{"source": "x", "commit": "y", "skills": {"../../a": {}}}', "'../../a'"),
+        ('{"source": "x", "commit": "y", "skills": {}}', "'y' isn't a full commit"),
+    ],
+)
+def test_explains_a_damaged_lock(
+    app: Path, capsys: pytest.CaptureFixture[str], content: str, problem: str
+) -> None:
+    """A lock that can't be trusted stops the run, so it can't delete a folder."""
+    write(app / "plugin" / "skills.lock.json", content.encode())
+    first = snapshot(app)
+
+    assert sync_skills.main([], root=app) == 1
+    assert problem in capsys.readouterr().err
+    assert snapshot(app) == first
+
+
+def test_explains_a_missing_lock(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without a lock there's no commit to read."""
+    assert sync_skills.main([], root=tmp_path) == 1
+    assert "skills.lock.json" in capsys.readouterr().err

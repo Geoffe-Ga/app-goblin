@@ -64,7 +64,7 @@ ensure_newline_before_comments = true
 
 [tool.pytest.ini_options]
 minversion = "7.0"
-pythonpath = ["plugin/scripts", "scripts/review"]
+pythonpath = ["plugin/scripts", "scripts", "scripts/review"]
 addopts = [
     "-ra",
     "--strict-markers",
@@ -72,6 +72,7 @@ addopts = [
     "--cov=app_goblin",
     "--cov=plugin/scripts",
     "--cov=scripts/review",
+    "--cov=sync_skills",
     "--cov-branch",
     "--cov-report=term-missing:skip-covered",
     "--cov-report=html",
@@ -88,7 +89,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["app_goblin", "plugin/scripts", "scripts/review"]
+source = ["app_goblin", "plugin/scripts", "scripts/review", "sync_skills"]
 branch = true
 omit = [
     "*/tests/*",
@@ -125,7 +126,7 @@ warn_unused_ignores = true
 warn_no_return = true
 strict_equality = true
 extra_checks = true
-mypy_path = "plugin/scripts:scripts/review"
+mypy_path = "plugin/scripts:scripts:scripts/review"
 
 [tool.ruff]
 extend-exclude = [".claude"]
@@ -156,14 +157,14 @@ fail-under = 9.0
 
 [tool.vulture]
 min_confidence = 80
-paths = ["app_goblin", "plugin/scripts", "scripts/review"]
+paths = ["app_goblin", "plugin/scripts", "scripts/sync_skills.py", "scripts/review"]
 
 [tool.bandit]
 exclude_dirs = ["tests", "venv", "virtualenv"]
 skips = ["B101"]  # Skip assert_used in tests
 
 [tool.mutmut]
-paths_to_mutate = "app_goblin/,plugin/scripts/,scripts/review/"
+paths_to_mutate = "app_goblin/,plugin/scripts/,scripts/sync_skills.py,scripts/review/"
 backup = false
 runner = "python -m pytest --exitfirst --quiet --tb=no"
 tests_dir = "tests/"
