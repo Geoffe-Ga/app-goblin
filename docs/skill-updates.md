@@ -4,8 +4,8 @@ The skills that App Goblin ships come from [well-worn-tools](https://github.com/
 
 ## What happens when a skill changes
 
-- **App Goblin's own copies:** `scripts/skill_drift.py` compares them with the source, and sgsg's copies too. It keeps one issue that says what differs, and which command brings each of them up to date.
-- **sgsg's copies,** which go into every new app, come from the same script: `scripts/sync_skills.py --into ../start_green_stay_green/reference`.
+- **App Goblin's own copies:** `scripts/skill_drift.py` compares them with the source. It keeps one issue that says what differs, and which command brings them up to date.
+- **The copies in [start_green_stay_green](https://github.com/Geoffe-Ga/start_green_stay_green),** the tool that makes each new app's first files, are in that same check. This brings them up to date: `scripts/sync_skills.py --into ../start_green_stay_green/reference`.
 - **Your other repos:** each one on [the list](../scripts/skill_updates/repos.json) gets one pull request with the new files. It says what changed. Merge it to take them. Close it to keep what you have, and it won't ask again until the skill changes once more.
 - **A skill you changed in a repo** stays as you wrote it. The pull request shows both versions and names each file that needs a decision. You're asked once when the repo goes on the list, and then only when the source changes.
 
@@ -58,7 +58,7 @@ Never paste it into a chat, an issue or a file. It goes to one place:
 | Make a branch there and open a pull request | Push to a main branch that's locked as above |
 | Merge a pull request once its required checks pass | Change a workflow, a setting or a secret |
 
-App Goblin's script never merges anything. The key could, though, and that's why step 7 of the lock matters: without required checks, whoever holds the key could merge what they opened.
+App Goblin's script never merges anything. The key could, though, and that's why **Require status checks to pass** matters: without it, whoever holds the key could merge what they opened. The updates don't look whether you ticked it. They only make sure that nothing reaches the main branch without a pull request.
 
 ## Replace the key
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from tests.skill_updates.conftest import ADDRESS, Send
-from tests.skill_updates.fake_target import LOCK, SKILLS, FakeHub, FakeTarget
+from tests.skill_updates.fake_target import HIDDEN, LOCK, SKILLS, FakeHub, FakeTarget
 from tests.test_skill_bundle import commit, git, write
 
 
@@ -287,6 +287,7 @@ def test_refuses_a_repo_that_should_not_be_listed(
         [("pull_request", "always")],
         [("pull_request", "pull_requests_only")],
         [("pull_request", "exempt")],
+        [("pull_request", HIDDEN)],
     ],
 )
 def test_refuses_a_repo_whose_main_branch_is_open_to_the_key(
@@ -311,9 +312,10 @@ def test_refuses_a_repo_whose_main_branch_is_open_to_the_key(
 def test_one_rule_that_holds_is_enough(
     run: Send, one: FakeTarget, source: Path
 ) -> None:
-    """Rules add up, so another one that can be set aside takes nothing away."""
+    """Rules add up, so one that's hidden or can be set aside takes nothing away."""
     change(source, "newer")
-    one.rules = [("pull_request", "always"), ("deletion", "never"), LOCK]
+    weaker = [("pull_request", HIDDEN), ("pull_request", "always")]
+    one.rules = [*weaker, ("deletion", "never"), LOCK]
 
     assert run("--send") == "o/one: opened pull request #1 with alpha.\n"
 

@@ -14,6 +14,8 @@ from tests.github.fake import Answer, Received
 SKILLS = ".claude/skills"
 MISSING = Answer(404, {"message": "Not Found"})
 LOCK = ("pull_request", "never")
+# Stands for rules that GitHub names and won't show.
+HIDDEN = "hidden"
 # Answers one request, given the parts of the address that vary.
 Act = Callable[..., Answer]
 
@@ -124,6 +126,8 @@ class FakeTarget:
 
     def _ruleset(self, number: str) -> Answer:
         _, may_bypass = self.rules[int(number)]
+        if may_bypass == HIDDEN:
+            return MISSING
         return Answer(body={"current_user_can_bypass": may_bypass})
 
     def _tree(self, tree: str) -> Answer:
