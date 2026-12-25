@@ -1,0 +1,9 @@
+{
+  "said": "write the full spec (in a chat that can't run code)",
+  "runs": [],
+  "rules": [
+    "give them `spec.json` as a file to keep, and list the features and their sizes in your reply.",
+    "**With no way to read the web,** list every question as not known yet.",
+    "**Without helpers,** make the three passes yourself, one at a time."
+  ]
+}

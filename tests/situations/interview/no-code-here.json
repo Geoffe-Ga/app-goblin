@@ -1,0 +1,8 @@
+{
+  "said": "interview me about my app (in a chat that can't run code)",
+  "runs": [],
+  "rules": [
+    "write IDEA.md yourself in this form, and attach it so they can keep it",
+    "write the lines yourself at the end of IDEA.md, under the heading `## Interview answers`, and only after their yes."
+  ]
+}
