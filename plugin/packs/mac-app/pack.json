@@ -1,0 +1,10 @@
+{
+  "name": "Mac app",
+  "covers": "An app that's installed on a Mac and opens in its own window.",
+  "label": "not yet",
+  "limits": [
+    "It can't be built in Duet's workspace, which runs on Linux. Apple's tools need a Mac: the person's own, or one of GitHub's.",
+    "Without a paid Apple developer account, a Mac warns people before it opens the app.",
+    "A web app opens on a Mac too, in its browser, and that kind can be built."
+  ]
+}

@@ -108,15 +108,7 @@ def add_children(client: Client, repo: str, wanted: int, new: list[int]) -> Epic
     if epic.kept_as == CHECKLIST:
         _write(epic, _with_items(epic.issue["body"], missing))
         return replace(epic, children=epic.children + missing)
-    for child in missing:
-        client.request("POST", epic.path, {"sub_issue_id": child["id"]})
-    after = read_epic(client, repo, wanted)
-    order = epic.numbers + [child["number"] for child in missing]
-    if absent := [child for child in order if child not in after.numbers]:
-        raise NotListedYetError(wanted, absent)
-    # GitHub doesn't promise where a new one goes, and somebody else may have
-    # added one meanwhile.
-    return _sort(after, order + [n for n in after.numbers if n not in order])
+    return _link(epic, missing)
 
 
 def order_children(client: Client, repo: str, wanted: int, order: list[int]) -> Epic:
@@ -129,6 +121,20 @@ def order_children(client: Client, repo: str, wanted: int, order: list[int]) -> 
     if sorted(order) != sorted(epic.numbers):
         raise WrongOrderError(wanted, epic.numbers, order)
     return _sort(epic, order)
+
+
+def _link(epic: Epic, missing: list[Any]) -> Epic:
+    """Link issues as sub-issues, and make sure they come last."""
+    for child in missing:
+        epic.client.request("POST", epic.path, {"sub_issue_id": child["id"]})
+    wanted = epic.issue["number"]
+    after = read_epic(epic.client, epic.repo, wanted)
+    order = epic.numbers + [child["number"] for child in missing]
+    if absent := [child for child in order if child not in after.numbers]:
+        raise NotListedYetError(wanted, absent)
+    # GitHub doesn't promise where a new one goes, and somebody else may have
+    # added one meanwhile.
+    return _sort(after, order + [n for n in after.numbers if n not in order])
 
 
 def _sort(epic: Epic, order: list[int]) -> Epic:

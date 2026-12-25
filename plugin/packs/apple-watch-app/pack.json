@@ -1,0 +1,10 @@
+{
+  "name": "Apple Watch app",
+  "covers": "An app that runs on an Apple Watch, by itself or beside an iPhone app.",
+  "label": "not yet",
+  "limits": [
+    "It can't be built in Duet's workspace, which runs on Linux. Apple's tools need a Mac: the person's own, or one of GitHub's.",
+    "Putting it on other people's watches takes a paid Apple developer account, and Apple reviews it before it's in the App Store.",
+    "A web app can't stand in for it, because the watch has no browser app."
+  ]
+}

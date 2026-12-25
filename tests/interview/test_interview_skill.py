@@ -44,6 +44,17 @@ def test_the_command_in_the_skill_is_one_the_script_takes(text: str) -> None:
     assert options.words == Path("words.txt")
 
 
+def test_the_option_for_the_questions_is_one_the_script_takes(text: str) -> None:
+    """Answers would be saved without what they answer."""
+    (option,) = re.findall(r"`(--asked [^`]+)`", text)
+
+    parsed = interview.build_parser().parse_args(
+        shlex.split(f"idea --folder . --words w --summary s --date 2026-12-24 {option}")
+    )
+
+    assert parsed.asked == Path("questions.txt")
+
+
 def test_the_form_to_write_by_hand_is_the_scripts_own(text: str) -> None:
     """A plan kept in the chat has to work once it's in a folder."""
     (form,) = re.findall(r"```markdown\n(.*?)```", text, re.DOTALL)

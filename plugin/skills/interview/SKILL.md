@@ -15,8 +15,8 @@ No app folder yet, or not sure which step this is? Use the `start` skill first.
 ## 1. Write the idea down
 
 1. **Get the idea.** If they haven't said what they want to build, ask that one question. Ask nothing else yet.
-2. **Save their words.** Put what they wrote about the app in a file, outside the app's folder. Use your file tool and not the shell, which can change characters. Keep every typo, and leave nothing out.
-3. **Save a summary.** Put a sentence or two in a second file: who it's for and what it does. Use only what they said, and guess nothing.
+2. **Save their words.** Put what they wrote about the app in a file in a temporary folder, and not in the app's own. Use your file tool and not the shell, which can change characters. Keep every typo, and leave nothing out.
+3. **Save a summary.** Put a sentence or two in a second file: who it's for and what it does. Use only what they said, and guess nothing. It goes in the file and to them, so write "a plant reminder for one person", not "you" or "they".
 4. **Add both to the idea file:**
 
 ```bash
@@ -26,7 +26,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" idea --folder path/to/the/a
 
 The date is the day they said it, where they are. If the script exits with anything but 0, nothing was added: tell the person why.
 
-Then show them the summary in your reply, and ask them to correct it.
+Show them the summary and ask them to correct it, in the same message as your first questions.
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file.
 
@@ -48,6 +48,17 @@ Then show them the summary in your reply, and ask them to correct it.
 
 ## 2. Ask about it
 
-Ask up to two rounds of questions, with five at most in each, and only what would change what gets built. Then play the answers back.
+Up to two rounds, with five questions at most in each, and only what would change what gets built.
 
-Only after their yes, in their own message in this chat, add the answers to the end of IDEA.md under the heading `## Interview answers`. That heading is what opens the next step, so don't use it for anything else.
+1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle.
+2. **Ask round one** in one message, under the summary. If their words settle everything, skip to the play-back.
+3. **Save what they answer** with the command from part 1, word for word. Put your questions in a third file and add `--asked questions.txt`, because a "yes" means nothing without them. The new summary covers the idea with their answers in it. Where they said "you choose", it says the choice is App Goblin's.
+4. **Ask round two** only about what the answers opened up or left unclear, under the new summary. Save those answers too.
+
+If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
+
+## 3. Play it back
+
+Say in a few short lines what you'll take into the next step: who it's for, what the first version does, what it must never do, what it remembers, where it runs and what done looks like. Mark each guess of yours as a guess. Ask whether it's right.
+
+A correction changes the play-back, so show it again and ask again. Only after their yes, in their own message in this chat, add it to the end of IDEA.md under the heading `## Interview answers`. That heading is what opens the next step, so don't use it for anything else.
