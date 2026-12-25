@@ -93,7 +93,9 @@ def build_parser() -> argparse.ArgumentParser:
     secrets = commands.add_parser(
         "secrets",
         help="find keys and passwords in what's about to be pushed",
-        epilog="Exit codes: 0 push it, 1 don't, 3 it couldn't be checked.",
+        epilog="It checks the branch you're on, up to its newest commit. "
+        "Before you push another branch, switch to it and run this again. "
+        "Exit codes: 0 push it, 1 don't, 3 it couldn't be checked.",
     )
     secrets.add_argument(
         "--repo", type=Path, default=Path(), help="this folder if left out"
@@ -104,7 +106,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="PLACE",
-        help="a place like app.py:3 that the person says is no secret, or is replaced",
+        help="a place that the person says is no secret, or is replaced: commit, "
+        "file and line, like 1a2b3c4:app.py:3, or 1a2b3c4^:app.py:3 for a removed one",
     )
     secrets.set_defaults(run=run_secrets)
     return parser

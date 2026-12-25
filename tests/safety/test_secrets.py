@@ -8,7 +8,7 @@ from string import ascii_letters
 
 import pytest
 import safety
-from goblin.safety.secrets import GitError, find_secrets, scan
+from goblin.safety.secrets import GitError, Line, Problem, find_secrets, scan
 
 # Every key here is made up, and put together from pieces so that no scanner
 # takes this file for a leak.
@@ -330,13 +330,52 @@ def test_another_remote_does_not_count(repo: Repo) -> None:
 
 def test_a_place_the_person_settled_is_skipped(repo: Repo) -> None:
     """One place at a time, so a second key can't hide behind the first."""
-    repo.commit(app_py=f"A = '{STRIPE}'\nB = '{GITHUB}'\n")
+    commit = repo.commit(app_py=f"A = '{STRIPE}'\nB = '{GITHUB}'\n")
+    first, second = f"{commit}:app.py:1", f"{commit}:app.py:2"
 
-    text = scan(repo.root, settled=frozenset({"app.py:1"})).text
+    text = scan(repo.root, settled=frozenset({first})).text
 
     assert "Stripe" not in text
     assert "A GitHub token on line 2" in text
-    assert scan(repo.root, settled=frozenset({"app.py:1", "app.py:2"})).passed
+    assert scan(repo.root, settled=frozenset({first, second})).passed
+
+
+def test_settling_one_place_says_nothing_about_a_later_key(repo: Repo) -> None:
+    """The same line of the same file can hold a new key tomorrow."""
+    commit = repo.commit(app_py=f"KEY = '{STRIPE}'\n")
+    later = repo.commit(app_py=f"KEY = '{GITHUB}'\n")
+    settled = frozenset({f"{commit}:app.py:1", f"{later}^:app.py:1"})
+
+    text = scan(repo.root, settled=settled).text
+
+    assert "Stripe" not in text
+    assert f"- A GitHub token on line 1 of app.py, added in commit {later}.\n" in text
+
+
+def test_a_leaked_key_can_be_settled_once_it_is_replaced(repo: Repo) -> None:
+    """Without this, the commit that removes it could never be pushed."""
+    repo.commit(app_py=f"KEY = '{GITHUB}'\n", _env="PASSWORD=rex\n")
+    repo.pushed()
+    commit = repo.commit(app_py="KEY = None\n", _env=None)
+    settled = frozenset({f"{commit}^:app.py:1", f"{commit}^:.env"})
+
+    assert scan(repo.root, settled=settled).passed
+
+
+def test_a_huge_line_is_read_in_no_time() -> None:
+    """The start of a long value is enough to judge it."""
+    (found,) = find_secrets("token=" + LETTERS * 10_000)
+
+    assert len(found.value) == 200
+
+
+def test_a_value_does_not_show_in_an_error() -> None:
+    """A crash prints what it was working on, so the value stays out of it."""
+    (found,) = find_secrets(STRIPE)
+
+    assert STRIPE not in repr(found)
+    assert STRIPE not in repr(Line("c", "app.py", 1, added=True, text=STRIPE))
+    assert STRIPE not in repr(Problem("p", "s", "c", added=True, value=STRIPE))
 
 
 def test_a_file_without_a_last_line_break_is_read(repo: Repo) -> None:
@@ -378,8 +417,9 @@ def test_the_command_answers_with_its_exit_code(
 
 def test_the_command_takes_settled_places(repo: Repo) -> None:
     """The person's word reaches the check."""
-    repo.commit(app_py=f"A = '{STRIPE}'\nB = '{GITHUB}'\n")
-    words = f"secrets --repo {repo.root} --settled app.py:1 --settled app.py:2"
+    commit = repo.commit(app_py=f"A = '{STRIPE}'\nB = '{GITHUB}'\n")
+    places = f"--settled {commit}:app.py:1 --settled {commit}:app.py:2"
+    words = f"secrets --repo {repo.root} {places}"
 
     assert safety.main(words.split()) == 0
 

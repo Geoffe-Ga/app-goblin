@@ -36,10 +36,11 @@ SHAPES = (
     ),
 )
 KNOWN = re.compile("|".join(f"({shape})" for _, shape in SHAPES))
-# A name like API_KEY, then a value of letters and digits.
+# A name like API_KEY, then a value of letters and digits. The start of a long
+# value is enough to judge it, and the limit keeps a huge line from taking ages.
 NAMED = re.compile(
     r"(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)"
-    r"[\w.-]{0,20}[\"']?\s{0,5}(?:=>|:=|=|:)\s{0,5}[\"']?([\w+/=-]{16,})",
+    r"[\w.-]{0,20}[\"']?\s{0,5}(?:=>|:=|=|:)\s{0,5}[\"']?([\w+/=-]{16,200})",
     re.IGNORECASE,
 )
 UNKNOWN_KIND = "what looks like a key or a password"
@@ -66,6 +67,11 @@ class Found:
     kind: str
     value: str = field(repr=False)
 
+    @property
+    def title(self) -> str:
+        """Return the kind, ready to start a sentence."""
+        return self.kind[0].upper() + self.kind[1:]
+
 
 @dataclass(frozen=True)
 class Line:
@@ -90,7 +96,8 @@ class Report:
 class Problem:
     """A secret in a commit, and where a person can find it."""
 
-    # What a person can settle, like app.py:3.
+    # What a person can settle: a commit, a file and a line. It's written the
+    # way git does, so 1a2b3c4^ is the state before that commit.
     place: str
     sentence: str
     commit: str
@@ -198,19 +205,20 @@ def problems_in_lines(lines: list[Line]) -> Iterator[Problem]:
     """Name each key file and each secret in the lines of one commit."""
     seen = set()
     for line in lines:
+        short = line.commit[:7]
         action = "added" if line.added else "removed"
-        where = f"{action} in commit {line.commit[:7]}."
+        where = f"{action} in commit {short}."
+        place = f"{short}{'' if line.added else '^'}:{line.path}"
         path = hide(line.path)
         if (line.path, line.added) not in seen:
             seen.add((line.path, line.added))
             if KEY_FILES.fullmatch(PurePosixPath(line.path).name):
                 sentence = f"{path} is a kind of file that holds keys, {where}"
-                yield Problem(line.path, sentence, line.commit, line.added, line.path)
+                yield Problem(place, sentence, line.commit, line.added, line.path)
         for found in find_secrets(line.text):
-            kind = found.kind[0].upper() + found.kind[1:]
             yield Problem(
-                place=f"{line.path}:{line.number}",
-                sentence=f"{kind} on line {line.number} of {path}, {where}",
+                place=f"{place}:{line.number}",
+                sentence=f"{found.title} on line {line.number} of {path}, {where}",
                 commit=line.commit,
                 added=line.added,
                 value=found.value,
@@ -221,8 +229,7 @@ def problems_in_messages(messages: dict[str, str]) -> Iterator[Problem]:
     """Name each secret in the words of a commit."""
     for commit, message in messages.items():
         for found in find_secrets(message):
-            kind = found.kind[0].upper() + found.kind[1:]
-            sentence = f"{kind} in the message of commit {commit[:7]}."
+            sentence = f"{found.title} in the message of commit {commit[:7]}."
             yield Problem(commit[:7], sentence, commit, added=True, value=found.value)
 
 
@@ -266,13 +273,13 @@ def explain(problems: list[Problem], leaked: set[str], remote: str) -> str:
 def scan(
     repo: Path, remote: str = "origin", settled: frozenset[str] = frozenset()
 ) -> Report:
-    """Look for secrets in every commit that the remote doesn't have yet.
+    """Look for secrets in the commits up to HEAD that the remote doesn't have.
 
     Args:
         repo: A folder in the repo.
         remote: The remote that the push goes to.
-        settled: Places the person looked at, like "app.py:3", that hold no
-            secret or one that's been replaced.
+        settled: Places the person looked at, like "1a2b3c4:app.py:3", that
+            hold no secret or one that's been replaced.
 
     Raises:
         GitError: Git couldn't answer, so nothing was checked.
