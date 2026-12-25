@@ -51,8 +51,11 @@ The size chosen for each feature on the scope slider. [The spec](SPEC.md) says w
 each one holds, and what isn't in this version. {meaning}"""
 
 
-def save_plan(app: Path, scope: Scope) -> None:
+def save_plan(app: Path, scope: Scope, *, by_hand: bool = False) -> None:
     """Write SPEC.md, SCOPE.md and the choices as data.
+
+    by_hand means that the scope was just read from a SCOPE.md that someone wrote,
+    so that page can go.
 
     Raises:
         SpecError: Someone changed one of the pages by hand.
@@ -61,7 +64,8 @@ def save_plan(app: Path, scope: Scope) -> None:
     spec_page = page_path(app)
     scope_page = spec_page.with_name("SCOPE.md")
     check_page(spec_page, "spec.json")
-    check_page(scope_page, "a note on the slider")
+    if not by_hand:
+        check_page(scope_page, "a note on the slider")
     write_together(
         {
             spec_page: write_plan(scope),
@@ -97,7 +101,7 @@ def write_scope(scope: Scope) -> str:
     """Return the page with the choices, their risks and the person's notes."""
     start = say_start(scope)
     rows = [
-        f"| {_cell(each.feature.name)} | {_say_size(each, start)} "
+        f"| {cell(each.feature.name)} | {_say_size(each, start)} "
         f"| {each.size.issues} |"
         for each in scope.choices
     ]
@@ -262,6 +266,6 @@ def _bullets(lines: list[str]) -> str:
     return "\n".join(f"- {plain(line)}" for line in lines)
 
 
-def _cell(words: str) -> str:
+def cell(words: str) -> str:
     """Keep words from starting another column."""
     return plain(words).replace("|", "\\|")

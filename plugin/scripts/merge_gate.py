@@ -27,6 +27,11 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
     parser.add_argument("repo", type=repo_name, help="owner/name")
     parser.add_argument("number", type=number, help="the pull request's number")
     parser.add_argument(
+        "--message",
+        help="the person's yes to the epic: the id of the message you read in chat. "
+        "Without it, every risky change waits",
+    )
+    parser.add_argument(
         "--file-comments",
         action="store_true",
         help="first file each thing the review suggests as an issue, once",
@@ -42,7 +47,7 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
             pull = find_pull(client, options.repo, options.number)
             for filed in file_suggestions(client, pull):
                 print(f"Filed #{filed}.", file=sys.stderr)
-        answer = decide(client, options.repo, options.number)
+        answer = decide(client, options.repo, options.number, message=options.message)
         answer["github"] = look_at_protection(client, options.repo)
     except HelperError as error:
         cause = find_cause(client, options.repo, error)

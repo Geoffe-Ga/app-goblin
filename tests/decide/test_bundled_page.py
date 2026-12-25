@@ -11,6 +11,7 @@ import subprocess  # nosec B404 - runs the plugin's own builder on a file made h
 import sys
 from pathlib import Path
 
+import approvals
 import decisions
 import pytest
 
@@ -55,3 +56,5 @@ def test_the_commands_in_the_skill_are_ones_the_script_has() -> None:
     options = "--folder <project> --issue <file>"
     assert f"decisions.py ready {options}" in text
     decisions.build_parser().parse_args(shlex.split(f"ready {options}"))
+    (shown,) = re.findall(r"approvals\.py\" (.+?)`", text)
+    approvals.build_parser().parse_args(shlex.split(shown))

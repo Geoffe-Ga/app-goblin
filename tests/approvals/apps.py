@@ -10,7 +10,10 @@ import pytest
 MESSAGE = "msg_01AbCdEf"
 IN_CHAT = ("--message", MESSAGE, "--from", "chat")
 HELD = ("--message", MESSAGE)
-FILES = ("IDEA.md", "DECISIONS.md", "SPEC.md", "SCOPE.md", "DESIGN.md", "EPIC.md")
+FILES = (
+    *("IDEA.md", "DECISIONS.md", "SPEC.md", "SCOPE.md", "DESIGN.md", "EPIC.md"),
+    "SIDE_BY_SIDE.md",
+)
 
 
 def planning(app: Path) -> Path:

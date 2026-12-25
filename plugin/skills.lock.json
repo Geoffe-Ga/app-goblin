@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "f3ab88e2445a71ea25393cbfdc11d6f419b21e1f",
+  "commit": "b858f629c5e816581cd1a3d319d6daf935f744e4",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -22,13 +22,14 @@
       "SKILL.md": "3f4a7d947c2f18c38f5f88262236e70114070001ed14ee45f856a422da25457a"
     },
     "decide": {
-      "SKILL.md": "79b72c6730853429f159a50a85305e4664a4440792204f392223fbc262375144",
+      "SKILL.md": "5d3bb6520d62398e9a93e382213925e31b2e30a729a6c379934c90f766c93e10",
       "assets/template.html": "d9ce9c280e73b42a25f721703f2cca99407b88a36ecbc06042c2e886d124301b",
       "references/schema.md": "32a2570e8b04968844e68e73cf49405c4fcfb2ea7ee56ef4e2230ede56b8ffb4",
+      "references/without-code.md": "30fc6efbfafd36c3dc9ac28b7495fed8f30fe0c333adbd8a06584b7da50e1178",
       "scripts/build.py": "ff5c385a22ee66067827217915a948ab64790c9694e9f7cbc8df5462e0ddb8be"
     },
     "decide-design": {
-      "SKILL.md": "f7a21a061c7bac09823edaaf0dca9b5e023635450d43f6fe83559e0287f5b35b",
+      "SKILL.md": "d69b6db11a5091f4ce73ec9bcac005b87276f175d9b796d542e9e59de0190947",
       "assets/example-sample-book.html": "1b8b84b68be6f206d1c6d969059ea712331692e73bd7e8d077c81246e0e63fa7",
       "references/page-architecture.md": "9dae9133b4b9cc3ccb66e6259e53d178a875c12bb6e936078acc355ce2281a10"
     },
@@ -61,10 +62,11 @@
       "scripts/verify_scan_citations.py": "cebdf6d9eb245b2f32ae7bc756600ff94750d5b84416be22c7386dfe419563b2"
     },
     "scope-slider": {
-      "SKILL.md": "6df4dc68ae24879bc7b94da847d9a2a4584fab2e38eccf5d9b270002806049db",
+      "SKILL.md": "c2d8703aaa77a3e8fcd3c116fe5a8c743ce7327cc260eee06fa1decae7b1b650",
       "assets/template.html": "4d6458082abc865e4db4b212980099562e03a11533050cae38a2f14b9bddb86d",
       "references/example-sheet.json": "79a0b54024a75b4521d1d493c1c6639e3074d98b54e27dd87cdd398fb1f7eccb",
       "references/schema.md": "e89d346ee6aefbba2ed880d053926a183a543912cbc0b0a32304fef3fc5a79ce",
+      "references/without-code.md": "edccdd6823f9ddd41f02be52d8e350ca889639d17a3c1f6c0d1452f409eda5f8",
       "scripts/build.py": "3669a4b36fe3589eddeb51b63ceec4e3c2a453c20a8bddea673036006aaf48d4"
     },
     "security": {

@@ -6,11 +6,12 @@
   },
   "runs": [
     {
-      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py apply --folder shelf --block pasted.md",
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py apply --folder shelf --block pasted.md --message msg_01 --from chat",
       "exit": 0,
       "prints": [
         "- Deposits: Ask me later (No deposits for now)",
-        "Not settled yet."
+        "Not settled yet.",
+        "This message is on record as their yes to DECISIONS.md."
       ]
     }
   ],
@@ -23,11 +24,15 @@
     ],
     "shelf/docs/goblin/decisions/2026-12-24-shelf.answers.json": [
       "\"deferred\""
+    ],
+    "shelf/docs/goblin/state.json": [
+      "\"message\": \"chat:msg_01\""
     ]
   },
   "rules": [
     "**The JSON is authoritative.**",
     "mark it as not settled wherever you record it",
-    "They bind as firmly as the choice itself."
+    "They bind as firmly as the choice itself.",
+    "Their answers are their yes to the decisions, so don't ask them to agree to their own picks."
   ]
 }

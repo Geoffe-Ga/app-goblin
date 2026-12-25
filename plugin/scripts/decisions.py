@@ -3,6 +3,7 @@
     apply --folder APP --block FILE   save a pasted block of answers
     ready --folder APP --issue FILE   say whether work on an issue can start
     settle --folder APP --decision ID --choice ID   save an answer from the chat
+      Both take --message ID --from chat, which makes that message their yes.
     add-default --folder APP ...      list a choice the goblin made by itself
     change-default --folder APP ...   change one, and say what to ask again
     defaults --folder APP             check that the list holds the spec's ones
@@ -17,6 +18,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.decide.agreed import has_seen_the_rest, keep_yes
 from goblin.decide.block import Answers, describe, find_sheet_id, read_block
 from goblin.decide.defaults import Default, find_unlisted, load_defaults
 from goblin.decide.own_choices import add_default, change_default
@@ -24,6 +27,8 @@ from goblin.decide.page import decisions_path
 from goblin.decide.record import save
 from goblin.decide.sheet import DecisionsError, Sheet, read_sheet
 from goblin.decide.unsettled import check_issue, list_decisions, settle
+
+NO_SOURCE = "Say where you read the message, with --from."
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -61,6 +66,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="a file with what the person pasted, exactly as it came",
     )
     applying.set_defaults(run=run_apply)
+    for command in (applying, settling):
+        command.add_argument(
+            "--message", help="the id or time of the message that they answered in"
+        )
+        command.add_argument(
+            "--from",
+            dest="source",
+            type=Source,
+            help="where you read it. Only the person's own message in chat counts",
+        )
     checking.add_argument(
         "--issue", type=Path, required=True, help="a file with the issue's text"
     )
@@ -119,7 +134,10 @@ def run_apply(options: argparse.Namespace) -> str:
     text = options.block.read_bytes().decode("utf-8")
     sheet = read_sheet(options.folder, find_sheet_id(text))
     answers = read_block(text, sheet)
+    yes = read_yes(options)
+    seen = yes is not None and has_seen_the_rest(options.folder, sheet.id)
     changes = save(options.folder, sheet, answers)
+    picked = any(each.choice for each in answers.answers)
     waiting = [
         f"{each.decision.title}: {each.changed}"
         for each in list_decisions(options.folder)
@@ -133,8 +151,22 @@ def run_apply(options: argparse.Namespace) -> str:
                 "since. Ask them, and save what they say with settle:",
                 waiting,
             ),
+            keep_yes(options.folder, yes, seen=seen, picked=picked),
         )
     )
+
+
+def read_yes(options: argparse.Namespace) -> Yes | None:
+    """Return the message that they answered in, if it was named.
+
+    Raises:
+        ApprovalError: Someone else could have written it, so nothing is saved.
+    """
+    if options.message is None:
+        return None
+    if options.source is None:
+        raise ApprovalError(NO_SOURCE)
+    return Yes(options.message, options.source)
 
 
 def run_ready(options: argparse.Namespace) -> str:
@@ -144,6 +176,8 @@ def run_ready(options: argparse.Namespace) -> str:
 
 def run_settle(options: argparse.Namespace) -> str:
     """Save one answer that the person gave in the chat."""
+    yes = read_yes(options)
+    seen = yes is not None and has_seen_the_rest(options.folder)
     settled = settle(
         options.folder,
         options.decision,
@@ -152,7 +186,8 @@ def run_settle(options: argparse.Namespace) -> str:
         note=options.note,
     )
     chosen = describe(settled.answer, settled.decision)
-    return f"Settled. {settled.decision.title}: {chosen}"
+    agreed = keep_yes(options.folder, yes, seen=seen, picked=True)
+    return f"Settled. {settled.decision.title}: {chosen}\n{agreed}"
 
 
 def run_add_default(options: argparse.Namespace) -> str:
@@ -221,7 +256,7 @@ def main(arguments: list[str] | None = None) -> int:
     options = build_parser().parse_args(arguments)
     try:
         print(options.run(options))
-    except (DecisionsError, OSError, UnicodeDecodeError) as error:
+    except (ApprovalError, DecisionsError, OSError, UnicodeDecodeError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

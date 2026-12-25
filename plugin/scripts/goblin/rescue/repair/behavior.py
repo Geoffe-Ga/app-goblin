@@ -27,6 +27,7 @@ from goblin.rescue.checks.plan import (
     read_plan,
     read_request,
 )
+from goblin.rescue.checks.result import Result
 from goblin.rescue.files import App, Place, read_app
 from goblin.rescue.key_names import SETTING, SETTINGS, find_keys
 from goblin.rescue.repair import replay
@@ -44,9 +45,11 @@ from goblin.rescue.repair.replay import (
     run_copy,
     went_well,
 )
+from goblin.state.look import PLANNING_FOLDER
 
 HOME = PurePosixPath("tests/behavior")
 CHECK = "check_behavior.py"
+HOLES = "holes.json"
 PEOPLE = (STRANGER, MEMBER, OTHER, ADMIN)
 # A file that only shows which settings there are has no real value in it.
 EXAMPLES = (".example", ".sample", ".template")
@@ -179,6 +182,32 @@ def check(app: Path) -> list[str]:
     if not old:
         raise BehaviorError(NOTHING_YET)
     return _repeat(app, read_app(app), old)
+
+
+def save_holes(folder: Path, found: Found) -> None:
+    """Write what's open today into the waiting folder, and never into the app."""
+    home = folder / PLANNING_FOLDER
+    home.mkdir(parents=True, exist_ok=True)
+    holes = [
+        {"who": hole.who, "request": str(hole.request), "what": what}
+        for hole, what in found.holes.items()
+    ]
+    (home / HOLES).write_text(json.dumps(holes, indent=2) + "\n", encoding="utf-8")
+
+
+def try_doors(app: Path, text: str) -> Result:
+    """Try everything on the plan again, on a fresh copy of the app as it is now.
+
+    Raises:
+        BehaviorError: The copy would open something real.
+        CopyError: The copy didn't start.
+        PlanError: The plan can't be read.
+        OSError: A file can't be read.
+    """
+    plan, start = read_plan(text), _read_start(json.loads(text))
+    _refuse_real_settings(read_app(app), start)
+    with run_copy(app, start) as port:
+        return check_access(Copy(f"http://localhost:{port}", plan), plan, {})
 
 
 def _repeat(app: Path, code: App, old: Mapping[str, Any]) -> list[str]:
@@ -396,6 +425,10 @@ def _save(app: Path, new: Mapping[str, Any]) -> None:
     folder = app / HOME
     if not folder.resolve().is_relative_to(app.resolve()):
         raise BehaviorError(IN_THE_WAY.format(HOME))
+    for name in (RECORD, CHECK):
+        # Writing to a link would write wherever it leads.
+        if (folder / name).is_symlink():
+            raise BehaviorError(IN_THE_WAY.format(HOME / name))
     folder.mkdir(parents=True, exist_ok=True)
     text = json.dumps(new, indent=2, ensure_ascii=False)
     (folder / RECORD).write_text(f"{text}\n", encoding="utf-8")

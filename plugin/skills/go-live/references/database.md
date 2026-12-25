@@ -4,7 +4,7 @@ Changing the shape of a database is the one step that a new deploy can't undo. S
 
 ## Set it up once
 
-1. Say what a database adds to the bill, with the `railway` note from `cost_note.py`, and wait for their yes. Then add Railway's Postgres to the project, named `Postgres`.
+1. Say what a database adds to the bill, with the `database` note from `cost_note.py`, and wait for their yes. Then add Railway's Postgres to the project, named `Postgres`.
 2. On the app's service, set the variable `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`. That's a pointer to the address and not the address itself, so nobody has to see a password.
 3. Keep the files that describe each change inside the server's package, because only that folder goes into the container. Then run `prepare` again, with the command that makes the changes:
 

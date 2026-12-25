@@ -19,6 +19,13 @@ from tests.github.fake import Answer, FakeGitHub
 
 RULES = "/repos/o/r/rules/branches/release%2Fnext"
 BRANCH = "/repos/o/r/branches/release%2Fnext"
+# GitHub's own words, from two public reports about private repos on a free plan. Both
+# were read on 25 December 2026. App Goblin has no such repo to ask about itself.
+# - A person's repo, asked for its rulesets, 25 September 2026:
+#   https://github.com/cbusillo/codex-skills/issues/801
+# - An organization's repo, asked for the rules of its main branch, which is the
+#   question the gate asks, 15 December 2026:
+#   https://github.com/NousResearch/hermes-agent/issues/170294
 UPGRADE = "Upgrade to GitHub Pro or make this repository public to enable this feature."
 
 

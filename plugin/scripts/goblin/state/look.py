@@ -43,7 +43,7 @@ OF_A_SHEET = "sheet "
 CHOSEN = re.compile(
     r"^\*\*(?!Not settled: no answer\*\*).+\*\* \(`[a-z0-9-]+`\)\r?$", re.MULTILINE
 )
-OWN_WORDS = re.compile(r"^(?!# )\s*\S", re.MULTILINE)
+OWN_WORDS = re.compile(r"^(?!# )[ \t]*\S", re.MULTILINE)
 
 # What the app would hold that could hurt people, and how far the advice on it is.
 SENSITIVE = re.compile(

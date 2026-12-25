@@ -5,13 +5,15 @@ import re
 import shlex
 from pathlib import Path
 
+import approvals
 import pytest
 import rescue_backup
 import rescue_repair
 import yaml
 from goblin.rescue.checks.plan import read_plan
+from goblin.rescue.repair.ledger import OLD_KEY
 
-from tests.rescue.sample import ANSWERS, build_app, write_plan
+from tests.rescue.sample import back_up, build_app, write_plan
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "rescue-repair" / "SKILL.md"
 LONGEST_DESCRIPTION = 100
@@ -29,21 +31,6 @@ def build_own_sample(tmp_path: Path) -> Path:
     folder = tmp_path / "kiln"
     folder.mkdir()
     return build_app(folder)
-
-
-def back_up(app: Path, waiting: Path) -> Path:
-    """Make a whole backup of the sample app."""
-    waiting.mkdir()
-    data = []
-    for table in ANSWERS["parts"]["tables"]:
-        path = waiting / f"{table}.csv"
-        path.write_text("id\n1\n", encoding="utf-8")
-        data += ["--data", str(path)]
-    target = waiting / "kiln.zip"
-    assert not rescue_backup.main(
-        ["make", "--app", str(app), *data, "--to", str(target)]
-    )
-    return target
 
 
 def run_record(app: Path, waiting: Path, backup: Path) -> int:
@@ -70,13 +57,38 @@ def test_the_commands_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     commands = re.findall(r"rescue_repair\.py\" (.+)", text)
     parser = rescue_repair.build_parser()
 
-    read = [parser.parse_args(shlex.split(command)) for command in commands]
+    read = {
+        shlex.split(command)[0]: parser.parse_args(
+            shlex.split(command.replace("COMMIT", "ab" * 20))
+        )
+        for command in commands
+    }
 
-    assert [each.run for each in read] == [
-        rescue_repair.run_record,
-        rescue_repair.run_check,
-    ]
-    assert not read[0].folder.is_relative_to(read[0].app)
+    assert {name: each.run for name, each in read.items()} == {
+        "agree": rescue_repair.run_agree,
+        "record": rescue_repair.run_record,
+        "check": rescue_repair.run_check,
+        "add-checks": rescue_repair.run_add_checks,
+        "plant": rescue_repair.run_plant,
+        "prove-checks": rescue_repair.run_prove_checks,
+        "key": rescue_repair.run_key,
+        "begin": rescue_repair.run_begin,
+        "finish": rescue_repair.run_finish,
+        "drop": rescue_repair.run_drop,
+    }
+    assert read["add-checks"].install == ["npm ci"]
+    assert read["add-checks"].also == ["npm test"]
+    assert (read["key"].done, read["key"].message) == ("retire", "ANSWER_ID")
+    assert not read["record"].folder.is_relative_to(read["record"].app)
+
+
+def test_the_yes_to_turning_a_key_off_is_kept_as_its_own(text: str) -> None:
+    """The next command goes by it."""
+    (command,) = re.findall(r"scripts/approvals\.py\" (.+)", text)
+
+    kept = approvals.build_parser().parse_args(shlex.split(command))
+
+    assert (kept.command, kept.step, kept.message) == ("record", OLD_KEY, "ANSWER_ID")
 
 
 def test_the_plan_in_the_skill_can_be_read(text: str) -> None:
@@ -165,3 +177,12 @@ def test_a_check_with_nothing_to_go_by_says_so(
     """A pass would mean nothing."""
     assert rescue_repair.main(["check", "--app", str(kiln)]) == 1
     assert "Nothing was written down yet" in capsys.readouterr().err
+
+
+def test_the_audit_hands_over_to_this_skill() -> None:
+    """A yes that nobody acts on leaves every leak open."""
+    page = SKILL.parents[1] / "rescue-audit" / "references" / "leaks.md"
+
+    assert f"`{SKILL.parent.name}` skill closes them" in page.read_text(
+        encoding="utf-8"
+    )

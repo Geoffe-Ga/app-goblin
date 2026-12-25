@@ -10,6 +10,7 @@ import pytest
 from tests.epic.conftest import agree, change, file, issue, planning, write
 from tests.epic.fake_repo import FakeRepo
 
+SKILLS = Path(__file__).parents[2] / "plugin" / "skills"
 PASTED = """\
 # Salon design overhaul: my picks
 
@@ -139,6 +140,72 @@ def test_no_pick_is_left_out_of_a_new_look(
     )
 
 
+def test_says_when_a_pick_lost_its_words(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nobody could build it, and "nobody asked for it" would be wrong."""
+    pick(app, PASTED)
+    page = planning(app, "DESIGN.md")
+    text = page.read_text(encoding="utf-8")
+    page.write_text(
+        text.replace("   #6b2d5c for links.\n", "5. Paper: Today (unchanged)\n"),
+        encoding="utf-8",
+    )
+    assert write(app) == 0
+    plan_look(app, ["design:typeface", "design:home-layout", "design:second-color"])
+
+    assert write(app) == 1
+    assert capsys.readouterr().err.endswith(
+        "\n- The pick for Second color has no words under it in DESIGN.md. Put them "
+        "back from the block that the person pasted.\n"
+    )
+
+    pick(app, PASTED, "2027-03-01")
+    assert write(app) == 0
+
+
+def lose_words(app: Path, words: str) -> None:
+    """Take the line under a pick out of DESIGN.md."""
+    page = planning(app, "DESIGN.md")
+    text = page.read_text(encoding="utf-8")
+    page.write_text(text.replace(f"   {words}\n", ""), encoding="utf-8")
+
+
+def test_an_older_pick_doesnt_hide_a_lost_one(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Both rounds asked for a second color, and only the older one has its words."""
+    pick(app, PASTED)
+    plan_look(app, ["design:typeface", "design:home-layout", "design:second-color"])
+    pick(app, PASTED.replace("#6b2d5c", "#224466"), "2027-03-01")
+    lose_words(app, "#224466 for links.")
+
+    assert write(app) == 1
+    problems = capsys.readouterr().err
+    assert "- The pick for Second color has no words under it" in problems
+    assert "don't ask for" not in problems
+
+
+def test_a_pick_lost_in_an_older_round_is_over(app: Path) -> None:
+    """Only the newest round still needs its issues."""
+    pick(app, PASTED)
+    lose_words(app, "#6b2d5c for links.")
+    pick(app, LATER, "2027-03-01")
+    plan_look(app, ["design:typeface", "design:home-layout", "design:icons"])
+
+    assert write(app) == 0
+
+
+def test_a_numbered_list_in_the_last_note_is_no_pick(app: Path) -> None:
+    """It has nothing under it either, but its numbers start again."""
+    links = "   #6b2d5c for links.\n"
+    noted = f"{links}   My note: two more things.\n1. Foo: bar\n2. Baz: qux\n"
+    pick(app, PASTED.replace(links, noted))
+    plan_look(app, ["design:typeface", "design:home-layout", "design:second-color"])
+
+    assert write(app) == 0
+
+
 def test_a_second_round_leaves_the_first_ones_issues_alone(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -209,3 +276,32 @@ def test_a_new_look_is_filed_once_after_what_was_built(
     assert file(app, repo) == 0
     assert not repo.fake.changes()
     assert capsys.readouterr().out == (f"{before}, E3 (#6), E3.1 (#7), E3.2 (#8).\n")
+
+
+def test_the_newest_pick_wins_until_an_issue_is_closed(
+    app: Path, repo: FakeRepo
+) -> None:
+    """An older issue that's still open shows the newer one. The skill says so."""
+    file(app, repo)
+    pick(app, PASTED)
+    plan_look(app, ["design:typeface"], ["design:home-layout", "design:second-color"])
+    agree(app, repo)
+    assert file(app, repo) == 0
+    closed = repo.carrying("E3.1")
+    closed["state"] = "closed"
+    before = closed["body"]
+
+    newer = PASTED.replace("Typeface: High contrast", "Typeface: Plain")
+    pick(app, newer.replace("color: Plum", "color: Rust"), "2027-03-01")
+    agree(app, repo)
+    assert file(app, repo) == 0
+
+    rust = "- **Second color:** Rust. It's pick 4 of March 1, 2027.\n"
+    assert rust in planning(app, "epic/E3.2.md").read_text(encoding="utf-8")
+    assert rust in repo.carrying("E3.2")["body"]
+    assert repo.carrying("E3.1")["body"] == before
+    skill = (SKILLS / "decide-design/SKILL.md").read_text(encoding="utf-8")
+    assert (
+        "An older issue that's still open then shows the newer pick, and one that's "
+        "closed stays as it was."
+    ) in skill
