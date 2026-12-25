@@ -47,7 +47,7 @@ class Look:
 
     An app can get a new look more than once. An issue of an earlier round keeps its
     part, but only the newest round still needs its issues. "bare" holds the names of
-    picks that somebody took the words from.
+    the newest round's picks that somebody took the words from.
     """
 
     parts: dict[str, Part]
@@ -67,12 +67,12 @@ def read_look(app: Path) -> Look:
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     parts: dict[str, Part] = {}
     asked: dict[str, Part] = {}
-    bare: dict[str, str] = {}
+    bare: list[str] = []
     for one in ROUND.finditer(text):
         asked = _read_round(one["day"], one["block"])
         parts |= asked
-        bare |= {short_name(name): name for name in _find_bare(one["block"])}
-    lost = tuple(name for short, name in bare.items() if short not in parts)
+        bare = list(_find_bare(one["block"]))
+    lost = tuple(name for name in bare if short_name(name) not in asked)
     return Look(parts, frozenset(asked), lost)
 
 
