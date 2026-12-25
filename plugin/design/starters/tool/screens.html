@@ -1,0 +1,84 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="t-bars" viewBox="0 0 24 24"><path d="M5 19.500V12M12 19.500V5M19 19.500V9"/></symbol>
+<symbol id="t-list" viewBox="0 0 24 24"><path d="M9 6.500h11M9 12h11M9 17.500h11M4.5 6.500h.01M4.5 12h.01M4.5 17.500h.01"/></symbol>
+<symbol id="dial" viewBox="0 0 112 112"><circle class="dialback" cx="56" cy="56" r="46"/><path class="dialon" d="M56 10a46 46 0 1 1-43.7 60.2"/></symbol>
+</svg>
+<template id="screen-today">
+<div class="bar"><span class="brand">{{app}}</span><span class="quiet n">Tue 14 Oct</span></div>
+<div class="ticks"></div>
+<div class="places"><span class="place on"><svg class="ic"><use href="#i-clock"/></svg>Today</span><span class="place"><svg class="ic"><use href="#t-list"/></svg>Jobs</span><span class="place"><svg class="ic"><use href="#t-bars"/></svg>Report</span></div>
+<div class="pad">
+<div class="read"><svg class="dial" viewBox="0 0 112 112"><use href="#dial"/></svg><span>Mill Lane, tiling</span><span class="n">2:47:05</span><span class="btn">Stop the clock</span></div>
+<div class="rows">
+<div class="entry"><i></i><span><b>Mill Lane</b><span class="quiet">Tiling, 8:10 to 10:25</span></span><span class="n">2:15</span></div>
+<div class="entry"><i></i><span><b>Quarry Road</b><span class="quiet">Measuring up, 10:50 to 11:40</span></span><span class="n">0:50</span></div>
+<div class="entry"><i></i><span><b>Driving</b><span class="quiet">31 miles</span></span><span class="n">0:35</span></div>
+</div>
+<span class="btn second wide"><svg class="ic"><use href="#i-plus"/></svg>Add time by hand</span>
+</div>
+</template>
+<template id="screen-entry">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Add time</span></div>
+<div class="ticks"></div>
+<div class="pad">
+<div class="field"><span class="h3">Job</span><span class="box">Mill Lane</span></div>
+<div class="field"><span class="h3">What you did</span><div class="chips"><span class="chip on">Tiling</span><span class="chip">Measuring</span><span class="chip">Driving</span></div></div>
+<div class="pair"><div class="field"><span class="h3">From</span><span class="box n">13:00</span></div><div class="field"><span class="h3">To</span><span class="box n">15:30</span></div></div>
+<div class="sums"><p><span class="quiet">Time</span><span class="n">2:30</span></p><p><span class="quiet">At $48 an hour</span><span class="n">$120</span></p></div>
+<div class="field"><span class="h3">Note</span><span class="box">Second coat tomorrow</span></div>
+<span class="btn wide">Add 2:30</span>
+</div>
+</template>
+<template id="screen-report">
+<div class="bar"><span class="brand">{{app}}</span><span class="quiet n">Week 42</span></div>
+<div class="ticks"></div>
+<div class="places"><span class="place"><svg class="ic"><use href="#i-clock"/></svg>Today</span><span class="place"><svg class="ic"><use href="#t-list"/></svg>Jobs</span><span class="place on"><svg class="ic"><use href="#t-bars"/></svg>Report</span></div>
+<div class="pad">
+<p class="h">31 hours this week</p>
+<div><svg class="plot" viewBox="0 0 308 130"><path class="rule" d="M0 129h308M0 86h308M0 43h308"/><g class="bars"><path class="rest" d="M8 49h28v80H8zM52 29h28v100H52zM140 39h28v90h-28zM184 59h28v70h-28zM228 109h28v20h-28z"/><path class="main" d="M96 9h28v120H96z"/></g><g class="dots"><path class="rule" d="M22 129V49M66 129V29M110 129V9M154 129V39M198 129V59M242 129v-20"/><circle class="main" cx="22" cy="49" r="7"/><circle class="main" cx="66" cy="29" r="7"/><circle class="main" cx="110" cy="13" r="7"/><circle class="main" cx="154" cy="39" r="7"/><circle class="main" cx="198" cy="59" r="7"/><circle class="main" cx="242" cy="109" r="7"/></g><g class="curve"><path class="under" d="M22 129V49L66 29 110 9 154 39 198 59 242 109 286 129z"/><path class="path" d="M22 49L66 29 110 9 154 39 198 59 242 109 286 127"/></g></svg><div class="names quiet n"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+<div class="sums"><p><span class="quiet">To bill</span><span class="n">$1,394</span></p><p><span class="quiet">Miles</span><span class="n">118</span></p></div>
+<div class="rows"><div class="entry"><i></i><span><b>Mill Lane</b><span class="quiet">Four days</span></span><span class="n">19:30</span></div><div class="entry"><i></i><span><b>Quarry Road</b><span class="quiet">Two days</span></span><span class="n">9:33</span></div></div>
+<span class="btn wide">Send the week</span>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">{{app}}</span></div>
+<div class="ticks"></div>
+<div class="pad">
+<p class="h">31 hours this week</p>
+<p>Four days at Mill Lane, two at Quarry Road.</p>
+<div class="sums"><p><span class="quiet">To bill</span><span class="n">$1,394</span></p><p><span class="quiet">Miles</span><span class="n">118</span></p></div>
+<span class="btn">Send the week</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="read"><svg class="dial" viewBox="0 0 112 112"><use href="#dial"/></svg><span>Mill Lane, tiling</span><span class="n">2:47:05</span><span class="btn">Stop the clock</span></div>
+<div class="chips"><span class="chip on">Tiling</span><span class="chip">Driving</span></div>
+<span class="btn second wide">Add time by hand</span>
+</div>
+</template>
+<template id="screen-lines">
+<div class="pad" style="padding-top:16px">
+<p class="h3">Today</p>
+<div class="rows">
+<div class="entry"><i></i><span><b>Mill Lane</b><span class="quiet">Tiling, 8:10 to 10:25</span></span><span class="n">2:15</span></div>
+<div class="entry"><i></i><span><b>Quarry Road</b><span class="quiet">Measuring up, 10:50 to 11:40</span></span><span class="n">0:50</span></div>
+<div class="entry"><i></i><span><b>Driving</b><span class="quiet">31 miles</span></span><span class="n">0:35</span></div>
+</div>
+</div>
+</template>
+<template id="screen-chart">
+<div class="pad" style="padding-top:16px">
+<p class="h">31 hours this week</p>
+<div><svg class="plot" viewBox="0 0 308 130"><path class="rule" d="M0 129h308M0 86h308M0 43h308"/><g class="bars"><path class="rest" d="M8 49h28v80H8zM52 29h28v100H52zM140 39h28v90h-28zM184 59h28v70h-28zM228 109h28v20h-28z"/><path class="main" d="M96 9h28v120H96z"/></g><g class="dots"><path class="rule" d="M22 129V49M66 129V29M110 129V9M154 129V39M198 129V59M242 129v-20"/><circle class="main" cx="22" cy="49" r="7"/><circle class="main" cx="66" cy="29" r="7"/><circle class="main" cx="110" cy="13" r="7"/><circle class="main" cx="154" cy="39" r="7"/><circle class="main" cx="198" cy="59" r="7"/><circle class="main" cx="242" cy="109" r="7"/></g><g class="curve"><path class="under" d="M22 129V49L66 29 110 9 154 39 198 59 242 109 286 129z"/><path class="path" d="M22 49L66 29 110 9 154 39 198 59 242 109 286 127"/></g></svg><div class="names quiet n"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+</div>
+</template>
+<template id="screen-moving">
+<div class="bar"><span class="brand">{{app}}</span></div>
+<div class="places"><span class="place on"><svg class="ic"><use href="#i-clock"/></svg>Today</span><span class="place"><svg class="ic"><use href="#t-list"/></svg>Jobs</span><span class="place"><svg class="ic"><use href="#t-bars"/></svg>Report</span></div>
+<div class="pad">
+<p class="h">Three jobs today</p>
+<p>Mill Lane, Quarry Road and the drive between them.</p>
+</div>
+</template>

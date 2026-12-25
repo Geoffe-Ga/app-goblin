@@ -11,14 +11,23 @@ from goblin.state.github_state import MARKED as AGREED_WORK
 from goblin.state.github_state import PAUSE_MARKER
 
 from tests.github.fake import Answer, FakeGitHub, issue, set_pages
-from tests.scans.conftest import BOT, COMMIT, FLAW, ISSUES, Scan, filed, set_issues
+from tests.scans.conftest import (
+    BOT,
+    COMMIT,
+    FLAW,
+    ISSUES,
+    Scan,
+    filed,
+    set_issues,
+    set_privacy,
+)
 
-SECOND = FLAW | {"code": "def average(prices):", "title": "Another one"}
+KNOWN = ["known", "--scan", "bugs", "already-filed.json"]
 
 
 def file(path: Path, capsys: pytest.CaptureFixture[str]) -> str:
     """File what's in a log that can be read, and return what was said."""
-    code = scan_intake.main(["file", str(path)])
+    code = scan_intake.main(["file", "--scan", "bugs", str(path)])
     said = capsys.readouterr()
     assert (code, said.err) == (0, "")
     return said.out
@@ -89,15 +98,96 @@ def test_a_quiet_week_files_nothing(
     assert not fake.changes()
 
 
+def test_twenty_findings_file_the_three_worst(
+    app: Path, fake: FakeGitHub, scan: Scan, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The person can take in three, and hears how many are left."""
+    order = ["low", "medium", "high", "critical", "low"] * 4
+    names = [f"{number}: {level}" for number, level in enumerate(order)]
+    lines = [f"flaw_number({number})" for number in range(20)]
+    (app / "src" / "cart.py").write_text("\n".join(lines), encoding="utf-8")
+    findings = [
+        FLAW | {"title": title, "code": code, "severity": level}
+        for title, code, level in zip(names, lines, order, strict=True)
+    ]
+
+    said = file(scan(*findings, findings[3]), capsys)
+
+    assert [each["title"] for each in filed(fake)] == [
+        "3: critical",
+        "8: critical",
+        "13: critical",
+    ]
+    assert said == (
+        "Filed #12, #12, #12. 1 filed before. 17 held back for a later run.\n"
+    )
+
+
 @pytest.mark.usefixtures("app")
-def test_one_run_files_one(
+@pytest.mark.parametrize("command", ["bugs", "security"])
+@pytest.mark.parametrize("hole", [True, None, "no"])
+def test_a_hole_never_goes_into_a_public_repo(
+    fake: FakeGitHub,
+    scan: Scan,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    hole: object,
+) -> None:
+    """The log is public too, so it says what it says in a quiet week."""
+    path = str(scan(FLAW | {"hole": hole}))
+    made_up = str(FLAW["code"]).replace("sum", "max")
+    set_privacy(fake, private=False)
+
+    assert scan_intake.main(["file", "--scan", command, path]) == 0
+    assert capsys.readouterr().out == "Nothing new to file.\n"
+    path = str(scan(FLAW | {"hole": hole, "code": made_up}))
+    assert scan_intake.main(["file", "--scan", command, path]) == 0
+    assert capsys.readouterr().out == "Nothing new to file.\n"
+    assert not fake.changes()
+
+    set_privacy(fake, private=True)
+    assert file(scan(FLAW | {"hole": hole}), capsys) == "Filed #12.\n"
+
+
+@pytest.mark.usefixtures("app")
+def test_a_bug_is_filed_in_a_public_repo(
     fake: FakeGitHub, scan: Scan, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The first is the worst. The same flaw twice counts once."""
-    said = file(scan(FLAW, FLAW, SECOND), capsys)
+    """Only holes stay out. The security scan's own findings all count as one."""
+    set_privacy(fake, private=False)
+    path = str(scan(FLAW))
 
-    assert said == "Filed #12. 1 filed before. 1 held back for a later run.\n"
-    assert [each["title"] for each in filed(fake)] == [FLAW["title"]]
+    assert scan_intake.main(["file", "--scan", "security", path]) == 0
+    assert not fake.changes()
+    assert file(Path(path), capsys).endswith("Filed #12.\n")
+
+
+def test_there_is_no_security_scan_in_a_public_repo(
+    app: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It would use the person's plan for findings that can't go anywhere yet."""
+    set_privacy(fake, private=False)
+
+    assert scan_intake.main(["known", "--scan", "security", "already-filed.json"]) == 0
+
+    assert "no security scan yet" in capsys.readouterr().out
+    assert not (app.parent / "output").exists()
+
+
+def test_a_key_in_the_code_is_covered(
+    app: Path, fake: FakeGitHub, scan: Scan, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An issue gets mailed around, so it must not carry the key itself."""
+    value = "AKIA" + "Z7Q4" * 4
+    line = f'KEY = "{value}"'
+    (app / "src" / "cart.py").write_text(line, encoding="utf-8")
+    words = f"Anyone can use {value}."
+
+    file(scan(FLAW | {"title": words, "code": line, "problem": words}), capsys)
+
+    (made,) = filed(fake)
+    assert value not in made["title"] + made["body"]
+    assert 'KEY = "(hidden)"' in made["body"]
 
 
 @pytest.mark.parametrize(
@@ -195,6 +285,14 @@ def test_very_long_words_are_cut(
                 }
             ]
         ),
+        json.dumps(
+            [
+                {
+                    "type": "result",
+                    "structured_output": {"findings": [FLAW | {"severity": "bad"}]},
+                }
+            ]
+        ),
     ],
 )
 def test_no_answer_is_not_a_quiet_week(
@@ -205,7 +303,7 @@ def test_no_answer_is_not_a_quiet_week(
     if log is not None:
         path.write_text(log, encoding="utf-8")
 
-    assert scan_intake.main(["file", str(path)]) == 1
+    assert scan_intake.main(["file", "--scan", "bugs", str(path)]) == 1
     assert "no answer that can be read" in capsys.readouterr().err
 
 
@@ -216,7 +314,7 @@ def test_a_refusal_from_github_is_passed_on(
     """The run turns red and says why."""
     fake.on("POST", ISSUES, Answer(410, {"message": "Issues are turned off"}))
 
-    assert scan_intake.main(["file", str(scan(FLAW))]) == 1
+    assert scan_intake.main(["file", "--scan", "bugs", str(scan(FLAW))]) == 1
     assert "Issues are turned off" in capsys.readouterr().err
 
 
@@ -228,7 +326,7 @@ def test_the_next_scan_hears_what_was_filed(
     earlier = by_a_bot(filed(fake)[0]["body"], state="closed")
     set_issues(fake, [issue(1), earlier])
 
-    assert scan_intake.main(["known", "already-filed.json"]) == 0
+    assert scan_intake.main(KNOWN) == 0
 
     assert capsys.readouterr().out == "Earlier scans filed 1.\n"
     saved = json.loads((app / "already-filed.json").read_text(encoding="utf-8"))
@@ -240,14 +338,14 @@ def test_a_paused_app_gets_no_scan(
 ) -> None:
     """Without the word that it's ready, the workflow never calls Claude."""
     output = app.parent / "output"
-    assert scan_intake.main(["known", "already-filed.json"]) == 0
+    assert scan_intake.main(KNOWN) == 0
     assert output.read_text(encoding="utf-8") == "ready=true\n"
     output.unlink()
     capsys.readouterr()
 
     pause = issue(5, body=MARKER.format(PAUSE_MARKER))
     set_pages(fake, ISSUES, [pause], query="state=open&labels=paused&")
-    assert scan_intake.main(["known", "already-filed.json"]) == 0
+    assert scan_intake.main(KNOWN) == 0
 
     assert "paused" in capsys.readouterr().out
     assert not output.exists()
@@ -260,5 +358,5 @@ def test_a_missing_setting_is_named(
     monkeypatch.delenv("GITHUB_SHA")
     monkeypatch.setenv("GH_TOKEN", "")
 
-    assert scan_intake.main(["file", "log.json"]) == 1
+    assert scan_intake.main(["packages"]) == 1
     assert capsys.readouterr().err == "Not set: GH_TOKEN, GITHUB_SHA.\n"

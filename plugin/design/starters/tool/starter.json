@@ -1,0 +1,294 @@
+{
+  "name": "Tool",
+  "covers": "A job to get done: tracking, working something out, planning.",
+  "intro": "A starting point for an app that people use to get a job done: what's running, adding something, and what it adds up to. The samples track working hours. Pick one for each question. The phone puts your picks together as you go.",
+  "fonts": "https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Public+Sans:wght@400;600&family=Zilla+Slab:wght@500;600&display=swap",
+  "screens": [
+    {
+      "id": "today",
+      "name": "Today"
+    },
+    {
+      "id": "entry",
+      "name": "Add"
+    },
+    {
+      "id": "report",
+      "name": "Report"
+    }
+  ],
+  "questions": [
+    {
+      "id": "font",
+      "name": "Letters",
+      "ask": "What should its voice look like?",
+      "why": "Numbers do most of the talking here, so they need to line up and be easy to tell apart. All of these are free to use.",
+      "sample": "words",
+      "screen": "today",
+      "options": [
+        {
+          "id": "instrument",
+          "name": "Instrument panel",
+          "about": "Exact and neutral, with numbers like a meter.",
+          "spec": "Headings and words in IBM Plex Sans 400 and 600, numbers in IBM Plex Mono 400 and 500."
+        },
+        {
+          "id": "workshop",
+          "name": "Workshop label",
+          "about": "Tall, narrow letters. More fits on a line.",
+          "spec": "Headings and numbers in Barlow Condensed 500 and 600, words in Barlow 400 and 600."
+        },
+        {
+          "id": "ledger",
+          "name": "Account book",
+          "about": "Letters with square feet, like an old ledger.",
+          "spec": "Headings and numbers in Zilla Slab 500 and 600, words in Public Sans 400 and 600."
+        },
+        {
+          "id": "device",
+          "name": "The device's own",
+          "about": "No fonts to load. It looks at home on every phone.",
+          "spec": "The system-ui font stack for everything, headings at 700. No font files."
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "name": "Colors",
+      "ask": "Which colors should it wear?",
+      "why": "People look at a tool all day. One mark is enough to show what's running.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "graphite",
+          "name": "Black and lime",
+          "about": "White, black and one loud lime for what's running.",
+          "spec": "A white page, with black for what people press and lime behind what's running."
+        },
+        {
+          "id": "blueprint",
+          "name": "Blueprint",
+          "about": "Pale blue paper and drafting blue.",
+          "spec": "A pale blue page, with drafting blue for what people press and a lighter blue behind what's running."
+        },
+        {
+          "id": "signal",
+          "name": "Signal orange",
+          "about": "Light gray and the orange of a safety vest.",
+          "spec": "A light gray page, with burnt orange for what people press and pale orange behind what's running."
+        }
+      ]
+    },
+    {
+      "id": "number",
+      "name": "The main number",
+      "ask": "How loud should the main number be?",
+      "why": "It's what people open the app for.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "loud",
+          "name": "As big as it gets",
+          "about": "You can read it from the other side of the room.",
+          "spec": "The number at 3.2 times the text size, on wash."
+        },
+        {
+          "id": "dial",
+          "name": "With a dial",
+          "about": "A ring shows how much of the day is gone.",
+          "spec": "The number at 1.9 times the text size, beside a 112px ring that fills as the day goes."
+        },
+        {
+          "id": "calm",
+          "name": "One of many",
+          "about": "A little bigger than the rest.",
+          "spec": "The number at twice the text size, in a box with a thin line."
+        }
+      ]
+    },
+    {
+      "id": "rows",
+      "name": "The list",
+      "ask": "How full should the list be?",
+      "why": "Someone with three things a day wants detail. Someone with forty wants less.",
+      "sample": "lines",
+      "screen": "today",
+      "options": [
+        {
+          "id": "detail",
+          "name": "With details",
+          "about": "Two lines for each: what, and when.",
+          "spec": "Rows with the name over a line of details, and a thin line between rows."
+        },
+        {
+          "id": "tight",
+          "name": "One line each",
+          "about": "Only the name and the number.",
+          "spec": "Rows with only the name and the number. The details show when a row is opened."
+        },
+        {
+          "id": "boxed",
+          "name": "In boxes",
+          "about": "Each stands alone. Easier to press on the move.",
+          "spec": "Each row in its own box in the surface color, with a thin line around it, 8px apart."
+        }
+      ]
+    },
+    {
+      "id": "plot",
+      "name": "The chart",
+      "ask": "How should a week look?",
+      "why": "Each shows the same seven days.",
+      "sample": "chart",
+      "screen": "report",
+      "options": [
+        {
+          "id": "bars",
+          "name": "Bars",
+          "about": "The easiest to compare. The longest day stands out.",
+          "spec": "One bar for each day in pic1, with the longest in act."
+        },
+        {
+          "id": "dots",
+          "name": "Dots on stems",
+          "about": "Lighter than bars, just as exact.",
+          "spec": "A 14px dot for each day on a thin stem, in act."
+        },
+        {
+          "id": "line",
+          "name": "A line",
+          "about": "Shows the week going up or down.",
+          "spec": "A 3px line in act, with wash below it."
+        }
+      ]
+    },
+    {
+      "id": "places",
+      "name": "Getting around",
+      "ask": "Where do people switch between parts?",
+      "why": "The bottom is closest to a thumb. The top leaves more room when typing.",
+      "sample": "moving",
+      "screen": "today",
+      "options": [
+        {
+          "id": "bottom",
+          "name": "At the bottom",
+          "about": "Three places with a picture and a word.",
+          "spec": "A bar that sticks to the bottom, with an icon and a word for each place, and a 4px mark in act over the open one."
+        },
+        {
+          "id": "top",
+          "name": "At the top",
+          "about": "One switch with three parts.",
+          "spec": "A row of three below the title, with only words, and the open one filled with act."
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "name": "Buttons and corners",
+      "ask": "How should the things people press look?",
+      "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+      "sample": "piece",
+      "screen": "entry",
+      "options": [
+        {
+          "id": "corner",
+          "name": "Square corners",
+          "about": "Barely rounded. Plain and sure of itself.",
+          "spec": "Radius 2px on buttons and chips, and none on boxes."
+        },
+        {
+          "id": "soft",
+          "name": "Soft corners",
+          "about": "Rounded a little, like most apps people know.",
+          "spec": "Radius 10px on everything."
+        },
+        {
+          "id": "pill",
+          "name": "Round ends",
+          "about": "Buttons and chips like pebbles.",
+          "spec": "Radius 99px on buttons and chips, 18px on boxes."
+        }
+      ]
+    },
+    {
+      "id": "theme",
+      "name": "Light and dark",
+      "ask": "Should it have a dark look too?",
+      "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "light",
+          "name": "Light only",
+          "about": "One look, day and night.",
+          "spec": "One light theme, whatever the device is set to."
+        },
+        {
+          "id": "dark",
+          "name": "Follow the device",
+          "about": "Light by day, and this one when the device is set to dark.",
+          "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "when": {},
+      "colors": {"paper": "#ffffff", "surface": "#ffffff", "wash": "#d4f04a", "panel": "#ededea", "ink": "#111210", "muted": "#55574f", "line": "#7b7d74", "act": "#111210", "on": "#ffffff", "pic1": "#c9cbc2", "pic2": "#7b7d74", "pic3": "#d4f04a"},
+      "sizes": {"button": 48, "tap": 44, "row": 54}
+    },
+    {
+      "when": {"color": "blueprint"},
+      "colors": {"paper": "#eef4fb", "surface": "#ffffff", "wash": "#bcd7f7", "panel": "#d9e6f5", "ink": "#0c2340", "muted": "#48607c", "line": "#6b829d", "act": "#0b4fa8", "on": "#ffffff", "pic1": "#a4c6ee", "pic2": "#5d93d3", "pic3": "#ffb52e"}
+    },
+    {
+      "when": {"color": "signal"},
+      "colors": {"paper": "#f1f1f0", "surface": "#ffffff", "wash": "#ffd2b5", "panel": "#e2e2df", "ink": "#1d1d1c", "muted": "#595956", "line": "#7c7c78", "act": "#b03a00", "on": "#ffffff", "pic1": "#d2cfca", "pic2": "#8c8883", "pic3": "#ffb27a"}
+    },
+    {
+      "when": {"theme": "dark"},
+      "colors": {"paper": "#121310", "surface": "#1c1e19", "wash": "#3f4a10", "panel": "#2c2f27", "ink": "#f2f4ea", "muted": "#b4b8a8", "line": "#7f8375", "act": "#d4f04a", "on": "#191d04", "pic1": "#4c5043", "pic2": "#7f8375", "pic3": "#d4f04a"}
+    },
+    {
+      "when": {"theme": "dark", "color": "blueprint"},
+      "colors": {"paper": "#0a1a30", "surface": "#12263f", "wash": "#1f4a7d", "panel": "#1b3352", "ink": "#e8f1fc", "muted": "#a7bdd8", "line": "#6585ab", "act": "#8fc0ff", "on": "#03214a", "pic1": "#34608f", "pic2": "#5d93d3", "pic3": "#ffc258"}
+    },
+    {
+      "when": {"theme": "dark", "color": "signal"},
+      "colors": {"paper": "#171716", "surface": "#232322", "wash": "#5a2b10", "panel": "#30302e", "ink": "#f3f2ef", "muted": "#b9b7b1", "line": "#82807b", "act": "#ff9a5c", "on": "#2e0f00", "pic1": "#4f4d49", "pic2": "#8c8883", "pic3": "#ffb27a"}
+    }
+  ],
+  "text": [
+    ["ink", "paper"],
+    ["ink", "surface"],
+    ["ink", "wash"],
+    ["ink", "panel"],
+    ["muted", "paper"],
+    ["muted", "surface"],
+    ["act", "paper"],
+    ["act", "surface"],
+    ["on", "act"]
+  ],
+  "shapes": [
+    ["line", "paper"],
+    ["line", "surface"],
+    ["act", "paper"],
+    ["act", "surface"],
+    ["act", "pic1"]
+  ],
+  "controls": {"btn": "button", "box": "button", "place": "button", "round": "tap", "chip": "tap", "entry": "row"},
+  "keep": [
+    "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+    "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+    "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+    "The app serves its own font files, and works without them.",
+    "Numbers use tabular figures, so that they line up and don't jump while they change.",
+    "It works without a connection, and says when something isn't saved yet."
+  ]
+}

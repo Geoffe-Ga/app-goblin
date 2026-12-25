@@ -15,18 +15,51 @@ concurrency:
 permissions: {}
 
 jobs:
-  scan:
-    name: Look for a bug
+  # GitHub knows the published warnings, so this needs no AI and costs nothing.
+  packages:
+    name: Look at the packages
     # A person can start a run by hand from any branch. Only the main one counts.
     if: >-
       github.event_name == 'schedule' ||
       github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      # Lets this job read Dependabot alerts, and no more. GitHub's page on workflow
+      # syntax lists it under "permissions".
+      vulnerability-alerts: read
+    steps:
+      - name: Check out the main branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: File what GitHub warns about
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scans/scan_intake.py packages
+
+  claude:
+    name: Look for ${{ matrix.scan }}
+    needs: packages
+    if: >-
+      !cancelled() && (github.event_name == 'schedule' ||
+      github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
     timeout-minutes: 20
+    # One after the other, so they can't file the same thing at the same moment.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        scan: [security, bugs]
     permissions:
       contents: read
       issues: write
     env:
+      SCAN: ${{ matrix.scan }}
       TOKEN_IS_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       - name: Say what's missing
@@ -45,7 +78,7 @@ jobs:
         if: env.TOKEN_IS_SET == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scans/scan_intake.py known already-filed.json
+        run: python3 .github/scans/scan_intake.py known --scan "$SCAN" already-filed.json
 
       # It can only read. The next step decides what becomes an issue.
       - name: Look
@@ -56,14 +89,14 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           prompt: |
-            Look for bugs in this repo. Read .github/scans/rules.md first and
-            follow it. Answer only with the structured result. An empty list is
-            a good answer.
+            Look through this repo. Read .github/scans/rules.md and
+            .github/scans/${{ matrix.scan }}.md first and follow both. Answer
+            only with the structured result. An empty list is a good answer.
           claude_args: >-
             --max-turns 80
             --allowed-tools "Read,Grep,Glob"
             --disallowed-tools "Bash,Write,Edit,WebFetch,WebSearch,Task,Read(//proc/**)"
-            --json-schema '{"type":"object","additionalProperties":false,"required":["findings"],"properties":{"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["title","file","line","code","problem","fix"],"properties":{"title":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"code":{"type":"string"},"problem":{"type":"string"},"fix":{"type":"string"}}}}}}'
+            --json-schema '{"type":"object","additionalProperties":false,"required":["findings"],"properties":{"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["title","file","line","code","problem","fix","severity","hole"],"properties":{"title":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"code":{"type":"string"},"problem":{"type":"string"},"fix":{"type":"string"},"severity":{"type":"string","enum":["critical","high","medium","low"]},"hole":{"type":"boolean"}}}}}}'
 
       # The answer is read from its file. A setting would show it in the log.
       - name: Check it against the code and file it
@@ -71,4 +104,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ANSWER_FILE: ${{ steps.claude.outputs.execution_file }}
-        run: python3 .github/scans/scan_intake.py file "$ANSWER_FILE"
+        run: python3 .github/scans/scan_intake.py file --scan "$SCAN" "$ANSWER_FILE"

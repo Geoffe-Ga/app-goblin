@@ -1,0 +1,293 @@
+{
+  "name": "Community",
+  "covers": "People who talk, share and meet around something.",
+  "intro": "A starting point for an app that brings people together: what's going on, a conversation, and a meet-up. Pick one sample for each question. The phone puts your picks together as you go.",
+  "fonts": "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bitter:wght@700&family=Gabarito:wght@800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=Shantell+Sans:wght@700&display=swap",
+  "screens": [
+    {
+      "id": "today",
+      "name": "Today"
+    },
+    {
+      "id": "talk",
+      "name": "Conversation"
+    },
+    {
+      "id": "meet",
+      "name": "Meet-up"
+    }
+  ],
+  "questions": [
+    {
+      "id": "font",
+      "name": "Letters",
+      "ask": "What should its voice look like?",
+      "why": "It should sound like the people in it, and stay easy to read for all of them. All of these are free to use.",
+      "sample": "words",
+      "screen": "today",
+      "options": [
+        {
+          "id": "noticeboard",
+          "name": "Notice board",
+          "about": "Fat, cheerful headings you can read from across the room.",
+          "spec": "Headings in Gabarito 800, the rest in Nunito Sans 400, 600 and 700."
+        },
+        {
+          "id": "marker",
+          "name": "Marker pen",
+          "about": "Headings like someone wrote them on a poster.",
+          "spec": "Headings in Shantell Sans 700, the rest in Atkinson Hyperlegible 400 and 700."
+        },
+        {
+          "id": "clubhouse",
+          "name": "Clubhouse sign",
+          "about": "Sturdy letters with feet, like a sign over a door.",
+          "spec": "Headings in Bitter 700, the rest in Atkinson Hyperlegible 400 and 700."
+        },
+        {
+          "id": "device",
+          "name": "The device's own",
+          "about": "No fonts to load. It looks at home on every phone.",
+          "spec": "The system-ui font stack for everything, headings at 700. No font files."
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "name": "Colors",
+      "ask": "Which colors should it wear?",
+      "why": "A community can be louder than a shop or a bank. The words still come first.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "marigold",
+          "name": "Marigold",
+          "about": "Yellow paper, deep violet buttons and a splash of coral.",
+          "spec": "A pale yellow page, with violet only for what people press or picked."
+        },
+        {
+          "id": "picnic",
+          "name": "Picnic",
+          "about": "Pale pink, leaf green and strawberry.",
+          "spec": "A pale pink page, with leaf green only for what people press or picked."
+        },
+        {
+          "id": "lake",
+          "name": "Lake",
+          "about": "Pale blue, night blue and orange.",
+          "spec": "A pale blue page, with night blue only for what people press or picked."
+        }
+      ]
+    },
+    {
+      "id": "posts",
+      "name": "Posts",
+      "ask": "What should a post look like?",
+      "why": "It's most of what people see, so it sets the mood.",
+      "sample": "piece",
+      "screen": "talk",
+      "options": [
+        {
+          "id": "bubble",
+          "name": "Speech bubbles",
+          "about": "Like talking. Your own are in another color.",
+          "spec": "Each post is a bubble in the surface color, with one tight corner next to who said it. Your own have the tight corner on the other side, and are filled with wash."
+        },
+        {
+          "id": "note",
+          "name": "Pinned notes",
+          "about": "A dark edge and a hard shadow, like paper on a board.",
+          "spec": "Each post is a card in the surface color, with a 2px edge and a hard 4px shadow, both in ink."
+        },
+        {
+          "id": "line",
+          "name": "Just the words",
+          "about": "No boxes, with a thin line between posts. Best for long ones.",
+          "spec": "Posts sit on the page with no box, and a 1.5px line in line after each."
+        }
+      ]
+    },
+    {
+      "id": "people",
+      "name": "People",
+      "ask": "How should people show up?",
+      "why": "Not everyone wants their face in an app. A shape works for all, and a photo can take its place.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "circle",
+          "name": "A shape in a circle",
+          "about": "Each person picks a little picture, or adds a photo.",
+          "spec": "A 44px circle with one of the app's own drawings, or the person's photo."
+        },
+        {
+          "id": "stamp",
+          "name": "A stamp",
+          "about": "The same, square like a postage stamp.",
+          "spec": "A 44px square with an 8px radius, with one of the app's own drawings, or the person's photo."
+        },
+        {
+          "id": "name",
+          "name": "Only the name",
+          "about": "Nothing to pick or upload.",
+          "spec": "The name in bold over each post, and no picture."
+        }
+      ]
+    },
+    {
+      "id": "answers",
+      "name": "Quick answers",
+      "ask": "How should people answer without typing?",
+      "why": "It decides what people do most. Words are clearer than a picture alone.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "both",
+          "name": "A picture and a word",
+          "about": "Clear, and still quick to find.",
+          "spec": "A chip with an icon, a word and the number of people. The two words fit the post, like \"I'm in\" on an invitation."
+        },
+        {
+          "id": "words",
+          "name": "Only words",
+          "about": "The calmest one.",
+          "spec": "A chip with a word and the number of people."
+        },
+        {
+          "id": "picture",
+          "name": "Only a picture",
+          "about": "The smallest one. New people have to guess what it means.",
+          "spec": "A chip with an icon and the number of people. The word is there for screen readers."
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "name": "Buttons and corners",
+      "ask": "How should the things people press look?",
+      "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+      "sample": "piece",
+      "screen": "meet",
+      "options": [
+        {
+          "id": "bouncy",
+          "name": "Big soft corners",
+          "about": "Rounded like a cushion.",
+          "spec": "Radius 16px on buttons and chips, 20px on posts."
+        },
+        {
+          "id": "corner",
+          "name": "Square corners",
+          "about": "Barely rounded. Plain and sure of itself.",
+          "spec": "Radius 4px on everything."
+        },
+        {
+          "id": "pill",
+          "name": "Round ends",
+          "about": "Buttons and chips like pebbles.",
+          "spec": "Radius 99px on buttons and chips, 26px on posts."
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "name": "Writing something",
+      "ask": "Where do people start a post?",
+      "why": "The easier it is to find, the more people write.",
+      "sample": "writing",
+      "screen": "today",
+      "options": [
+        {
+          "id": "dock",
+          "name": "A box that's always there",
+          "about": "At the bottom of every screen, ready to type in.",
+          "spec": "A bar that sticks to the bottom of the screen, with a text box and a button."
+        },
+        {
+          "id": "button",
+          "name": "A floating button",
+          "about": "One button in the corner. More room for reading.",
+          "spec": "A button that floats at the bottom right and opens a page to write on."
+        }
+      ]
+    },
+    {
+      "id": "theme",
+      "name": "Light and dark",
+      "ask": "Should it have a dark look too?",
+      "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+      "sample": "piece",
+      "screen": "today",
+      "options": [
+        {
+          "id": "light",
+          "name": "Light only",
+          "about": "One look, day and night.",
+          "spec": "One light theme, whatever the device is set to."
+        },
+        {
+          "id": "dark",
+          "name": "Follow the device",
+          "about": "Light by day, and this one when the device is set to dark.",
+          "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "when": {},
+      "colors": {"paper": "#fff6cf", "surface": "#ffffff", "wash": "#ffdf7e", "panel": "#fff0b8", "ink": "#2a1a3e", "muted": "#63506f", "line": "#8a7566", "act": "#5a2ca0", "on": "#ffffff", "pic1": "#ffb39c", "pic2": "#e4573d", "pic3": "#ffc21a"},
+      "sizes": {"button": 48, "tap": 44}
+    },
+    {
+      "when": {"color": "picnic"},
+      "colors": {"paper": "#fdeef1", "surface": "#ffffff", "wash": "#cdeab8", "panel": "#fbdde4", "ink": "#1c2b17", "muted": "#54604c", "line": "#7b8172", "act": "#2c6a1f", "on": "#ffffff", "pic1": "#f7a8bb", "pic2": "#d8385e", "pic3": "#f5cf57"}
+    },
+    {
+      "when": {"color": "lake"},
+      "colors": {"paper": "#e6f3fb", "surface": "#ffffff", "wash": "#bfe0f7", "panel": "#d5eaf8", "ink": "#0f2236", "muted": "#47607a", "line": "#6a8199", "act": "#124e8c", "on": "#ffffff", "pic1": "#86c1ea", "pic2": "#f0843a", "pic3": "#ffd166"}
+    },
+    {
+      "when": {"theme": "dark"},
+      "colors": {"paper": "#1d1429", "surface": "#2c2140", "wash": "#54397f", "panel": "#3a2b52", "ink": "#fbf3d9", "muted": "#c9b9d6", "line": "#8f7ba3", "act": "#ffd34d", "on": "#2b1a00", "pic1": "#7d4a8f", "pic2": "#f27e66", "pic3": "#ffcf4a"}
+    },
+    {
+      "when": {"theme": "dark", "color": "picnic"},
+      "colors": {"paper": "#161d13", "surface": "#222c1e", "wash": "#34502a", "panel": "#2b3826", "ink": "#f5f0e6", "muted": "#b9c4b0", "line": "#7b8d72", "act": "#a4dd86", "on": "#0f2a06", "pic1": "#8f4458", "pic2": "#ee7c96", "pic3": "#e6c353"}
+    },
+    {
+      "when": {"theme": "dark", "color": "lake"},
+      "colors": {"paper": "#0d1826", "surface": "#18283b", "wash": "#1f4468", "panel": "#1d3148", "ink": "#e8f3fb", "muted": "#a9c0d6", "line": "#6d88a3", "act": "#8ccaff", "on": "#04233f", "pic1": "#3c6d97", "pic2": "#f39a5b", "pic3": "#f0c661"}
+    }
+  ],
+  "text": [
+    ["ink", "paper"],
+    ["ink", "surface"],
+    ["ink", "wash"],
+    ["muted", "paper"],
+    ["muted", "surface"],
+    ["muted", "wash"],
+    ["act", "paper"],
+    ["on", "act"]
+  ],
+  "shapes": [
+    ["line", "paper"],
+    ["line", "surface"],
+    ["act", "paper"],
+    ["act", "surface"],
+    ["act", "wash"]
+  ],
+  "controls": {"btn": "button", "box": "button", "round": "tap", "chip": "tap", "answer": "tap"},
+  "keep": [
+    "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+    "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+    "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+    "The app serves its own font files, and works without them.",
+    "Every post can be reported and every person blocked in two presses.",
+    "People see who can read a post before they send it."
+  ]
+}

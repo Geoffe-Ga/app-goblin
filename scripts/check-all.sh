@@ -30,6 +30,7 @@ Runs:
   5. Complexity analysis (Radon)
   6. Unit tests
   7. Coverage report
+  8. Pre-commit hooks, except on GitHub, where they have a job of their own
 
 OPTIONS:
     --verbose   Show detailed output
@@ -93,6 +94,9 @@ run_check "Security checks" "security.sh"
 run_check "Complexity analysis" "complexity.sh"
 run_check "Unit tests" "test.sh" --unit
 run_check "Coverage report" "coverage.sh"
+if [[ ${GITHUB_ACTIONS:-} != true ]]; then
+    run_check "Pre-commit hooks" "hooks.sh"
+fi
 
 echo "=== Quality Checks Summary ==="
 echo "Passed: ${#PASSED_CHECKS[@]}"

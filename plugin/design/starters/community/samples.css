@@ -1,0 +1,46 @@
+/* A community: loud colors, speech bubbles and a shape for each person. */
+.w[data-font=noticeboard]{--fh:"Gabarito",system-ui,sans-serif;--fb:"Nunito Sans",system-ui,sans-serif;--hw:800}
+.w[data-font=marker]{--fh:"Shantell Sans",system-ui,sans-serif;--fb:"Atkinson Hyperlegible",system-ui,sans-serif;--hw:700}
+.w[data-font=clubhouse]{--fh:"Bitter",Georgia,serif;--fb:"Atkinson Hyperlegible",system-ui,sans-serif;--hw:700}
+.w[data-shape=bouncy]{--r:20px;--rb:16px}
+.w[data-shape=pill]{--r:26px;--rb:99px}
+.w[data-shape=corner]{--r:4px;--rb:4px}
+.w .h{font-size:2em;line-height:1.02}
+.w .feed{display:grid;gap:18px}
+.w .post{display:grid;grid-template-columns:44px 1fr;gap:4px 10px;align-items:start}
+.w .who{display:block;width:44px;aspect-ratio:1;overflow:hidden;border-radius:50%}
+.w .who svg{display:block;width:100%}
+.w[data-people=stamp] .who{border-radius:8px}
+.w[data-people=name] .who{display:none}
+.w[data-people=name] .post{grid-template-columns:minmax(0,1fr)}
+.w .said{position:relative;display:grid;gap:6px;padding:12px 14px;border-radius:var(--r);background:var(--surface);color:var(--ink)}
+.w[data-posts=bubble] .said{border-top-left-radius:3px}
+.w[data-posts=bubble] .post.mine .said{border-radius:var(--r);border-top-right-radius:3px;background:var(--wash);color:var(--ink)}
+.w[data-posts=note] .said{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.w[data-posts=note] .feed{padding-right:4px}
+.w[data-posts=line] .said{padding:0 0 14px;border-bottom:1.5px solid var(--line);border-radius:0;background:var(--paper);color:var(--ink)}
+.w .name{font-weight:700}
+.w .answers{display:flex;flex-wrap:wrap;gap:6px}
+.w .answer{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap);padding:4px 12px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-size:.9em}
+.w .answer.on{border-color:var(--act);background:var(--wash);color:var(--ink);font-weight:700}
+.w .answer .ic{width:20px;height:20px}
+.w[data-answers=words] .answer .ic{display:none}
+.w[data-answers=picture] .answer .word{display:none}
+.shape1{fill:var(--pic1)}.shape2{fill:var(--pic2)}.shape3{fill:var(--pic3)}
+.w .crowd{display:flex;align-items:center}
+.w .crowd .who{margin-right:-10px;border:2px solid var(--paper)}
+.w .crowd .quiet{margin-left:20px}
+.w[data-people=name] .crowd .quiet{margin-left:0}
+.w .flags{display:block;width:100%;margin-bottom:-4px}
+.cord{fill:none;stroke:var(--line);stroke-width:2}
+.w .write{display:flex;align-items:center;gap:10px;margin-top:auto}
+.w .write .box{flex:1;color:var(--muted)}
+.w[data-write=dock] .write{position:sticky;bottom:0;padding:12px 16px;background:var(--surface);color:var(--ink);border-top:1.5px solid var(--line)}
+.w[data-write=dock] .write .new{display:none}
+.w[data-write=button] .write{position:sticky;bottom:0;justify-content:flex-end;padding:12px 16px}
+.w[data-write=button] .write .box,.w[data-write=button] .write .send{display:none}
+.w .facts{display:grid;gap:8px}
+.w .fact{display:flex;align-items:center;gap:10px}
+.w .fact .ic{color:var(--act)}
+.w .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.w .pair .btn{padding:8px 10px}

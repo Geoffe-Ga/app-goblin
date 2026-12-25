@@ -1,0 +1,314 @@
+{
+  "name": "Content",
+  "covers": "Things people read, watch or learn from.",
+  "intro": "A starting point for an app with something to read: the front page, one story, and what people kept. Pick one sample for each question. The phone puts your picks together as you go.",
+  "fonts": "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Schibsted+Grotesk:wght@700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap",
+  "screens": [
+    {
+      "id": "front",
+      "name": "Front page"
+    },
+    {
+      "id": "story",
+      "name": "Story"
+    },
+    {
+      "id": "kept",
+      "name": "Kept"
+    }
+  ],
+  "questions": [
+    {
+      "id": "font",
+      "name": "Letters",
+      "ask": "What should its voice look like?",
+      "why": "People will spend minutes with these letters, not seconds. All of these are free to use.",
+      "sample": "words",
+      "screen": "front",
+      "options": [
+        {
+          "id": "bookish",
+          "name": "A good book",
+          "about": "One quiet serif for everything, made for reading.",
+          "spec": "Newsreader for everything: headings 500, words 400, buttons 600."
+        },
+        {
+          "id": "modern",
+          "name": "A new magazine",
+          "about": "Bold plain headings over a serif text.",
+          "spec": "Headings in Schibsted Grotesk 700, the rest in Source Serif 4 400 and 600."
+        },
+        {
+          "id": "clear",
+          "name": "Clear for everyone",
+          "about": "Drawn so that no two letters look alike. Good for tired eyes.",
+          "spec": "Atkinson Hyperlegible for everything: headings 700, words 400."
+        },
+        {
+          "id": "device",
+          "name": "The device's own",
+          "about": "No fonts to load. It looks at home on every phone.",
+          "spec": "The system-ui font stack for everything, headings at 700. No font files."
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "name": "Colors",
+      "ask": "Which colors should it wear?",
+      "why": "Quiet ones, so the words and pictures are what people remember.",
+      "sample": "piece",
+      "screen": "front",
+      "options": [
+        {
+          "id": "fern",
+          "name": "Fern",
+          "about": "Pale moss and fern green, with a straw sun.",
+          "spec": "A pale moss page, with fern green for links, buttons and the kind of story."
+        },
+        {
+          "id": "mulberry",
+          "name": "Mulberry",
+          "about": "Warm white and mulberry, with a rose sun.",
+          "spec": "A warm white page, with mulberry for links, buttons and the kind of story."
+        },
+        {
+          "id": "slate",
+          "name": "Slate",
+          "about": "Cool gray and slate blue, with an amber sun.",
+          "spec": "A cool gray page, with slate blue for links, buttons and the kind of story."
+        }
+      ]
+    },
+    {
+      "id": "front",
+      "name": "Front page",
+      "ask": "How should stories be laid out?",
+      "why": "One big story says what matters today. An even list lets people decide.",
+      "sample": "front",
+      "screen": "front",
+      "options": [
+        {
+          "id": "lead",
+          "name": "One story leads",
+          "about": "A big picture and headline, then the rest in a list.",
+          "spec": "The newest story with a wide picture and a large headline. The others in a list, with a small picture on the right."
+        },
+        {
+          "id": "even",
+          "name": "All alike",
+          "about": "A list, with a small picture for each.",
+          "spec": "One list of stories, with the kind, the headline and the time on the left and a small picture on the right."
+        },
+        {
+          "id": "tiles",
+          "name": "Two by two",
+          "about": "The lead story, then the others in pairs.",
+          "spec": "The newest story with a wide picture and a large headline. The others two in a row, with the picture on top."
+        }
+      ]
+    },
+    {
+      "id": "pictures",
+      "name": "Pictures",
+      "ask": "How should pictures sit on the page?",
+      "why": "It has to work for photos and for drawings.",
+      "sample": "picture",
+      "screen": "story",
+      "options": [
+        {
+          "id": "wide",
+          "name": "Edge to edge",
+          "about": "The big picture fills the width of the screen.",
+          "spec": "The big picture of a page runs from edge to edge. Small ones have the corners of the cards."
+        },
+        {
+          "id": "framed",
+          "name": "In a mount",
+          "about": "A pale border and a thin line, like a print on a wall.",
+          "spec": "Every picture has a 7px border in the surface color and a thin line around it."
+        },
+        {
+          "id": "none",
+          "name": "Words only",
+          "about": "No pictures. It loads fast, and nobody has to find them.",
+          "spec": "No pictures with the stories."
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "name": "Reading size",
+      "ask": "How big should the text of a story be?",
+      "why": "People can still make it bigger in their device's settings.",
+      "sample": "text",
+      "screen": "story",
+      "options": [
+        {
+          "id": "easy",
+          "name": "Easy",
+          "about": "A little bigger than in most apps.",
+          "spec": "The text of a story at 18px, with a line height of 1.6."
+        },
+        {
+          "id": "large",
+          "name": "Large",
+          "about": "Fewer words on a line. Good for older readers.",
+          "spec": "The text of a story at 21px, with a line height of 1.55."
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "name": "How a story starts",
+      "ask": "Should the first words stand out?",
+      "why": "It tells people that this is where to slow down.",
+      "sample": "text",
+      "screen": "story",
+      "options": [
+        {
+          "id": "dropcap",
+          "name": "A big first letter",
+          "about": "Like the first page of a chapter.",
+          "spec": "The first letter over two lines, in the heading font and in act."
+        },
+        {
+          "id": "lines",
+          "name": "An opening in italics",
+          "about": "The first paragraph, slightly larger.",
+          "spec": "The first paragraph in italics, 1.18 times the size of the rest."
+        },
+        {
+          "id": "plain",
+          "name": "Straight in",
+          "about": "The first words look like the others.",
+          "spec": "The first paragraph looks like the rest."
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "name": "How far along",
+      "ask": "How do people see how much is left?",
+      "why": "Knowing it's short is a reason to start.",
+      "sample": "text",
+      "screen": "story",
+      "options": [
+        {
+          "id": "words",
+          "name": "In words",
+          "about": "\"About 4 minutes left\", under the title.",
+          "spec": "The minutes that are left, in words under the title. It changes as people read."
+        },
+        {
+          "id": "line",
+          "name": "A line",
+          "about": "A thin line that fills up.",
+          "spec": "A 4px line under the title that fills with act as people read. Screen readers hear the minutes that are left."
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "name": "Buttons and corners",
+      "ask": "How should the things people press look?",
+      "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+      "sample": "piece",
+      "screen": "kept",
+      "options": [
+        {
+          "id": "corner",
+          "name": "Square corners",
+          "about": "Barely rounded. Plain and sure of itself.",
+          "spec": "No rounding."
+        },
+        {
+          "id": "soft",
+          "name": "Soft corners",
+          "about": "Rounded a little, like most apps people know.",
+          "spec": "Radius 8px on everything."
+        },
+        {
+          "id": "pill",
+          "name": "Round ends",
+          "about": "Buttons and chips like pebbles.",
+          "spec": "Radius 99px on buttons and chips, 18px on pictures."
+        }
+      ]
+    },
+    {
+      "id": "theme",
+      "name": "Light and dark",
+      "ask": "Should it have a dark look too?",
+      "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+      "sample": "piece",
+      "screen": "front",
+      "options": [
+        {
+          "id": "light",
+          "name": "Light only",
+          "about": "One look, day and night.",
+          "spec": "One light theme, whatever the device is set to."
+        },
+        {
+          "id": "dark",
+          "name": "Follow the device",
+          "about": "Light by day, and this one when the device is set to dark.",
+          "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "when": {},
+      "colors": {"paper": "#f5f6ec", "surface": "#ffffff", "wash": "#dde6c4", "panel": "#e6ebd6", "ink": "#1d2416", "muted": "#565e49", "line": "#777f69", "act": "#3f6212", "on": "#ffffff", "pic1": "#b5c98c", "pic2": "#6b8a3a", "pic3": "#f1cf6b"},
+      "sizes": {"button": 46, "tap": 44, "row": 88}
+    },
+    {
+      "when": {"color": "mulberry"},
+      "colors": {"paper": "#fcf8f5", "surface": "#ffffff", "wash": "#f4d9e1", "panel": "#f5e8e4", "ink": "#2b171e", "muted": "#6a5059", "line": "#8d7179", "act": "#8e1f4c", "on": "#ffffff", "pic1": "#e2b0b8", "pic2": "#a85a72", "pic3": "#f3a48f"}
+    },
+    {
+      "when": {"color": "slate"},
+      "colors": {"paper": "#f0f3f6", "surface": "#ffffff", "wash": "#d3dfea", "panel": "#e0e7ee", "ink": "#18212b", "muted": "#505d6a", "line": "#73808d", "act": "#2d5578", "on": "#ffffff", "pic1": "#a9bccd", "pic2": "#5f7f9b", "pic3": "#f0b04c"}
+    },
+    {
+      "when": {"theme": "dark"},
+      "colors": {"paper": "#14180f", "surface": "#1f2518", "wash": "#3a4a20", "panel": "#28301e", "ink": "#f0f3e4", "muted": "#b8c1a6", "line": "#7e896b", "act": "#b9da7a", "on": "#1a2604", "pic1": "#4f6330", "pic2": "#7e9e48", "pic3": "#e7c664"}
+    },
+    {
+      "when": {"theme": "dark", "color": "mulberry"},
+      "colors": {"paper": "#1c1216", "surface": "#2a1c22", "wash": "#552538", "panel": "#38242c", "ink": "#f9ecee", "muted": "#cdb3bb", "line": "#957983", "act": "#f59ab6", "on": "#3a0519", "pic1": "#6f3b4d", "pic2": "#b5657f", "pic3": "#f0a893"}
+    },
+    {
+      "when": {"theme": "dark", "color": "slate"},
+      "colors": {"paper": "#11161c", "surface": "#1c242d", "wash": "#2c4459", "panel": "#26313d", "ink": "#ebf0f5", "muted": "#aebbc8", "line": "#748494", "act": "#9cc7ea", "on": "#07243b", "pic1": "#3f566b", "pic2": "#6c8ca8", "pic3": "#efb85e"}
+    }
+  ],
+  "text": [
+    ["ink", "paper"],
+    ["ink", "surface"],
+    ["ink", "wash"],
+    ["ink", "panel"],
+    ["muted", "paper"],
+    ["act", "paper"],
+    ["on", "act"]
+  ],
+  "shapes": [
+    ["line", "paper"],
+    ["line", "surface"],
+    ["act", "paper"],
+    ["act", "panel"],
+    ["act", "wash"]
+  ],
+  "controls": {"btn": "button", "box": "button", "round": "tap", "chip": "tap", "story": "row", "kept": "row"},
+  "keep": [
+    "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+    "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+    "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+    "The app serves its own font files, and works without them.",
+    "A line of text holds 45 to 75 characters on a wide screen, however wide the window is.",
+    "Every picture has a description in words, unless it's only decoration."
+  ]
+}

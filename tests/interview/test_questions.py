@@ -61,7 +61,8 @@ def test_the_example_asks_only_what_the_idea_leaves_open(parts: dict[str, str]) 
     assert settled["Who it's for"][1] == "No"
     # A topic is skipped because of their words, and never without any.
     assert all(bool(words) == (ask == "No") for words, ask in settled.values())
-    assert len(first_round) == len(still_open) <= MOST_IN_A_ROUND
+    # The kind of app can add a question of its own, within the same limit.
+    assert len(still_open) <= len(first_round) <= MOST_IN_A_ROUND
 
 
 def test_the_words_that_settle_a_topic_are_theirs(parts: dict[str, str]) -> None:

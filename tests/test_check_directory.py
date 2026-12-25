@@ -49,13 +49,15 @@ class Repo:
         fails: str = "",
         help_text: str = "--strict --profile",
         path: str | None = None,
+        beside: bool = False,
     ) -> subprocess.CompletedProcess[str]:
-        """Run the script from another folder."""
+        """Run the script from another folder, or from its own."""
         bash = shutil.which("bash")
         assert bash
+        script = self.root / SCRIPT
         return subprocess.run(  # nosec B603 - fixed command, no outside input
-            [bash, str(self.root / SCRIPT), *arguments],
-            cwd=self.root.parent,
+            [bash, script.name if beside else str(script), *arguments],
+            cwd=script.parent if beside else self.root.parent,
             env={
                 "PATH": path or f"{self.commands}{os.pathsep}{os.environ['PATH']}",
                 "ASKED_FOR": str(self.asked_for),
@@ -85,6 +87,13 @@ def test_runs_claudes_own_checks_in_strict_mode(repo: Repo) -> None:
     ]
     assert result.stdout.count("Claude's own words") == 2
     assert "Nothing is missing" in result.stdout
+
+
+def test_runs_from_its_own_folder_too(repo: Repo) -> None:
+    """There, its own name has no folder in it."""
+    result = repo.check(beside=True)
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_lists_every_missing_page_with_its_issue(repo: Repo) -> None:

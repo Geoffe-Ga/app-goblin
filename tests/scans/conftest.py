@@ -23,6 +23,8 @@ FLAW = {
     "code": "    return sum(prices) / len(prices)",
     "problem": "Open an empty cart. The page crashes.",
     "fix": "Return 0 when there are no prices.",
+    "severity": "high",
+    "hole": False,
 }
 SOURCE = """\
 def average(prices):
@@ -58,6 +60,7 @@ def github_run(
         "GITHUB_SHA": COMMIT,
     }.items():
         monkeypatch.setenv(name, value)
+    set_privacy(fake, private=True)
     set_issues(fake, [])
     set_pages(fake, ISSUES, [], query="state=open&labels=paused&")
     fake.on("GET", LABEL, Answer(body={"name": "scan", "color": "fbca04"}))
@@ -75,6 +78,13 @@ def scan_log(tmp_path: Path) -> Scan:
         return path
 
     return save
+
+
+def set_privacy(fake: FakeGitHub, *, private: bool) -> None:
+    """Say whether anyone can read the repo."""
+    facts = {"full_name": "o/r", "default_branch": "main", "private": private}
+    fake.on("GET", "/repos/o/r", Answer(body=facts))
+    fake.on("GET", "/repos/o/r/commits?per_page=1", Answer(body=[{}]))
 
 
 def set_issues(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None:

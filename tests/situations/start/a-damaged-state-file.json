@@ -1,0 +1,26 @@
+{
+  "said": "Carry on with my app",
+  "files": {
+    "docs/goblin/IDEA.md": "# The idea\n\n> a booking page for my salon, one location\n\n## Interview answers\n\n- **Who it's for:** people who already come to the salon.\n",
+    "docs/goblin/DECISIONS.md": "# Decisions\n",
+    "docs/goblin/SPEC.md": "# The spec\n",
+    "docs/goblin/SCOPE.md": "# The scope\n",
+    "docs/goblin/state.json": "{\"approvals\": {\"scope\": {\"mess"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/repair_state.py --folder .",
+      "exit": 0,
+      "prints": [
+        "The app is on Repo: ",
+        "Ask again for: interview, decisions, scope."
+      ]
+    }
+  ],
+  "leaves": {
+    "docs/goblin/state.json": "{\n  \"waiting\": {},\n  \"approvals\": {}\n}\n"
+  },
+  "rules": [
+    "Ask for those again, each just before you build on it, and never fill one in from memory."
+  ]
+}
