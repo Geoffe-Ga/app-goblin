@@ -6,9 +6,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from goblin.safety.packages import Wanted, check
-from goblin.safety.quote import quote
+from goblin.safety.pins import find_unpinned
+from goblin.safety.quote import quote, show_hidden
 from goblin.safety.registries import REGISTRIES, NoAnswerError, fetch_json
 from goblin.safety.secrets import GitError, scan
+from goblin.safety.workflow_reader import UnreadableError
 from goblin.safety.workflows import check_workflows
 
 PASSED, STOPPED, NOT_CHECKED = 0, 1, 3
@@ -61,6 +63,25 @@ def run_workflows(arguments: argparse.Namespace) -> int:
     if report.problems:
         return STOPPED
     return NOT_CHECKED if report.unread else PASSED
+
+
+def run_pins(arguments: argparse.Namespace) -> int:
+    """Check that each outside action in some workflows is pinned."""
+    code = PASSED
+    for path in arguments.files:
+        name = show_hidden(str(path))
+        try:
+            unpinned = list(find_unpinned(path.read_text(encoding="utf-8")))
+        except (OSError, UnicodeDecodeError, UnreadableError):
+            print(f"{name} couldn't be read, so it isn't checked.", file=sys.stderr)
+            code = NOT_CHECKED if code == PASSED else code
+            continue
+        for action in unpinned:
+            print(f"{name}, line {action.line}: {action.reason}.")
+            code = STOPPED
+    if code == PASSED:
+        print("Each outside action is pinned to a full commit.")
+    return code
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -130,6 +151,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--repo", type=Path, default=Path(), help="the repo's folder"
     )
     workflows.set_defaults(run=run_workflows)
+
+    pins = commands.add_parser(
+        "pins",
+        help="check that workflows pin each outside action to a full commit",
+        epilog="Write it like actions/checkout@<40 letters and digits> # v7.0.1. "
+        "Exit codes: 0 pinned, 1 not, 3 a file couldn't be checked.",
+    )
+    pins.add_argument("files", nargs="+", type=Path, help="the workflow files")
+    pins.set_defaults(run=run_pins)
     return parser
 
 
