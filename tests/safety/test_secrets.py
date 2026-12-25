@@ -454,6 +454,53 @@ def test_without_git_nothing_was_checked(
         scan(tmp_path)
 
 
+def pretend_git(folder: Path, version: str) -> None:
+    """Put a git in a folder that knows its version and nothing else."""
+    program = folder / "git"
+    program.write_text(
+        f'#!/bin/sh\n[ "$1" = version ] && echo "git version {version}" || exit 129\n',
+        encoding="utf-8",
+    )
+    program.chmod(0o755)
+
+
+@pytest.mark.parametrize("version", ["2.35.9", "2.9.1", "1.99.0"])
+def test_an_old_git_is_named_as_the_reason(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, version: str
+) -> None:
+    """The repo is fine, so the answer doesn't blame it."""
+    pretend_git(tmp_path, version)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+
+    with pytest.raises(GitError) as caught:
+        scan(tmp_path)
+
+    assert str(caught.value) == (
+        f"This is git {version.rpartition('.')[0]}, and the check needs 2.36 or newer"
+    )
+
+
+@pytest.mark.parametrize("version", ["2.36.0", "2.50.1 (Apple Git-155)", "3.0.0", "?"])
+def test_a_newer_git_is_not_blamed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, version: str
+) -> None:
+    """Something else went wrong, and a new git wouldn't help."""
+    pretend_git(tmp_path, version)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+
+    with pytest.raises(GitError, match=r"^git couldn't read this repo$"):
+        scan(tmp_path)
+
+
+def test_the_help_says_to_fetch_first(capsys: pytest.CaptureFixture[str]) -> None:
+    """An old fetch makes pushed commits look new."""
+    with pytest.raises(SystemExit):
+        safety.main(["secrets", "--help"])
+
+    text = " ".join(capsys.readouterr().out.split())
+    assert "If it lists commits that are pushed already, run git fetch first." in text
+
+
 def test_a_folder_that_is_no_repo_is_not_a_yes(tmp_path: Path) -> None:
     """When git can't answer, nothing was checked."""
     with pytest.raises(GitError):
