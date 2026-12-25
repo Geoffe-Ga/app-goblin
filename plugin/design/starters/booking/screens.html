@@ -1,0 +1,85 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 3.5v6.9M12 13.6v6.9M3.5 12h6.9M13.6 12h6.9"/></symbol>
+<symbol id="s-brake" viewBox="0 0 24 24"><path d="M4 7h9.5a3 3 0 0 1 3 3v1"/><path d="M8 7l7 9.5"/><circle cx="17" cy="16.5" r="3.5"/></symbol>
+<symbol id="s-patch" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="8" rx="4"/><path d="M10 10.5h.01M14 10.5h.01M10 13.5h.01M14 13.5h.01"/></symbol>
+<symbol id="sky" viewBox="0 0 300 96"><path class="hill1" d="M0 84c50-22 96-20 146-6s100 8 154-10v28H0z"/><path class="hill2" d="M0 92c70-18 120-4 180-2s90-10 120-8v14H0z"/><path class="track" d="M16 80C70 4 230 4 284 80"/><circle class="sun" cx="102" cy="33" r="11"/><path class="ray" d="M102 14v-5M102 57v-5M83 33h-5M126 33h-5M88.5 19.5L85 16M119 50l-3.5-3.5M88.5 46.5L85 50M119 16l-3.5 3.5"/></symbol>
+</svg>
+<template id="screen-services">
+<div class="bar"><span class="brand">{{app}}</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
+<div class="pad">
+<p class="h">What does your bike need?</p>
+<div class="offers">
+<div class="card offer"><span class="badge"><svg class="ic"><use href="#s-wheel"/></svg></span><span><b>Full service</b><span class="quiet">60 min, $70</span></span><svg class="ic"><use href="#i-next"/></svg></div>
+<div class="card offer"><span class="badge"><svg class="ic"><use href="#s-brake"/></svg></span><span><b>Brake check</b><span class="quiet">20 min, $15</span></span><svg class="ic"><use href="#i-next"/></svg></div>
+<div class="card offer"><span class="badge"><svg class="ic"><use href="#s-patch"/></svg></span><span><b>Flat tire</b><span class="quiet">15 min, $10</span></span><svg class="ic"><use href="#i-next"/></svg></div>
+</div>
+<p class="quiet">Not sure? Book a brake check, and we'll look at the rest.</p>
+</div>
+</template>
+<template id="screen-time">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Full service</span><span class="quiet">60 min</span></div>
+<div class="pad">
+<p class="h">When suits you?</p>
+<div class="week"><span class="day"><span>Mon</span><b>9</b></span><span class="day on"><span>Tue</span><b>10</b></span><span class="day"><span>Wed</span><b>11</b></span><span class="day"><span>Thu</span><b>12</b></span><span class="day"><span>Fri</span><b>13</b></span></div>
+<div class="month num"><span class="quiet">S</span><span class="quiet">M</span><span class="quiet">T</span><span class="quiet">W</span><span class="quiet">T</span><span class="quiet">F</span><span class="quiet">S</span><span class="day full">1</span><span class="day full">2</span><span class="day">3</span><span class="day">4</span><span class="day full">5</span><span class="day">6</span><span class="day full">7</span><span class="day full">8</span><span class="day">9</span><span class="day on">10</span><span class="day">11</span><span class="day">12</span><span class="day">13</span><span class="day full">14</span><span class="day full">15</span><span class="day">16</span><span class="day">17</span><span class="day">18</span><span class="day full">19</span><span class="day">20</span><span class="day full">21</span></div>
+<svg class="sky" viewBox="0 0 300 96"><use href="#sky"/></svg>
+<div class="hours"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="slots"><span class="part">Morning</span><span class="slot">9:00<small>Ready by noon</small></span><span class="slot on">10:30<small>Ready by 2:00</small></span><span class="slot">11:15<small>Ready by 3:00</small></span><span class="part">Afternoon</span><span class="slot">1:00<small>Ready by 4:00</small></span><span class="slot">2:30<small>Ready by 5:00</small></span><span class="slot">4:00<small>Ready next day</small></span></div>
+<span class="btn wide">Take Tuesday, 10:30</span>
+</div>
+</template>
+<template id="screen-check">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Check and book</span></div>
+<div class="pad">
+<div class="card facts"><p class="h3">Full service</p><p class="fact"><svg class="ic"><use href="#i-day"/></svg>Tuesday, June 10</p><p class="fact"><svg class="ic"><use href="#i-clock"/></svg>10:30, for 60 minutes</p><p class="fact"><svg class="ic"><use href="#i-person"/></svg>With Robin</p></div>
+<div class="field"><span class="h3">Your name</span><span class="box">Ada Rivers</span></div>
+<div class="field"><span class="h3">Anything we should know?</span><span class="box">The back wheel rubs</span></div>
+<p>You pay $70 when you pick it up.</p>
+<span class="btn wide">Book it</span>
+<p class="quiet">Free to change until Monday, 10:30.</p>
+</div>
+</template>
+<template id="screen-booked">
+<div class="bar"><span class="brand">{{app}}</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
+<div class="pad">
+<span class="tick"><svg class="ic"><use href="#i-check"/></svg></span>
+<p class="h">See you Tuesday at 10:30</p>
+<div class="card"><p class="h3">Full service</p><p class="quiet">With Robin, 60 minutes, $70</p><div class="pair"><span class="btn second">Change</span><span class="btn second">Cancel</span></div></div>
+<span class="btn wide">Add to my calendar</span>
+<p class="h3">Before that</p>
+<div class="card"><p class="h3">Flat tire</p><p class="quiet">May 2. Tap to book it again.</p></div>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">{{app}}</span></div>
+<div class="pad">
+<p class="h">When suits you?</p>
+<p>Pick a time, and bring the bike by. We'll text you when it's ready.</p>
+<p class="h3">Full service</p>
+<p class="quiet num">60 min, $70, from 9:00 to 4:00</p>
+<span class="btn">See the times</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="card"><p class="h3">Full service</p><p class="quiet">Tuesday at 10:30, with Robin</p><div class="pair"><span class="btn second">Change</span><span class="btn second">Cancel</span></div></div>
+<div class="slots"><span class="slot">9:00</span><span class="slot on">10:30</span><span class="slot">11:15</span></div>
+<span class="btn wide">Book it</span>
+</div>
+</template>
+<template id="screen-days">
+<div class="pad" style="padding-top:16px">
+<p class="h3">June</p>
+<div class="week"><span class="day"><span>Mon</span><b>9</b></span><span class="day on"><span>Tue</span><b>10</b></span><span class="day"><span>Wed</span><b>11</b></span><span class="day"><span>Thu</span><b>12</b></span><span class="day"><span>Fri</span><b>13</b></span></div>
+<div class="month num"><span class="quiet">S</span><span class="quiet">M</span><span class="quiet">T</span><span class="quiet">W</span><span class="quiet">T</span><span class="quiet">F</span><span class="quiet">S</span><span class="day full">1</span><span class="day full">2</span><span class="day">3</span><span class="day">4</span><span class="day full">5</span><span class="day">6</span><span class="day full">7</span><span class="day full">8</span><span class="day">9</span><span class="day on">10</span><span class="day">11</span><span class="day">12</span><span class="day">13</span><span class="day full">14</span></div>
+<svg class="sky" viewBox="0 0 300 96"><use href="#sky"/></svg>
+<div class="hours"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="slots"><span class="slot">9:00</span><span class="slot on">10:30</span><span class="slot">11:15</span></div>
+</div>
+</template>
+<template id="screen-times">
+<div class="pad" style="padding-top:16px">
+<p class="h3">Tuesday, June 10</p>
+<div class="slots"><span class="part">Morning</span><span class="slot">9:00<small>Ready by noon</small></span><span class="slot on">10:30<small>Ready by 2:00</small></span><span class="slot">11:15<small>Ready by 3:00</small></span><span class="part">Afternoon</span><span class="slot">1:00<small>Ready by 4:00</small></span><span class="slot">2:30<small>Ready by 5:00</small></span><span class="slot">4:00<small>Ready next day</small></span></div>
+</div>
+</template>
