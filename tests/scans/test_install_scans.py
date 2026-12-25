@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 import yaml
 from install_scans import WORKFLOW, files, main
+from scan_intake import SCANS
 
 from tests.github.fake import FakeGitHub
 from tests.scans.conftest import FLAW, Scan, filed
@@ -55,8 +56,8 @@ def workflow() -> dict[str, Any]:
 
 
 def steps() -> list[dict[str, Any]]:
-    """Return the steps of the workflow's one job."""
-    found: list[dict[str, Any]] = workflow()["jobs"]["scan"]["steps"]
+    """Return the steps of the job that asks Claude."""
+    found: list[dict[str, Any]] = workflow()["jobs"]["claude"]["steps"]
     return found
 
 
@@ -93,7 +94,7 @@ def test_a_yes_installs_it_once(repo: Path, capsys: pytest.CaptureFixture[str]) 
     assert f"delete {WORKFLOW} and .github/scans" in said
 
     assert main([str(repo), "--agreed"]) == 0
-    assert capsys.readouterr().out == "The scan is already installed.\n"
+    assert capsys.readouterr().out == "The scans are already installed.\n"
 
 
 def test_a_changed_file_is_kept(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -129,7 +130,8 @@ def test_the_installed_scan_files_a_planted_flaw(
     }
 
     for command in commands:
-        _, *words = shlex.split(command.replace("$ANSWER_FILE", str(scan(FLAW))))
+        filled = command.replace("$ANSWER_FILE", str(scan(FLAW)))
+        _, *words = shlex.split(filled.replace("$SCAN", "security"))
         result = subprocess.run(  # nosec B603 - a fixed script, test-only input
             [sys.executable, *words],
             cwd=repo,
@@ -152,7 +154,7 @@ def test_the_scan_can_only_read() -> None:
     assert '--allowed-tools "Read,Grep,Glob"' in arguments
     assert "show_full_output" not in step["with"]
     assert workflow()["permissions"] == {}
-    allowed = workflow()["jobs"]["scan"]["permissions"]
+    allowed = workflow()["jobs"]["claude"]["permissions"]
     assert allowed == {"contents": "read", "issues": "write"}
 
 
@@ -177,5 +179,28 @@ def test_claude_runs_only_with_a_token_and_no_pause() -> None:
 
 
 def test_two_runs_cannot_file_the_same_thing() -> None:
-    """The second one starts when the first is done."""
+    """The second one starts when the first is done, and so does each scan in it."""
+    scans = workflow()["jobs"]["claude"]
+
     assert workflow()["concurrency"] == {"group": "claude-scan"}
+    assert scans["needs"] == "packages"
+    assert scans["strategy"]["max-parallel"] == 1
+
+
+def test_each_scan_has_its_rules() -> None:
+    """The workflow, the script and the rules name the same scans."""
+    scans = workflow()["jobs"]["claude"]["strategy"]["matrix"]["scan"]
+    (step,) = (step for step in steps() if step.get("id") == "claude")
+
+    assert scans == [*SCANS]
+    assert ".github/scans/${{ matrix.scan }}.md" in step["with"]["prompt"]
+    assert {f".github/scans/{scan}.md" for scan in scans} <= files().keys()
+
+
+def test_the_packages_need_no_ai() -> None:
+    """GitHub's own warnings are exact and free."""
+    job = workflow()["jobs"]["packages"]
+
+    assert job["permissions"]["vulnerability-alerts"] == "read"
+    assert job["steps"][-1]["run"].endswith("scan_intake.py packages")
+    assert "claude" not in str(job["steps"]).lower()

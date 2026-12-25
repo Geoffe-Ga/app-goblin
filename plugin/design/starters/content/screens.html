@@ -1,0 +1,67 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="a-cloud" viewBox="0 0 300 200"><path class="sky1" d="M0 0h300v200H0z"/><circle class="glow" cx="222" cy="66" r="30"/><path class="puff" d="M66 118a30 30 0 0 1 28-41 42 42 0 0 1 80-6 34 34 0 0 1 44 47z"/><path class="far" d="M0 152c60-34 120-22 170-8s90 4 130-16v72H0z"/><path class="near" d="M0 176c70-20 130-8 190 0s80 0 110-10v34H0z"/></symbol>
+<symbol id="a-loaf" viewBox="0 0 300 200"><path class="sky1" d="M0 0h300v200H0z"/><path class="far" d="M0 146h300v54H0z"/><path class="near" d="M62 146c-14-46 26-82 88-82s102 36 88 82z"/><path class="glow" d="M104 86l20 34 12-4-18-34zM146 78l14 40 13-2-13-40zM190 82l8 36 12 0-6-34z"/></symbol>
+<symbol id="a-street" viewBox="0 0 300 200"><path class="sky1" d="M0 0h300v200H0z"/><path class="far" d="M24 70l38-30 38 30v130H24zM190 58l44-34 44 34v142h-88z"/><path class="near" d="M100 92l46-34 46 34v108h-92z"/><path class="glow" d="M130 110h32v36h-32zM46 90h24v28H46zM220 80h28v32h-28z"/></symbol>
+</svg>
+<template id="screen-front">
+<div class="bar"><span class="brand">{{app}}</span><span class="round"><svg class="ic"><use href="#i-search"/></svg></span></div>
+<div class="pad">
+<div class="lead"><span class="art"><svg viewBox="0 0 300 200"><use href="#a-cloud"/></svg></span><span class="kind">Outside</span><p class="h">How to read a cloud</p><p>Four shapes tell you most of what tomorrow will do.</p><p class="quiet">Noor Adeyemi, 6 min</p></div>
+<div class="more">
+<div class="story first"><span class="kind">Outside</span><span class="h3">How to read a cloud</span><span class="quiet">6 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-cloud"/></svg></span></div>
+<div class="story"><span class="kind">Kitchen</span><span class="h3">Bread without a clock</span><span class="quiet">9 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-loaf"/></svg></span></div>
+<div class="story"><span class="kind">Town</span><span class="h3">The quietest street we know</span><span class="quiet">4 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-street"/></svg></span></div>
+</div>
+</div>
+</template>
+<template id="screen-story">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Outside</span></div>
+<div class="pad">
+<span class="art open"><svg viewBox="0 0 300 200"><use href="#a-cloud"/></svg></span>
+<p class="h">How to read a cloud</p>
+<p class="quiet">Noor Adeyemi, 6 min</p>
+<div class="place quiet"><span class="track"></span><span class="left">About 4 minutes left</span></div>
+<div class="text"><p class="first">Stand outside at noon and look for the flattest edge in the sky. A cloud with a level floor is a cloud that has made up its mind.</p><p>It means the air below is dry and the air above is not, and the line between them is steady. You can hang the washing out.</p></div>
+<div class="keep"><span class="btn">Keep for later</span><span class="btn second">Send it on</span></div>
+</div>
+</template>
+<template id="screen-kept">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Kept for later</span></div>
+<div class="pad">
+<p class="h">Two for tonight</p>
+<div><div class="kept"><span><span class="h3">Bread without a clock</span><br><span class="quiet">9 min, not started</span></span><svg class="ic"><use href="#i-next"/></svg></div><div class="kept"><span><span class="h3">How to read a cloud</span><br><span class="quiet">4 min left</span></span><svg class="ic"><use href="#i-next"/></svg></div></div>
+<p class="h3">Show me more about</p>
+<div class="chips"><span class="chip on">Outside</span><span class="chip">Kitchen</span><span class="chip">Town</span><span class="chip">Repairs</span></div>
+<span class="btn wide">Start with the bread</span>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">{{app}}</span></div>
+<div class="pad">
+<p class="h">How to read a cloud</p>
+<p>Four shapes tell you most of what tomorrow will do.</p>
+<p class="quiet">Noor Adeyemi, 6 min</p>
+<span class="btn">Start reading</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:18px">
+<div class="story"><span class="kind">Kitchen</span><span class="h3">Bread without a clock</span><span class="quiet">9 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-loaf"/></svg></span></div>
+<div class="chips"><span class="chip on">Kitchen</span><span class="chip">Town</span></div>
+<span class="btn wide">Start reading</span>
+<span class="btn second wide">Keep for later</span>
+</div>
+</template>
+<template id="screen-text">
+<div class="pad" style="padding-top:18px">
+<div class="place quiet"><span class="track"></span><span class="left">About 4 minutes left</span></div>
+<div class="text"><p class="first">Stand outside at noon and look for the flattest edge in the sky. A cloud with a level floor is a cloud that has made up its mind.</p><p>It means the air below is dry and the air above is not.</p></div>
+</div>
+</template>
+<template id="screen-picture">
+<div class="pad" style="padding-top:18px">
+<span class="art open"><svg viewBox="0 0 300 200"><use href="#a-street"/></svg></span>
+<p class="h">The quietest street we know</p>
+<p class="quiet">4 min</p>
+</div>
+</template>

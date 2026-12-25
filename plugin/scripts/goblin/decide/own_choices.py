@@ -6,6 +6,8 @@ from pathlib import Path
 from goblin.decide.block import describe
 from goblin.decide.defaults import (
     FEATURE,
+    FEATURE_PREFIX,
+    NUMBERED,
     Default,
     check_whole,
     load_defaults,
@@ -14,6 +16,7 @@ from goblin.decide.defaults import (
 from goblin.decide.page import read_page, write_together
 from goblin.decide.sheet import DecisionsError
 from goblin.decide.unsettled import Asked, find_one, list_decisions
+from goblin.spec.data import SpecError, read_spec, spec_path
 
 
 def add_default(app: Path, default: Default) -> str:
@@ -30,13 +33,43 @@ def add_default(app: Path, default: Default) -> str:
         raise DecisionsError(f"{default.id} is listed. Use change-default for it.")
     if any(each.is_called(default.id) for each in asked):
         raise DecisionsError(f"A sheet already asks about {default.id}.")
-    names = [
-        name if FEATURE.fullmatch(name) else find_one(asked, name).name
-        for name in default.matters_for
-    ]
-    listed = replace(default, matters_for=tuple(names))
+    names = tuple(_find_what_rests(app, name, asked) for name in default.matters_for)
+    listed = replace(default, matters_for=names)
     _write(app, [*known, listed])
     return f"Listed. {listed.title}: {listed.choice}"
+
+
+def _find_what_rests(app: Path, name: str, asked: list[Asked]) -> str:
+    """Return the full name of a decision or a feature.
+
+    Raises:
+        DecisionsError: There's no such thing, or it could be either one.
+    """
+    if NUMBERED.fullmatch(name):
+        return name
+    feature = f"{FEATURE_PREFIX}{name.removeprefix(FEATURE_PREFIX)}"
+    is_feature = feature in _list_features(app)
+    is_decision = any(each.is_called(name) for each in asked)
+    if is_feature and is_decision:
+        decision = find_one(asked, name).name
+        raise DecisionsError(f"Say which one: {decision}, {feature}.")
+    if is_decision:
+        return find_one(asked, name).name
+    if is_feature:
+        return feature
+    raise DecisionsError(
+        f"No sheet asks about {name}, and the spec has no feature with that ID."
+    )
+
+
+def _list_features(app: Path) -> set[str]:
+    """Return the features in the spec's data, or none before it's written."""
+    if not spec_path(app).exists():
+        return set()
+    try:
+        return {f"{FEATURE_PREFIX}{each.id}" for each in read_spec(app).features}
+    except SpecError as error:
+        raise DecisionsError(str(error)) from error
 
 
 def change_default(app: Path, name: str, choice: str, reason: str) -> str:
@@ -86,7 +119,11 @@ def _say_changed(old: Default, new: Default, asked: list[Asked]) -> str:
             f"{new.ask_again[each.name]}."
             for each in again
         ]
-    if features := [name for name in new.matters_for if FEATURE.fullmatch(name)]:
+    if features := [
+        name.removeprefix(FEATURE_PREFIX)
+        for name in new.matters_for
+        if FEATURE.fullmatch(name)
+    ]:
         lines.append(f"Read these parts of the spec again: {', '.join(features)}.")
     if len(lines) == 1:
         lines.append("Nothing has to be asked again.")

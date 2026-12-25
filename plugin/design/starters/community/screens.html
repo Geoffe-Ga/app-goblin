@@ -1,0 +1,65 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="w-sun" viewBox="0 0 44 44"><path class="shape1" d="M0 0h44v44H0z"/><circle class="shape3" cx="22" cy="24" r="11"/><path class="shape2" d="M0 32h44v12H0z"/></symbol>
+<symbol id="w-leaf" viewBox="0 0 44 44"><path class="shape3" d="M0 0h44v44H0z"/><path class="shape2" d="M10 34C8 16 20 8 35 9c1 16-7 27-25 25z"/></symbol>
+<symbol id="w-moon" viewBox="0 0 44 44"><path class="shape2" d="M0 0h44v44H0z"/><path class="shape3" d="M28 8a15 15 0 1 0 9 22A13 13 0 0 1 28 8z"/></symbol>
+<symbol id="w-wave" viewBox="0 0 44 44"><path class="shape1" d="M0 0h44v44H0z"/><path class="shape2" d="M0 24c7-7 15-7 22 0s15 7 22 0v20H0z"/></symbol>
+<symbol id="flags" viewBox="0 0 300 40"><path class="cord" d="M0 6c50 16 100 16 150 8s100-8 150 4"/><path class="shape2" d="M20 11l26 5-16 20zM140 16l26-2-11 22zM258 13l26 4-16 19z"/><path class="shape3" d="M60 17l26 2-14 20zM180 13l26-1-12 22z"/><path class="shape1" d="M100 19l26-1-13 21zM220 12l26 1-14 21z"/></symbol>
+<symbol id="r-hand" viewBox="0 0 24 24"><path d="M7 11V6.500a1.5 1.5 0 0 1 3 0V11M10 10V4.500a1.5 1.5 0 0 1 3 0V10M13 10V5.500a1.5 1.5 0 0 1 3 0V12M16 9a1.5 1.5 0 0 1 3 0v5a6.5 6.5 0 0 1-6.5 6.500c-3 0-4.5-1.5-6-4L4.5 13a1.5 1.5 0 0 1 2.5-1.500l1 1.5"/></symbol>
+<symbol id="r-spark" viewBox="0 0 24 24"><path d="M12 3.500l2.2 6.3 6.3 2.2-6.3 2.200L12 20.500l-2.2-6.300L3.5 12l6.3-2.200z"/></symbol>
+</svg>
+<template id="screen-today">
+<div class="bar"><span class="brand">{{app}}</span><span class="round"><svg class="ic"><use href="#i-search"/></svg></span></div>
+<div class="pad">
+<p class="h">What's going on today</p>
+<div class="chips"><span class="chip on">Everyone</span><span class="chip">Garden</span><span class="chip">Lending</span></div>
+<div class="feed">
+<div class="post"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-sun"/></svg></span><div class="said"><span><span class="name">Ines</span> <span class="quiet">8 min</span></span><p>The plums are ready! Bring a bag, there are far too many.</p><div class="answers"><span class="answer on"><svg class="ic"><use href="#r-hand"/></svg><span class="word">I'm in</span>12</span><span class="answer"><svg class="ic"><use href="#r-spark"/></svg><span class="word">Lovely</span>5</span></div></div></div>
+<div class="post"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-leaf"/></svg></span><div class="said"><span><span class="name">Tomo</span> <span class="quiet">1 hour</span></span><p>Does anyone have a ladder I could borrow on Sunday?</p><div class="answers"><span class="answer"><svg class="ic"><use href="#r-hand"/></svg><span class="word">I can help</span>1</span></div></div></div>
+</div>
+</div>
+<div class="write"><span class="box">Say something</span><span class="btn send">Post</span><span class="btn new"><svg class="ic"><use href="#i-plus"/></svg>New post</span></div>
+</template>
+<template id="screen-talk">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">A ladder for Sunday</span></div>
+<div class="pad">
+<div class="feed">
+<div class="post"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-leaf"/></svg></span><div class="said"><span><span class="name">Tomo</span> <span class="quiet">1 hour</span></span><p>Does anyone have a ladder I could borrow on Sunday?</p></div></div>
+<div class="post"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-moon"/></svg></span><div class="said"><span><span class="name">Ruth</span> <span class="quiet">40 min</span></span><p>I have a tall one. It needs two people to carry it.</p></div></div>
+<div class="post mine"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-wave"/></svg></span><div class="said"><span><span class="name">You</span> <span class="quiet">2 min</span></span><p>I'll come along and take the other end.</p><div class="answers"><span class="answer on"><svg class="ic"><use href="#r-spark"/></svg><span class="word">Thanks</span>2</span></div></div></div>
+</div>
+</div>
+<div class="write"><span class="box">Write to Tomo and Ruth</span><span class="btn send">Send</span><span class="btn new"><svg class="ic"><use href="#i-plus"/></svg>Reply</span></div>
+</template>
+<template id="screen-meet">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Meet up</span></div>
+<div class="pad">
+<svg class="flags" viewBox="0 0 300 40"><use href="#flags"/></svg>
+<p class="h">Plum jam in the yard</p>
+<div class="facts"><p class="fact"><svg class="ic"><use href="#i-day"/></svg>Saturday, August 16</p><p class="fact"><svg class="ic"><use href="#i-clock"/></svg>From 2:00 until the jars run out</p></div>
+<p>We have sugar and pots. Bring jars with lids, and an apron if you like your shirt.</p>
+<div class="crowd"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-sun"/></svg></span><span class="who"><svg viewBox="0 0 44 44"><use href="#w-leaf"/></svg></span><span class="who"><svg viewBox="0 0 44 44"><use href="#w-moon"/></svg></span><span class="quiet">Ines, Tomo, Ruth and 9 more</span></div>
+<div class="pair"><span class="btn">I'm coming</span><span class="btn second">Not this time</span></div>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">{{app}}</span></div>
+<div class="pad">
+<p class="h">What's going on today</p>
+<p>Twelve neighbors are making jam on Saturday, and there's room for more.</p>
+<p class="quiet">Posted by Ines, 8 minutes ago</p>
+<span class="btn">I'm coming</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="feed"><div class="post"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-sun"/></svg></span><div class="said"><span><span class="name">Ines</span> <span class="quiet">8 min</span></span><p>The plums are ready!</p><div class="answers"><span class="answer on"><svg class="ic"><use href="#r-hand"/></svg><span class="word">I'm in</span>12</span></div></div></div>
+<div class="post mine"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-wave"/></svg></span><div class="said"><span><span class="name">You</span> <span class="quiet">now</span></span><p>On my way with a bag.</p></div></div></div>
+<span class="btn wide">See who's coming</span>
+</div>
+</template>
+<template id="screen-writing">
+<div class="pad" style="padding-top:16px">
+<div class="feed"><div class="post"><span class="who"><svg viewBox="0 0 44 44"><use href="#w-leaf"/></svg></span><div class="said"><span class="name">Tomo</span><p>Does anyone have a ladder I could borrow on Sunday?</p></div></div></div>
+</div>
+<div class="write"><span class="box">Say something</span><span class="btn send">Post</span><span class="btn new"><svg class="ic"><use href="#i-plus"/></svg>New post</span></div>
+</template>

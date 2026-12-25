@@ -35,13 +35,18 @@ SHEET = {
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "write-spec"
 
 
-@pytest.fixture(name="held")
 def read_example() -> dict[str, Any]:
-    """Return the spec that the skill tells Claude to follow. A test may change it."""
+    """Return the spec that the skill tells Claude to follow."""
     text = (SKILL / "references" / "spec-data.md").read_text(encoding="utf-8")
     (example,) = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
     held: dict[str, Any] = json.loads(example)
     return held
+
+
+@pytest.fixture(name="held")
+def make_data() -> dict[str, Any]:
+    """Return a spec's data that a test may change."""
+    return read_example()
 
 
 @pytest.fixture(name="app")

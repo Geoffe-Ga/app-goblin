@@ -1,5 +1,6 @@
 """A pull request can't rewrite the rules that judge it."""
 
+import ast
 import base64
 import re
 from pathlib import Path
@@ -93,18 +94,48 @@ def test_a_path_cannot_name_a_branch(fake: FakeGitHub, client: Client) -> None:
     assert fake.received[0].path == f"{RULES}%3Fref%3Dtheirs"
 
 
+def names_a_branch(script: str) -> bool:
+    """Say whether a script writes ?ref= in any text, however it's put together."""
+    return any(
+        re.search(r"[?&]ref=", node.value)
+        for node in ast.walk(ast.parse(script))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    )
+
+
+@pytest.mark.parametrize(
+    "script, found",
+    [
+        ('get("/contents/a.md?ref=theirs")', True),
+        ('get(f"/contents/a.md?ref={branch}")', True),
+        ('address = "/contents/a.md"\nget(address + "?ref=" + branch)', True),
+        ('get(f"/contents/{name}?per_page=1"\n    f"&ref={branch}")', True),
+        ('get("/contents/a.md")  # never ?ref=', False),
+        ('pull["head"]["ref"]', False),
+    ],
+)
+def test_a_branch_is_seen_anywhere_in_an_address(script: str, *, found: bool) -> None:
+    """Over several lines too, but not in a remark."""
+    assert names_a_branch(script) is found
+
+
 def test_no_script_asks_for_a_file_on_another_branch() -> None:
     """Every script that reads a file from GitHub gets main's copy.
 
-    A script that has to show a pull request's copy to a person can say so here,
-    and must treat it as words from outside.
+    A script that needs ?ref= is listed here with its reason. One that shows a
+    pull request's copy to a person must treat it as words from outside.
     """
-    scripts = (ROOT / "plugin" / "scripts").rglob("*.py")
-    named = re.compile(r"contents/[^\n]*[?&]ref=")
+    folder = ROOT / "plugin" / "scripts"
+    # It names the newest commit of main, so that several files match each other.
+    allowed = {"goblin/status/files.py"}
 
-    assert not [
-        path.name for path in scripts if named.search(path.read_text(encoding="utf-8"))
-    ]
+    found = {
+        path.relative_to(folder).as_posix()
+        for path in folder.rglob("*.py")
+        if names_a_branch(path.read_text(encoding="utf-8"))
+    }
+
+    assert found == allowed
 
 
 @pytest.mark.parametrize(

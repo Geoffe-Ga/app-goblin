@@ -1,0 +1,20 @@
+// How the app is set up on Railway. App Goblin made this file.
+// Railway doesn't read it by itself. "railway config plan" shows what would
+// change, and "railway config apply" changes it.
+import { defineRailway, github, project, service } from "railway/iac";
+
+export default defineRailway(() => {
+  const web = service("web", {
+    source: github("__REPO__", { branch: "__BRANCH__" }),
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+    // A new version goes live only once this address answers.
+    healthcheck: "/health",
+    healthcheckTimeout: 120,
+  });
+
+  return project("__APP_NAME__", {
+    resources: [web],
+    // Keys and passwords live in Railway only, so this file never touches them.
+    variables: { managed: false },
+  });
+});

@@ -1,0 +1,114 @@
+"""What runs online answers with the pages and the server behind one address."""
+
+import asyncio
+from pathlib import Path
+
+import pytest
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from __PACKAGE__.online import Online, app
+
+Answer = tuple[int, bytes]
+
+
+def ask(behind: ASGIApp, path: str, method: str = "GET") -> Answer:
+    """Send one request, with no network, and return the status and the body."""
+    sent: list[Message] = []
+    scope: Scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "method": method,
+        "path": path,
+        "raw_path": path.encode(),
+        "root_path": "",
+        "query_string": b"",
+        "headers": [],
+    }
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    async def talk() -> None:
+        await behind(scope, receive, send)
+
+    asyncio.run(talk())
+    body = b"".join(message.get("body", b"") for message in sent)
+    return int(sent[0]["status"]), body
+
+
+async def server(scope: Scope, receive: Receive, send: Send) -> None:
+    """Stand in for the app's own server."""
+    del receive
+    if scope["type"] == "http":
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"the server"})
+
+
+@pytest.fixture(name="online")
+def make_online(tmp_path: Path) -> Online:
+    """Put a built page in front of the stand-in, and a private file beside it."""
+    pages = tmp_path / "dist"
+    (pages / "assets").mkdir(parents=True)
+    (pages / "index.html").write_text("the page", encoding="utf-8")
+    (pages / "assets" / "main.js").write_text("the script", encoding="utf-8")
+    (tmp_path / "private.txt").write_text("private", encoding="utf-8")
+    return Online(server, pages)
+
+
+def test_the_health_check_answers() -> None:
+    """Railway puts a version live only once this address says that it's well."""
+    assert ask(app, "/health")[0] == 200
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [("/", b"the page"), ("/assets/main.js", b"the script")],
+)
+def test_a_built_page_comes_first(online: Online, path: str, body: bytes) -> None:
+    """People open the pages at the app's own address."""
+    assert ask(online, path) == (200, body)
+
+
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [
+        ("/openings", "GET"),
+        ("/", "POST"),
+        ("/assets", "GET"),
+        ("/../private.txt", "GET"),
+    ],
+)
+def test_everything_else_goes_to_the_server(
+    online: Online, path: str, method: str
+) -> None:
+    """That includes a path that tries to leave the folder with the pages."""
+    assert ask(online, path, method) == (200, b"the server")
+
+
+def test_works_before_the_pages_are_built(tmp_path: Path) -> None:
+    """The server's own tests don't need a build first."""
+    assert ask(Online(server, tmp_path / "missing"), "/") == (200, b"the server")
+
+
+def test_the_server_hears_that_the_app_starts(online: Online) -> None:
+    """Whatever it opens then, like a database, still opens."""
+    heard = []
+
+    async def listener(scope: Scope, receive: Receive, send: Send) -> None:
+        del receive, send
+        heard.append(scope["type"])
+
+    online.behind = listener
+
+    async def unused() -> Message:
+        return {}
+
+    async def ignore(message: Message) -> None:
+        del message
+
+    asyncio.run(online({"type": "lifespan"}, unused, ignore))
+
+    assert heard == ["lifespan"]
