@@ -1,4 +1,4 @@
-"""File a finding as an issue, once.
+"""File what a scan found as issues, each of them once and only a few at a time.
 
 The hidden line on a finding isn't the one on the goblin's own issues. That one
 says that the person agreed to the work, and nobody has agreed to a finding yet.
@@ -14,9 +14,10 @@ from urllib.parse import quote as escape
 from goblin.github.client import Client
 from goblin.github.issues import create_issue, ensure_label, is_trusted, list_issues
 from goblin.safety.quote import show_hidden
-from goblin.scans.finding import Finding, find_line, quoted, short_title
+from goblin.safety.secrets import hide
+from goblin.scans.finding import SEVERITIES, Finding, find_line, quoted, short_title
 
-MOST_FOR_EACH_RUN = 1
+MOST_FOR_EACH_SCAN = 3
 MARKER = "<!-- goblin-finding:{} -->"
 MARKED = re.compile(r"^<!-- goblin-finding:([0-9a-f]{16}) -->\r?$", re.MULTILINE)
 LABEL = {
@@ -25,7 +26,6 @@ LABEL = {
     "description": "Found by a scheduled scan. It waits for a yes.",
 }
 BODY = """\
-{marker}
 In [`{file}`, line {line}]({address}):
 
     {code}
@@ -40,10 +40,11 @@ In [`{file}`, line {line}]({address}):
 
 ---
 
-Claude found this in [a scheduled scan]({run}). A script checked that the line is \
-in the code, and nobody has checked the rest. Nothing gets built until you say yes. \
-Close it as not planned if it's wrong, and no scan files it again.
-"""
+Claude found this in [a scheduled scan]({run}) and calls it {severity}. A script \
+checked that the line is in the code, and nobody has checked the rest."""
+WAITS = """\
+Nothing gets built until you say yes. Close it as not planned if it's wrong, and no \
+scan files it again."""
 
 
 @dataclass(frozen=True)
@@ -56,14 +57,28 @@ class Run:
     server: str
     number: str
 
+    @property
+    def home(self) -> str:
+        """Return the address of the app's repo."""
+        return f"{self.server}/{self.repo}"
+
+
+@dataclass(frozen=True)
+class Draft:
+    """An issue that's ready to file, if nobody filed it before."""
+
+    fingerprint: str
+    severity: str
+    title: str
+    body: str
+
 
 @dataclass(frozen=True)
 class Result:
-    """What became of each finding."""
+    """What became of the drafts."""
 
     filed: tuple[int, ...]
     known: int
-    not_there: int
     held_back: int
 
     @property
@@ -71,13 +86,10 @@ class Result:
         """Say it in one line. In a public repo anyone can read a run's log."""
         filed = ", ".join(f"#{number}" for number in self.filed)
         parts = [f"Filed {filed}." if filed else "Nothing new to file."]
-        for count, why in (
-            (self.known, "filed before"),
-            (self.not_there, "dropped, because the code doesn't show it"),
-            (self.held_back, "held back for a later run"),
-        ):
-            if count:
-                parts.append(f"{count} {why}.")
+        if self.known:
+            parts.append(f"{self.known} filed before.")
+        if self.held_back:
+            parts.append(f"{self.held_back} held back for a later run.")
         return " ".join(parts)
 
 
@@ -93,49 +105,51 @@ def filed_before(client: Client, repo: str) -> list[Any]:
     ]
 
 
-def file_new(client: Client, run: Run, findings: Iterable[Finding]) -> Result:
-    """File what's new and really there, up to the most for one run."""
+def file_worst(client: Client, repo: str, drafts: Iterable[Draft]) -> Result:
+    """File the worst of what's new, up to the most for one scan."""
     seen = {
         fingerprint
-        for issue in filed_before(client, run.repo)
+        for issue in filed_before(client, repo)
         for fingerprint in MARKED.findall(issue["body"])
     }
-    new: list[tuple[Finding, int]] = []
-    known = not_there = 0
-    for finding in findings:
-        line = find_line(run.folder, finding)
-        if line is None:
-            not_there += 1
-        elif finding.fingerprint in seen:
-            known += 1
-        else:
-            seen.add(finding.fingerprint)
-            new.append((finding, line))
-    chosen = new[:MOST_FOR_EACH_RUN]
+    given = list(drafts)
+    new = {draft.fingerprint: draft for draft in given if draft.fingerprint not in seen}
+    ranked = sorted(new.values(), key=lambda draft: SEVERITIES.index(draft.severity))
+    chosen = ranked[:MOST_FOR_EACH_SCAN]
     if chosen:
-        ensure_label(client, run.repo, LABEL)
-    filed = [
-        create_issue(client, run.repo, describe(run, finding, line))["number"]
-        for finding, line in chosen
-    ]
-    return Result(tuple(filed), known, not_there, len(new) - len(chosen))
+        ensure_label(client, repo, LABEL)
+    filed = tuple(_file(client, repo, draft) for draft in chosen)
+    return Result(filed, len(given) - len(new), len(new) - len(chosen))
 
 
-def describe(run: Run, finding: Finding, line: int) -> dict[str, Any]:
+def _file(client: Client, repo: str, draft: Draft) -> int:
+    """File one issue and return its number."""
+    content = {
+        "title": draft.title,
+        "body": f"{MARKER.format(draft.fingerprint)}\n{draft.body} {WAITS}\n",
+        "labels": [LABEL["name"]],
+    }
+    return int(create_issue(client, repo, content)["number"])
+
+
+def draft_findings(run: Run, findings: Iterable[Finding]) -> list[Draft]:
+    """Write an issue for each finding that the code itself shows."""
+    placed = ((finding, find_line(run.folder, finding)) for finding in findings)
+    return [_draft(run, finding, line) for finding, line in placed if line]
+
+
+def _draft(run: Run, finding: Finding, line: int) -> Draft:
     """Write the issue for one finding."""
-    home = f"{run.server}/{run.repo}"
     body = BODY.format(
-        marker=MARKER.format(finding.fingerprint),
         file=show_hidden(finding.file),
         line=line,
-        address=f"{home}/blob/{run.commit}/{escape(finding.file)}#L{line}",
+        address=f"{run.home}/blob/{run.commit}/{escape(finding.file)}#L{line}",
         code=show_hidden(" ".join(finding.code.split())),
         problem=quoted(finding.problem),
         fix=quoted(finding.fix),
-        run=f"{home}/actions/runs/{run.number}",
+        run=f"{run.home}/actions/runs/{run.number}",
+        severity=finding.severity,
     )
-    return {
-        "title": short_title(finding.title),
-        "body": body,
-        "labels": [LABEL["name"]],
-    }
+    # The line can hold a key, and then the other words may repeat it.
+    title, body = hide(f"{short_title(finding.title)}\n{body}").split("\n", 1)
+    return Draft(finding.fingerprint, finding.severity, title, body)
