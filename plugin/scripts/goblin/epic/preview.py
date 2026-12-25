@@ -43,11 +43,17 @@ def make_list(app: Path, epics: tuple[Epic, ...], title: str) -> dict[Path, str]
     }
 
 
+def covered(app: Path) -> tuple[str, ...]:
+    """Name the files that the yes to the epic covers.
+
+    The data is one of them. It holds the words of each issue, so a change there
+    needs a new yes as much as a change of the list.
+    """
+    return LIST_FILE, RISKS_FILE, epic_path(app).name
+
+
 def show(app: Path, pages: dict[Path, str]) -> str:
     """Take the fingerprint of what the person is about to see, and return the list.
-
-    The data is covered too. It holds the words of each issue, so a change there
-    needs a new yes as much as a change of the list.
 
     Args:
         app: The app's repo.
@@ -64,7 +70,7 @@ def show(app: Path, pages: dict[Path, str]) -> str:
                 f"{path} isn't made from {epic_path(app).name} as it is now. "
                 'Run "write" first, so they say yes to what gets built.'
             )
-    ask(app, "epic", (LIST_FILE, RISKS_FILE, epic_path(app).name))
+    ask(app, "epic", covered(app))
     page = pages[epic_path(app).with_name(LIST_FILE)]
     return page.rpartition("\n\n")[0]
 

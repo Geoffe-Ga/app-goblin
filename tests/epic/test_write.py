@@ -85,8 +85,8 @@ def test_an_issue_says_all_a_stranger_needs(app: Path) -> None:
         "\n\n## Limits\n\n"
         "- One made-up member of staff. Adding real people comes next.\n"
         "- No password or key in the code.\n\n"
-        "- This one opens its epic: the thinnest path that works from end to end. "
-        "Give the rest a made-up answer. Later issues replace those one at a time.\n"
+        "- This one opens its epic, and the others in it build on it. Keep it to the "
+        "smallest part that really works.\n"
         "- `./scripts/check-all.sh` passes, and so does CI on the exact commit that "
         "merges.\n"
         "- Build only the part named in the goal. "
@@ -109,8 +109,9 @@ def test_the_first_issue_waits_for_nothing_and_opens_the_epic(app: Path) -> None
     assert (
         "- **Must be merged first:** nothing, because this one comes first\n" in first
     )
-    assert "This one opens its epic" in first
+    assert "- This is the skeleton of the whole app: the thinnest path " in first
     assert "- **Must be merged first:** E1.1\n" in second
+    assert "skeleton" not in second
     assert "This one opens its epic" not in second
     assert "**Files it makes:**" not in second
 
