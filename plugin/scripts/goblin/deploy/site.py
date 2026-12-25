@@ -7,9 +7,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http.client import HTTPException
 
-TIMEOUT_SECONDS = 20
+TIMEOUT_SECONDS = 10
 # Enough for any front page. A bigger answer is cut, so it can't fill the memory.
 LONGEST = 2_000_000
+# What online.py in the app adds to each answer.
+VERSION = "x-app-version"
 ADDRESS = re.compile(
     r"https://(?!\d+(?:\.\d+)*/?$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}/?"
 )
@@ -31,11 +33,18 @@ class Answer:
 
     status: int | None
     text: str = ""
+    # The commit that the app was built from, when it says so.
+    version: str = ""
 
     @property
     def went_well(self) -> bool:
         """Say whether the app did what it was asked."""
         return self.status is not None and 200 <= self.status < 300
+
+    @property
+    def is_up(self) -> bool:
+        """Say whether a visitor gets a page, or is sent on to one like a sign-in."""
+        return self.status is not None and 200 <= self.status < 400
 
     def __str__(self) -> str:
         """Say what came back, to finish a sentence."""
@@ -79,10 +88,10 @@ def open_site(address: str) -> Ask:
         try:
             with opener.open(request, timeout=TIMEOUT_SECONDS) as reply:
                 text = reply.read(LONGEST).decode("utf-8", errors="replace")
-                return Answer(reply.status, text)
+                return Answer(reply.status, text, reply.headers.get(VERSION, ""))
         except urllib.error.HTTPError as refusal:
             with refusal:
-                return Answer(refusal.code)
+                return Answer(refusal.code, version=refusal.headers.get(VERSION, ""))
         except (OSError, HTTPException):
             return Answer(None)
 

@@ -1,10 +1,12 @@
 """What runs online: the server, with the built pages in front of it."""
 
+import os
 import stat
 from pathlib import Path
 
+from starlette.datastructures import MutableHeaders
 from starlette.staticfiles import StaticFiles
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from __SERVER_MODULE__ import __SERVER_NAME__ as server
 
@@ -12,6 +14,8 @@ from .stage import UntilLaunch, is_launched
 
 PAGES = Path(__file__).resolve().parent.parent / "dist"
 FRONT_PAGE = "index.html"
+# Railway sets this to the commit that it built. It's empty anywhere else.
+VERSION = os.environ.get("RAILWAY_GIT_COMMIT_SHA", "")
 
 
 class Online:
@@ -23,9 +27,15 @@ class Online:
         self.pages = StaticFiles(directory=pages, html=True, check_dir=False)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Pass one request to whichever has the answer."""
+        """Pass one request to whichever has the answer, and say which version it is."""
+
+        async def sign(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)["x-app-version"] = VERSION
+            await send(message)
+
         first = self.pages if self.has_page(scope) else self.behind
-        await first(scope, receive, send)
+        await first(scope, receive, sign)
 
     def has_page(self, scope: Scope) -> bool:
         """Say whether a request asks for a file that the build made."""
