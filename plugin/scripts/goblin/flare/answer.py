@@ -13,7 +13,13 @@ from goblin.epic.ready import BLOCKED
 from goblin.flare.draft import FlareError
 from goblin.flare.page import RISK
 from goblin.github.client import Client
-from goblin.github.issues import describe, edit_issue, is_trusted, list_issues
+from goblin.github.issues import (
+    describe,
+    edit_issue,
+    is_trusted,
+    list_issues,
+    read_issue,
+)
 
 NOW, BACKLOG = "now", "backlog"
 WAITS = "**Waiting for an answer:** build it now, or add it to the backlog?"
@@ -27,7 +33,7 @@ SAID = re.compile(
 )
 # The name that every issue of one report shares.
 OF_A_REPORT = re.compile(
-    r"^<!-- goblin:(?P<name>flare-[0-9a-f]{16}(?:-after-[0-9]+)?)(?:\.[0-9])? -->$",
+    r"^<!-- goblin:(?P<name>flare-[0-9a-f]{16}(?:-after-[0-9]+)?)(?:\.[0-9])? -->\r?$",
     re.MULTILINE,
 )
 RISKY = re.compile(rf"^- \*\*{RISK} \(.*$", re.MULTILINE)
@@ -99,7 +105,8 @@ def find_asked(issues: list[Any], number: int) -> Asked | None:
     names = {each["number"]: _name_of(each) for each in issues if _is_open(each)}
     if not (name := names.get(number)):
         return None
-    return Asked([each for each in issues if names.get(each["number"]) == name])
+    found = (each for each in issues if names.get(each["number"]) == name)
+    return Asked([each | {"body": one_ending(each["body"])} for each in found])
 
 
 def answer(
@@ -125,8 +132,10 @@ def answer(
         raise FlareError(PUT_ASIDE.format(put_aside[0]))
     line = ANSWERED.format(answer=said, message=yes.message, version=version)
     for issue in asked.issues:
-        labels = [name for name in describe(issue)["labels"] if name.lower() != BLOCKED]
         body = f"{without_answer(issue['body'])}\n\n{line}"
+        # Somebody can add a label while this runs, so ask which ones there are now.
+        now = describe(read_issue(client, repo, issue["number"]))["labels"]
+        labels = [name for name in now if name.lower() != BLOCKED]
         edit_issue(client, repo, issue["number"], {"body": body, "labels": labels})
     numbers = [int(each["number"]) for each in asked.issues]
     if said == BACKLOG:
@@ -136,10 +145,16 @@ def answer(
 
 def without_answer(body: str) -> str:
     """Return what a report says, apart from the question or the answer under it."""
+    body = one_ending(body)
     last = _last_line(body)
     if last == WAITS or SAID.fullmatch(last):
         body = body.rstrip().removesuffix(last)
     return body.rstrip()
+
+
+def one_ending(body: str) -> str:
+    """End each line the same way. GitHub's website saves a text with another one."""
+    return body.replace("\r\n", "\n")
 
 
 def _last_line(body: str | None) -> str:
