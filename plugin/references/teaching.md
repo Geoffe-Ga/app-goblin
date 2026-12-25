@@ -2,6 +2,25 @@
 
 People should be able to explain each choice a week later, even one they made against your advice. A pick alone doesn't give them that.
 
+## They set how much you explain
+
+| They say | The recommendation | "Which way are you leaning?" | The idea |
+|---|---|---|---|
+| "Teach me", or nothing yet | All four parts | Asked | One, in two or three sentences |
+| "Brief me" | All four parts, a short sentence each | Asked | One, in a sentence |
+| "Just build" | One line with your pick, the reason and the case against it, then a question | Not asked | None |
+
+When they ask for one of these in chat, keep it. Their own words count too: "keep it short" is "Brief me", and "just get on with it" is "Just build". If it could be either, take "Brief me".
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/depth.py" build --folder path/to/the/app
+```
+
+The choices are `teach`, `brief` and `build`. It counts from the next stop on. Tell them in a few words what you switched to, so that they can change it.
+
+- **It's theirs to set.** Go by what they ask for, and never by how they write or what they get wrong. Never score, grade or test anyone, and never write down what they do or don't know.
+- **Warnings stay in full at every depth.** So does the list of what a yes would allow, because they can't agree to something they haven't seen. Both go above the question. At "Just build" they come right under the line.
+
 ## When it's hard to undo, ask first
 
 A choice is hard to undo when changing it next month would mean moving people's data, breaking something they rely on, paying twice or starting over.
@@ -45,7 +64,7 @@ For a small choice that's easy to change, like a button's color, make it and say
 
 ## Check it before you send it
 
-Write the draft to a file in a temporary folder. If they write in another language, check it with the four names in English, and then say it in theirs.
+Skip this at "Just build", because one line has no parts to check. Otherwise write the draft to a file in a temporary folder. If they write in another language, check it with the four names in English, and then say it in theirs.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_recommendation.py" draft.md
@@ -57,13 +76,13 @@ A decision sheet has its own places for this, so it needs no draft. The reason, 
 
 ## One idea at each stop
 
-A stop is a step that waits for their yes. At each one, explain one idea that will still help them on their next app:
+A stop is a step that waits for their yes. At each one, explain one idea that will still help them on their next app, unless they said "Just build":
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
 ```
 
-The stops have the same names as in `approvals.py`. The script picks an idea they haven't had while building this app and remembers it, so run it once at each stop, just before you write the message that asks for their yes. A question you ask before that, like which way they lean, gets no idea.
+The stops have the same names as in `approvals.py`. The script says how much to explain, picks an idea they haven't had while building this app, and remembers it. So run it once at each stop, just before you write the message that asks for their yes. A question you ask before that, like which way they lean, gets no idea.
 
 - **Tie it to their app.** An idea with nothing of theirs in it is a lecture.
 - **Put it after what they need for their yes,** and before the question.
