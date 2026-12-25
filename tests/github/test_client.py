@@ -48,6 +48,8 @@ def test_an_answer_with_no_content_is_none(fake: FakeGitHub) -> None:
     "body, reason",
     [
         ({"message": "Server Error"}, "Server Error"),
+        ({"message": "Invalid", "errors": "One reason"}, "Invalid (One reason)"),
+        ({"message": "Invalid", "errors": []}, "Invalid"),
         ({"message": None}, "no reason given"),
         (["odd"], "no reason given"),
         ("<html>", "no reason given"),

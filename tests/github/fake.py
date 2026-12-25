@@ -47,6 +47,14 @@ class FakeGitHub:
         """Set the answer to one address."""
         self.answers[method, path] = answer
 
+    def changes(self) -> list[tuple[str, str, Any]]:
+        """Return every request that arrived and wasn't only a question."""
+        return [
+            (request.method, request.path, request.body)
+            for request in self.received
+            if request.method != "GET"
+        ]
+
     def answer(self, request: Received) -> Answer:
         """Remember a request and look its answer up."""
         self.received.append(request)

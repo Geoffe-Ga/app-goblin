@@ -55,10 +55,26 @@ def _server(request: urllib.request.Request) -> tuple[str, str]:
 def _reason(refusal: urllib.error.HTTPError) -> str:
     """Find GitHub's own explanation in a refusal."""
     try:
-        message = json.loads(refusal.read())["message"]
+        said = json.loads(refusal.read())
+        message, details = said["message"], said.get("errors") or []
     except (ValueError, KeyError, TypeError, *BROKEN_CONNECTION):
-        message = None
-    return message if isinstance(message, str) else "no reason given"
+        return "no reason given"
+    if not isinstance(message, str):
+        return "no reason given"
+    listed = details if isinstance(details, list) else [details]
+    explained = "; ".join(filter(None, map(_detail, listed)))
+    return f"{message} ({explained})" if explained else message
+
+
+def _detail(problem: Any) -> str:
+    """Put one part of a refusal into words. GitHub writes them three ways."""
+    if not isinstance(problem, dict):
+        return str(problem)
+    if "message" in problem:
+        return str(problem["message"])
+    return ": ".join(
+        str(problem[part]) for part in ("field", "code") if part in problem
+    )
 
 
 @dataclass(frozen=True)

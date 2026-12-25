@@ -25,6 +25,12 @@ class NotAnIssueError(HelperError):
         super().__init__(f"#{wanted} is a pull request, not an issue.")
 
 
+def is_trusted(written: Any) -> bool:
+    """Say whether a bot, or someone who works on the repo, wrote something."""
+    is_bot = (written.get("user") or {}).get("type") == "Bot"
+    return is_bot or written.get("author_association") in TRUSTED
+
+
 def describe(found: Any) -> dict[str, Any]:
     """Pick the useful parts of an issue."""
     parts = pick(found, "number", "title", "state", "labels", "html_url")
@@ -69,9 +75,7 @@ def find_marked(client: Client, repo: str, marker: str) -> Any:
     """
     line = MARKER.format(marker)
     for issue in list_issues(client, repo):
-        is_bot = (issue.get("user") or {}).get("type") == "Bot"
-        trusted = is_bot or issue.get("author_association") in TRUSTED
-        if trusted and line in (issue.get("body") or "").splitlines():
+        if is_trusted(issue) and line in (issue.get("body") or "").splitlines():
             return issue
     return None
 
