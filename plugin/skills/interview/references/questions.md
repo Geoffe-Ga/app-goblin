@@ -4,7 +4,7 @@ Six topics decide what gets built. Ask about the ones their words leave open, an
 
 ## Find what's still open
 
-Go through the table. For each topic, find the words of theirs that settle it. If you can point to the words, don't ask. If you'd be guessing, ask.
+Go through the table. For each topic, find the words of theirs that settle it. If you can point to the words, don't ask. If you'd be guessing, ask. A topic they only settled halfway is still open, so ask about the other half.
 
 | Topic | It decides | One way to ask |
 |---|---|---|
@@ -16,6 +16,26 @@ Go through the table. For each topic, find the words of theirs that settle it. I
 | What done looks like | When the first version is finished | "What would you need to see to say it works?" |
 
 The example questions show the tone. Put their own app into the ones you ask: "Who can see a customer's phone number?" is easier to answer than "Who can see the data?"
+
+## Pick the kind of app
+
+The kind is what the app is for, and not what it runs on. Read the one page that fits, and no others.
+
+| Kind | It fits when |
+|---|---|
+| [Shop](kinds/shop.md) | People pick something and pay for it |
+| [Booking](kinds/booking.md) | People take a time or a place |
+| [Community](kinds/community.md) | People come for each other |
+| [Tool for work](kinds/internal-tool.md) | A team uses it to do its own job |
+| [Something to read, watch or hear](kinds/content.md) | A few people publish, and others come for it |
+| [Game](kinds/game.md) | People play it for fun |
+
+- **Use its questions in place of the ones above,** for the same topics. Skip each one that their words settle, and each one that wouldn't change their app.
+- **It's still five questions at most in a message.** Two rounds stay two rounds. The rows that matter most come first, so drop from the bottom when there's no room.
+- **A topic can need both questions.** The kind's page goes into one part of it. If you couldn't yet say what the app keeps about each thing, or who gets in, that topic is still open.
+- **Two kinds fit?** Take the one that people come for first. A salon that also sells shampoo is a booking page. Borrow a question from the other page only when it matters on the first day.
+- **None fits?** Leave the pages alone. The questions above work for any app, like a plant reminder for one person.
+- **Don't tell them which kind you picked,** unless you can't tell. Then ask what someone would open the app for first.
 
 ## Write a question they can answer
 
@@ -47,11 +67,12 @@ They said: "A booking page for my salon, one location."
 | What it remembers | | Yes |
 | What done looks like | | Yes |
 
-So round one is four questions:
+It's a [booking page](kinds/booking.md). So round one is the four open topics, with that page's own question for the second one. The fifth comes from there too, because taking payments would change the first version:
 
 1. "Besides picking a time, what should a customer be able to do on the first day? I'd start with booking and canceling."
-2. "What should never happen? For example, two people booked for the same chair at the same time."
+2. "How late can someone cancel or move a visit, and what happens if they don't turn up?"
 3. "What do you need to know about a customer to hold their place, and who at the salon can see it?"
 4. "What would you need to see in the first week to say it works?"
+5. "Do people pay when they book, or at the salon like today?"
 
 They answer, and one thing is new: "Some people book for a whole wedding party." Round two is one question: "When a party of six books, is that six chairs at once, or one after another?"
