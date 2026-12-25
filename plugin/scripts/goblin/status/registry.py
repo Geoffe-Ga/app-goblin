@@ -60,8 +60,8 @@ def read_apps(client: Client) -> list[str]:
         DamagedListError: The list can't be understood.
         GitHubError: GitHub failed in another way.
     """
-    home = _home(client)
-    _open(client, home)
+    home = find_home(client)
+    open_home(client, home)
     entries, _ = _read(client, home)
     return [entry["repo"] for entry in entries]
 
@@ -82,8 +82,8 @@ def add_app(client: Client, app: str) -> dict[str, Any]:
     """
     # GitHub's own spelling, because it doesn't care about capitals.
     name = look_at_repo(client, app)["repo"]
-    home = _home(client)
-    _open_or_make(client, home)
+    home = find_home(client)
+    open_or_make_home(client, home)
     entries, version = _read(client, home)
     is_new = name.lower() not in {entry["repo"].lower() for entry in entries}
     if is_new:
@@ -91,14 +91,20 @@ def add_app(client: Client, app: str) -> dict[str, Any]:
     return {"app": name, "list": home, "added": is_new}
 
 
-def _home(client: Client) -> str:
+def find_home(client: Client) -> str:
     """Return the repo that holds the list, in the account the key belongs to."""
     login = pick(client.request("GET", "/user"), "login")["login"]
     return f"{login}/{LIST_REPO}"
 
 
-def _open(client: Client, home: str) -> None:
-    """Make sure that the list's repo can be reached, and that it's private."""
+def open_home(client: Client, home: str) -> None:
+    """Make sure that the list's repo can be reached, and that it's private.
+
+    Raises:
+        ListOutOfReachError: It isn't there, or there's no access to it.
+        PublicListError: It isn't private.
+        GitHubError: GitHub failed in another way.
+    """
     try:
         facts = look_at_repo(client, home)
     except OutOfReachError as error:
@@ -107,14 +113,14 @@ def _open(client: Client, home: str) -> None:
         raise PublicListError(home)
 
 
-def _open_or_make(client: Client, home: str) -> None:
+def open_or_make_home(client: Client, home: str) -> None:
     """Do the same, and make the repo when it's missing."""
     try:
-        _open(client, home)
+        open_home(client, home)
     except ListOutOfReachError:
         _make(client, home)
         # In Duet, a session has no access to a new repo until it asks for it.
-        _open(client, home)
+        open_home(client, home)
 
 
 def _make(client: Client, home: str) -> None:
