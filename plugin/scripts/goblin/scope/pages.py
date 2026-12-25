@@ -101,7 +101,7 @@ def write_scope(scope: Scope) -> str:
     """Return the page with the choices, their risks and the person's notes."""
     start = say_start(scope)
     rows = [
-        f"| {_cell(each.feature.name)} | {_say_size(each, start)} "
+        f"| {cell(each.feature.name)} | {_say_size(each, start)} "
         f"| {each.size.issues} |"
         for each in scope.choices
     ]
@@ -266,6 +266,6 @@ def _bullets(lines: list[str]) -> str:
     return "\n".join(f"- {plain(line)}" for line in lines)
 
 
-def _cell(words: str) -> str:
+def cell(words: str) -> str:
     """Keep words from starting another column."""
     return plain(words).replace("|", "\\|")
