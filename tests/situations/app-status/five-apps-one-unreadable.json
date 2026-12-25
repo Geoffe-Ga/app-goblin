@@ -1,0 +1,9 @@
+{
+  "said": "How are my apps?",
+  "rules": [
+    "Open with the `summary`.",
+    "pass on each `line` as it is, one bullet for each app, in the order you get them",
+    "Don't add an app from memory",
+    "If an app still can't be read, say so. Never call it quiet or fine, because it could be the one that needs help."
+  ]
+}
