@@ -1,0 +1,43 @@
+---
+name: app-status
+description: >-
+  Use when someone asks "how are my apps?", what's open, broken or waiting on them
+  across apps, or wants an app on their list. Do NOT use to carry on with one app
+  (use start).
+---
+
+# App status
+
+Tell the person how each of their apps is doing, in one line each. Go by what the script finds, not by what you remember.
+
+## Ask the script
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" show
+```
+
+Pass on each `line` as it is, one bullet for each app, in the order you get them. The ones that need the person come first. Don't add an app from memory, and don't round "no check has run" up to "fine".
+
+Then, if something waits on the person, ask about the first one. To carry on with an app, use the `start` skill with its repo.
+
+If `apps` is empty, say that there's no app on the list yet, and offer to add one.
+
+## If something is out of reach
+
+The script stops with exit code 3 and names the repo. In Duet, a session sees only the repos it was given:
+
+1. If you have a tool that adds a repo to this session, ask it for the repo that was named, with write access for `app-goblin-apps` and for any app you'll work on. Then run the script again.
+2. If the repo still can't be reached, say which one, and that you don't know how that app is doing. An app you can't read isn't a quiet one.
+3. If it's the list itself and the person never set up an app, there's no list yet. Offer to add their first app.
+
+For any other failure, pass on the reason. Don't guess a line.
+
+## Put an app on the list
+
+Setting up an app's repo ends with this. A person can also ask for it by name.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" add owner/name
+```
+
+The list is one small file in a private repo, `app-goblin-apps`, in the person's own GitHub account. The first app makes that repo, so say so and get a yes before you run it the first time. If it was just made and can't be reached, add it to this session and run the same command again. Adding an app twice changes nothing.
