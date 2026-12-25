@@ -77,7 +77,7 @@ def lock(client: Client, repo: str, is_connected: Callable[[], bool]) -> str:
     try:
         client.request("POST", f"/repos/{repo}/rulesets", RULES)
     except GitHubError as error:
-        if error.status in NO_RIGHT:
+        if error.status in NO_RIGHT and not error.rate_limited:
             raise SetupError(BY_HAND.format(error.reason, repo)) from error
         raise
     return LOCKED

@@ -114,6 +114,21 @@ def test_a_session_without_the_right_hands_it_to_the_person(
     assert "references/protection.md" in said
 
 
+def test_a_rate_limit_is_not_handed_to_the_person(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Running it again later is enough."""
+    repo.connect_reviewer()
+    limit = Answer(403, {"message": "API rate limit exceeded"})
+    repo.fake.on("POST", RULESETS, limit)
+
+    code, said = protect(repo, capsys)
+
+    assert code == 1
+    assert "API rate limit exceeded" in said
+    assert "settings/rules" not in said
+
+
 def test_any_other_failure_stays_what_it_is(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:

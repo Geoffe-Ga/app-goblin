@@ -166,6 +166,16 @@ def test_warnings_that_are_turned_off_are_not_a_quiet_week(
     assert "Turn on Dependabot alerts" in capsys.readouterr().err
 
 
+def test_a_rate_limit_does_not_say_that_warnings_are_off(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The person would look for a switch that's on already."""
+    fake.on("GET", ALERTS, Answer(403, {"message": "API rate limit exceeded"}))
+
+    assert scan_intake.main(["packages"]) == 1
+    assert "GitHub answered 403: API rate limit exceeded" in capsys.readouterr().err
+
+
 def test_another_failure_keeps_its_reason(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
