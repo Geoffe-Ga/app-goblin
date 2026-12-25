@@ -1,24 +1,30 @@
 """`where_was_i.py` names the step from the planning files that are there."""
 
-import base64
 import json
 import subprocess  # nosec B404 - runs this repo's own script
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 import where_was_i
 
 from tests.github.fake import Answer, FakeGitHub
+from tests.state.apps import (
+    DECIDED,
+    FOLDER,
+    IDEA,
+    INTERVIEWED,
+    SCOPED,
+    TOP,
+    TREE,
+    ask,
+    fill,
+    put_on_github,
+    refuse,
+)
 
 SCRIPT = Path(__file__).parents[2] / "plugin" / "scripts" / "where_was_i.py"
-IDEA = "# The idea\n\nA booking page for my salon.\n"
-INTERVIEWED = IDEA + "\n## Interview answers\n\n- One location.\n"
-DECIDED = {"IDEA.md": INTERVIEWED, "DECISIONS.md": "x"}
-SCOPED = DECIDED | {"SPEC.md": "x", "SCOPE.md": "x"}
-
 # The planning files that are there, and the step they lead to.
 STEPS = [
     pytest.param({}, 1, "Idea", id="nothing"),
@@ -30,10 +36,6 @@ STEPS = [
     pytest.param(DECIDED | {"IDEA.md": IDEA}, 4, "Spec", id="no interview kept"),
     pytest.param(DECIDED | {"SPEC.md": "x"}, 5, "Scope", id="a spec"),
 ]
-FOLDER = "/repos/o/r/contents/docs/goblin"
-TOP = "/repos/o/r/git/trees/HEAD"
-TREE = f"{TOP}?recursive=1"
-
 # Files in an app that no goblin planned, and whether they give it away.
 UNPLANNED = [
     pytest.param(["package.json"], "Rescue", id="a list of packages"),
@@ -46,43 +48,6 @@ UNPLANNED = [
     pytest.param(["app.py", "docs/goblin/IDEA.md"], "Interview", id="an idea"),
     pytest.param(["app.py", "docs/goblin/DECISIONS.md"], "Idea", id="decisions"),
 ]
-
-
-def fill(folder: Path, files: dict[str, str]) -> Path:
-    """Write planning files into a folder."""
-    folder.mkdir(parents=True, exist_ok=True)
-    for name, text in files.items():
-        (folder / name).write_text(text, encoding="utf-8")
-    return folder
-
-
-def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
-    """Pretend that a repo holds these planning files."""
-    repo = {"full_name": "o/r", "default_branch": "main", "private": True}
-    fake.on("GET", "/repos/o/r", Answer(body=repo))
-    fake.on("GET", "/repos/o/r/commits?per_page=1", Answer(body=[{"sha": "ab"}]))
-    listed = [
-        {"name": name, "type": "file", "size": len(text)}
-        for name, text in files.items()
-    ]
-    fake.on("GET", FOLDER, Answer(body=listed))
-    tree = [
-        {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
-    ]
-    fake.on("GET", TREE, Answer(body={"tree": tree}))
-    fake.on("GET", TOP, Answer(body={"tree": []}))
-    # GitHub breaks long text into lines, as this does.
-    content = base64.encodebytes(files.get("IDEA.md", "").encode()).decode()
-    fake.on("GET", f"{FOLDER}/IDEA.md", Answer(body={"content": content}))
-
-
-def ask(
-    capsys: pytest.CaptureFixture[str], *arguments: str, api: str = ""
-) -> dict[str, Any]:
-    """Run the script and return its answer."""
-    assert where_was_i.main(list(arguments), api=api) == 0
-    answer: dict[str, Any] = json.loads(capsys.readouterr().out)
-    return answer
 
 
 @pytest.mark.parametrize("files, number, step", STEPS)
@@ -125,6 +90,8 @@ def test_the_answer_says_why_and_what_comes_next(
         "why": "There's no SPEC.md yet.",
         "next": "Write the full, wide spec.",
         "skill": where_was_i.skill_here("write-spec"),
+        "where": None,
+        "note": None,
     }
 
 
@@ -229,20 +196,17 @@ def test_after_the_scope_comes_the_repo(
     assert (answer["number"], answer["step"]) == (6, "Repo")
 
 
-def test_after_the_repo_it_sends_you_to_the_issues(
-    tmp_path: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+def test_a_clone_sends_you_to_the_issues(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Files can't show whether issues are filed, and the answer admits it."""
     (tmp_path / ".git").mkdir()
-    put_on_github(fake, SCOPED)
 
-    here = ask(capsys, "--folder", str(fill(tmp_path, SCOPED)))
-    there = ask(capsys, "--repo", "o/r", api=fake.url)
+    answer = ask(capsys, "--folder", str(fill(tmp_path, SCOPED)))
 
-    assert here == there
-    assert (here["number"], here["step"]) == (7, "Epic")
-    assert "Files can't show" in here["why"]
-    assert "issues on GitHub" in here["next"]
+    assert (answer["number"], answer["step"]) == (7, "Epic")
+    assert "Files can't show" in answer["why"]
+    assert "issues on GitHub" in answer["next"]
 
 
 @pytest.mark.parametrize(
@@ -336,7 +300,7 @@ def test_a_repo_out_of_reach_is_not_a_new_app(
         (f"{FOLDER}/IDEA.md", Answer(body={}), "can't read IDEA.md in it"),
         (f"{FOLDER}/IDEA.md", Answer(body=[]), "can't read IDEA.md in it"),
         (f"{FOLDER}/IDEA.md", Answer(body={"content": "a"}), "can't read IDEA.md"),
-        (f"{FOLDER}/IDEA.md", Answer(body={"content": ""}), "IDEA.md is too big"),
+        (f"{FOLDER}/IDEA.md", Answer(body={"content": ""}), "too big to read"),
         (TREE, Answer(body={}), "can't read the list of files"),
         (TREE, Answer(body={"tree": None}), "can't read the list of files"),
     ],
@@ -352,11 +316,7 @@ def test_trouble_at_github_is_not_a_new_app(
     put_on_github(fake, {} if path == TREE else {"IDEA.md": IDEA})
     fake.on("GET", path, answer)
 
-    assert where_was_i.main(["--repo", "o/r"], api=fake.url) == 1
-
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert problem in captured.err
+    assert problem in refuse(capsys, fake)
 
 
 def test_no_key_is_explained_before_github_is_asked(

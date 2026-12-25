@@ -12,6 +12,8 @@ from goblin.github.checks import add_check_commands
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_command
 from goblin.github.issues import add_issue_commands, add_label_commands
+from goblin.github.merge import add_merge_command
+from goblin.github.pulls import add_pull_commands
 from goblin.github.repo import find_cause, look_at_repo
 
 
@@ -27,6 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_issue_commands(commands.add_parser("issue", help="work on issues"))
     add_label_commands(commands.add_parser("label", help="work on labels"))
+    add_pull_commands(commands.add_parser("pull", help="work on pull requests"))
+    add_merge_command(commands)
     add_check_commands(commands.add_parser("check", help="read checks and logs"))
     return parser
 

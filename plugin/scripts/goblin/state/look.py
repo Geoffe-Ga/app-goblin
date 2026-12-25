@@ -12,7 +12,15 @@ from goblin.github.repo import look_at_repo
 from goblin.state.steps import Found
 
 PLANNING_FOLDER = "docs/goblin"
-PLANNING_FILES = ("IDEA.md", "DECISIONS.md", "SPEC.md", "SCOPE.md", "DESIGN.md")
+# The server's list has no LAUNCH.md. It takes "launched" as a fact of its own.
+PLANNING_FILES = (
+    "IDEA.md",
+    "DECISIONS.md",
+    "SPEC.md",
+    "SCOPE.md",
+    "DESIGN.md",
+    "LAUNCH.md",
+)
 
 # The interview adds this section to IDEA.md. The words around "interview" are a
 # short list, because an idea can be about interviews.
@@ -74,7 +82,7 @@ def look_in_repo(client: Client, repo: str) -> Found:
         return Found()
     address = f"/repos/{repo}/contents/{PLANNING_FOLDER}"
     files = _files_on_github(client, address)
-    idea = _bytes_on_github(client, address) if "IDEA.md" in files else b""
+    idea = bytes_on_github(client, f"{address}/IDEA.md") if "IDEA.md" in files else b""
     half_built = _unplanned(files) and _holds_code(_paths_on_github(client, repo))
     return Found(files, _has_answers(idea), True, half_built)
 
@@ -166,15 +174,16 @@ def _tree(client: Client, address: str) -> dict[str, str]:
         raise GitHubError(HTTPStatus.OK, "can't read the list of files") from error
 
 
-def _bytes_on_github(client: Client, address: str) -> bytes:
-    """Return what IDEA.md holds."""
-    answer: Any = client.request("GET", f"{address}/IDEA.md")
+def bytes_on_github(client: Client, address: str) -> bytes:
+    """Return what one file on GitHub holds."""
+    name = address.rsplit("/", 1)[-1]
+    answer: Any = client.request("GET", address)
     try:
         # GitHub breaks the text into lines, which the decoder skips.
-        idea = base64.b64decode(answer["content"])
+        held = base64.b64decode(answer["content"])
     except (KeyError, TypeError, ValueError) as error:
-        raise GitHubError(HTTPStatus.OK, "can't read IDEA.md in it") from error
-    if not idea:
+        raise GitHubError(HTTPStatus.OK, f"can't read {name} in it") from error
+    if not held:
         # GitHub leaves the text out of a file over 1 MB.
-        raise GitHubError(HTTPStatus.OK, "IDEA.md is too big to read")
-    return idea
+        raise GitHubError(HTTPStatus.OK, f"{name} is empty or too big to read")
+    return held
