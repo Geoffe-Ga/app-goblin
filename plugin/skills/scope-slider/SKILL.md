@@ -2,20 +2,15 @@
 name: scope-slider
 description: >-
   Use when the user types /scope-slider or says "right-size this", "this is
-  overscoped", "how much of this do I actually need", "dial the scope up or
-  down", or "what belongs in the MVP", when they want to choose how far each
-  feature goes before a spec is written or after a branch grew too big, and
-  when a pasted message starts with the scope-slider-choices HTML comment
-  marker. Compares what was asked for with what got planned or built, and
-  makes an interactive HTML page with a five-stop slider, from Skeletal to
-  Bloated, for every feature. One "Copy for Claude" button hands the chosen
-  scope back as a complete brief. Do NOT use for choosing between different
-  approaches (use decide), for splitting an agreed spec into issues (use
-  spec-decomposition), or for finding defects in a change (use
+  overscoped", "how much of this do I need" or "what belongs in the MVP", or
+  pastes a message that starts with the scope-slider-choices comment. Makes a
+  page with a five-stop slider for every feature, to choose how far each one
+  goes. Not for choosing between approaches (use decide), for splitting a spec
+  into issues (use spec-decomposition), or for reviewing a change (use
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.5.0
+  version: 1.5.1
 ---
 
 # Scope Slider
