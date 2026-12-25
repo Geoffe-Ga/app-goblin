@@ -5,8 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from goblin.epic.page import CHECKS, LIMITS
+from goblin.epic.preview import write_risk
 from goblin.epic.ready import FIRST
-from goblin.flare.draft import BUG, Piece, Place, Report
+from goblin.flare.check import BUG
+from goblin.flare.draft import Piece, Report
+from goblin.flare.place import Place
 from goblin.safety.secrets import hide
 from goblin.scans.finding import quiet, quoted
 from goblin.spec.page import plain
@@ -24,6 +27,8 @@ FIRST_LOOK = (
     "Check that this is still true before you build it. If the code has changed since, "
     "say so here and close it."
 )
+# What stands in front of a kind of risk, where the plan names an issue.
+RISK = "Risk"
 NOTHING_THERE = "Nothing in the app does this yet."
 
 
@@ -54,6 +59,7 @@ def write_issue(report: Report, piece: Piece, around: Around, app: Path) -> str:
         f"## Context\n\n{_bullets(_list_facts(report, around))}",
         f"**In their words:**\n\n{plain(quoted(report.said))}",
         *_write_evidence(report, piece.code),
+        *_write_risks(piece),
         *_write_unsure(report),
         f"## Output format\n\n{_bullets(FORMAT)}",
         f"## Done means\n\n{_boxes(piece.done)}",
@@ -72,6 +78,7 @@ def write_note(report: Report) -> str:
     parts = [
         f"**Reported again:**\n\n{plain(quoted(report.said))}",
         *_write_evidence(report, report.whole.code),
+        *_write_risks(report.whole),
         *_write_unsure(report),
     ]
     return hide("\n\n".join(parts))
@@ -105,6 +112,13 @@ def _write_evidence(report: Report, code: tuple[Place, ...]) -> Iterator[str]:
         f"- **What should happen:** {_words(report.seen.expected)}\n"
         f"- **What happens:** {_words(report.seen.actual)}"
     )
+
+
+def _write_risks(piece: Piece) -> Iterator[str]:
+    """Say what could hurt the app or the people in it, in the gate's own form."""
+    if piece.risks:
+        lines = "\n".join(write_risk(RISK, risk) for risk in piece.risks)
+        yield f"### What could go wrong\n\n{lines}"
 
 
 def _write_unsure(report: Report) -> Iterator[str]:

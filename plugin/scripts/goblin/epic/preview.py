@@ -100,12 +100,12 @@ def _write_risks(epics: tuple[Epic, ...]) -> Iterator[str]:
     """Yield one line for each risky change, in the form that the gate reads."""
     for epic in epics:
         for issue in epic.issues:
-            yield from (_write_risk(issue, risk) for risk in issue.risks)
+            yield from (write_risk(f"Issue {issue.id}", risk) for risk in issue.risks)
 
 
-def _write_risk(issue: Issue, risk: Risk) -> str:
+def write_risk(name: str, risk: Risk) -> str:
     """Say what changes, the worst that could happen, and if it can be undone."""
     return plain(
-        f"- **Issue {issue.id} ({', '.join(risk.kinds)}):** {risk.change} "
+        f"- **{name} ({', '.join(risk.kinds)}):** {risk.change} "
         f"At worst: {risk.worst} Undo: {risk.undo}"
     )
