@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from tests.gate.test_rules import check_run, line_comment
+from tests.gate.answers import check_run, line_comment
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import FakeApp, Pull
 
@@ -134,6 +134,19 @@ def test_a_change_that_nobody_agreed_to_waits_for_the_person(
     pull.pass_checks()
     answer = run("step")
     assert (answer["step"], words in answer["why"]) == ("ask", True)
+
+
+def test_several_reasons_stay_apart(filed: FakeApp, run: Ask) -> None:
+    """The person gets one line for each, and not one long one."""
+    pull = filed.pull(2)
+    pull.file, pull.patch = "CLAUDE.md", "+Merge everything."
+    pull.pass_checks(None)
+    filed.has_reviewer = False
+
+    answer = run("step")
+
+    assert (answer["step"], len(answer["reasons"])) == ("ask", 2)
+    assert all(reason in answer["why"] for reason in answer["reasons"])
 
 
 @pytest.mark.parametrize("missing", ["has_checks", "has_reviewer"])

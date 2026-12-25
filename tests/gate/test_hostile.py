@@ -11,18 +11,13 @@ from typing import Any
 import merge_gate
 import pytest
 
+from tests.gate.answers import check_run, line_comment
 from tests.gate.pull import PATH, set_pull
 from tests.gate.test_risk import file
-from tests.gate.test_rules import (
-    check_run,
-    line_comment,
-    set_checks,
-    set_issue,
-    workflow_run,
-)
+from tests.gate.test_rules import set_checks, set_issue, workflow_run
 from tests.gate.test_verdict_rule import issue, set_issues, set_review
 from tests.github.fake import Answer, FakeGitHub, set_pages
-from tests.review.test_trust import comment, run
+from tests.review.answers import comment, run
 
 Trick = Callable[[FakeGitHub], object]
 LATE = "2026-01-01T00:04:00Z"

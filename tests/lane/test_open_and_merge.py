@@ -192,22 +192,24 @@ def test_what_the_review_suggests_is_filed_before_the_merge(
 def test_a_push_during_the_merge_stops_it(
     filed: FakeApp, run: Ask, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The gate judged another commit."""
+    """The gate judged another commit. What the review suggested stays filed."""
     pull = filed.pull(2)
-    pull.pass_checks()
+    pull.pass_checks("COMMENTS")
 
     def decide_then_push(
         client: Client, repo: str, number: int, **given: Any
     ) -> dict[str, Any]:
         """Let somebody push right after the gate's yes."""
         answer = decide(client, repo, number, **given)
-        pull.commit = "ef" * 20
+        if len(filed.issues) > 5:
+            pull.commit = "ef" * 20
         return answer
 
     monkeypatch.setattr("goblin.lane.pulls.decide", decide_then_push)
 
     assert "is now at commit" in run("merge", 101, code=1)
     assert filed.issues[1]["state"] == "open"
+    assert filed.issues[5]["title"].startswith("Follow up on #101")
 
 
 def test_it_says_what_it_couldnt_read(

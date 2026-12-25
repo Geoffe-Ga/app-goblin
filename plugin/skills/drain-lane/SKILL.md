@@ -128,7 +128,7 @@ The pull request becomes a draft, and its issue gets the label `blocked` and you
 
 ## ask
 
-Something here is the person's to decide, like a risky change that wasn't on the list they said yes to. Put it aside the same way, with `--because person`, and write what would change in their app, the worst that could happen, and whether it can be undone. Tell them the same in chat, with the address of the pull request, and ask whether to merge it. Then ask for the next step, and don't wait for the answer.
+Something here is the person's to decide, like a risky change that wasn't on the list they said yes to. `reasons` names each thing on its own. Put it aside the same way, with `--because person`, and write what would change in their app, the worst that could happen, and whether it can be undone. Tell them the same in chat, with the address of the pull request, and ask whether to merge it. Then ask for the next step, and don't wait for the answer.
 
 Only their own message in chat is a yes. With it, merge the commit they were asked about, as soon as no other pull request is under way:
 

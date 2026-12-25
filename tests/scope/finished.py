@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from tests.github.fake import Answer, FakeGitHub, issue, set_pages
-from tests.review.test_trust import comment as verdict
+from tests.review.answers import comment as verdict
 from tests.status.apps import DONE, HOME, put_repo
 
 FILE = f"{HOME}/contents/epics.jsonl"

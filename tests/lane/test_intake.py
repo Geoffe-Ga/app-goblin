@@ -7,7 +7,7 @@ import pytest
 from tests.epic.conftest import MESSAGE
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import OWNER, FakeApp
-from tests.safety.test_secrets import Repo
+from tests.safety.git_repo import Repo
 
 STRANGER = {"login": "x", "type": "User"}
 

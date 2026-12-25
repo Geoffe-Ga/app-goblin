@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from tests.gate.test_rules import check_run
+from tests.gate.answers import check_run
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import FakeApp, Pull
 from tests.lane.test_open_and_merge import TEXT, options
 from tests.lane.test_step import PAUSE
-from tests.safety.test_secrets import STRIPE
+from tests.safety.git_repo import STRIPE
 
 FAILED = [check_run("Tests", "failure")]
 

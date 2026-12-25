@@ -20,7 +20,7 @@ from goblin.github.client import Client, GitHubError
 from tests.gate.pull import COMMIT, PULL, set_pull
 from tests.github.fake import Answer as Reply
 from tests.github.fake import FakeGitHub, set_pages
-from tests.review.test_trust import comment, run
+from tests.review.answers import comment, run
 
 CHECKED = "2026-01-01T00:00:00Z"
 REVIEWS = "/repos/o/r/actions/workflows/claude-review.yml/runs"
