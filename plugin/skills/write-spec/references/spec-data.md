@@ -111,7 +111,7 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 - **`facts`** are what was looked up, as [research](research.md) says. One without a `source` and the day it was `read` is listed as not known yet, with its answer as a guess. The list may be empty.
 - **`gaps`** are what each of the three [attacks](attack.md) found and you didn't fix. An empty list means that side found nothing that's still open. Leave a side out until its attack has run.
 - **`id`** is small letters, digits and hyphens. Keep it when the name changes, because choices are saved under it.
-- **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words.
+- **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words. Take the question along when the answer means nothing without it, like "What it must never do: show a customer's number to another customer".
 - **`asks_for`** is the size where their ask lands, or the smallest one that works for a `needed` feature. Leave it out when the origin is `added`.
 - **`pick`** is the size you'd build, and **`why`** is the reason in a sentence that would sway them.
 - **`needs`** names each other feature that this one can't work without, or isn't safe without. `from` is the smallest size of this one that needs it, Lean or bigger, and `at_least` is the size of the other one that's enough. The slider warns when a cut breaks that. Leave it out if there's nothing.

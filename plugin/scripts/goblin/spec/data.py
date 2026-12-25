@@ -20,6 +20,7 @@ from goblin.spec.words import check_lines, check_parts, has_words, one_line, par
 from goblin.state.look import PLANNING_FOLDER
 
 ORIGINS = ("asked", "needed", "added")
+ANSWER_ID = re.compile(r"A[1-9]\d*")
 
 
 class SpecError(Exception):
@@ -72,31 +73,33 @@ class Spec:
 
     @property
     def version(self) -> str:
-        """Return a short name for the sizes there are to choose from.
+        """Return a short name for all the sizes there are to choose from.
 
-        The choices are tied to it, so it covers what a choice is about: what each size
+        A brief brings it back, so choices about other sizes can be told apart.
+        """
+        return _name_it([[each.id, self.version_of(each)] for each in self.features])
+
+    def version_of(self, feature: Feature) -> str:
+        """Return a short name for the sizes of one feature.
+
+        The choice is tied to it, so it covers what a choice is about: what each size
         adds, how much work that is, what it leaves open and which other feature it
         needs. A fact, a reason, a "done means" or the page's own words can change
         without it.
         """
-        held = json.dumps(
-            [
-                {
-                    "id": each.id,
-                    "name": each.name,
-                    "pick": each.pick,
-                    "now": self.now(each),
-                    "needs": [
-                        [need.feature, need.since, need.at_least] for need in each.needs
-                    ],
-                    "sizes": [
-                        [size.adds, size.issues, size.risk] for size in each.sizes
-                    ],
-                }
-                for each in self.features
-            ]
+        needs = [[each.feature, each.since, each.at_least] for each in feature.needs]
+        sizes = [[each.adds, each.issues, each.risk] for each in feature.sizes]
+        start = [feature.name, feature.pick, self.now(feature)]
+        return _name_it([start, needs, sizes])
+
+    @property
+    def has_decisions(self) -> bool:
+        """Say whether a decision is behind any feature, next to the answers."""
+        return any(
+            not ANSWER_ID.fullmatch(name)
+            for feature in self.features
+            for name in feature.carries_out
         )
-        return hashlib.sha256(held.encode()).hexdigest()[:16]
 
     @property
     def is_in_code(self) -> bool:
@@ -296,6 +299,11 @@ def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:
             yield f'{spot} needs "issues", a whole number of {before} or more.'
         else:
             before = issues
+
+
+def _name_it(held: list[Any]) -> str:
+    """Return a short name for exactly this data."""
+    return hashlib.sha256(json.dumps(held).encode()).hexdigest()[:16]
 
 
 def _check_words(adds: Any, spot: str) -> Iterator[str]:

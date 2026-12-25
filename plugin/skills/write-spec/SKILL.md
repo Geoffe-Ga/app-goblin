@@ -110,7 +110,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app 
 
 `SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
 
-Read them everything it prints. A size that nobody touched is your pick, or what the app does today, and not their choice, so name those when you ask for the yes. Name each thing that would leave the app too: someone may be using it. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
+Read them everything it prints. A size that nobody touched is your pick, or what the app does today, and not their choice, so name those when you ask for the yes. Name each thing that would leave the app too: someone may be using it. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it.
+
+A note of theirs can ask for more or less than a size holds. Settle each one before you go on: put what it asks for in a size of that feature in `spec.json`, or decide with them that nothing changes, and say which it was:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" settle --folder path/to/the/app --feature ID --how "You also get a mail when someone cancels."
+```
+
+Every other choice stays. Leave `--feature` out for the note below the sliders, and add `--changed ID` for each other feature whose sizes changed. Something that's a feature of its own needs the slider again, because nobody has sized it.
 
 Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
 

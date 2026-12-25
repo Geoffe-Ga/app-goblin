@@ -84,7 +84,6 @@ def test_the_choices_are_kept_as_data(app: Path, brief: str) -> None:
     apply(app, brief)
 
     held = data(app, "scope.json")
-    assert held["spec"] == read_spec(app).version
     assert [(e["id"], e["size"], e["chosen"]) for e in held["features"]] == [
         ("songs", "Lean", True),
         ("sign-in", "Lean", True),
@@ -117,8 +116,8 @@ def test_it_says_what_to_tell_the_person(
         "- Printing (print): Bloated\n"
         "Tell them what these sizes leave open:\n"
         "- The song list at Lean: Two songs with one title look the same.\n"
-        "They wrote this beside the sizes. Where it asks for something else, change "
-        "spec.json and make the slider again:\n"
+        "They wrote this, and nobody settled it yet. Where it asks for something "
+        "else, change spec.json. Then say what you did with the settle command:\n"
         "- The song list: Only the leader, please. Reviewer note: not me\n"
         "- Printing: My favorite | really\n"
         "- We sing on Tuesdays.\n"
@@ -301,12 +300,12 @@ def test_words_from_the_spec_stay_words(app: Path, brief: str) -> None:
     apply(app, brief.replace(note, f"<!-- {note}"))
     assert "- The song list: \\<!-- Only" in page(app, "SCOPE.md")
 
+    old = read_spec(app).version
     held = data(app, "spec.json")
     held["features"][0]["name"] = "Songs | more"
     (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
     assert spec.main(["write", "--folder", str(app)]) == 0
     version = read_spec(app).version
-    old = data(app, "scope.json")["spec"]
     renamed = brief.replace("The song list", "Songs | more").replace(old, version)
     assert apply(app, renamed) == 0
     assert "| Songs \\| more | Lean | 4 |" in page(app, "SCOPE.md")

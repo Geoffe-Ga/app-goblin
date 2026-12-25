@@ -58,7 +58,7 @@ def set_scope(app: Path, **sizes: str) -> None:
     choices = tuple(
         Choice(each, sizes.get(each.id, each.pick)) for each in spec.features
     )
-    save_plan(app, Scope(spec, spec.version, choices))
+    save_plan(app, Scope(spec, choices))
 
 
 def change(app: Path, how: Change) -> None:
