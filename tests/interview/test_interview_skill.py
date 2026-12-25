@@ -1,0 +1,62 @@
+"""The interview skill says what its script and the step finder expect."""
+
+import re
+import shlex
+from datetime import date
+from pathlib import Path
+
+import interview
+import pytest
+import yaml
+from goblin.state.look import ANSWERS
+from goblin.state.steps import Found, name_the_step
+
+SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview" / "SKILL.md"
+# Every skill's description shares one list of about 8,000 characters.
+LONGEST_DESCRIPTION = 200
+
+
+@pytest.fixture(name="text")
+def read_skill() -> str:
+    """Return the whole skill."""
+    return SKILL.read_text(encoding="utf-8")
+
+
+def test_the_step_finder_names_this_skill(text: str) -> None:
+    """A different name would leave the first two steps without a skill."""
+    named = yaml.safe_load(text.split("---\n", 2)[1])
+
+    first = name_the_step(Found())
+    second = name_the_step(Found(files=frozenset({"IDEA.md"})))
+
+    assert {first.skill, second.skill} == {named["name"]}
+    assert len(named["description"]) <= LONGEST_DESCRIPTION
+
+
+def test_the_command_in_the_skill_is_one_the_script_takes(text: str) -> None:
+    """A renamed option would stop the first step."""
+    (command,) = re.findall(r"interview\.py\" (idea .*?)\n```", text, re.DOTALL)
+
+    options = interview.build_parser().parse_args(
+        shlex.split(command.replace("\\\n", ""))
+    )
+
+    assert options.words == Path("words.txt")
+
+
+def test_the_form_to_write_by_hand_is_the_scripts_own(text: str) -> None:
+    """A plan kept in the chat has to work once it's in a folder."""
+    (form,) = re.findall(r"```markdown\n(.*?)```", text, re.DOTALL)
+    said = "Every line they wrote, with this mark in front."
+
+    part = interview.entry(said.encode(), b"Your summary.", date(2026, 12, 24))
+
+    assert form.encode() == interview.TITLE + b"\n" + part
+
+
+def test_the_heading_that_ends_the_interview_is_the_one_looked_for(text: str) -> None:
+    """Any other heading would ask the same questions again."""
+    named = re.findall(r"`(## [^`]+)`", text)
+
+    assert named
+    assert all(ANSWERS.search(heading) for heading in named)
