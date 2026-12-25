@@ -7,6 +7,7 @@ from pathlib import Path
 
 import decisions
 import pytest
+from goblin.decide.agreed import NOT_NAMED
 
 from tests.decide.salon import (
     ANSWERS,
@@ -47,7 +48,7 @@ def test_every_answer_and_note_is_saved(
         "- Reminders: Email; Other: a phone call\n"
         "- Payments: Ask me later (At the desk for now)\n"
         "Not settled yet. Use the pick for now, and run the ready command before "
-        "each issue:\n- Payments\n"
+        f"each issue:\n- Payments\n{NOT_NAMED}\n"
     )
 
 
@@ -98,7 +99,7 @@ def test_other_words_are_handed_back(
         "They wrote this too, and it isn't saved anywhere yet:\n"
         "- Line 1: Here you go!\n"
         "- Line 9: maybe in spring\n"
-        f"- Line {last}: And make it blue.\n"
+        f"- Line {last}: And make it blue.\n{NOT_NAMED}\n"
     )
 
 

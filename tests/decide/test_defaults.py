@@ -7,6 +7,7 @@ from typing import Any
 
 import decisions
 import pytest
+from goblin.decide.agreed import NOT_NAMED
 
 from tests.decide.salon import apply, block, page_of, saved
 from tests.spec.conftest import read_example
@@ -180,6 +181,7 @@ def test_another_answer_on_the_sheet_settles_it_too(
         "The same answer as before doesn't show that they know what changed since. "
         "Ask them, and save what they say with settle:\n"
         "- Where bookings live: Where it runs was Railway then, and is Fly now\n"
+        f"{NOT_NAMED}\n"
     )
     assert ready(answered, "database") == 1
     capsys.readouterr()
