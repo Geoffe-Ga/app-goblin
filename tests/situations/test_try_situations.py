@@ -299,11 +299,37 @@ def test_a_run_that_stops_early_fails(
     assert f"{which} stopped: error_max_budget_usd" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    "event",
+    [
+        {"foo": 1},
+        {"type": ["assistant"]},
+        {"type": "assistant"},
+        {"type": "assistant", "message": "Hello"},
+        {"type": "user", "message": {}},
+        {"type": "user", "message": {"content": None}},
+        {"type": "user", "message": {"content": "Hello"}},
+    ],
+)
+def test_a_line_nobody_knows_never_hides_the_cost(
+    ready: Path, claude: Claude, capsys: pytest.CaptureFixture[str], event: object
+) -> None:
+    claude.will_print(event, finish(0.25))
+    claude.will_judge("kept", "kept", "kept")
+
+    assert try_situations.main(["greet", "--spend", "2"], ready) == 0
+
+    assert "About $0.30 by Claude Code's own count" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "event", ["not JSON", {"type": "result"}, finish(1) | {"total_cost_usd": None}]
+)
 def test_a_run_with_no_price_ends_the_trial(
-    ready: Path, claude: Claude, capsys: pytest.CaptureFixture[str]
+    ready: Path, claude: Claude, capsys: pytest.CaptureFixture[str], event: object
 ) -> None:
     record(ready, GREET_ADA, "greet/bob")
-    claude.will_print("not JSON")
+    claude.will_print(event)
 
     assert try_situations.main(["greet", "--spend", "2"], ready) == 1
 

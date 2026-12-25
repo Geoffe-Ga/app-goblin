@@ -118,14 +118,22 @@ def read_events(output: str) -> list[dict[str, Any]]:
     return [event for event in events if isinstance(event, dict)]
 
 
+def read_blocks(event: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the parts of a message, or none for any other event."""
+    message = event.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(content, list):
+        return []
+    return [block for block in content if isinstance(block, dict)]
+
+
 def read_record(events: list[dict[str, Any]]) -> str:
     """Return everything Claude said, ran and was told, one thing to a line."""
     blocks = [
         read_block(block)
         for event in events
-        if event["type"] in {"assistant", "user"}
-        for block in event["message"]["content"]
-        if isinstance(block, dict)
+        if event.get("type") in ("assistant", "user")
+        for block in read_blocks(event)
     ]
     return "\n".join(filter(None, blocks))
 
@@ -137,14 +145,15 @@ def read_answer(output: str, errors: str) -> Answer:
         TrialError: It never said what it cost.
     """
     events = read_events(output)
-    results = [event for event in events if event["type"] == "result"]
-    if not results or "total_cost_usd" not in results[-1]:
+    results = [event for event in events if event.get("type") == "result"]
+    result = results[-1] if results else {}
+    cost = result.get("total_cost_usd")
+    if not isinstance(cost, int | float):
         raise UnknownCostError(errors)
-    result = results[-1]
     failed = result.get("is_error") or result.get("subtype") != "success"
     return Answer(
         read_record(events),
-        float(result["total_cost_usd"]),
+        cost,
         str(result.get("result") or result.get("subtype")) if failed else "",
         result.get("structured_output"),
     )
