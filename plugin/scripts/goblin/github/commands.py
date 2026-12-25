@@ -8,21 +8,13 @@ from pathlib import Path
 from typing import Any
 
 from goblin.github.client import Client
+from goblin.github.repo import repo_name
 
-REPO_NAME = re.compile(r"[A-Za-z0-9-]+/(?!\.{1,2}$)[A-Za-z0-9._-]+")
-WRONG_REPO = "write the repo as owner/name"
 WRONG_NUMBER = "write a number from 1 up"
 UNREADABLE = "can't read text from {}"
 
 # Does one job, and returns what to print as JSON.
 Run = Callable[[Client, argparse.Namespace], Any]
-
-
-def repo_name(text: str) -> str:
-    """Accept owner/name and nothing else, so a name can't become an address."""
-    if not REPO_NAME.fullmatch(text):
-        raise argparse.ArgumentTypeError(WRONG_REPO)
-    return text
 
 
 def number(text: str) -> int:

@@ -1,10 +1,14 @@
 """Look at a repo, and never read "can't reach it" as "it's empty"."""
 
+import argparse
+import re
 from http import HTTPStatus
 from typing import Any
 
 from goblin.github.client import Client, GitHubError, HelperError, pick
 
+NAME = re.compile(r"[A-Za-z0-9-]+/(?!\.{1,2}$)[A-Za-z0-9._-]+")
+WRONG_NAME = "write the repo as owner/name"
 NO_ACCESS = (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND)
 
 
@@ -19,6 +23,13 @@ class OutOfReachError(HelperError):
             f"Can't reach {repo}: it doesn't exist, or this key has no access "
             f"to it. {refusal}"
         )
+
+
+def repo_name(text: str) -> str:
+    """Accept owner/name and nothing else, so a name can't become an address."""
+    if not NAME.fullmatch(text):
+        raise argparse.ArgumentTypeError(WRONG_NAME)
+    return text
 
 
 def look_at_repo(client: Client, repo: str) -> dict[str, Any]:
