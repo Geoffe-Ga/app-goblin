@@ -38,6 +38,8 @@ Show them the summary and ask them to correct it, in the same message as your fi
 
 **If they tell you something private about a real person,** like "my son Theo has asthma", put `[a name was here]` in place of the name before you save anything. Do the same for an address, a birthday, and an illness of someone others could still recognize, like "my neighbor". The file can end up in a repo that others can read. Say what you left out, and save it as they wrote it only if they ask you to.
 
+**If they share a picture,** like a sketch or a screenshot, list its screens and ask about what you can't tell, as [the page on pictures](references/pictures.md) says. Take the job from another app, and never its look.
+
 **If you can't run code here,** write IDEA.md yourself in this form, and attach it so they can keep it:
 
 ```markdown
