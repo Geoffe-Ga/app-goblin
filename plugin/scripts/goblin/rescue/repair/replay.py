@@ -30,6 +30,9 @@ CHANGES = "(changes every time)"
 # The app says no, sends people to sign in, or says there's nothing there.
 TURNED_AWAY = frozenset({301, 302, 303, 307, 308, 401, 403, 404})
 PORT_MARK = "{port}"
+# No system hands these out by itself. Any other port could be given to another program
+# before the copy listens there, and that one would answer in its place.
+PORTS = range(20000, 32768)
 NOTHING = "nothing"
 # The copy gets a minute to start, and one look for each pause.
 LOOKS = 3000
@@ -40,6 +43,7 @@ LAST_WORDS = 1000
 
 DAMAGED = "behavior.json is damaged. Put back its last good version from git."
 TAKEN = "Something else is using port {}. Stop it, and try again."
+NONE_FREE = "No port is free for a copy of the app. Stop what you don't need."
 SILENT = "The copy of the app never answered on port {}."
 STOPPED = "The copy of the app stopped before it answered."
 
@@ -75,13 +79,10 @@ def run_copy(app: Path, start: Start) -> Iterator[int]:
     Raises:
         CopyError: It didn't start, or something else is in its place.
     """
-    port = start.port or _free_port()
-    if _is_open(port):
-        raise CopyError(TAKEN.format(port))
-    said = {name: _fill(value, port) for name, value in start.settings.items()}
     # Nothing else from this computer's settings reaches the copy.
     kept = {name: os.environ[name] for name in ("PATH", "HOME") if name in os.environ}
-    with TemporaryFile() as output:
+    with hold_port(start.port) as port, TemporaryFile() as output:
+        said = {name: _fill(value, port) for name, value in start.settings.items()}
         # A group of its own, so that what the command starts is stopped with it.
         copy = subprocess.Popen(  # nosec B603 - the app's own command, with no shell
             [_fill(word, port) for word in start.run],
@@ -226,11 +227,36 @@ def _fill(text: str, port: int) -> str:
     return text.replace(PORT_MARK, str(port))
 
 
-def _free_port() -> int:
-    """Return a port that nothing uses."""
-    with socket.socket() as held:
-        held.bind(("127.0.0.1", 0))
-        return int(held.getsockname()[1])
+@contextmanager
+def hold_port(fixed: int | None) -> Iterator[int]:
+    """Return a port that nothing uses, and keep other copies away from it.
+
+    Raises:
+        CopyError: Something else uses the one that the app needs, or all of them.
+    """
+    if fixed is not None:
+        if _is_open(fixed):
+            raise CopyError(TAKEN.format(fixed))
+        yield fixed
+        return
+    for port in PORTS:
+        # The copy listens with TCP. The same number with UDP is the sign for other
+        # copies that it's taken, and it goes away with this program, however that ends.
+        with socket.socket(type=socket.SOCK_DGRAM) as sign, socket.socket() as line:
+            if _can_bind(sign, port) and _can_bind(line, port) and not _is_open(port):
+                line.close()
+                yield port
+                return
+    raise CopyError(NONE_FREE)
+
+
+def _can_bind(line: socket.socket, port: int) -> bool:
+    """Take a port for a socket, or say that it can't be had."""
+    try:
+        line.bind(("127.0.0.1", port))
+    except OSError:
+        return False
+    return True
 
 
 def _is_open(port: int) -> bool:
