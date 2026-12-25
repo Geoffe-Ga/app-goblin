@@ -30,7 +30,7 @@
 | `now` | yes | The stop, 1 to 5, where the work or the plan stands today. The slider starts here, unless there is a `pick`. |
 | `pick` | no | The stop, 1 to 5, that you would build. The slider starts here, and "Use all your picks" takes every one at once. |
 | `unit` | no | Overrides the sheet's `unit`. Totals are kept per unit and never added together. |
-| `basis` | yes | One sentence on how the sizes were produced. Say which ones are measured. |
+| `basis` | yes | One sentence on how the sizes were produced. Say which ones are measured. With a `pick`, say why in here too. |
 | `refs` | no | `path:line`, issue or pull request references to start from. |
 | `needs` | no | The other features this one can't do without (see [Need](#need)). |
 | `levels` | yes | Exactly five, smallest first. |

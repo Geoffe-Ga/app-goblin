@@ -15,7 +15,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # Scope Slider
@@ -141,4 +141,4 @@ The stops describe effort ("basic", "advanced") instead of behavior, so there is
 
 ### Copy for Claude did nothing
 
-Some app views block clipboard access. The page then selects the full text in the "What gets copied" box for a manual Ctrl+C or ⌘C.
+Some app views block clipboard access. The page then selects the full text in the "What gets copied" box, and says how to copy it by hand.
