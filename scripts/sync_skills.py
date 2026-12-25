@@ -17,7 +17,7 @@ import subprocess  # nosec B404 - runs git with fixed arguments
 import sys
 import tempfile
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,11 +33,16 @@ class SyncError(Exception):
 
 @dataclass(frozen=True)
 class Lock:
-    """Where the skills come from, and a SHA-256 for each file of each skill."""
+    """Where the skills come from, and a SHA-256 for each file of each skill.
+
+    left_out names the other skills at the source. No bundled skill may send
+    Claude to one of them.
+    """
 
     source: str
     commit: str
     skills: dict[str, dict[str, str]]
+    left_out: list[str]
 
 
 @dataclass(frozen=True)
@@ -66,7 +71,7 @@ def read_lock(path: Path) -> Lock:
         raise SyncError(f"Can't read {path.name}: {error}") from error
     if not (isinstance(lock.source, str) and isinstance(lock.commit, str)):
         raise SyncError(f"{path.name} needs a source and a commit.")
-    if not isinstance(lock.skills, dict):
+    if not (isinstance(lock.skills, dict) and isinstance(lock.left_out, list)):
         raise SyncError(f"{path.name} needs a list of skills with their files.")
     check_names(lock.skills)
     return lock
@@ -110,6 +115,12 @@ def read_skill(repo: Path, commit: str, name: str) -> Skill:
     return skill
 
 
+def list_skills(repo: Path, commit: str) -> set[str]:
+    """Return the name of every skill at a commit."""
+    listing = run_git(repo, "ls-tree", "--name-only", commit, "--", f"{SOURCE_FOLDER}/")
+    return {path.rpartition("/")[2] for path in listing.decode().splitlines()}
+
+
 def write_skill(folder: Path, skill: Skill) -> None:
     """Replace a skill's folder with these files and nothing else."""
     if folder.exists():
@@ -123,8 +134,7 @@ def write_skill(folder: Path, skill: Skill) -> None:
 
 def write_lock(path: Path, lock: Lock) -> None:
     """Save the lock in an order that never changes by itself."""
-    content = {"source": lock.source, "commit": lock.commit, "skills": lock.skills}
-    path.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(asdict(lock), indent=2) + "\n", encoding="utf-8")
 
 
 def sync(plugin: Path, commit: str | None, added: list[str], source: str | None) -> int:
@@ -145,6 +155,7 @@ def sync(plugin: Path, commit: str | None, added: list[str], source: str | None)
         repo = Path(folder)
         fetch_commit(repo, source or lock.source, commit)
         skills = {name: read_skill(repo, commit, name) for name in names}
+        left_out = sorted(list_skills(repo, commit) - {*names})
 
     for name, skill in skills.items():
         write_skill(plugin / "skills" / name, skill)
@@ -155,7 +166,7 @@ def sync(plugin: Path, commit: str | None, added: list[str], source: str | None)
         }
         for name, skill in skills.items()
     }
-    write_lock(lock_path, Lock(lock.source, commit, fingerprints))
+    write_lock(lock_path, Lock(lock.source, commit, fingerprints, left_out))
     return len(skills)
 
 

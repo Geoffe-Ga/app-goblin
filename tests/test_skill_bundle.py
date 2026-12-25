@@ -6,6 +6,7 @@ import subprocess  # nosec B404 - runs git on repos made here
 from pathlib import Path
 from typing import Any
 
+import check_skill_bundle
 import pytest
 import sync_skills
 import yaml
@@ -23,6 +24,7 @@ BUNDLED_AS_THEY_ARE = {
     "testing",
     "tracer-code",
 }
+LOCK = '{"source": %s, "commit": %s, "skills": %s, "left_out": %s}'
 SKILL = "---\nname: {name}\ndescription: A test skill\n---\n"
 
 
@@ -92,7 +94,7 @@ def make_app(tmp_path: Path, source: Path) -> Path:
     lock = {"source": str(source), "commit": git(source, "rev-parse", "HEAD")}
     write(
         app / "plugin" / "skills.lock.json",
-        json.dumps(lock | {"skills": {}}).encode(),
+        json.dumps(lock | {"skills": {}, "left_out": []}).encode(),
     )
     return app
 
@@ -103,6 +105,8 @@ def test_the_lock_here_can_be_read() -> None:
 
     assert lock.source == "https://github.com/Geoffe-Ga/well-worn-tools"
     assert list(lock.skills) == sorted(lock.skills)
+    assert lock.left_out
+    assert not {*lock.left_out} & {*lock.skills}
 
 
 def description(skill: Path) -> str:
@@ -158,6 +162,7 @@ def test_copies_exact_bytes_and_records_every_fingerprint(
     assert not (copies / "alpha" / "SKILL.md").stat().st_mode & 0o111
     lock = read_lock(app)
     assert list(lock["skills"]) == ["alpha", "beta"]
+    assert lock["left_out"] == ["not-a-skill"]
     assert lock["skills"]["alpha"] == {
         name: hashlib.sha256(content).hexdigest()
         for name, content in snapshot(original / "alpha").items()
@@ -257,10 +262,11 @@ def test_refuses_a_link(
         ("not json", "Can't read skills.lock.json"),
         ("[]", "Can't read skills.lock.json"),
         ("{}", "Can't read skills.lock.json"),
-        ('{"source": 1, "commit": "", "skills": {}}', "needs a source"),
-        ('{"source": "x", "commit": "y", "skills": []}', "needs a list of skills"),
-        ('{"source": "x", "commit": "y", "skills": {"../../a": {}}}', "'../../a'"),
-        ('{"source": "x", "commit": "y", "skills": {}}', "'y' isn't a full commit"),
+        (LOCK % (1, '"y"', "{}", "[]"), "needs a source"),
+        (LOCK % ('"x"', '"y"', "[]", "[]"), "needs a list of skills"),
+        (LOCK % ('"x"', '"y"', "{}", "{}"), "needs a list of skills"),
+        (LOCK % ('"x"', '"y"', '{"../../a": {}}', "[]"), "'../../a'"),
+        (LOCK % ('"x"', '"y"', "{}", "[]"), "'y' isn't a full commit"),
     ],
 )
 def test_explains_a_damaged_lock(
@@ -280,4 +286,149 @@ def test_explains_a_missing_lock(
 ) -> None:
     """Without a lock there's no commit to read."""
     assert sync_skills.main([], root=tmp_path) == 1
+    assert "skills.lock.json" in capsys.readouterr().err
+
+
+@pytest.fixture(name="alpha")
+def make_bundle(app: Path) -> Path:
+    """Bundle alpha, leave beta out, and return alpha's folder."""
+    sync_skills.main(["--add", "alpha"], root=app)
+    return app / "plugin" / "skills" / "alpha"
+
+
+def test_the_plugin_here_matches_its_source(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """This is the check that stops a build when a copy drifts."""
+    exit_code = check_skill_bundle.main()
+
+    assert capsys.readouterr().err == ""
+    assert exit_code == 0
+
+
+def test_a_fresh_copy_passes(
+    app: Path, alpha: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nothing is wrong right after a sync, even once Python left its cache."""
+    write(alpha / "scripts" / "__pycache__" / "run.pyc", b"cache")
+
+    assert check_skill_bundle.main(root=app) == 0
+    assert capsys.readouterr().out == "Every copied skill matches its source (1).\n"
+
+
+def test_one_changed_byte_fails_and_names_the_file(
+    app: Path, alpha: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The person learns which file it is and where to change it."""
+    with (alpha / "SKILL.md").open("ab") as file:
+        file.write(b"\n")
+
+    assert check_skill_bundle.main(root=app) == 1
+    assert capsys.readouterr().err == (
+        "plugin/skills/alpha/SKILL.md differs from its source.\n"
+        "Change a skill at its source, then run scripts/sync_skills.py.\n"
+    )
+
+
+def test_a_missing_file_and_an_extra_one_both_fail(
+    app: Path, alpha: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A copy holds what the source holds, no less and no more."""
+    (alpha / "scripts" / "run.sh").unlink()
+    write(alpha / "scripts" / "new.sh", b"")
+
+    assert check_skill_bundle.main(root=app) == 1
+    problems = capsys.readouterr().err
+    assert "plugin/skills/alpha/scripts/run.sh is missing." in problems
+    assert "plugin/skills/alpha/scripts/new.sh isn't in the lock." in problems
+
+
+@pytest.mark.parametrize(
+    "text, is_named",
+    [
+        ("Hand it to mutation-testing.", True),
+        ("Try the mutation-testing-kit.", False),
+        ("Fix error handling first.", False),
+        ("Use the graph skill.", True),
+        ("Ask `graph` about it.", True),
+        ("Type /graph to start.", True),
+        ("Not for this (use graph).", True),
+        ("Draw a graph of the results.", False),
+        ("Save it to docs/graph or graph/data.", False),
+        ("See `paragraph` styles.", False),
+    ],
+)
+def test_tells_a_skill_from_a_word(
+    app: Path, capsys: pytest.CaptureFixture[str], text: str, is_named: bool
+) -> None:
+    """A plain word like "graph" counts only when it's written as a skill."""
+    lock = read_lock(app) | {
+        "left_out": ["error-handling", "graph", "mutation-testing"]
+    }
+    write(app / "plugin" / "skills.lock.json", json.dumps(lock).encode())
+    write(app / "plugin" / "skills" / "own" / "SKILL.md", text.encode())
+
+    assert check_skill_bundle.main(root=app) == is_named
+    assert ("which isn't bundled" in capsys.readouterr().err) == is_named
+
+
+def test_a_skill_nobody_has_fails_too(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A slip in one of the plugin's own skills is caught without a list."""
+    page = app / "plugin" / "skills" / "own" / "references" / "more.md"
+    write(page, b"Then use the `intervew` skill, not the `own` skill.")
+
+    assert check_skill_bundle.main(root=app) == 1
+    assert capsys.readouterr().err.startswith(
+        "plugin/skills/own/references/more.md names the intervew skill, "
+        "which isn't bundled.\n"
+    )
+
+
+def test_a_skill_on_its_way_may_be_named_until_it_arrives(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its place on the list ends when it's bundled, so the list only shrinks."""
+    skills = app / "plugin" / "skills"
+    lock = read_lock(app) | {"left_out": ["stay-green"]}
+    write(app / "plugin" / "skills.lock.json", json.dumps(lock).encode())
+    write(skills / "own" / "SKILL.md", b"Then use stay-green.")
+    assert check_skill_bundle.main(root=app) == 0
+
+    write(skills / "stay-green" / "SKILL.md", b"Here now.")
+    assert check_skill_bundle.main(root=app) == 1
+    assert "stay-green is bundled now" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "text, absent",
+    [
+        ("Run `scripts/gone.py`.", "gone.py"),
+        ("Run .claude/skills/own/scripts/gone.py now.", "gone.py"),
+        ('Run "${CLAUDE_PLUGIN_ROOT}/scripts/gone.py".', "gone.py"),
+        ("Read [more](references/gone.md#part).", "gone.md"),
+        ("Run `scripts/here.py`, then .claude/skills/own/scripts/here.py.", ""),
+        ('Run "${CLAUDE_PLUGIN_ROOT}/skills/own/scripts/here.py".', ""),
+        ("Read [this](SKILL.md) and [that](https://example.com/scripts/x.py).", ""),
+        ("In the person's app, run ./scripts/check-all.sh.", ""),
+    ],
+)
+def test_a_file_a_skill_points_to_must_be_shipped(
+    app: Path, capsys: pytest.CaptureFixture[str], text: str, absent: str
+) -> None:
+    """A script or page that isn't there would stop the person halfway."""
+    own = app / "plugin" / "skills" / "own"
+    write(own / "SKILL.md", text.encode())
+    write(own / "scripts" / "here.py", b"")
+
+    assert check_skill_bundle.main(root=app) == bool(absent)
+    assert (f"points to {absent}, which" in capsys.readouterr().err) == bool(absent)
+
+
+def test_the_check_explains_a_missing_lock(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without a lock nothing can be compared, so the build stops."""
+    assert check_skill_bundle.main(root=tmp_path) == 1
     assert "skills.lock.json" in capsys.readouterr().err

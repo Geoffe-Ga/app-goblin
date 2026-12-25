@@ -76,6 +76,7 @@ addopts = [
     "--cov=plugin/scripts",
     "--cov=scripts/review",
     "--cov=sync_skills",
+    "--cov=check_skill_bundle",
     "--cov-branch",
     "--cov-report=term-missing:skip-covered",
     "--cov-report=html",
@@ -92,7 +93,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["app_goblin", "plugin/scripts", "scripts/review", "sync_skills"]
+source = ["app_goblin", "plugin/scripts", "scripts/review", "sync_skills", "check_skill_bundle"]
 branch = true
 omit = [
     "*/tests/*",
@@ -160,14 +161,14 @@ fail-under = 9.0
 
 [tool.vulture]
 min_confidence = 80
-paths = ["app_goblin", "plugin/scripts", "scripts/sync_skills.py", "scripts/review"]
+paths = ["app_goblin", "plugin/scripts", "scripts/sync_skills.py", "scripts/check_skill_bundle.py", "scripts/review"]
 
 [tool.bandit]
 exclude_dirs = ["tests", "venv", "virtualenv"]
 skips = ["B101"]  # Skip assert_used in tests
 
 [tool.mutmut]
-paths_to_mutate = "app_goblin/,plugin/scripts/,scripts/sync_skills.py,scripts/review/"
+paths_to_mutate = "app_goblin/,plugin/scripts/,scripts/sync_skills.py,scripts/check_skill_bundle.py,scripts/review/"
 backup = false
 runner = "python -m pytest --exitfirst --quiet --tb=no"
 tests_dir = "tests/"

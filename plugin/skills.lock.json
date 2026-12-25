@@ -45,5 +45,41 @@
     "tracer-code": {
       "SKILL.md": "974edc33a7a49225d990c483c494063bd16ff1f467b7aed790056503fa608184"
     }
-  }
+  },
+  "left_out": [
+    "address-feedback",
+    "apple-to-android-port-spec",
+    "await-claude-review",
+    "backlog-grooming",
+    "bug-squashing-methodology",
+    "ci-debugging",
+    "collect-skills",
+    "concurrency",
+    "continue-epic",
+    "cve-remediation",
+    "de-slopify",
+    "decide-design",
+    "discord-ralph-recap",
+    "distribute-skills",
+    "documentation",
+    "error-handling",
+    "flare",
+    "frontend-aesthetics",
+    "git-workflow",
+    "graph",
+    "mutation-testing",
+    "preflight",
+    "quick-test",
+    "review-diff",
+    "scan-issue-writer",
+    "skill-craft",
+    "spec-decomposition",
+    "status",
+    "stay-green",
+    "triage-and-plan",
+    "ultracode",
+    "user-facing-error-messages",
+    "vibe",
+    "walkthrough"
+  ]
 }
