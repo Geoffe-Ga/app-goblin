@@ -37,6 +37,7 @@ def pull(number: int = 7, **changes: Any) -> dict[str, Any]:
         "head": {"ref": "feat/x", "sha": COMMIT, "repo": {"full_name": "o/r"}},
         "base": {"ref": "main"},
         "mergeable": True,
+        "labels": [{"id": 1, "name": "do-not-auto-merge"}],
         "changed_files": 2,
         "html_url": f"https://github.com/o/r/pull/{number}",
     } | changes
@@ -178,8 +179,12 @@ def test_read_tells_merged_from_closed(
 
     answer = run(fake, capsys, "pull", "read", "o/r", "7")
 
-    details = {"body": "Words", "mergeable": True, "files": 2}
-    assert answer == short(state=state) | details
+    assert answer == short(state=state) | {
+        "body": "Words",
+        "labels": ["do-not-auto-merge"],
+        "mergeable": True,
+        "files": 2,
+    }
 
 
 def test_read_copes_with_what_is_gone(
