@@ -4,6 +4,7 @@ A push sends every commit, so each one is read and not only the newest files.
 A value that's found is never printed, only its kind and its place.
 """
 
+import os
 import re
 import shutil
 import subprocess  # nosec B404 - git is the only way to read what a push sends
@@ -154,14 +155,21 @@ def hide(text: str) -> str:
     return text
 
 
-def run_git(repo: Path, *arguments: str) -> str:
-    """Run git in a folder and return what it prints."""
+def run_git(repo: Path, *arguments: str, **settings: str) -> str:
+    """Run git in a folder and return what it prints.
+
+    The settings are environment variables that it gets on top of the usual ones.
+    """
     program = shutil.which("git")
     if program is None:
         raise GitError(NO_GIT)
     try:
         raw = subprocess.run(  # nosec B603 - a fixed program, and no shell
-            [program, *arguments], cwd=repo, capture_output=True, check=True
+            [program, *arguments],
+            cwd=repo,
+            env=os.environ | settings,
+            capture_output=True,
+            check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError) as error:
         raise GitError(GIT_FAILED) from error
@@ -321,20 +329,24 @@ def explain(problems: list[Problem], leaked: set[str], remote: str) -> str:
 
 
 def scan(
-    repo: Path, remote: str = "origin", settled: frozenset[str] = frozenset()
+    repo: Path,
+    remote: str = "origin",
+    settled: frozenset[str] = frozenset(),
+    newest: str = "HEAD",
 ) -> Report:
-    """Look for secrets in the commits up to HEAD that the remote doesn't have.
+    """Look for secrets in the commits up to one that the remote doesn't have.
 
     Args:
         repo: A folder in the repo.
         remote: The remote that the push goes to.
         settled: Places the person looked at, like "1a2b3c4:app.py:3", that
             hold no secret or one that's been replaced.
+        newest: The last commit that goes out.
 
     Raises:
         GitError: Git couldn't answer, so nothing was checked.
     """
-    unpushed = ["HEAD", "--not", f"--remotes={remote}"]
+    unpushed = [newest, "--not", f"--remotes={remote}"]
     messages = read_messages(repo, unpushed)
     if not messages:
         return Report(True, f"Nothing to push: {remote} has every commit.")

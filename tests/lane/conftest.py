@@ -53,11 +53,18 @@ def make_run(filed: FakeApp, capsys: pytest.CaptureFixture[str]) -> Ask:
 
 
 @pytest.fixture(name="clone")
-def make_clone(tmp_path: Path) -> Repo:
-    """Clone a repo that lies in a folder, and switch to the branch of issue 2."""
+def make_clone(tmp_path: Path, filed: FakeApp, monkeypatch: pytest.MonkeyPatch) -> Repo:
+    """Clone a repo that lies in a folder, and switch to the branch of issue 2.
+
+    The machine is new, so git knows nobody's name there and doesn't guess one.
+    """
+    settings = tmp_path / "gitconfig"
+    settings.write_text("[user]\n\tuseConfigOnly = true\n", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(settings))
     there = tmp_path / "github/o/r.git"
     there.mkdir(parents=True)
-    Repo(there).git("config", "core.bare", "true")
+    filed.origin = Repo(there)
+    filed.origin.git("config", "core.bare", "true")
     here = tmp_path / "clone"
     here.mkdir()
     clone = Repo(here)

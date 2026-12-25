@@ -8,17 +8,13 @@ from goblin.gate.verdict_rule import file_suggestions
 from goblin.github.client import Client
 from goblin.github.merge import Approval, Merge, merge_commit
 from goblin.github.pulls import open_pull
-from goblin.lane.rules import RefusedError, closes, refuse_second
-from goblin.state.github_state import read_work
-from goblin.state.resume import Backlog
-from goblin.status.pause import read_pause
+from goblin.lane.rules import RefusedError, branch_of, closes, refuse_unbuildable
 
 VERDICT = 3
-PAUSED = "The app is paused, so nothing new starts. The branch stays as it is."
 
 
 def open_for(
-    client: Client, repo: str, issue: int, content: dict[str, Any]
+    client: Client, repo: str, issue: int, content: dict[str, str]
 ) -> dict[str, Any]:
     """Open the pull request for one issue, or return the one its branch has.
 
@@ -26,28 +22,20 @@ def open_for(
         client: Sends the requests.
         repo: The repo as owner/name.
         issue: The issue it builds. It closes this one and no other.
-        content: The title, body and head, as GitHub names them.
+        content: The title and body of the pull request.
 
     Raises:
         RefusedError: The app is paused, another one is open, or this issue can't be
             built now.
         HelperError: GitHub failed.
     """
-    if read_pause(client, repo):
-        raise RefusedError(PAUSED)
-    refuse_second(client, repo, content["head"])
-    backlog = Backlog(client, repo, read_work(client, repo))
-    if issue not in backlog.issues or backlog.is_epic(issue):
-        raise RefusedError(
-            f"#{issue} isn't an open issue that somebody here agreed to."
-        )
-    if why := backlog.why_not(issue):
-        raise RefusedError(f"#{issue} can't be built yet. {why}")
+    refuse_unbuildable(client, repo, issue)
     if closes(content, repo) != {issue}:
         raise RefusedError(
             f'Write "Closes #{issue}" in its text, and name no other issue that way.'
         )
-    return open_pull(client, repo, content | {"base": None, "draft": False})
+    fixed = {"head": branch_of(issue), "base": None, "draft": False}
+    return open_pull(client, repo, content | fixed)
 
 
 def merge_through_gate(client: Client, repo: str, number: int) -> dict[str, Any]:
