@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from goblin.lane.clone import refuse_other_repo
 
 from tests.gate.test_rules import check_run, line_comment
 from tests.lane.conftest import Ask
@@ -98,12 +99,18 @@ def test_a_pull_request_that_can_merge_isnt_pushed_to(
     assert "ready to merge" in run("push", "--folder", clone.root, code=4)
 
 
-def test_pushing_twice_changes_nothing(run: Ask, clone: Repo) -> None:
-    """A thread that isn't sure can run it again."""
+def test_pushing_twice_changes_nothing(filed: FakeApp, run: Ask, clone: Repo) -> None:
+    """A thread that isn't sure can run it again, whatever GitHub is doing."""
     clone.commit(a_py="BLUE = 1\n")
     first = run("push", "--folder", clone.root)
 
-    assert run("push", "--folder", clone.root) == first | {"pushed": False}
+    again = first | {"pushed": False}
+    assert run("push", "--folder", clone.root) == again
+    pull = filed.pull(2)
+    pull.commit = first["commit"]
+    assert run("push", "--folder", clone.root) == again
+    pull.pass_checks()
+    assert run("push", "--folder", clone.root) == again
 
 
 def test_what_isnt_in_a_commit_stops_the_push(run: Ask, clone: Repo) -> None:
@@ -178,11 +185,45 @@ def test_only_a_branch_of_its_own_is_pushed(run: Ask, clone: Repo, where: str) -
     assert on_github(clone, "main") != clone.git("rev-parse", "HEAD")
 
 
-def test_another_repos_clone_isnt_pushed(run: Ask, clone: Repo) -> None:
+@pytest.mark.parametrize("kind", ["", "--push"])
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://github.com/o/another.git",
+        "https://example.com/o/r",
+        "https://github.com:x@example.com/o/r",
+        "git@example.com:o/r.git",
+        "ssh://git@example.com:22/o/r",
+    ],
+)
+def test_another_repos_clone_isnt_pushed(
+    run: Ask, clone: Repo, address: str, kind: str
+) -> None:
     """The checks above looked at a different repo."""
-    clone.git("remote", "set-url", "origin", "https://github.com/o/another.git")
+    here = clone.git("remote", "get-url", "origin").strip()
+    clone.git("remote", "set-url", "--push", "origin", here)
+    clone.git("remote", "set-url", *filter(None, [kind]), "origin", address)
 
     assert "another repo than o/r" in run("push", "--folder", clone.root, code=4)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://github.com/o/r",
+        "https://ann@GitHub.com/O/r.git/",
+        "git@github.com:o/r.git",
+        "ssh://git@ssh.github.com:443/o/r.git",
+        "http://127.0.0.1:8080/git/o/r",
+        "file:///home/me/o/r",
+        "../o/r",
+    ],
+)
+def test_the_repos_own_address_is_fine(clone: Repo, address: str) -> None:
+    """GitHub has more than one, and some machines have their own way there."""
+    clone.git("remote", "set-url", "origin", address)
+
+    refuse_other_repo("o/r", clone.root)
 
 
 def test_somebody_elses_commits_arent_pushed_over(

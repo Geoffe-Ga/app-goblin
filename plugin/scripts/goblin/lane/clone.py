@@ -8,7 +8,11 @@ from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import GitError, run_git, scan
 
 REMOTE = "origin"
-ELSEWHERE = "The clone pushes to another repo than {}."
+# The server in an address like https://host/o/r or git@host:o/r. A folder has none.
+HOST = re.compile(r"\w+://(?:[^@/]*@)?([^/:]+)|(?:[^@/:]*@)?([^/:]+):(?!//)")
+# Some machines reach GitHub through a program of their own.
+GITHUB = {"github.com", "ssh.github.com", "localhost", "127.0.0.1"}
+ELSEWHERE = "The clone reads from or pushes to another repo than {}."
 NO_BRANCH = "Switch to the branch of the issue first. Nothing goes straight to {}."
 LOOSE = "Commit everything first. Not in a commit:"
 NOT_READ = "Nothing went out, because it couldn't be checked: {}."
@@ -43,10 +47,20 @@ def refuse_other_repo(repo: str, clone: Path) -> None:
     Raises:
         RefusedError: It does, or git can't tell.
     """
-    address = git(clone, "remote", "get-url", "--push", REMOTE)
-    # Git takes a web address, git@host:owner/name and a folder.
+    # Git can read from one address and push to others.
+    read = git(clone, "remote", "get-url", "--all", REMOTE)
+    pushed = git(clone, "remote", "get-url", "--all", "--push", REMOTE)
+    for address in (*read.splitlines(), *pushed.splitlines()):
+        if not _leads_to(repo, address):
+            raise RefusedError(ELSEWHERE.format(repo))
+
+
+def _leads_to(repo: str, address: str) -> bool:
+    """Say whether an address is the repo's on GitHub, or a folder of that name."""
     if not re.search(rf"[/:]{re.escape(repo)}(?:\.git)?/?$", address, re.IGNORECASE):
-        raise RefusedError(ELSEWHERE.format(repo))
+        return False
+    host = HOST.match(address)
+    return not host or (host[1] or host[2]).lower() in GITHUB
 
 
 def find_branch(repo: str, clone: Path, main: str) -> str:

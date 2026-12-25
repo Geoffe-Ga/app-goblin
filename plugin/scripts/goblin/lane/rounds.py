@@ -59,11 +59,11 @@ def push_round(
     main = str(look_at_repo(client, repo)["default_branch"])
     branch = find_branch(repo, clone, main)
     refuse_loose_changes(clone)
-    unanswered = _finish_round(client, repo, branch)
     git(clone, "fetch", "--quiet", "--prune", REMOTE)
     refuse_unknown_save(clone, branch)
     commit = git(clone, "rev-parse", "HEAD")
     there = find_ref(clone, f"refs/remotes/{REMOTE}/{branch}")
+    unanswered = _finish_round(client, repo, branch, is_new=commit != there)
     if commit != there:
         refuse_secrets(clone, commit, settled)
         _check_workflows(clone, main)
@@ -80,15 +80,18 @@ def push_round(
     }
 
 
-def _finish_round(client: Client, repo: str, branch: str) -> list[int]:
-    """Return the comments to answer after this push, if the last round is over."""
+def _finish_round(client: Client, repo: str, branch: str, *, is_new: bool) -> list[int]:
+    """Return the comments to answer, once the last round is over.
+
+    Without anything new, no push follows, and so there's nothing to wait for.
+    """
     builds = [pull for pull in find_builds(client, repo) if pull["branch"] == branch]
     if not builds:
         return []
     found = look_at_pull(client, repo, builds[0])
-    if found["running"]:
+    if is_new and found["running"]:
         raise RefusedError(STILL_RUNNING)
-    if found["step"] == "merge":
+    if is_new and found["step"] == "merge":
         raise RefusedError(IS_READY.format(found["pull_request"]))
     return list(found["unanswered"])
 
