@@ -1,0 +1,22 @@
+import { useEffect, useState } from "react";
+import { API } from "./config";
+
+type PotteryClass = { id: number; title: string; places: number };
+
+export default function App() {
+  const [classes, setClasses] = useState<PotteryClass[]>([]);
+  useEffect(() => {
+    fetch(`${API}/api/tables/classes`)
+      .then((answer) => answer.json())
+      .then(setClasses);
+  }, []);
+  return (
+    <ul>
+      {classes.map((each) => (
+        <li key={each.id}>
+          {each.title}: {each.places} places
+        </li>
+      ))}
+    </ul>
+  );
+}

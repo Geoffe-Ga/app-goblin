@@ -1,0 +1,48 @@
+# Well-known names on npm, to compare a new name with. One spelling error away is a warning.
+@angular/core @anthropic-ai/sdk @apollo/client @aws-sdk/client-s3 @babel/core
+@babel/preset-env @clerk/nextjs @emotion/react @emotion/styled @eslint/js
+@expo/vector-icons @floating-ui/react @hookform/resolvers @jest/globals
+@modelcontextprotocol/sdk @mui/icons-material @mui/material @nestjs/common @nestjs/core
+@playwright/test @prisma/client @radix-ui/react-dialog @radix-ui/react-slot
+@react-native-async-storage/async-storage @react-navigation/native @reduxjs/toolkit
+@sentry/node @sentry/react @storybook/react @stripe/stripe-js @supabase/supabase-js
+@sveltejs/kit @tailwindcss/vite @tanstack/react-query @tanstack/react-table
+@testing-library/dom @testing-library/jest-dom @testing-library/react
+@testing-library/user-event @trpc/client @trpc/server @types/express @types/jest
+@types/node @types/react @types/react-dom @typescript-eslint/eslint-plugin
+@typescript-eslint/parser @vercel/analytics @vitejs/plugin-react @vitest/coverage-v8
+@vue/compiler-sfc acorn ajv angular ansi-regex ansi-styles antd apollo-server
+archiver astro async autoprefixer axe-core axios babel-jest babel-loader bcrypt
+bcryptjs better-sqlite3 bluebird body-parser bootstrap browserslist bull bullmq
+chai chalk chart.js cheerio chokidar class-variance-authority classnames clsx
+colors commander compression concurrently connect cookie cookie-parser core-js
+cors cross-env cross-spawn crypto-js css-loader cypress d3 date-fns dayjs debug
+dotenv drizzle-kit drizzle-orm ejs electron embla-carousel-react esbuild eslint
+eslint-config-next eslint-config-prettier eslint-plugin-import eslint-plugin-jsx-a11y
+eslint-plugin-prettier eslint-plugin-react eslint-plugin-react-hooks execa expo
+expo-router express express-rate-limit express-session express-validator fast-glob
+fastify fetch file-loader firebase firebase-admin formidable framer-motion fs-extra
+gatsby glob globals globby got graphql grunt gsap gulp handlebars helmet highlight.js
+history hono html-webpack-plugin http-proxy http-proxy-middleware husky i18next immer
+immutable inquirer ioredis jest jest-environment-jsdom joi jose jquery js-cookie
+js-yaml jsdom json5 jsonwebtoken jspdf jszip jwt-decode katex knex koa leaflet
+lerna less lint-staged lodash lodash-es lucide-react luxon mapbox-gl mariadb marked
+meow micromatch minimatch minimist mkdirp mobx mocha moment moment-timezone mongodb
+mongoose morgan msw multer mustache mysql mysql2 nanoid nest next next-auth next-themes
+nock node-cron node-fetch node-gyp nodemailer nodemon normalize.css npm nuxt nyc
+openai ora p-limit p-queue papaparse passport passport-jwt passport-local pdf-lib
+pdfkit pg phaser pino pino-pretty playwright pnpm postcss postcss-loader posthog-js
+preact prettier prettier-plugin-tailwindcss prisma prismjs prompts prop-types pug
+puppeteer qrcode query-string ramda react react-day-picker react-dom react-dropzone
+react-hook-form react-hot-toast react-i18next react-icons react-markdown react-native
+react-native-gesture-handler react-native-reanimated react-native-safe-area-context
+react-native-screens react-native-svg react-native-web react-redux react-router
+react-router-dom react-scripts react-select react-spring react-test-renderer
+react-toastify recharts redis redux redux-thunk reflect-metadata request resend
+rimraf rollup rxjs sanitize-html sass sass-loader semver sequelize serve sharp
+shelljs sinon socket.io socket.io-client solid-js sonner sqlite3 storybook stripe
+style-loader styled-components superagent supertest svelte swiper swr tailwind-merge
+tailwindcss tailwindcss-animate terser three ts-jest ts-loader ts-node tslib tsup tsx
+turbo type-fest typeorm typescript typescript-eslint uglify-js underscore undici uuid
+validator vite vite-tsconfig-paths vitest vue vue-router vuex webpack webpack-cli
+webpack-dev-server winston wrangler ws yargs yarn yup zod zustand

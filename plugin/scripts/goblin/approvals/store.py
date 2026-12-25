@@ -1,0 +1,209 @@
+"""Keep a pointer to each yes: which message, for what, and a fingerprint of it.
+
+The fingerprint is taken when the files are shown, so a yes can't cover a version
+the person never saw. The pointer isn't the yes. That's the person's own message.
+"""
+
+import hashlib
+import json
+import re
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from goblin.approvals.source import MESSAGE, ApprovalError, Yes, confirm
+from goblin.state.github_state import STATE_FILE
+from goblin.state.look import PLANNING_FOLDER
+
+# Every step that waits for a yes, and the files that yes always covers. The last
+# two belong to a half-built app. A step with no file here needs one named.
+COVERS: dict[str, tuple[str, ...]] = {
+    "interview": ("IDEA.md",),
+    "decisions": ("DECISIONS.md",),
+    "scope": ("SCOPE.md", "SPEC.md"),
+    "setup": (),
+    "epic": (),
+    "design": ("DESIGN.md",),
+    "launch": (),
+    "leaks": (),
+    "refactor": (),
+}
+# A bare id looks like a key to the scanners that check each commit.
+POINTER = "chat:"
+FILE_NAME = re.compile(r"\w[\w.-]*(?:/\w[\w.-]*)*", re.ASCII)
+WAITING, APPROVALS = "waiting", "approvals"
+
+Shown = dict[str, str]
+
+
+def ask(app: Path, step: str, extra: Iterable[str] = ()) -> list[str]:
+    """Take the fingerprint of what the person is about to see.
+
+    Returns:
+        The files to show them, named from the planning folder.
+
+    Raises:
+        ApprovalError: A file is missing, or the state file is damaged.
+        OSError: A file can't be read or written.
+    """
+    folder = _planning_folder(app)
+    names = sorted({*COVERS[step], *extra})
+    if not names:
+        raise ApprovalError(f"Name the file that shows what the {step} yes covers.")
+    if not all(_can_cover(name) for name in names):
+        raise ApprovalError(f"Name each file from {PLANNING_FOLDER}, like SPEC.md.")
+    shown = _fingerprints(folder, names)
+    if missing := [name for name in names if name not in shown]:
+        raise ApprovalError(f"{_list(missing)} isn't in {folder}, or it's empty.")
+    state = _read_state(folder)
+    state[WAITING][step] = {"files": shown}
+    _write_state(folder, state)
+    return names
+
+
+def record(app: Path, step: str, yes: Yes) -> list[str]:
+    """Store which message said yes to what was shown.
+
+    Returns:
+        The files the yes covers.
+
+    Raises:
+        ApprovalError: Nothing was shown, or it has changed since.
+        OSError: A file can't be read or written.
+    """
+    folder = _planning_folder(app)
+    state = _read_state(folder)
+    if step not in state[WAITING]:
+        raise ApprovalError(f"Nothing was shown for the {step} yes. Show it first.")
+    # The state is only saved with the yes, so a refusal leaves the entry waiting.
+    shown = _shown(state[WAITING].pop(step))
+    if changed := _changed(folder, shown):
+        raise ApprovalError(
+            f"{_list(changed)} changed after it was shown. Show it and ask again."
+        )
+    state[APPROVALS][step] = {"message": f"{POINTER}{yes.message}", "files": shown}
+    _write_state(folder, state)
+    return sorted(shown)
+
+
+def check(
+    app: Path, step: str, held: str | None, needed: Iterable[str] = ()
+) -> list[str]:
+    """Say what a yes covers, if it still counts.
+
+    Args:
+        app: The app's folder.
+        step: The step that needs the yes.
+        held: The person's message, which the caller read in chat.
+        needed: More files that the yes has to cover.
+
+    Raises:
+        ApprovalError: The yes is missing, isn't the person's message, doesn't
+            cover it, or no longer counts.
+        OSError: A file can't be read.
+    """
+    folder = _planning_folder(app)
+    approvals = _read_state(folder)[APPROVALS]
+    if step not in approvals:
+        raise ApprovalError(f"No {step} yes is recorded. Show it and ask.")
+    shown = _shown(approvals[step])
+    message = _message(approvals[step])
+    if outside := sorted({*COVERS[step], *needed} - {*shown}):
+        raise ApprovalError(f"The {step} yes didn't cover {_list(outside)}. Ask again.")
+    if changed := _changed(folder, shown):
+        raise ApprovalError(
+            f"{_list(changed)} changed after the {step} yes. "
+            "Show what changed and ask again."
+        )
+    confirm(message, held)
+    return sorted(shown)
+
+
+def fingerprint(held: bytes) -> str:
+    """Return a short stand-in for a file, which any edited word changes.
+
+    Git can swap line endings from one computer to the next, so they don't count.
+    """
+    words = held.replace(b"\r\n", b"\n")
+    return f"sha256:{hashlib.sha256(words).hexdigest()}"
+
+
+def _can_cover(name: str) -> bool:
+    """Say whether a name stays in the folder, and isn't the state file's own."""
+    return FILE_NAME.fullmatch(name) is not None and name != STATE_FILE
+
+
+def _planning_folder(app: Path) -> Path:
+    """Find where the app's planning files are."""
+    folder = app / PLANNING_FOLDER
+    if not folder.is_dir():
+        raise ApprovalError(f"There's no {PLANNING_FOLDER} in {app}.")
+    return folder
+
+
+def _fingerprints(folder: Path, names: Iterable[str]) -> Shown:
+    """Take the fingerprint of each file that's there with something in it."""
+    found = {}
+    for name in names:
+        path = folder / name
+        if path.resolve() != folder.resolve() / name:
+            raise ApprovalError(f"{name} is a link. Put the file itself there.")
+        if path.is_file() and (held := path.read_bytes()):
+            found[name] = fingerprint(held)
+    return found
+
+
+def _changed(folder: Path, shown: Shown) -> list[str]:
+    """Name the files that are gone or aren't what was shown."""
+    now = _fingerprints(folder, shown)
+    return [name for name in sorted(shown) if now.get(name) != shown[name]]
+
+
+def _shown(entry: Any) -> Shown:
+    """Return the files in one entry. Anyone can edit the state file, so check it."""
+    files = entry.get("files") if isinstance(entry, dict) else None
+    if not files or not isinstance(files, dict) or not all(map(_can_cover, files)):
+        raise _damaged()
+    return dict(files)
+
+
+def _message(entry: dict[str, Any]) -> str:
+    """Return the id in one entry, and never a sentence that someone put there."""
+    where, _, message = str(entry.get("message")).partition(POINTER)
+    if where or not MESSAGE.fullmatch(message):
+        raise _damaged()
+    return message
+
+
+def _read_state(folder: Path) -> dict[str, Any]:
+    """Read the state file, with a place for each kind of entry."""
+    empty: dict[str, Any] = {WAITING: {}, APPROVALS: {}}
+    try:
+        state: dict[str, Any] = empty | json.loads((folder / STATE_FILE).read_bytes())
+    except FileNotFoundError:
+        return empty
+    except (ValueError, TypeError, RecursionError) as error:
+        raise _damaged() from error
+    if not all(isinstance(state[kind], dict) for kind in empty):
+        raise _damaged()
+    return state
+
+
+def _write_state(folder: Path, state: dict[str, Any]) -> None:
+    """Replace the state file in one move, so a cut-off write can't damage it."""
+    draft = folder / f"{STATE_FILE}.new"
+    draft.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    draft.replace(folder / STATE_FILE)
+
+
+def _damaged() -> ApprovalError:
+    """Explain why nothing in the state file can be used."""
+    return ApprovalError(
+        f"{STATE_FILE} is damaged, so no yes in it counts. "
+        "Put back its last good version from git, or delete it and ask again."
+    )
+
+
+def _list(names: list[str]) -> str:
+    """Write names the way a person would."""
+    return " and ".join(names)

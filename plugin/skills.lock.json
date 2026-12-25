@@ -1,0 +1,89 @@
+{
+  "source": "https://github.com/Geoffe-Ga/well-worn-tools",
+  "commit": "fb960399d716c98eac917e46690e70ed828d3d6b",
+  "skills": {
+    "architectural-decisions": {
+      "SKILL.md": "33b0e4bc9903972fe5f4609053e5911e309504752cab220b25383cd6b8a97867",
+      "references/examples.md": "513b3b0885a36b6d048777c05194b54eee81bf28c7f2f201eb8625f469a7a6e9"
+    },
+    "comprehensive-pr-review": {
+      "SKILL.md": "3f4a7d947c2f18c38f5f88262236e70114070001ed14ee45f856a422da25457a"
+    },
+    "decide": {
+      "SKILL.md": "660221202da49f5c5bf2fbc93a94eff896b725ae1c98141c621872abc2528058",
+      "assets/template.html": "d9ce9c280e73b42a25f721703f2cca99407b88a36ecbc06042c2e886d124301b",
+      "references/schema.md": "32a2570e8b04968844e68e73cf49405c4fcfb2ea7ee56ef4e2230ede56b8ffb4",
+      "scripts/build.py": "ff5c385a22ee66067827217915a948ab64790c9694e9f7cbc8df5462e0ddb8be"
+    },
+    "decide-design": {
+      "SKILL.md": "164ff9b7895303885b96cce7bf3115842485eae22bab6319f7787b9937966d29",
+      "assets/example-sample-book.html": "376669bccff67ca589d7f9cc6ca9c996c0bdc44f645dace660626c7b96c52d40",
+      "references/page-architecture.md": "976d74bfe1add7ff0c634e937790dd90afaa40133de83c9d5d91e706faabf665"
+    },
+    "file-naming-conventions": {
+      "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
+    },
+    "max-quality-no-shortcuts": {
+      "SKILL.md": "4e57fa6c1e923a6a6e6bd0e8f868719be0b284a94e7adae82defda0c2f1e3c68",
+      "references/fix-examples.md": "3e4bfccd73fe13630a9a8d360e98f078b4ae513752c2181ddc25069f3fa6cbb3"
+    },
+    "prompt-engineering": {
+      "SKILL.md": "78ac5e5dbd2d6993fed9ef18aa251d8a3ac85f855b3c321bb7e246e60758131c"
+    },
+    "scope-slider": {
+      "SKILL.md": "3eb604d4233fbb490185613883fa71b8637515f5eb6f2c80b0758dd5fc11feff",
+      "assets/template.html": "113c63cc8bd8f68352dcfba10adf7e0fa52e9f5fe7ab99ad72d42748bdde0e14",
+      "references/example-sheet.json": "c09f5bd0840c24f02da92be7a246f89b10bd8f73b79645c42619377807927650",
+      "references/schema.md": "19dd264c513fca63b788523f2063c9c636f0cca6602ebb291fbfbd67ca7f314f",
+      "scripts/build.py": "7c2ace5abe350c77bced66937aab10ec1c968c4ade69a7b567bad404c24145d8"
+    },
+    "security": {
+      "SKILL.md": "5bc6502922ecf73de15795880459d8900d7486ec8b0daf51d01674e7e6c22a90",
+      "references/examples.md": "a4c64961d652d63b364e792d822c1a6d4716adb893f134f745e29b4c9e4dc420",
+      "references/patterns-by-language.md": "7052e83c03b12d741db4d1e9d05c4ea61b606b22c6ad9c354cc4b3629cf69b0b"
+    },
+    "testing": {
+      "SKILL.md": "0fa1e4a1c2e9dd4480ceedaa4433b9d82257a7974c6b95698301f32fcc7de5c4",
+      "references/examples.md": "479241a9c2dce278f833c3eefb47b4fd1fdc82e4f67245920cfb80b98c262eec",
+      "references/patterns-by-language.md": "fc9129189e7c9d6c78075945ef652a6affc57dd3df96aa11b15c8d335e3e25d4"
+    },
+    "tracer-code": {
+      "SKILL.md": "974edc33a7a49225d990c483c494063bd16ff1f467b7aed790056503fa608184"
+    }
+  },
+  "left_out": [
+    "address-feedback",
+    "apple-to-android-port-spec",
+    "await-claude-review",
+    "backlog-grooming",
+    "bug-squashing-methodology",
+    "ci-debugging",
+    "collect-skills",
+    "concurrency",
+    "continue-epic",
+    "cve-remediation",
+    "de-slopify",
+    "discord-ralph-recap",
+    "distribute-skills",
+    "documentation",
+    "error-handling",
+    "flare",
+    "frontend-aesthetics",
+    "git-workflow",
+    "graph",
+    "mutation-testing",
+    "preflight",
+    "quick-test",
+    "review-diff",
+    "scan-issue-writer",
+    "skill-craft",
+    "spec-decomposition",
+    "status",
+    "stay-green",
+    "triage-and-plan",
+    "ultracode",
+    "user-facing-error-messages",
+    "vibe",
+    "walkthrough"
+  ]
+}

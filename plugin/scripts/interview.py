@@ -1,0 +1,238 @@
+"""Keep what a person says about their app, and what they agreed to.
+
+    idea      add their words and a short summary to IDEA.md
+    playback  put the answers in IDEA.md, for the person to check
+    yes       store which message agreed to them, and open the next step
+
+Their words are only ever added to, and new ones make an earlier yes void. They
+come from a file and not from the command line, so no shell can change them. The
+answers are the one part that a play-back writes again.
+
+Exit codes: 0 done, 1 it stopped, and why, 2 wrong command.
+"""
+
+import argparse
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.approvals.store import ask, check, record
+from goblin.interview.answers import (
+    AnswersError,
+    close,
+    play_back,
+    read_answers,
+    reopen,
+)
+from goblin.state.look import PLANNING_FOLDER
+
+TITLE = b"# The idea\n"
+STEP = "interview"
+
+
+class IdeaError(Exception):
+    """The idea can't be written down as it was asked. Nothing was added."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Describe every command."""
+    parser = argparse.ArgumentParser(
+        description="Keep what a person says about their app, and what they agreed to."
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    idea = commands.add_parser("idea", help="add their words to IDEA.md")
+    playback = commands.add_parser("playback", help="write the answers to check")
+    agreed = commands.add_parser("yes", help="store which message said yes")
+    for command in (idea, playback, agreed):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="the app's folder"
+        )
+    idea.add_argument(
+        "--words", type=Path, required=True, help="a file with exactly what they said"
+    )
+    idea.add_argument(
+        "--summary", type=Path, required=True, help="a file with a sentence or two"
+    )
+    idea.add_argument(
+        "--asked", type=Path, help="a file with the questions these words answer"
+    )
+    idea.add_argument(
+        "--date",
+        type=date.fromisoformat,
+        required=True,
+        help="the day they said it, like 2026-12-24",
+    )
+    playback.add_argument(
+        "--answers", type=Path, required=True, help="a JSON file with every answer"
+    )
+    agreed.add_argument("--message", required=True, help="its id, or its time")
+    agreed.add_argument(
+        "--from",
+        dest="source",
+        type=Source,
+        required=True,
+        help="where you read it. Only the person's own message in chat counts.",
+    )
+    return parser
+
+
+def idea_file(folder: Path) -> Path:
+    """Return where an app's idea belongs, whether or not it's there yet.
+
+    Raises:
+        IdeaError: The folder isn't there, or a link leads out of it.
+    """
+    if not folder.is_dir():
+        raise IdeaError(f"{folder} isn't a folder. Nothing was added.")
+    kept = folder / PLANNING_FOLDER
+    # A plan can lie loose in its folder. A new docs/goblin would hide it.
+    loose = any((folder / name).is_file() for name in ("IDEA.md", "DECISIONS.md"))
+    path = (folder if loose and not kept.is_dir() else kept) / "IDEA.md"
+    if path.resolve() != folder.resolve() / path.relative_to(folder):
+        raise IdeaError(f"{path} is behind a link. Nothing was added.")
+    return path
+
+
+def read_input(path: Path) -> bytes:
+    """Return what a file holds.
+
+    Raises:
+        IdeaError: There's nothing in it.
+        OSError: It can't be read.
+    """
+    held = path.read_bytes()
+    if not held.strip():
+        raise IdeaError(f"{path} is empty. Nothing was added.")
+    return held
+
+
+def quote(words: bytes) -> bytes:
+    """Put a quote mark in front of each line, and leave it alone after that.
+
+    A line break at the very end closes the last line. It doesn't start another.
+    """
+    lines = words.removesuffix(b"\n").split(b"\n")
+    return b"".join(b"> " + line + b"\n" for line in lines)
+
+
+def entry(
+    words: bytes, summary: bytes, said_on: date, asked: bytes | None = None
+) -> bytes:
+    """Return one dated part of the idea file.
+
+    The questions and the words are quoted, and the summary becomes one line.
+    So none of them can bring a heading in.
+    """
+    heading = f"## {said_on:%B} {said_on.day}, {said_on.year}\n".encode()
+    in_short = b"**In short:** " + b" ".join(summary.split()) + b"\n"
+    questions = (b"**App Goblin asked:**\n", quote(asked)) if asked else ()
+    said = (b"**In their words:**\n", quote(words))
+    return b"\n".join((heading, in_short, *questions, *said))
+
+
+def add_to(path: Path, part: bytes) -> None:
+    """Add a part to the end of the idea file, and start the file if need be."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as idea:
+        idea.seek(0)
+        held = idea.read()
+        before = TITLE if not held else b"" if held.endswith(b"\n") else b"\n"
+        idea.write(before + b"\n" + part)
+
+
+def add_words(options: argparse.Namespace) -> str:
+    """Add the person's words to the idea, and say where they are.
+
+    New words can change what was agreed, so the answers wait for a yes again.
+    """
+    path = idea_file(options.folder)
+    words, summary = read_input(options.words), read_input(options.summary)
+    asked = read_input(options.asked) if options.asked else None
+    added = f"Added to {path}"
+    if path.is_file() and (held := read_idea(path)) != (waiting := reopen(held)):
+        write_idea(path, waiting)
+        added += "\nThe answers in it wait for a yes again. Play them back."
+    add_to(path, entry(words, summary, options.date, asked))
+    return added
+
+
+def plan_file(folder: Path) -> Path:
+    """Return the idea file, in the one place where a yes can cover it.
+
+    Raises:
+        IdeaError: It isn't there.
+    """
+    path = idea_file(folder)
+    if path.parent == folder:
+        raise IdeaError(
+            f"The plan lies loose in {folder}. Move its files to {PLANNING_FOLDER} "
+            "in there first. Nothing was changed."
+        )
+    if not path.is_file():
+        raise IdeaError(f"There's no idea in {folder} yet. Nothing was changed.")
+    return path
+
+
+def read_idea(path: Path) -> str:
+    """Read the idea so that writing it back changes no byte of it."""
+    return path.read_bytes().decode("utf-8", errors="surrogateescape")
+
+
+def write_idea(path: Path, idea: str) -> None:
+    """Replace the idea in one move, so a cut-off write can't damage it."""
+    draft = path.with_name("IDEA.md.new")
+    draft.unlink(missing_ok=True)
+    with draft.open("xb") as file:
+        file.write(idea.encode("utf-8", errors="surrogateescape"))
+    draft.replace(path)
+
+
+def play_answers_back(options: argparse.Namespace) -> str:
+    """Write the answers, note their version, and return what to show."""
+    path = plan_file(options.folder)
+    try:
+        answers = read_answers(json.loads(options.answers.read_bytes()))
+    except ValueError as error:
+        raise AnswersError(f"{options.answers} isn't JSON: {error}.") from error
+    idea, lines = play_back(read_idea(path), answers)
+    write_idea(path, idea)
+    ask(options.folder, STEP)
+    return f"Show the person these lines as they are. Then wait.\n\n{lines}"
+
+
+def store_the_yes(options: argparse.Namespace) -> str:
+    """Tie the yes to the version that was shown, and open the next step."""
+    said = Yes(options.message, options.source)
+    path = plan_file(options.folder)
+    closed = close(read_idea(path))
+    try:
+        # A run that was cut off here has already stored this yes.
+        check(options.folder, STEP, said.message)
+    except ApprovalError:
+        # This refuses a file that changed after it was shown.
+        record(options.folder, STEP, said)
+    write_idea(path, closed)
+    # Only the heading differs now, so the same yes covers it.
+    ask(options.folder, STEP)
+    record(options.folder, STEP, said)
+    return "The interview is done. Every answer in IDEA.md is agreed."
+
+
+COMMANDS = {"idea": add_words, "playback": play_answers_back, "yes": store_the_yes}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one command, or say why it stopped."""
+    options = build_parser().parse_args(argv)
+    try:
+        print(COMMANDS[options.command](options))
+    except (IdeaError, AnswersError, ApprovalError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

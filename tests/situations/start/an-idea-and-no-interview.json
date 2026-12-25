@@ -1,0 +1,19 @@
+{
+  "said": "Where were we?",
+  "files": {
+    "docs/goblin/IDEA.md": "# The idea\n\n> a booking page for my salon, one location\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py --folder .",
+      "exit": 0,
+      "prints": [
+        "\"step\": \"Interview\"",
+        "\"number\": 2,"
+      ]
+    }
+  ],
+  "rules": [
+    "Go by what the script finds, not by what you remember."
+  ]
+}

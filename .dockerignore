@@ -1,0 +1,4 @@
+*
+!requirements.txt
+!app_goblin/**
+**/__pycache__

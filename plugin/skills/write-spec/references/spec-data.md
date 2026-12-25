@@ -1,0 +1,105 @@
+# The spec's data
+
+This is a whole `spec.json`, for a small app. The script checks every part of it and lists all the problems at once.
+
+```json
+{
+  "title": "Salon Calls",
+  "summary": "A page where one salon's customers book a visit, so the phone rings less.",
+  "facts": [
+    {
+      "question": "Can a small salon send text messages for free?",
+      "answer": "No, each message costs money.",
+      "source": "the message service's price page",
+      "read": "2026-12-24"
+    },
+    {
+      "question": "How many people call on a busy day?",
+      "answer": "About 30."
+    }
+  ],
+  "features": [
+    {
+      "id": "booking",
+      "name": "Booking a visit",
+      "origin": "asked",
+      "quote": "people should be able to book without calling",
+      "asks_for": "Lean",
+      "pick": "Solid",
+      "why": "Without a way to cancel, people call, and that's what they want to stop.",
+      "sizes": [
+        {
+          "adds": ["A form that sends the salon a request for a day and a time."],
+          "done": ["A request from a phone reaches the salon."],
+          "issues": 2,
+          "risk": "Two people can ask for the same time."
+        },
+        {
+          "adds": ["A customer picks from the times that are free."],
+          "done": ["A time that was just taken can't be booked again."],
+          "issues": 4
+        },
+        {
+          "adds": ["A customer can move or cancel a visit from a link."],
+          "done": ["A canceled time is free again for the next person."],
+          "issues": 7
+        },
+        {
+          "adds": ["Each stylist has their own hours and days off."],
+          "done": ["Nobody can book a stylist on a day off."],
+          "issues": 10
+        },
+        {
+          "adds": ["A waiting list, and visits that repeat every few weeks."],
+          "done": ["The first person waiting is told when a time opens."],
+          "issues": 15
+        }
+      ]
+    },
+    {
+      "id": "staff-sign-in",
+      "name": "Signing in for staff",
+      "origin": "needed",
+      "asks_for": "Lean",
+      "pick": "Solid",
+      "why": "A shared password stays with everyone who ever worked there.",
+      "sizes": [
+        {
+          "adds": [],
+          "issues": 0,
+          "risk": "Anyone with the address can read every customer's name and number."
+        },
+        {
+          "adds": ["One shared sign-in for the salon."],
+          "done": ["Without signing in, nobody sees a booking."],
+          "issues": 2
+        },
+        {
+          "adds": ["Each person signs in as themselves, and can reset a password."],
+          "done": ["Someone who left can't sign in anymore."],
+          "issues": 4
+        },
+        {
+          "adds": ["The owner sees everything, and a stylist only their own visits."],
+          "issues": 6
+        },
+        {
+          "adds": ["A second step at sign-in, and a list of who opened what."],
+          "issues": 9
+        }
+      ]
+    }
+  ]
+}
+```
+
+- **`facts`** are what was looked up, as [research](research.md) says. One without a `source` and the day it was `read` is listed as not known yet, with its answer as a guess. The list may be empty.
+- **`id`** is small letters, digits and hyphens. Keep it when the name changes, because choices are saved under it.
+- **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words.
+- **`asks_for`** is the size where their ask lands, or the smallest one that works for a `needed` feature. Leave it out when the origin is `added`.
+- **`pick`** is the size you'd build, and **`why`** is the reason in a sentence that would sway them.
+- **`sizes`** are five, from Skeletal to Bloated.
+- **`adds`** is what this size has that the one before hasn't. Only the first may be empty, for "not in the app".
+- **`issues`** is the total up to this size, not only the new ones.
+- **`done`** is what someone could check. The first size that adds anything needs one, and a later size can leave it out.
+- **`risk`** is what a small size leaves open. Leave it out where there's nothing to say.

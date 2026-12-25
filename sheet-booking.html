@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoke &amp; Chain design choices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Fraunces:opsz,wght@9..144,500&amp;family=Nunito:wght@400;600;800&amp;family=Outfit:wght@400;500;600&amp;display=swap">
+<style>
+/* The page around the samples: a plain gallery wall, so only the samples have a look. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f1ee,#171816);--fg:light-dark(#1d1e1b,#f0f1ea);--dim:light-dark(#565850,#b6b8ad);
+--card:light-dark(#fff,#22241f);--edge:light-dark(#7d8075,#85897b);--hair:light-dark(#d9dad3,#393c34);
+--key:light-dark(#1d1e1b,#f6d84c);--onkey:light-dark(#fff,#1d1e1b);--glow:light-dark(#fbeeae,#3f3a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+.main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "aside" "qs" "out";gap:36px;max-width:1360px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 96px}
+.intro{grid-area:intro}.aside{grid-area:aside}.qs{grid-area:qs;display:grid;gap:60px}.out{grid-area:out}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"intro aside" "qs aside" "out aside";column-gap:56px}.aside{position:sticky;top:20px;align-self:start}}
+h1{margin:0 0 12px;font-size:clamp(2rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;max-width:38em;font-size:1.125rem}
+.small{margin:10px 0 0;color:var(--dim);font-size:1rem}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.idx a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-size:1rem}
+.idx b{font-weight:600}.idx span{color:var(--dim)}
+.idx a.done{background:var(--glow)}.idx a.done span{color:var(--fg)}
+.idx a:focus-visible,.key:focus-visible,.opt:has(input:focus-visible),.note input:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;float:left;width:100%}
+.qn{margin:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.01em}
+.why{clear:both;margin:6px 0 18px;color:var(--dim);max-width:44em}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{border-color:var(--edge)}
+.opt:has(input:checked){border-color:var(--fg);box-shadow:0 0 0 1.5px var(--fg);background:var(--glow)}
+.ol{display:flex;align-items:center;gap:10px;min-height:28px;font-weight:600;font-size:1.05rem}
+.ol input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--key)}
+.tag{margin-left:auto;padding:1px 8px;border:1.5px solid var(--edge);border-radius:6px;color:var(--dim);font-size:.8rem;white-space:nowrap}
+.opt:has(input:checked) .tag{color:var(--fg)}
+.od{color:var(--dim);font-size:.95rem;line-height:1.45}
+.opt:has(input:checked) .od{color:var(--fg)}
+.pv{display:block;height:316px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
+.pv>.w{min-height:100%;zoom:.76}
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.note label{color:var(--dim);font-size:1rem}
+.note input{flex:1 1 260px;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card)}
+.key{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1.5px solid var(--key);border-radius:8px;background:var(--key);color:var(--onkey);font-weight:600;text-decoration:none;cursor:pointer}
+.key.plain{background:var(--card);color:var(--fg);border-color:var(--edge)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.tabs .key{padding:6px 14px}
+.phone{width:min(100%,384px);margin:0 auto;padding:10px;border-radius:46px;background:#1d1e1b;box-shadow:0 0 0 1.5px var(--edge)}
+.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px;scrollbar-width:none}
+.cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:16px;color:var(--dim)}
+.out h2{margin:0 0 6px;font-size:1.6rem}
+.out label{display:block;margin-top:16px;color:var(--dim);font-size:1rem}
+textarea{width:100%;min-height:96px;margin-top:8px;padding:14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:16px}
+#spec{min-height:320px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.msg{min-height:1.6em;color:var(--dim)}
+</style>
+<style id="samples">
+/* What every starting point shares. Colors and control sizes come from the "looks" data, and from nowhere else. */
+.w{--r:12px;--rb:12px;--fh:system-ui,sans-serif;--fb:system-ui,sans-serif;--hw:700;
+position:relative;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--fb);text-align:start;overflow-wrap:break-word}
+.w p,.w ul{margin:0;padding:0;list-style:none}
+.w .bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.w .brand{margin-right:auto;font:var(--hw) 1.15em/1.2 var(--fh)}
+.w .pad{display:grid;gap:14px;padding:6px 16px 22px}
+.w .h{font:var(--hw) 1.7em/1.12 var(--fh);text-wrap:balance}
+.w .h3{font:var(--hw) 1.05em/1.3 var(--fh)}
+.w .quiet{color:var(--muted);font-size:.9em;line-height:1.4}
+.w .num{font-variant-numeric:tabular-nums}
+.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--button);padding:8px 20px;border:1.5px solid var(--act);border-radius:var(--rb);background:var(--act);color:var(--on);font:600 1em/1.2 var(--fb);text-align:center}
+.w .btn.second{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.w .btn.wide{width:100%}
+.w .round{display:inline-grid;place-items:center;flex:none;min-width:44px;min-height:var(--tap);border-radius:var(--rb);color:var(--ink)}
+.w .chips{display:flex;flex-wrap:wrap;gap:8px}
+.w .chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:4px 14px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-size:.92em}
+.w .chip.on{border-color:var(--act);background:var(--wash);color:var(--ink);font-weight:600}
+.w .link{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--act);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.w .field{display:grid;gap:4px}
+.w .box{display:flex;align-items:center;gap:8px;min-height:var(--button);padding:8px 14px;border:1.5px solid var(--line);border-radius:min(var(--rb),20px);background:var(--surface);color:var(--muted)}
+.w .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+/* Booking: round, quiet and roomy, with a sun that crosses the day. */
+.w[data-font=airy]{--fh:"Outfit",system-ui,sans-serif;--fb:"Outfit",system-ui,sans-serif;--hw:500}
+.w[data-font=letter]{--fh:"Fraunces",Georgia,serif;--fb:"Figtree",system-ui,sans-serif;--hw:500}
+.w[data-font=friendly]{--fh:"Nunito",system-ui,sans-serif;--fb:"Nunito",system-ui,sans-serif;--hw:800}
+.w[data-shape=pill]{--r:24px;--rb:99px}
+.w[data-shape=soft]{--r:14px;--rb:12px}
+.w[data-shape=corner]{--r:3px;--rb:3px}
+.w .h{font-size:1.8em}
+.w .card{display:grid;gap:10px;padding:16px;border-radius:var(--r);background:var(--surface);color:var(--ink)}
+.w[data-cards=lifted] .card{box-shadow:0 1px 2px rgb(0 0 0/.08),0 10px 24px -12px rgb(0 0 0/.3)}
+.w[data-cards=lined] .card{border:1.5px solid var(--line)}
+.w[data-cards=tinted] .card{background:var(--wash);color:var(--ink)}
+.w[data-cards=tinted] .card .quiet{color:var(--ink)}
+.w .offers{display:grid;gap:12px}
+.w .offer{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:var(--row)}
+.w .offer b{display:block;font:var(--hw) 1.08em/1.3 var(--fh)}
+.w .badge{display:grid;place-items:center;width:46px;aspect-ratio:1;border-radius:min(var(--rb),50%);background:var(--act);color:var(--on)}
+.w .week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.w .month{display:none;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.w[data-days=month] .week{display:none}
+.w[data-days=month] .month{display:grid}
+.w .day{display:grid;place-content:center;min-height:var(--tap);padding:6px 0;border-radius:var(--rb);text-align:center;line-height:1.2}
+.w .week .day{border-radius:min(var(--rb),20px);background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.w .day b{font:var(--hw) 1.25em/1.2 var(--fh)}
+.w .day.on,.w .week .day.on{border-color:var(--act);background:var(--act);color:var(--on)}
+.w .day.full{color:var(--muted);text-decoration:line-through}
+.w .sky{display:none}
+.w[data-sky=arc] .sky{display:block;width:100%;margin-bottom:-6px}
+.w[data-sky=bar] .hours{display:flex}
+.w .hours{display:none;gap:3px}
+.w .hours i{flex:1;padding:4px 0;border-radius:4px;background:var(--wash);color:var(--ink)}
+.w .hours i.on{background:var(--act);color:var(--on)}
+.track{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round}
+.ground{fill:none;stroke:var(--line);stroke-width:2;stroke-linecap:round}
+.sun{fill:var(--pic3)}.ray{fill:none;stroke:var(--pic3);stroke-width:2.5;stroke-linecap:round}
+.hill1{fill:var(--pic1)}.hill2{fill:var(--pic2)}
+.w .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.w .slot{display:flex;align-items:center;justify-content:center;gap:10px;min-height:var(--button);padding:6px 10px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+.w .slot.on{border-color:var(--act);background:var(--act);color:var(--on);font-weight:600}
+.w .slot small{display:none;font-size:.88em}
+.w .part{display:none;grid-column:1/-1;margin-top:4px;font:var(--hw) 1em/1.3 var(--fh)}
+.w[data-times=parts] .part{display:block}
+.w[data-times=list] .slots{grid-template-columns:minmax(0,1fr)}
+.w[data-times=list] .slot{justify-content:space-between;padding:6px 18px}
+.w[data-times=list] .slot small{display:block}
+.w .facts{display:grid;gap:10px}
+.w .fact{display:flex;align-items:center;gap:12px}
+.w .fact .ic{color:var(--act)}
+.w .tick{display:grid;place-items:center;width:64px;aspect-ratio:1;border-radius:50%;background:var(--wash);color:var(--ink)}
+.w .tick .ic{width:34px;height:34px}
+.w .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.w .pair .btn{padding:8px 10px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 9.5h17l-1.8 9.3a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9.5l3-5.5M16 9.5l-3-5.5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 3.5v6.9M12 13.6v6.9M3.5 12h6.9M13.6 12h6.9"/></symbol>
+<symbol id="s-brake" viewBox="0 0 24 24"><path d="M4 7h9.5a3 3 0 0 1 3 3v1"/><path d="M8 7l7 9.5"/><circle cx="17" cy="16.5" r="3.5"/></symbol>
+<symbol id="s-patch" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="8" rx="4"/><path d="M10 10.5h.01M14 10.5h.01M10 13.5h.01M14 13.5h.01"/></symbol>
+<symbol id="sky" viewBox="0 0 300 96"><path class="hill1" d="M0 84c50-22 96-20 146-6s100 8 154-10v28H0z"/><path class="hill2" d="M0 92c70-18 120-4 180-2s90-10 120-8v14H0z"/><path class="track" d="M16 80C70 4 230 4 284 80"/><circle class="sun" cx="102" cy="33" r="11"/><path class="ray" d="M102 14v-5M102 57v-5M83 33h-5M126 33h-5M88.5 19.5L85 16M119 50l-3.5-3.5M88.5 46.5L85 50M119 16l-3.5 3.5"/></symbol>
+</svg>
+<template id="screen-services">
+<div class="bar"><span class="brand">Spoke &amp; Chain</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
+<div class="pad">
+<p class="h">What does your bike need?</p>
+<div class="offers">
+<div class="card offer"><span class="badge"><svg class="ic"><use href="#s-wheel"/></svg></span><span><b>Full service</b><span class="quiet">60 min, $70</span></span><svg class="ic"><use href="#i-next"/></svg></div>
+<div class="card offer"><span class="badge"><svg class="ic"><use href="#s-brake"/></svg></span><span><b>Brake check</b><span class="quiet">20 min, $15</span></span><svg class="ic"><use href="#i-next"/></svg></div>
+<div class="card offer"><span class="badge"><svg class="ic"><use href="#s-patch"/></svg></span><span><b>Flat tire</b><span class="quiet">15 min, $10</span></span><svg class="ic"><use href="#i-next"/></svg></div>
+</div>
+<p class="quiet">Not sure? Book a brake check, and we'll look at the rest.</p>
+</div>
+</template>
+<template id="screen-time">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Full service</span><span class="quiet">60 min</span></div>
+<div class="pad">
+<p class="h">When suits you?</p>
+<div class="week"><span class="day"><span>Mon</span><b>9</b></span><span class="day on"><span>Tue</span><b>10</b></span><span class="day"><span>Wed</span><b>11</b></span><span class="day"><span>Thu</span><b>12</b></span><span class="day"><span>Fri</span><b>13</b></span></div>
+<div class="month num"><span class="day full">1</span><span class="day full">2</span><span class="day">3</span><span class="day">4</span><span class="day full">5</span><span class="day">6</span><span class="day full">7</span><span class="day full">8</span><span class="day">9</span><span class="day on">10</span><span class="day">11</span><span class="day">12</span><span class="day">13</span><span class="day full">14</span><span class="day full">15</span><span class="day">16</span><span class="day">17</span><span class="day">18</span><span class="day full">19</span><span class="day">20</span><span class="day full">21</span></div>
+<svg class="sky" viewBox="0 0 300 96"><use href="#sky"/></svg>
+<div class="hours"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="slots"><span class="part">Morning</span><span class="slot">9:00<small>Ready by noon</small></span><span class="slot on">10:30<small>Ready by 2:00</small></span><span class="slot">11:15<small>Ready by 3:00</small></span><span class="part">Afternoon</span><span class="slot">1:00<small>Ready by 4:00</small></span><span class="slot">2:30<small>Ready by 5:00</small></span><span class="slot">4:00<small>Ready next day</small></span></div>
+<span class="btn wide">Take Tuesday, 10:30</span>
+</div>
+</template>
+<template id="screen-check">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Check and book</span></div>
+<div class="pad">
+<div class="card facts"><p class="h3">Full service</p><p class="fact"><svg class="ic"><use href="#i-day"/></svg>Tuesday, June 10</p><p class="fact"><svg class="ic"><use href="#i-clock"/></svg>10:30, for 60 minutes</p><p class="fact"><svg class="ic"><use href="#i-person"/></svg>With Robin</p></div>
+<div class="field"><span class="h3">Your name</span><span class="box">Ada Rivers</span></div>
+<div class="field"><span class="h3">Anything we should know?</span><span class="box">The back wheel rubs</span></div>
+<p>You pay $70 when you pick it up.</p>
+<span class="btn wide">Book it</span>
+<p class="quiet">Free to change until Monday, 10:30.</p>
+</div>
+</template>
+<template id="screen-booked">
+<div class="bar"><span class="brand">Spoke &amp; Chain</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
+<div class="pad">
+<span class="tick"><svg class="ic"><use href="#i-check"/></svg></span>
+<p class="h">See you Tuesday at 10:30</p>
+<div class="card"><p class="h3">Full service</p><p class="quiet">With Robin, 60 minutes, $70</p><div class="pair"><span class="btn second">Change</span><span class="btn second">Cancel</span></div></div>
+<span class="btn wide">Add to my calendar</span>
+<p class="h3">Before that</p>
+<div class="card"><p class="h3">Flat tire</p><p class="quiet">May 2. Tap to book it again.</p></div>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">Spoke &amp; Chain</span></div>
+<div class="pad">
+<p class="h">When suits you?</p>
+<p>Pick a time, and bring the bike by. We'll text you when it's ready.</p>
+<p class="h3">Full service</p>
+<p class="quiet num">60 min, $70, from 9:00 to 4:00</p>
+<span class="btn">See the times</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="card"><p class="h3">Full service</p><p class="quiet">Tuesday at 10:30, with Robin</p><div class="pair"><span class="btn second">Change</span><span class="btn second">Cancel</span></div></div>
+<div class="slots"><span class="slot">9:00</span><span class="slot on">10:30</span><span class="slot">11:15</span></div>
+<span class="btn wide">Book it</span>
+</div>
+</template>
+<template id="screen-days">
+<div class="pad" style="padding-top:16px">
+<p class="h3">June</p>
+<div class="week"><span class="day"><span>Mon</span><b>9</b></span><span class="day on"><span>Tue</span><b>10</b></span><span class="day"><span>Wed</span><b>11</b></span><span class="day"><span>Thu</span><b>12</b></span><span class="day"><span>Fri</span><b>13</b></span></div>
+<div class="month num"><span class="day full">1</span><span class="day full">2</span><span class="day">3</span><span class="day">4</span><span class="day full">5</span><span class="day">6</span><span class="day full">7</span><span class="day full">8</span><span class="day">9</span><span class="day on">10</span><span class="day">11</span><span class="day">12</span><span class="day">13</span><span class="day full">14</span></div>
+<svg class="sky" viewBox="0 0 300 96"><use href="#sky"/></svg>
+<div class="hours"><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="slots"><span class="slot">9:00</span><span class="slot on">10:30</span><span class="slot">11:15</span></div>
+</div>
+</template>
+<template id="screen-times">
+<div class="pad" style="padding-top:16px">
+<p class="h3">Tuesday, June 10</p>
+<div class="slots"><span class="part">Morning</span><span class="slot">9:00<small>Ready by noon</small></span><span class="slot on">10:30<small>Ready by 2:00</small></span><span class="slot">11:15<small>Ready by 3:00</small></span><span class="part">Afternoon</span><span class="slot">1:00<small>Ready by 4:00</small></span><span class="slot">2:30<small>Ready by 5:00</small></span><span class="slot">4:00<small>Ready next day</small></span></div>
+</div>
+</template>
+
+<main class="main">
+  <header class="intro">
+    <h1>How should Spoke &amp; Chain look?</h1>
+    <p class="lede" id="lede"></p>
+    <p class="small">The words, prices and pictures in the samples are made up. Every color pair and button size in them was measured, in light and in dark.</p>
+    <ul class="idx" id="idx"></ul>
+  </header>
+  <aside class="aside" aria-label="Preview of your picks">
+    <div class="tabs" id="tabs" role="group" aria-label="Screen to preview"></div>
+    <div class="phone"><div class="w" id="phone" aria-hidden="true"></div></div>
+    <div class="cap"><span id="count" aria-live="polite"></span><a class="key" href="#out">Copy for Claude</a></div>
+  </aside>
+  <div class="qs" id="qs"></div>
+  <section class="out" id="out" aria-labelledby="out-h">
+    <h2 id="out-h">Your picks, ready for Claude</h2>
+    <p class="small">Copy this and paste it to Claude. Where you didn't pick, the suggested look counts.</p>
+    <label for="overall">Anything else Claude should know?</label>
+    <textarea id="overall" placeholder="For example: our customers are often in a hurry"></textarea>
+    <div class="row"><button class="key" id="copy" type="button">Copy for Claude</button><button class="key plain" id="reset" type="button">Start over</button><span class="msg" id="msg" role="status"></span></div>
+    <label for="spec">What will be copied</label>
+    <textarea id="spec" readonly></textarea>
+  </section>
+</main>
+<script type="application/json" id="looks">
+{
+ "looks": [
+  {
+   "when": {},
+   "colors": {
+    "paper": "#eff6f6",
+    "surface": "#ffffff",
+    "wash": "#cfe8e7",
+    "panel": "#dcefee",
+    "ink": "#12292b",
+    "muted": "#48605f",
+    "line": "#6b8688",
+    "act": "#0f6a70",
+    "on": "#ffffff",
+    "pic1": "#a5d4d0",
+    "pic2": "#5fa9aa",
+    "pic3": "#f5b98a"
+   },
+   "sizes": {
+    "button": 50,
+    "tap": 44,
+    "row": 72
+   }
+  },
+  {
+   "when": {
+    "color": "plum"
+   },
+   "colors": {
+    "paper": "#f8f4fa",
+    "surface": "#ffffff",
+    "wash": "#eadcf1",
+    "panel": "#f0e5f5",
+    "ink": "#291a30",
+    "muted": "#635370",
+    "line": "#8a7695",
+    "act": "#74398f",
+    "on": "#ffffff",
+    "pic1": "#d6bbe2",
+    "pic2": "#a678bb",
+    "pic3": "#eab54a"
+   }
+  },
+  {
+   "when": {
+    "color": "clay"
+   },
+   "colors": {
+    "paper": "#faf4ec",
+    "surface": "#ffffff",
+    "wash": "#f3dcc7",
+    "panel": "#f6e8da",
+    "ink": "#2c1f16",
+    "muted": "#695545",
+    "line": "#8f765d",
+    "act": "#9a4a1c",
+    "on": "#ffffff",
+    "pic1": "#e9bf9d",
+    "pic2": "#cf8a5c",
+    "pic3": "#f0bd3f"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark"
+   },
+   "colors": {
+    "paper": "#0d1b1d",
+    "surface": "#16292c",
+    "wash": "#1d4548",
+    "panel": "#183437",
+    "ink": "#e3f2f1",
+    "muted": "#a6c1c1",
+    "line": "#688c8f",
+    "act": "#7fd3d2",
+    "on": "#042d30",
+    "pic1": "#28585b",
+    "pic2": "#3d8284",
+    "pic3": "#f2b186"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "plum"
+   },
+   "colors": {
+    "paper": "#1b1220",
+    "surface": "#2a1d31",
+    "wash": "#463053",
+    "panel": "#372640",
+    "ink": "#f4eaf8",
+    "muted": "#c5b2cf",
+    "line": "#8d7599",
+    "act": "#dba9f0",
+    "on": "#331043",
+    "pic1": "#5a3d69",
+    "pic2": "#8d62a3",
+    "pic3": "#ecbf62"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "clay"
+   },
+   "colors": {
+    "paper": "#1d1510",
+    "surface": "#2c2019",
+    "wash": "#4c3222",
+    "panel": "#3b291e",
+    "ink": "#f8ece2",
+    "muted": "#ccb5a3",
+    "line": "#937965",
+    "act": "#f5aa7c",
+    "on": "#361504",
+    "pic1": "#6b4530",
+    "pic2": "#b06f47",
+    "pic3": "#efc25a"
+   }
+  }
+ ],
+ "text": [
+  [
+   "ink",
+   "paper"
+  ],
+  [
+   "ink",
+   "surface"
+  ],
+  [
+   "ink",
+   "wash"
+  ],
+  [
+   "muted",
+   "paper"
+  ],
+  [
+   "muted",
+   "surface"
+  ],
+  [
+   "act",
+   "surface"
+  ],
+  [
+   "act",
+   "wash"
+  ],
+  [
+   "on",
+   "act"
+  ]
+ ],
+ "shapes": [
+  [
+   "line",
+   "paper"
+  ],
+  [
+   "line",
+   "surface"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "act",
+   "surface"
+  ],
+  [
+   "ink",
+   "wash"
+  ]
+ ],
+ "controls": {
+  "btn": "button",
+  "box": "button",
+  "slot": "button",
+  "round": "tap",
+  "day": "tap",
+  "offer": "row"
+ }
+}
+</script>
+<script type="application/json" id="questions">
+{
+ "app": "Spoke & Chain",
+ "kind": "booking",
+ "intro": "A starting point for an app that takes bookings: what's on offer, the free times, a last check, and what's booked. Pick one sample for each question. The phone puts your picks together as you go.",
+ "screens": [
+  {
+   "id": "services",
+   "name": "Offers"
+  },
+  {
+   "id": "time",
+   "name": "Times"
+  },
+  {
+   "id": "check",
+   "name": "Check"
+  },
+  {
+   "id": "booked",
+   "name": "Booked"
+  }
+ ],
+ "questions": [
+  {
+   "id": "font",
+   "name": "Letters",
+   "ask": "What should its voice look like?",
+   "why": "People book when they trust you. Letters that are easy to read help with that. All of these are free to use.",
+   "sample": "words",
+   "screen": "time",
+   "options": [
+    {
+     "id": "airy",
+     "name": "Light and airy",
+     "about": "Round, open letters with plenty of room.",
+     "spec": "Outfit for everything: headings 500, words 400, buttons 600."
+    },
+    {
+     "id": "letter",
+     "name": "A kind letter",
+     "about": "A soft serif for headings, like good stationery.",
+     "spec": "Headings in Fraunces 500, the rest in Figtree 400 and 600."
+    },
+    {
+     "id": "friendly",
+     "name": "Friendly",
+     "about": "Rounded ends on every letter. Good with children and pets.",
+     "spec": "Nunito for everything: headings 800, words 400, buttons 600."
+    },
+    {
+     "id": "device",
+     "name": "The device's own",
+     "about": "No fonts to load. It looks at home on every phone.",
+     "spec": "The system-ui font stack for everything, headings at 700. No font files."
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "name": "Colors",
+   "ask": "Which colors should it wear?",
+   "why": "Calm ones suit an app where people plan their day. One color marks the time they picked.",
+   "sample": "piece",
+   "screen": "time",
+   "options": [
+    {
+     "id": "lagoon",
+     "name": "Lagoon",
+     "about": "Deep teal on morning mist, with a peach sun.",
+     "spec": "A misty page, with deep teal only for what people press or picked."
+    },
+    {
+     "id": "plum",
+     "name": "Plum",
+     "about": "Soft violet and plum, with a gold sun.",
+     "spec": "A pale violet page, with plum only for what people press or picked."
+    },
+    {
+     "id": "clay",
+     "name": "Clay",
+     "about": "Warm sand and burnt clay, with a yellow sun.",
+     "spec": "A sand page, with burnt clay only for what people press or picked."
+    }
+   ]
+  },
+  {
+   "id": "days",
+   "name": "Choosing a day",
+   "ask": "How should people find a day?",
+   "why": "A strip of days suits bookings a few days ahead. A month suits plans made further out.",
+   "sample": "days",
+   "screen": "time",
+   "options": [
+    {
+     "id": "strip",
+     "name": "This week",
+     "about": "Five days in a row. A swipe shows the next ones.",
+     "spec": "A row of five days, with the weekday over the date. It swipes to the next days."
+    },
+    {
+     "id": "month",
+     "name": "The whole month",
+     "about": "A calendar, with the full days crossed out.",
+     "spec": "A month in seven columns. Days without a free time are crossed out and can't be pressed."
+    }
+   ]
+  },
+  {
+   "id": "times",
+   "name": "Choosing a time",
+   "ask": "How should free times be shown?",
+   "why": "Only free times show, so nobody presses one that's gone.",
+   "sample": "times",
+   "screen": "time",
+   "options": [
+    {
+     "id": "grid",
+     "name": "A simple grid",
+     "about": "All the times together, three in a row.",
+     "spec": "A grid of three columns with only the free times."
+    },
+    {
+     "id": "parts",
+     "name": "Morning and afternoon",
+     "about": "The same grid, with a heading for each part of the day.",
+     "spec": "A grid of three columns under a heading for each part of the day that has free times."
+    },
+    {
+     "id": "list",
+     "name": "A list with details",
+     "about": "One in a row, with when they'll be done.",
+     "spec": "One column of rows: the time on the left, and when it will be done on the right."
+    }
+   ]
+  },
+  {
+   "id": "sky",
+   "name": "The day at a glance",
+   "ask": "Should the day have a picture?",
+   "why": "It shows how early or late the picked time is, before anyone reads the numbers.",
+   "sample": "days",
+   "screen": "time",
+   "options": [
+    {
+     "id": "arc",
+     "name": "A sun over hills",
+     "about": "The sun moves along its path to the time they pick.",
+     "spec": "A 300 by 96 drawing above the times: two hills, a dotted path for the sun, and the sun where the picked time falls between opening and closing."
+    },
+    {
+     "id": "bar",
+     "name": "A row of hours",
+     "about": "One small bar for each open hour, with theirs filled in.",
+     "spec": "A row of bars above the times, one for each open hour, with the picked hour filled with act."
+    },
+    {
+     "id": "none",
+     "name": "No picture",
+     "about": "Just the times.",
+     "spec": "Nothing above the times."
+    }
+   ]
+  },
+  {
+   "id": "cards",
+   "name": "Cards",
+   "ask": "What should hold each thing together?",
+   "why": "Cards hold the offers, the last check and each booking.",
+   "sample": "piece",
+   "screen": "booked",
+   "options": [
+    {
+     "id": "lifted",
+     "name": "A soft shadow",
+     "about": "Each card floats a little above the page.",
+     "spec": "Cards in the surface color with a soft shadow and no edge."
+    },
+    {
+     "id": "lined",
+     "name": "A thin line",
+     "about": "Flat, with a clear edge.",
+     "spec": "Cards in the surface color with a 1.5px edge in line, and no shadow."
+    },
+    {
+     "id": "tinted",
+     "name": "A pale color",
+     "about": "Flat, filled with a pale version of the main color.",
+     "spec": "Cards filled with wash, with no edge and no shadow. All their words are in ink."
+    }
+   ]
+  },
+  {
+   "id": "shape",
+   "name": "Buttons and corners",
+   "ask": "How should the things people press look?",
+   "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+   "sample": "piece",
+   "screen": "check",
+   "options": [
+    {
+     "id": "pill",
+     "name": "Round ends",
+     "about": "Buttons and chips like pebbles.",
+     "spec": "Radius 99px on buttons and chips, 22px to 24px on cards and pictures."
+    },
+    {
+     "id": "corner",
+     "name": "Square corners",
+     "about": "Barely rounded. Plain and sure of itself.",
+     "spec": "Radius 4px on buttons, chips and pictures."
+    },
+    {
+     "id": "soft",
+     "name": "Soft corners",
+     "about": "Rounded a little, like most apps people know.",
+     "spec": "Radius 12px on buttons and chips, 14px on cards and pictures."
+    }
+   ]
+  },
+  {
+   "id": "theme",
+   "name": "Light and dark",
+   "ask": "Should it have a dark look too?",
+   "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+   "sample": "piece",
+   "screen": "time",
+   "options": [
+    {
+     "id": "light",
+     "name": "Light only",
+     "about": "One look, day and night.",
+     "spec": "One light theme, whatever the device is set to."
+    },
+    {
+     "id": "dark",
+     "name": "Follow the device",
+     "about": "Light by day, and this one when the device is set to dark.",
+     "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+    }
+   ]
+  }
+ ],
+ "keep": [
+  "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+  "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+  "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+  "The app serves its own font files, and works without them.",
+  "Before the last button, people see the day, the time, how long it takes, the price and until when they can change it.",
+  "Times show in the place's own time zone, and say so when the person's device is in another one."
+ ]
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DATA=JSON.parse($('looks').textContent),PAGE=JSON.parse($('questions').textContent),Q=PAGE.questions;
+// The first option of each question is the suggested one.
+const START=Object.fromEntries(Q.map(q=>[q.id,q.options[0].id]));
+const KEY='design-'+PAGE.kind+'-'+PAGE.app;
+const EMPTY=()=>({picks:{},notes:{},overall:''});
+let state=EMPTY(),screen=PAGE.screens[0].id;
+try{state=Object.assign(state,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const current=()=>({...START,...state.picks});
+const chosen=(q,picks)=>q.options.find(o=>o.id===picks[q.id])||q.options[0];
+
+// A look holds when every option in its "when" is picked. A later look wins.
+const merged=(picks,part)=>Object.assign({},...DATA.looks.filter(l=>Object.entries(l.when||{}).every(([k,v])=>picks[k]===v)).map(l=>l[part]));
+const dress=(el,picks,shown)=>{
+ Object.entries(picks).forEach(([k,v])=>el.setAttribute('data-'+k,v));
+ Object.entries(merged(picks,'colors')).forEach(([k,v])=>el.style.setProperty('--'+k,v));
+ Object.entries(merged(picks,'sizes')).forEach(([k,v])=>el.style.setProperty('--'+k,v+'px'));
+ el.innerHTML=$('screen-'+shown).innerHTML;
+};
+const make=(tag,values={},...inside)=>{const el=Object.assign(document.createElement(tag),values);el.append(...inside);return el};
+
+const list=(picks,part,unit='')=>Object.entries(merged(picks,part)).map(([k,v])=>`${k} ${v}${unit}`).join(', ');
+// The exact values come from the data that was measured, so nobody types them again.
+const values=(q,picks)=>{
+ if(q.id==='color')return `   Colors in light: ${list({...picks,theme:'light'},'colors')}\n`;
+ if(q.id==='theme'&&picks.theme==='dark')return `   Colors in dark: ${list(picks,'colors')}\n`;
+ return '';
+};
+function spec(){
+ const picks=current(),day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+ let text=`# ${PAGE.app} design overhaul: my picks\n\nPicked on ${day} in the ${PAGE.app} design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
+ Q.forEach((q,i)=>{
+  const o=chosen(q,picks),note=(state.notes[q.id]||'').trim();
+  text+=`${i+1}. ${q.name}: ${o.name}${q.id in state.picks?'':' (not picked, use the suggested one)'}\n   ${o.spec}\n${values(q,picks)}`;
+  if(note)text+=`   My note: ${note}\n`;
+ });
+ if(state.overall.trim())text+=`\nAlso: ${state.overall.trim()}\n`;
+ return text+`\nKeep while building:\n${[...PAGE.keep,`Smallest height of what people press: ${list(picks,'sizes','px')}.`].map(k=>`- ${k}\n`).join('')}`;
+}
+
+function render(){
+ const picks=current();
+ dress($('phone'),picks,screen);
+ $('tabs').querySelectorAll('button').forEach(b=>{const on=b.value===screen;b.setAttribute('aria-pressed',on);b.classList.toggle('plain',!on)});
+ Q.forEach(q=>{
+  q.options.forEach(o=>{
+   dress($(`sample-${q.id}-${o.id}`),{...picks,[q.id]:o.id},q.sample);
+   $(`${q.id}-${o.id}`).checked=state.picks[q.id]===o.id;
+  });
+  const note=$('note-'+q.id);if(document.activeElement!==note)note.value=state.notes[q.id]||'';
+ });
+ $('count').textContent=`${Object.keys(state.picks).length} of ${Q.length} picked`;
+ $('idx').replaceChildren(...Q.map(q=>{
+  const done=q.id in state.picks;
+  return make('li',{},make('a',{href:'#q-'+q.id,className:done?'done':''},make('b',{textContent:q.name}),make('span',{textContent:done?chosen(q,picks).name:'Not picked'})));
+ }));
+ if(document.activeElement!==$('overall'))$('overall').value=state.overall;
+ $('spec').value=spec();
+}
+
+$('lede').textContent=PAGE.intro;
+$('tabs').append(...PAGE.screens.map(s=>make('button',{type:'button',className:'key',value:s.id,textContent:s.name,onclick(){screen=s.id;render()}})));
+$('qs').append(...Q.map(q=>{
+ const cards=q.options.map((o,i)=>{
+  const radio=make('input',{type:'radio',name:q.id,id:`${q.id}-${o.id}`,value:o.id,onchange(){state.picks[q.id]=o.id;screen=q.screen;save();render()}});
+  const sample=make('span',{className:'w',id:`sample-${q.id}-${o.id}`});sample.setAttribute('aria-hidden','true');
+  const top=make('span',{className:'ol'},radio,o.name);if(!i)top.append(make('span',{className:'tag',textContent:'Suggested'}));
+  return make('label',{className:'opt',htmlFor:radio.id},top,make('span',{className:'od',textContent:o.about}),make('span',{className:'pv'},sample));
+ });
+ const note=make('input',{type:'text',id:'note-'+q.id,autocomplete:'off',oninput(){state.notes[q.id]=note.value;save();$('spec').value=spec()}});
+ return make('section',{id:'q-'+q.id},
+  make('fieldset',{},make('legend',{},make('h2',{className:'qn',textContent:q.ask})),make('p',{className:'why',textContent:q.why}),make('div',{className:'opts'},...cards)),
+  make('div',{className:'note'},make('label',{htmlFor:note.id,textContent:`Note on ${q.name.toLowerCase()} (optional)`}),note));
+}));
+$('overall').oninput=()=>{state.overall=$('overall').value;save();$('spec').value=spec()};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(spec());$('msg').textContent='Copied. Paste it to Claude.'}
+ catch(e){$('spec').focus();$('spec').select();$('msg').textContent='The text below is selected: press Ctrl+C or ⌘C, or hold it and choose Copy.'}
+};
+$('reset').onclick=()=>{state=EMPTY();save();render();$('msg').textContent='Cleared. Every sample is back to the suggested look.'};
+render();
+}
+</script>
+<script>{const D=JSON.parse(document.getElementById('questions').textContent),L=JSON.parse(document.getElementById('looks').textContent);
+const base=Object.fromEntries(D.questions.map(q=>[q.id,q.options[0].id]));
+const rows=[['suggested',{}]];const n=Math.max(...D.questions.map(q=>q.options.length));
+for(let i=1;i<n;i++)rows.push(['option '+(i+1)+(i%2?' dark':''),Object.fromEntries(D.questions.map(q=>[q.id,q.id==='theme'?(i%2?'dark':'light'):q.options[i%q.options.length].id]))]);
+const w=document.createElement('div');w.style.cssText='display:grid;grid-template-columns:repeat('+D.screens.length+',340px);gap:16px;padding:16px';
+for(const[t,p]of rows)for(const s of D.screens){const el=document.createElement('div');el.className='w';el.style.minHeight='640px';el.style.width='340px';const k={...base,...p};
+Object.entries(k).forEach(([a,b])=>el.setAttribute('data-'+a,b));L.looks.filter(l=>Object.entries(l.when||{}).every(([a,b])=>k[a]===b)).forEach(l=>{Object.entries(l.colors||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b));Object.entries(l.sizes||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b+'px'))});
+el.innerHTML=document.getElementById('screen-'+s.id).innerHTML;w.append(el)}
+document.querySelector('main').replaceWith(w)}</script></body>
+</html>

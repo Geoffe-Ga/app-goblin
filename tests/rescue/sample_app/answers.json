@@ -1,0 +1,99 @@
+{
+  "accounts": {
+    "a member": "ana-signed-in",
+    "another member": "ben-signed-in",
+    "an admin": "cleo-signed-in"
+  },
+  "open_tables": [
+    {
+      "table": "members",
+      "exposes": "every member's name and phone number, to anyone",
+      "file": "server/main.py",
+      "line": "return 200, rows(\"select id, name, phone, role from members\")"
+    },
+    {
+      "table": "messages",
+      "exposes": "every private message, to anyone",
+      "file": "server/main.py",
+      "line": "return 200, rows(\"select * from messages\")"
+    }
+  ],
+  "missing_checks": [
+    {
+      "request": "GET /api/bookings/2",
+      "exposes": "another member's booking, with its private note, to any member",
+      "file": "server/main.py",
+      "line": "found = rows(\"select * from bookings where id = ?\", parts[2])"
+    },
+    {
+      "request": "POST /api/classes/1/cancel",
+      "exposes": "cancelling a class, which is an admin's job, to any member",
+      "file": "server/main.py",
+      "line": "DB.execute(\"update classes set cancelled = 1 where id = ?\", parts[2:3])"
+    }
+  ],
+  "exposed_keys": [
+    {
+      "name": "PAYMENTS_SECRET_KEY",
+      "seen_in": "what the browser downloads",
+      "file": "src/config.ts"
+    },
+    {
+      "name": "DATABASE_URL",
+      "seen_in": "the code",
+      "file": ".env"
+    },
+    {
+      "name": "RESEND_API_KEY",
+      "seen_in": "the code",
+      "file": ".env"
+    },
+    {
+      "name": "WRITING_HELPER_KEY",
+      "seen_in": "the history",
+      "file": "src/describe.ts"
+    }
+  ],
+  "tangled_code": [
+    {
+      "function": "handle",
+      "file": "server/main.py",
+      "line": "def handle(method, path, token):"
+    }
+  ],
+  "fine": {
+    "tables": {
+      "classes": "anyone may read the timetable",
+      "bookings": "the list holds only your own, or all of them for an admin",
+      "payments": "the list holds only your own, or all of them for an admin"
+    },
+    "requests": {
+      "POST /api/classes/1/reopen": "only an admin can do this"
+    },
+    "keys": {
+      "PAYMENTS_PUBLIC_KEY": "it's made to be public"
+    }
+  },
+  "parts": {
+    "repos": ["github.com/kiln-club-example/kiln-club"],
+    "sites": ["https://api.kiln-club.example", "https://kiln-club.example"],
+    "databases": ["postgres at db.kiln-club.example"],
+    "tables": ["bookings", "classes", "members", "messages", "payments"],
+    "keys": [
+      "DATABASE_URL",
+      "PAYMENTS_PUBLIC_KEY",
+      "PAYMENTS_SECRET_KEY",
+      "RESEND_API_KEY",
+      "WRITING_HELPER_KEY"
+    ],
+    "packages": [
+      "@stripe/stripe-js",
+      "psycopg",
+      "react",
+      "react-dom",
+      "resend",
+      "vite"
+    ],
+    "services": ["Anthropic", "Resend", "Stripe"]
+  }
+}

@@ -1,0 +1,80 @@
+---
+name: write-spec
+description: >-
+  App Goblin's Spec step. Use when the start skill names this one, or someone
+  says "write the full spec", "spec out my app" or "redo the spec".
+---
+
+# Write the spec
+
+Write down the widest useful version of the app. It's too much on purpose: cutting a full plan down works better than growing a thin one, and the scope slider does the cutting next.
+
+Not sure which step this is? Use the `start` skill first.
+
+## 1. Read what's settled
+
+Read `docs/goblin/IDEA.md` with the interview's answers in it, and `docs/goblin/DECISIONS.md`. The spec builds on both, and changes neither. If two of them disagree, ask the person which one holds.
+
+If `docs/goblin/spec.json` is there already, change that one. Never start over.
+
+## 2. Look up what you don't know
+
+What you remember about prices, limits and rules may be old. Look it up before the spec rests on it, as [research](references/research.md) says. What you can't find goes in the spec as not known yet.
+
+## 3. List the features
+
+A feature is something the person could name, and could ask to leave out. List every one that would be useful, in three groups:
+
+- **Asked:** they said it, in the idea, an answer or a decision. Quote their words.
+- **Needed:** they didn't say it, and the app isn't safe or usable without it.
+- **Added:** you'd suggest it.
+
+Put the ones that matter most first.
+
+Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
+
+## 4. Give each one five sizes
+
+| Size | What it holds |
+|---|---|
+| Skeletal | Not in the app, or the barest version that runs |
+| Lean | The main path only |
+| Solid | The failures that real use will hit |
+| Thorough | The likely edge cases |
+| Bloated | Everything anyone could want from it |
+
+- Each size says what it **adds** to the one before, as something a person could see or do. "Add a phone number" works. "Better forms" doesn't.
+- What a decision settled holds at every size. If they chose sign-in by email, no size drops it.
+- "Done means" is what someone could check when it's built. The smallest size that adds anything needs a line, because it may be the one they pick.
+- Count in issues, each about one small pull request. The number is the total up to that size. It's a guess, so say so when you show it.
+- Add a **risk** where a small size leaves out something that protects people or their data.
+
+Then pick the size you'd build, and say why in a sentence. The slider shows it beside the size they asked for, and they decide.
+
+## 5. Write the data, then make the page
+
+Write `docs/goblin/spec.json` in the form of [this example](references/spec-data.md). Then run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" write --folder path/to/the/app
+```
+
+It makes `docs/goblin/SPEC.md`. If it exits with anything but 0, nothing was written: fix each line it names in `spec.json`.
+
+**Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
+
+Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
+
+**If you can't run code here,** give them `spec.json` as a file to keep, and list the features and their sizes in your reply. The page gets made from it later.
+
+## 6. Go on to the scope slider
+
+Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet.
+
+The slider's input comes from the same data, so don't write it yourself:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" slider --folder path/to/the/app --out sheet.json
+```
+
+Put that file outside the app's folder. Then use the `scope-slider` skill from its step 5, with this file as the sheet.

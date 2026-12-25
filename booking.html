@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nia&#x27;s Corner design choices</title>
+<title>Spoke &amp; Chain design choices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Fraunces:opsz,wght@9..144,500&amp;family=Nunito:wght@400;600;800&amp;family=Outfit:wght@400;500;600&amp;display=swap">
@@ -33,7 +33,7 @@ fieldset{border:0;margin:0;padding:0}
 legend{padding:0;float:left;width:100%}
 .qn{margin:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.01em}
 .why{clear:both;margin:6px 0 18px;color:var(--dim);max-width:44em}
-.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
 .opt{display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--card);cursor:pointer}
 .opt:hover{border-color:var(--edge)}
 .opt:has(input:checked){border-color:var(--fg);box-shadow:0 0 0 1.5px var(--fg);background:var(--glow)}
@@ -43,8 +43,8 @@ legend{padding:0;float:left;width:100%}
 .opt:has(input:checked) .tag{color:var(--fg)}
 .od{color:var(--dim);font-size:.95rem;line-height:1.45}
 .opt:has(input:checked) .od{color:var(--fg)}
-.pv{display:block;height:348px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
-.pv>.w{min-height:100%;zoom:.8}
+.pv{display:block;height:316px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
+.pv>.w{min-height:100%;zoom:.76}
 .note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
 .note label{color:var(--dim);font-size:1rem}
 .note input{flex:1 1 260px;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card)}
@@ -53,7 +53,7 @@ legend{padding:0;float:left;width:100%}
 .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
 .tabs .key{padding:6px 14px}
 .phone{width:min(100%,384px);margin:0 auto;padding:10px;border-radius:46px;background:#1d1e1b;box-shadow:0 0 0 1.5px var(--edge)}
-.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px}
+.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px;scrollbar-width:none}
 .cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:16px;color:var(--dim)}
 .out h2{margin:0 0 6px;font-size:1.6rem}
 .out label{display:block;margin-top:16px;color:var(--dim);font-size:1rem}
@@ -159,7 +159,7 @@ position:relative;display:flex;flex-direction:column;background:var(--paper);col
 <symbol id="sky" viewBox="0 0 300 96"><path class="hill1" d="M0 84c50-22 96-20 146-6s100 8 154-10v28H0z"/><path class="hill2" d="M0 92c70-18 120-4 180-2s90-10 120-8v14H0z"/><path class="track" d="M16 80C70 4 230 4 284 80"/><circle class="sun" cx="102" cy="33" r="11"/><path class="ray" d="M102 14v-5M102 57v-5M83 33h-5M126 33h-5M88.5 19.5L85 16M119 50l-3.5-3.5M88.5 46.5L85 50M119 16l-3.5 3.5"/></symbol>
 </svg>
 <template id="screen-services">
-<div class="bar"><span class="brand">Nia&#x27;s Corner</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
+<div class="bar"><span class="brand">Spoke &amp; Chain</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
 <div class="pad">
 <p class="h">What does your bike need?</p>
 <div class="offers">
@@ -194,7 +194,7 @@ position:relative;display:flex;flex-direction:column;background:var(--paper);col
 </div>
 </template>
 <template id="screen-booked">
-<div class="bar"><span class="brand">Nia&#x27;s Corner</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
+<div class="bar"><span class="brand">Spoke &amp; Chain</span><span class="round"><svg class="ic"><use href="#i-person"/></svg></span></div>
 <div class="pad">
 <span class="tick"><svg class="ic"><use href="#i-check"/></svg></span>
 <p class="h">See you Tuesday at 10:30</p>
@@ -205,7 +205,7 @@ position:relative;display:flex;flex-direction:column;background:var(--paper);col
 </div>
 </template>
 <template id="screen-words">
-<div class="bar"><span class="brand">Nia&#x27;s Corner</span></div>
+<div class="bar"><span class="brand">Spoke &amp; Chain</span></div>
 <div class="pad">
 <p class="h">When suits you?</p>
 <p>Pick a time, and bring the bike by. We'll text you when it's ready.</p>
@@ -240,7 +240,7 @@ position:relative;display:flex;flex-direction:column;background:var(--paper);col
 
 <main class="main">
   <header class="intro">
-    <h1>How should Nia&#x27;s Corner look?</h1>
+    <h1>How should Spoke &amp; Chain look?</h1>
     <p class="lede" id="lede"></p>
     <p class="small">The words, prices and pictures in the samples are made up. Every color pair and button size in them was measured, in light and in dark.</p>
     <ul class="idx" id="idx"></ul>
@@ -452,7 +452,7 @@ position:relative;display:flex;flex-direction:column;background:var(--paper);col
 </script>
 <script type="application/json" id="questions">
 {
- "app": "Nia's Corner",
+ "app": "Spoke & Chain",
  "kind": "booking",
  "intro": "A starting point for an app that takes bookings: what's on offer, the free times, a last check, and what's booked. Pick one sample for each question. The phone puts your picks together as you go.",
  "screens": [

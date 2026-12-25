@@ -1,0 +1,176 @@
+"""Install the Claude reviewer in an app's repo."""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates" / "review"
+TARGETS = {
+    "claude-review.yml.tmpl": ".github/workflows/claude-review.yml",
+    "review-rules.md.tmpl": ".github/review-rules.md",
+    "gather.sh.tmpl": "scripts/review/gather.sh",
+    "post.sh.tmpl": "scripts/review/post.sh",
+    "set_rules_aside.sh.tmpl": "scripts/review/set_rules_aside.sh",
+    "set_status.sh.tmpl": "scripts/review/set_status.sh",
+    "verdict.py.tmpl": "scripts/review/verdict.py",
+}
+ONE_LINE = re.compile(r"[^\x00-\x1f\x7f\"\\]{1,100}")
+ON = re.compile(r"(['\"]?)on\1\s*:")
+ENTRY = re.compile(r"(?=[\s-])(?P<space>\s*)(?:-\s+)?['\"]?(?P<name>[^\s'\":]+)")
+BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
+
+BAD_APP_NAME = "the app's name must be one line with no quotes"
+BAD_CI_NAME = "the checks' name must be one line with no quotes"
+BAD_BRANCH = "the main branch has a name this can't use"
+NOT_A_REPO = "{} isn't a repo"
+NO_CHECKS = "there's no workflow named {} that runs on pull requests"
+OUTSIDE = "{} leads outside the repo"
+CHANGED = "these files are already there and differ: {}"
+
+
+class CannotInstallError(ValueError):
+    """The reviewer can't be installed, and the message says why."""
+
+
+class Settings(NamedTuple):
+    """What differs from one app to the next."""
+
+    app_name: str
+    ci_workflow: str
+    main_branch: str
+
+
+def render(settings: Settings) -> dict[str, str]:
+    """Return each file's place in the app and its text."""
+    for pattern, value, problem in (
+        (ONE_LINE, settings.app_name, BAD_APP_NAME),
+        (ONE_LINE, settings.ci_workflow, BAD_CI_NAME),
+        (BRANCH, settings.main_branch, BAD_BRANCH),
+    ):
+        if not pattern.fullmatch(value):
+            raise CannotInstallError(problem)
+    values = {
+        f"__{field.upper()}__": value for field, value in settings._asdict().items()
+    }
+    # One pass, so a value that looks like a blank is never filled in itself.
+    blank = re.compile("|".join(values))
+    return {
+        target: blank.sub(
+            lambda found: values[found[0]],
+            (TEMPLATES / template).read_text(encoding="utf-8"),
+        )
+        for template, target in TARGETS.items()
+    }
+
+
+def top_entries(block: list[str]) -> set[str]:
+    """Return the names at the top level of the YAML block these lines open with."""
+    entries = []
+    for line in filter(str.strip, block):
+        entry = ENTRY.match(line)
+        if entry is None:
+            break
+        entries.append((entry["space"], entry["name"]))
+    # Deeper lines are settings of an entry, such as a trigger's branches.
+    return {name for space, name in entries if space == entries[0][0]}
+
+
+def triggers(workflow: str) -> set[str]:
+    """Return what starts a workflow, however its `on` is written.
+
+    That's a word, a list or a map. Python's own library can't read YAML.
+    """
+    lines = [re.sub(r"(^|\s)#.*", "", line) for line in workflow.splitlines()]
+    start = next((n for n, line in enumerate(lines) if ON.match(line)), None)
+    if start is None:
+        return set()
+    if beside := ON.sub("", lines[start]).strip():
+        return set(re.findall(r"\w+", beside))
+    return top_entries(lines[start + 1 :])
+
+
+def has_checks(repo: Path, name: str) -> bool:
+    """Tell whether a workflow with this name runs on pull requests."""
+    title = re.compile(rf"^name:\s*(['\"]?){re.escape(name)}\1\s*(#.*)?$", re.MULTILINE)
+    texts = (
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in (repo / ".github" / "workflows").glob("*.y*ml")
+    )
+    return any(
+        title.search(text) and "pull_request" in triggers(text) for text in texts
+    )
+
+
+def check_repo(repo: Path, ci_workflow: str) -> None:
+    """Refuse a place where the review could never run or would land elsewhere."""
+    if not (repo / ".git").exists():
+        raise CannotInstallError(NOT_A_REPO.format(repo))
+    if not has_checks(repo, ci_workflow):
+        raise CannotInstallError(NO_CHECKS.format(ci_workflow))
+    for name in TARGETS.values():
+        if not (repo / name).resolve().is_relative_to(repo.resolve()):
+            raise CannotInstallError(OUTSIDE.format(name))
+
+
+def write(repo: Path, files: dict[str, bytes]) -> None:
+    """Write the files, and let the scripts among them run."""
+    for name, content in files.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        if path.suffix == ".sh":
+            path.chmod(0o755)
+
+
+def install(repo: Path, settings: Settings, *, replace: bool = False) -> list[str]:
+    """Write the reviewer's files and return the ones that changed.
+
+    Raises:
+        CannotInstallError: Something is in the way. Nothing was written.
+    """
+    files = {name: text.encode() for name, text in render(settings).items()}
+    check_repo(repo, settings.ci_workflow)
+    there = {
+        name: (repo / name).read_bytes() for name in files if (repo / name).exists()
+    }
+    to_write = {name: new for name, new in files.items() if there.get(name) != new}
+    differ = sorted(to_write.keys() & there.keys())
+    if differ and not replace:
+        raise CannotInstallError(CHANGED.format(", ".join(differ)))
+    write(repo, to_write)
+    return list(to_write)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Install the reviewer and say what comes next."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("repo", type=Path)
+    parser.add_argument("--app-name", required=True)
+    parser.add_argument("--ci-workflow", default="CI")
+    parser.add_argument("--main-branch", default="main")
+    parser.add_argument(
+        "--replace", action="store_true", help="replace files that differ"
+    )
+    options = parser.parse_args(argv)
+    settings = Settings(options.app_name, options.ci_workflow, options.main_branch)
+    try:
+        written = install(options.repo, settings, replace=options.replace)
+    except CannotInstallError as error:
+        print(f"Nothing was installed: {error}", file=sys.stderr)
+        return 1
+    if not written:
+        print("The reviewer is already installed.")
+        return 0
+    for name in written:
+        print(f"Wrote {name}")
+    print(
+        "The review starts once these files are on "
+        f"{settings.main_branch} and the token is saved."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
