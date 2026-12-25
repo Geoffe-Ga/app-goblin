@@ -36,7 +36,7 @@ def started_work(client: Client, repo: str) -> Task | None:
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
-    return _red_main(client, repo) or _open_pull(client, repo)
+    return red_main(client, repo) or _open_pull(client, repo)
 
 
 def next_issue(client: Client, repo: str, work: list[Any]) -> Task:
@@ -155,7 +155,7 @@ def _close(backlog: Backlog, epic: int) -> Task:
     )
 
 
-def _red_main(client: Client, repo: str) -> Task | None:
+def red_main(client: Client, repo: str) -> Task | None:
     """Return the newest commit on the main branch if its checks failed."""
     try:
         found = client.request("GET", f"/repos/{repo}/commits/HEAD")
