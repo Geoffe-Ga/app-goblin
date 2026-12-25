@@ -2,6 +2,7 @@
 
     plan    write the page that says what people get, what's counted and for how long
     start   put the test in the app, after the person's yes to that page
+    read    add what the app's log says, and say what the test shows so far
     stop    take it out again, so that everyone gets today's version
 
 It works on an app that "deploy.py launch" opened to real people, and on one page.
@@ -17,7 +18,16 @@ from pathlib import Path
 
 from goblin.approvals.source import ApprovalError
 from goblin.deploy.record import RecordError
-from goblin.design.ab import Plan, TrialError, start, stop, write_plan
+from goblin.design.ab import (
+    Plan,
+    TrialError,
+    read_trial,
+    save_trial,
+    start,
+    stop,
+    write_plan,
+)
+from goblin.design.ab_result import add_log, read_result
 from goblin.safety.secrets import GitError
 
 ASK = "Show the person {}, whole, and ask for their yes."
@@ -59,13 +69,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--message", required=True, help="the id or time of the person's yes"
     )
     starting.set_defaults(run=run_start)
+    reading = commands.add_parser("read", help="say what the test shows so far")
+    reading.add_argument(
+        "--log",
+        type=Path,
+        action="append",
+        default=[],
+        help="a file with the app's log, to add its numbers first",
+    )
+    reading.set_defaults(run=run_read)
     stopping = commands.add_parser("stop", help="take the test out of the app")
     stopping.set_defaults(run=run_stop)
-    for command in (planning, starting, stopping):
+    for command in (planning, starting, reading, stopping):
         command.add_argument(
             "--folder", type=Path, required=True, help="the app's folder"
         )
-    for command in (starting, stopping):
+    for command in (starting, reading, stopping):
         command.add_argument(
             "--date",
             type=date.fromisoformat,
@@ -95,6 +114,16 @@ def run_start(options: argparse.Namespace) -> list[str]:
     """Start the test, and name what changed."""
     written = start(options.folder, options.message, options.date)
     return [*(f"Wrote {name}" for name in written), SEND]
+
+
+def run_read(options: argparse.Namespace) -> list[str]:
+    """Keep the numbers from the logs, then say what they show."""
+    trial = read_trial(options.folder)
+    for log in options.log:
+        trial = add_log(trial, log.read_text(encoding="utf-8", errors="replace"))
+    if options.log:
+        save_trial(options.folder, trial)
+    return read_result(trial, options.date)
 
 
 def run_stop(options: argparse.Namespace) -> list[str]:

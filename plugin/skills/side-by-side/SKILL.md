@@ -1,6 +1,6 @@
 ---
 name: side-by-side
-description: Use when people using a live app should settle a design choice, or to stop such a test.
+description: Use when people using a live app should settle a design choice, or to read or stop such a test.
 ---
 
 # Side by side
@@ -66,9 +66,23 @@ It adds the code that picks a version and counts, with its own tests. Put the se
 
 Don't change that page while the test runs, and never look for a winner early.
 
-## 5. Stop it
+## 5. Read it
 
-The person can stop any day, for any reason. So can you, when the app breaks for one of the two halves.
+The numbers are in the app's log, and Railway throws old logs away after a few days, 7 on its Hobby plan. So once a week, save the log since the last time to a file. With tools for Railway, get it yourself. Without them, ask the person to open the service, then its newest deployment, then its logs, and to share them. Then run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/side_by_side.py" read --folder PATH_TO_REPO --log FILE --date TODAY
+```
+
+It adds the numbers to `docs/goblin/side-by-side.json`. Reading the same log twice counts nobody twice. Send that file in a pull request.
+
+- **"Can't tell yet":** pass that on, and how many people it still needs. Don't work out who's ahead yourself, not even when they ask. Say that you'd be guessing, and that the plan settled the number so that luck can't pick.
+- **"Don't go by this test":** stop it and look for the mistake in the app.
+- **An answer:** give all of it, with what it doesn't show. Then say what you'd do and leave the choice with them. The better number isn't an order: they may like the other one more, or have a reason that no count can see.
+
+## 6. Stop it
+
+Stop as soon as there's an answer. The person can also stop any day, for any reason, and so can you when the app breaks for one of the two halves.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/side_by_side.py" stop --folder PATH_TO_REPO --date TODAY
