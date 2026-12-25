@@ -9,7 +9,7 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from goblin.rescue.checks.registry_pages import Hole, find_npm_holes, read_page
+from goblin.rescue.checks.registry_pages import Hole, License, find_npm_holes, read_page
 from goblin.rescue.checks.result import Leak, Result, name_places
 from goblin.rescue.checks.versions import Versions, read_npm, read_pypi, tidy
 from goblin.rescue.files import App, Place
@@ -68,6 +68,8 @@ class Lookup:
         if self._key(name) in self._versions.elsewhere:
             self._ask(f"{name} isn't from {self.label}, so it wasn't looked up.")
             return False
+        if name in self._versions.mirrored:
+            return False
         version = next(iter(self._versions.installed.get(self._key(name), {})), "")
         try:
             page = read_page(self._registry, name, version, self._fetch)
@@ -81,7 +83,9 @@ class Lookup:
             return False
         if not page.has_version:
             problems.append(f"{self.label} has no version {version} of {name}.")
-        if not page.has_license:
+        if page.license is License.IN_A_FILE:
+            problems.append(f"{name} keeps its license in a file. Read it before use.")
+        elif page.license is License.MISSING:
             problems.append(
                 f"{name} doesn't say what its license is, so nobody was given leave to "
                 "use it. Ask its authors, or use another."
@@ -94,7 +98,12 @@ class Lookup:
         """Say which packages weren't checked, or not for published holes."""
         for reason, missed in self._unanswered.items():
             self._ask(f"{self.label} couldn't be asked about {_few(missed)}: {reason}.")
-        known = {*self._versions.installed, *self._versions.elsewhere}
+        if mirrored := sorted(self._versions.mirrored.intersection(names)):
+            self._ask(
+                f"This app installs through a mirror of {self.label}. Nobody looked up "
+                f"{_few(mirrored)}, because the mirror's packages can be different."
+            )
+        known = {*self._versions.installed, *self._versions.elsewhere, *mirrored}
         tools = self._versions.tools
         gaps = [n for n in sorted(names) if self._key(n) not in known | tools]
         if gaps:

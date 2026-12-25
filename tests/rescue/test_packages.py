@@ -170,7 +170,6 @@ def test_a_version_that_isnt_there_is_said(tmp_path: Path) -> None:
         ({"license": {"type": "ISC"}}, True),
         ({"licenses": [{"type": "MIT"}, {"type": "GPL"}]}, True),
         ({"license": "UNLICENSED"}, False),
-        ({"license": "SEE LICENSE IN terms.txt"}, False),
         ({"license": ""}, False),
         ({"license": {}}, False),
         ({"licenses": [{}]}, False),
@@ -506,3 +505,47 @@ def test_a_registry_that_refuses_one_page_is_asked_on(tmp_path: Path) -> None:
     check(tmp_path, wants(glaze="1.0.0", wheel="2.0.0"), registries)
 
     assert registries.asked == ["glaze/1.0.0", "wheel/2.0.0"]
+
+
+def test_a_license_in_a_file_has_to_be_read(tmp_path: Path) -> None:
+    """The package does give one, and nobody knows what it says yet."""
+    page = {"license": "SEE LICENSE IN terms.txt"}
+
+    result = check(tmp_path, wants(glaze="1.0.0"), Registries({"glaze/1.0.0": page}))
+
+    assert result.unsure == ["glaze keeps its license in a file. Read it before use."]
+
+
+def test_an_alias_is_asked_about_by_its_real_name(tmp_path: Path) -> None:
+    """The package with the alias's name can be somebody else's."""
+    files = lock(alias={"name": "glaze", "version": "1.0.0", "resolved": REAL})
+    registries = Registries({})
+
+    check(tmp_path, files, registries)
+
+    assert registries.versions == [{"glaze": ["1.0.0"]}]
+
+
+def test_an_app_that_installs_through_a_mirror_gets_one_line(tmp_path: Path) -> None:
+    """The mirror's packages aren't always the ones on npm."""
+    names = ["pot-a", "pot-b", "pot-c", "pot-d", "pot-e", "pot-f"]
+    home = "https://npm.kiln-club.example"
+    files = wants(**dict.fromkeys(names, "^1.0.0")) | lock(
+        **{
+            name: {"version": "1.0.0", "resolved": f"{home}/{name}/-/{name}-1.0.0.tgz"}
+            for name in [*names, "deeper"]
+        }
+    )
+    registries = Registries({})
+
+    result = check(tmp_path, files, registries)
+
+    assert not registries.asked
+    assert not registries.versions
+    assert result == Result(
+        unsure=[
+            "This app installs through a mirror of npm. Nobody looked up pot-a, pot-b, "
+            "pot-c, pot-d, pot-e and 1 more, because the mirror's packages can be "
+            "different."
+        ]
+    )
