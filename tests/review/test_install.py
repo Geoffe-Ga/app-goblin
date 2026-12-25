@@ -7,11 +7,39 @@ from typing import Any
 
 import pytest
 import yaml
-from install_review import TARGETS, CannotInstallError, Settings, install, main, render
+from install_review import (
+    TARGETS,
+    CannotInstallError,
+    Settings,
+    install,
+    main,
+    render,
+    triggers,
+)
 
 ROOT = Path(__file__).parent.parent.parent
 WORKFLOW = ".github/workflows/claude-review.yml"
 CI = "name: CI\non:\n  pull_request:\n"
+JOBS = "\njobs:\n  pull_request:\n    runs-on: ubuntu-latest\n"
+STARTS = [
+    "on: pull_request",
+    "on: [push, pull_request]",
+    "'on': ['push', \"pull_request\"]  # both",
+    "on:\n  - push\n  - pull_request",
+    "on:\n- push\n- pull_request",
+    "on:\n  push:\n    branches: [x]\n\n  # and\n  pull_request:\n    branches: [x]",
+    '"on":\r\n    pull_request:\r\n    push:',
+]
+NEVER_STARTS = [
+    "on: push  # not pull_request",
+    "on: pull_request_target",
+    "on: [push, pull_request_target]",
+    "on:\n  push:\n  # pull_request:",
+    "on:\n  pull_request_target:\n    branches: [main]",
+    "on:\n  push:\n    branches:\n      - pull_request",
+    "on:",
+    "env:\n  on: pull_request",
+]
 OURS = Settings(app_name="App Goblin", ci_workflow="CI", main_branch="main")
 
 
@@ -146,6 +174,30 @@ def test_a_review_that_would_never_start_is_refused(
     workflow.unlink()
     if checks:
         workflow.write_text(checks, encoding="utf-8")
+
+    with pytest.raises(CannotInstallError, match="named CI that runs on pull requests"):
+        install(app, OURS)
+
+
+@pytest.mark.parametrize("start", STARTS)
+def test_each_way_to_start_on_pull_requests_is_read(app: Path, start: str) -> None:
+    """GitHub accepts a word, a list or a map."""
+    text = f"name: CI\n{start}{JOBS}"
+    (app / ".github/workflows/ci.yml").write_bytes(text.encode())
+
+    assert install(app, OURS)
+    # YAML reads a bare `on` as true.
+    workflow = yaml.safe_load(text)
+    real = workflow.get("on") or workflow[True]
+    assert triggers(text) == ({real} if isinstance(real, str) else set(real))
+
+
+@pytest.mark.parametrize("start", NEVER_STARTS)
+def test_only_naming_pull_requests_is_not_enough(app: Path, start: str) -> None:
+    """The review would wait for checks that never run on a pull request."""
+    (app / ".github/workflows/ci.yml").write_text(
+        f"name: CI\n{start}{JOBS}", encoding="utf-8"
+    )
 
     with pytest.raises(CannotInstallError, match="named CI that runs on pull requests"):
         install(app, OURS)
