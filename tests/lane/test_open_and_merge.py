@@ -196,9 +196,11 @@ def test_a_push_during_the_merge_stops_it(
     pull = filed.pull(2)
     pull.pass_checks()
 
-    def decide_then_push(client: Client, repo: str, number: int) -> dict[str, Any]:
+    def decide_then_push(
+        client: Client, repo: str, number: int, **given: Any
+    ) -> dict[str, Any]:
         """Let somebody push right after the gate's yes."""
-        answer = decide(client, repo, number)
+        answer = decide(client, repo, number, **given)
         pull.commit = "ef" * 20
         return answer
 

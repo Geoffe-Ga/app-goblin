@@ -3,6 +3,7 @@
 import base64
 import re
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
@@ -95,6 +96,8 @@ class FakeApp(FakeRepo):
     has_checks: bool = True
     has_reviewer: bool = True
     is_duet: bool = True
+    # The folder with the plan, as the main branch has it.
+    plan: Path | None = None
     # Where the branches are, for the tests that push for real.
     origin: Repo | None = None
     said: list[dict[str, Any]] = field(default_factory=list)
@@ -195,6 +198,8 @@ class FakeApp(FakeRepo):
             runs = self._runs(inner, query)
             listed = {"total_count": len(runs), "workflow_runs": runs}
             return Answer(body=listed if is_first else listed | {"workflow_runs": []})
+        if inner.startswith("/contents/docs/goblin/"):
+            return self._read_plan(inner.rpartition("/")[2])
         if inner.startswith("/collaborators/"):
             is_owner = inner == "/collaborators/o/permission"
             return Answer(body={"permission": "admin" if is_owner else "read"})
@@ -206,6 +211,13 @@ class FakeApp(FakeRepo):
             f"/contents/{WORKFLOW}": {"content": held},
         }
         return Answer(body=fixed[inner]) if inner in fixed else None
+
+    def _read_plan(self, name: str) -> Answer:
+        """Return one file of the plan, the way GitHub packs it."""
+        path = self.plan / "docs/goblin" / name if self.plan else None
+        if not path or not path.is_file():
+            return Answer(404, {"message": "Not Found"})
+        return Answer(body={"content": base64.b64encode(path.read_bytes()).decode()})
 
     def _branches(self, start: str) -> list[dict[str, str]]:
         """List each branch whose name starts like this."""
