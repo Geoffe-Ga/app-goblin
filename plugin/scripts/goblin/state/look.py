@@ -2,8 +2,9 @@
 
 import base64
 import re
+from collections.abc import Iterable, Iterator
 from http import HTTPStatus
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from goblin.github.client import Client, GitHubError
@@ -20,6 +21,30 @@ ANSWERS = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
+# An app shows itself in its first two levels: a file that lists its packages, or
+# code. Loose web pages don't count, because decision sheets are web pages.
+APP_FILES = frozenset(
+    {
+        "Cargo.toml",
+        "Dockerfile",
+        "Gemfile",
+        "build.gradle",
+        "build.gradle.kts",
+        "composer.json",
+        "go.mod",
+        "index.html",
+        "package.json",
+        "pom.xml",
+        "pubspec.yaml",
+        "pyproject.toml",
+        "requirements.txt",
+    }
+)
+CODE = re.compile(
+    r".+\.(?:c|cpp|cs|dart|go|java|jsx?|kt|php|py|rb|rs|svelte|swift|tsx?|vue)"
+)
+LEVELS = 2
+
 
 def look_in_folder(folder: Path) -> Found:
     """Read the planning files in docs/goblin, or loose in the folder itself.
@@ -34,7 +59,8 @@ def look_in_folder(folder: Path) -> Found:
         kept = folder
     files = frozenset(name for name in PLANNING_FILES if _holds_words(kept / name))
     idea = (kept / "IDEA.md").read_bytes() if "IDEA.md" in files else b""
-    return Found(files, _has_answers(idea), ".git" in names)
+    half_built = _unplanned(files) and _holds_code(_paths_in(folder))
+    return Found(files, _has_answers(idea), ".git" in names, half_built)
 
 
 def look_in_repo(client: Client, repo: str) -> Found:
@@ -49,7 +75,32 @@ def look_in_repo(client: Client, repo: str) -> Found:
     address = f"/repos/{repo}/contents/{PLANNING_FOLDER}"
     files = _files_on_github(client, address)
     idea = _bytes_on_github(client, address) if "IDEA.md" in files else b""
-    return Found(files, _has_answers(idea), has_repo=True)
+    half_built = _unplanned(files) and _holds_code(_paths_on_github(client, repo))
+    return Found(files, _has_answers(idea), True, half_built)
+
+
+def _unplanned(files: frozenset[str]) -> bool:
+    """Say whether no goblin planned this. A stray SPEC.md can be the app's own."""
+    return files.isdisjoint({"IDEA.md", "DECISIONS.md"})
+
+
+def _holds_code(paths: Iterable[str]) -> bool:
+    """Say whether any of these files, named from the top, belongs to an app."""
+    found = (PurePosixPath(path) for path in paths)
+    return any(
+        path.name in APP_FILES or CODE.fullmatch(path.name)
+        for path in found
+        if len(path.parts) <= LEVELS and not path.parts[0].startswith(".")
+    )
+
+
+def _paths_in(folder: Path) -> Iterator[str]:
+    """Name the files in a folder and in the folders right under it."""
+    for path in folder.iterdir():
+        inside = path.iterdir() if path.is_dir() else (path,)
+        yield from (
+            each.relative_to(folder).as_posix() for each in inside if each.is_file()
+        )
 
 
 def _holds_words(path: Path) -> bool:
@@ -84,11 +135,28 @@ def _files_on_github(client: Client, address: str) -> frozenset[str]:
     )
 
 
+def _paths_on_github(client: Client, repo: str) -> list[str]:
+    """Name every file on the default branch.
+
+    GitHub cuts the list of a huge repo short. That's fine here, because the part
+    it does send is more than enough to show that there's code.
+    """
+    tree = client.request("GET", f"/repos/{repo}/git/trees/HEAD?recursive=1")
+    try:
+        return [each["path"] for each in tree["tree"] if each["type"] == "blob"]
+    except (KeyError, TypeError) as error:
+        raise GitHubError(HTTPStatus.OK, "can't read the list of files") from error
+
+
 def _bytes_on_github(client: Client, address: str) -> bytes:
     """Return what IDEA.md holds."""
     answer: Any = client.request("GET", f"{address}/IDEA.md")
     try:
         # GitHub breaks the text into lines, which the decoder skips.
-        return base64.b64decode(answer["content"])
+        idea = base64.b64decode(answer["content"])
     except (KeyError, TypeError, ValueError) as error:
         raise GitHubError(HTTPStatus.OK, "can't read IDEA.md in it") from error
+    if not idea:
+        # GitHub leaves the text out of a file over 1 MB.
+        raise GitHubError(HTTPStatus.OK, "IDEA.md is too big to read")
+    return idea
