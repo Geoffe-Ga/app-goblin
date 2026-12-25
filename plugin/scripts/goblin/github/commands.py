@@ -10,6 +10,8 @@ from typing import Any
 from goblin.github.client import Client
 from goblin.github.repo import repo_name
 
+FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
+WRONG_COMMIT = "write the full commit, 40 letters and digits"
 WRONG_NUMBER = "write a number from 1 up"
 UNREADABLE = "can't read text from {}"
 
@@ -18,10 +20,17 @@ Run = Callable[[Client, argparse.Namespace], Any]
 
 
 def number(text: str) -> int:
-    """Accept the number of an issue or a pull request."""
+    """Accept a whole number, like that of an issue or a pull request."""
     if not re.fullmatch(r"[1-9][0-9]*", text):
         raise argparse.ArgumentTypeError(WRONG_NUMBER)
     return int(text)
+
+
+def full_commit(text: str) -> str:
+    """Accept one exact commit, because a branch or a short name can move."""
+    if not FULL_COMMIT.fullmatch(text):
+        raise argparse.ArgumentTypeError(WRONG_COMMIT)
+    return text
 
 
 def text_from(path: str) -> str:

@@ -8,6 +8,7 @@ import json
 import os
 import sys
 
+from goblin.github.checks import add_check_commands
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_command
 from goblin.github.issues import add_issue_commands, add_label_commands
@@ -26,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_issue_commands(commands.add_parser("issue", help="work on issues"))
     add_label_commands(commands.add_parser("label", help="work on labels"))
+    add_check_commands(commands.add_parser("check", help="read checks and logs"))
     return parser
 
 
