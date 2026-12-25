@@ -71,6 +71,19 @@ def test_an_open_pull_request_comes_before_the_next_issue(
     assert answer["why"] == "Pull request #7 is open."
 
 
+def test_a_pull_request_by_a_bot_is_finished_too(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The goblin may work with a bot's key."""
+    put_on_github(fake, {})
+    bot = {"author_association": "NONE", "user": {"type": "Bot"}}
+    put_pulls_on_github(fake, [{"number": 7} | bot])
+
+    answer = ask(capsys, "--repo", "o/r", api=fake.url)
+
+    assert answer["step"] == "Open pull request"
+
+
 @pytest.mark.parametrize(
     "changes", [{"draft": True}, {"author_association": "NONE"}], ids=str
 )
