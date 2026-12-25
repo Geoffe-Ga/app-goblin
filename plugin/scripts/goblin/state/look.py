@@ -33,6 +33,12 @@ ANSWERS = re.compile(
 WAITING = "## Interview answers, waiting for a yes"
 WAITS = re.compile(rf"^{re.escape(WAITING)}(?=\r?$)", re.MULTILINE)
 
+# What the app would hold that could hurt people, and how far the advice on it is.
+SENSITIVE = re.compile(
+    r"^- \*\*A\d+\. Sensitive data:\*\* (?P<words>.+ Advice: (?P<advice>[a-z ]+)\.)",
+    re.MULTILINE,
+)
+
 # An app shows itself in its first two levels: a file that lists its packages, or
 # code. Loose web pages don't count, because decision sheets are web pages.
 APP_FILES = frozenset(
@@ -72,7 +78,14 @@ def look_in_folder(folder: Path) -> Found:
     files = frozenset(name for name in PLANNING_FILES if _holds_words(kept / name))
     idea = (kept / "IDEA.md").read_bytes() if "IDEA.md" in files else b""
     half_built = _unplanned(files) and _holds_code(_paths_in(folder))
-    return Found(files, _has_answers(idea), ".git" in names, half_built, _waits(idea))
+    return Found(
+        files,
+        _has_answers(idea),
+        ".git" in names,
+        half_built,
+        _waits(idea),
+        _sensitive(idea),
+    )
 
 
 def look_in_repo(client: Client, repo: str) -> Found:
@@ -88,7 +101,9 @@ def look_in_repo(client: Client, repo: str) -> Found:
     files = _files_on_github(client, address)
     idea = bytes_on_github(client, f"{address}/IDEA.md") if "IDEA.md" in files else b""
     half_built = _unplanned(files) and _holds_code(_paths_on_github(client, repo))
-    return Found(files, _has_answers(idea), True, half_built, _waits(idea))
+    return Found(
+        files, _has_answers(idea), True, half_built, _waits(idea), _sensitive(idea)
+    )
 
 
 def _unplanned(files: frozenset[str]) -> bool:
@@ -131,6 +146,12 @@ def _has_answers(idea: bytes) -> bool:
 def _waits(idea: bytes) -> bool:
     """Say whether IDEA.md has answers that the person hasn't agreed to yet."""
     return WAITS.search(idea.decode("utf-8", errors="replace")) is not None
+
+
+def _sensitive(idea: bytes) -> str | None:
+    """Return what IDEA.md says about sensitive data, if the app would hold any."""
+    found = SENSITIVE.search(idea.decode("utf-8", errors="replace"))
+    return found["words"] if found else None
 
 
 def _files_on_github(client: Client, address: str) -> frozenset[str]:
