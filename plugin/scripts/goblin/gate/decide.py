@@ -1,0 +1,73 @@
+"""Ask all six merge rules about one commit. Only six times yes is safe.
+
+The rules are in docs/goblin/SPEC.md, under "How merging stays trustworthy".
+"""
+
+from collections.abc import Sequence
+from typing import Any
+
+from goblin.gate.parts import NOT_CHECKED, YES, Answer, PullRequest, Rule
+from goblin.gate.risk import leaves_the_gate_alone, no_risky_change
+from goblin.gate.rules import (
+    closes_an_approved_issue,
+    every_check_passed,
+    nothing_is_in_the_way,
+)
+from goblin.github.client import Client, HelperError, pick
+
+NOT_BUILT = "App Goblin can't check this rule yet."
+
+
+def not_built(_client: Client, _pull: PullRequest) -> Answer:
+    """Stand in for a rule that a later version brings."""
+    return Answer(NOT_CHECKED, NOT_BUILT)
+
+
+RULES: tuple[tuple[str, Rule], ...] = (
+    ("It closes an approved issue.", closes_an_approved_issue),
+    ("Every check passed on this commit.", every_check_passed),
+    ("The newest review of this commit agrees.", not_built),
+    (
+        "It has no conflict, and every comment on the code has an answer.",
+        nothing_is_in_the_way,
+    ),
+    ("It makes no risky change that nobody agreed to.", no_risky_change),
+    ("It leaves the rules, the workflows and the gate alone.", leaves_the_gate_alone),
+)
+
+
+def decide(
+    client: Client,
+    repo: str,
+    number: int,
+    rules: Sequence[tuple[str, Rule]] = RULES,
+) -> dict[str, Any]:
+    """Return safe or not, the commit that was judged, and each rule's reason.
+
+    Raises:
+        GitHubError: The pull request itself couldn't be read.
+    """
+    found = client.request("GET", f"/repos/{repo}/pulls/{number}")
+    head = pick(found, "head")["head"]
+    pull = PullRequest(repo, number, pick(head, "sha")["sha"])
+    answers = [_ask(rule, client, pull) for _, rule in rules]
+    return {
+        "repo": repo,
+        "pull_request": number,
+        "commit": pull.commit,
+        "safe": all(answer.answer == YES for answer in answers),
+        "rules": [
+            {"rule": place, "about": about} | answer._asdict()
+            for place, ((about, _), answer) in enumerate(
+                zip(rules, answers, strict=True), 1
+            )
+        ],
+    }
+
+
+def _ask(rule: Rule, client: Client, pull: PullRequest) -> Answer:
+    """Ask one rule. One that can't find out hasn't said yes."""
+    try:
+        return rule(client, pull)
+    except HelperError as error:
+        return Answer(NOT_CHECKED, str(error))
