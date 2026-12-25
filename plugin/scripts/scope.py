@@ -22,6 +22,7 @@ from goblin.scope.brief import read_brief
 from goblin.scope.choices import Scope, change, read_scope, settle
 from goblin.scope.pages import (
     list_breaks,
+    list_changed,
     list_leaving,
     list_open_notes,
     list_risks,
@@ -108,6 +109,8 @@ def report(scope: Scope, rest: tuple[str, ...] = ()) -> str:
     parts = {
         f"Nobody touched these sliders, so each size is {say_start(scope)}. Say so "
         "when you ask for the yes:": list_untouched(scope),
+        "The sizes of these features changed after they chose. Say what's new in "
+        "each one when you ask for the yes:": list_changed(scope),
         "The app does this today, and it would go. Name each one when you ask for the "
         "yes:": list_leaving(scope),
         "These sizes are smaller than what they asked for. Say so first when you ask "

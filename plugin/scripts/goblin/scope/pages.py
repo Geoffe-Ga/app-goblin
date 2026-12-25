@@ -36,6 +36,11 @@ LEAVING_INTRO = (
     "using it, so each one goes only after your yes to that change."
 )
 CUT_INTRO = "These are cut on purpose. Nobody adds one back without your yes."
+CHANGED = "changed since"
+CHANGED_INTRO = (
+    f'Where it says "{CHANGED}", the sizes of that feature changed after this one was '
+    "chosen. [The spec](SPEC.md) says what it holds now."
+)
 PICK, AS_IT_IS = "App Goblin's pick", "as it is today"
 START_INTRO = (
     'Where it says "{start}", nobody touched that slider. A yes to this page covers '
@@ -104,6 +109,8 @@ def write_scope(scope: Scope) -> str:
     ]
     if list_untouched(scope):
         parts.append(START_INTRO.format(start=start))
+    if list_changed(scope):
+        parts.append(CHANGED_INTRO)
     parts += _say_what_is_built(scope)
     if short := list_short(scope):
         parts += ["## What falls short of what you asked for", _bullets(short)]
@@ -149,6 +156,15 @@ def list_untouched(scope: Scope) -> list[str]:
         f"{each.feature.name} ({each.feature.id}): {each.stop}"
         for each in scope.choices
         if not each.is_chosen
+    ]
+
+
+def list_changed(scope: Scope) -> list[str]:
+    """Name each size whose feature got other sizes after it was chosen."""
+    return [
+        f"{each.feature.name} ({each.feature.id}): {each.stop}"
+        for each in scope.choices
+        if each.is_changed
     ]
 
 
@@ -205,8 +221,9 @@ def _say_what_is_built(scope: Scope) -> Iterator[str]:
 
 
 def _say_size(choice: Choice, start: str) -> str:
-    """Name a size, and say when nobody chose it."""
-    return choice.stop if choice.is_chosen else f"{choice.stop}, {start}"
+    """Name a size, and say when nobody chose it or it changed since."""
+    said = choice.stop if choice.is_chosen else f"{choice.stop}, {start}"
+    return f"{said}, {CHANGED}" if choice.is_changed else said
 
 
 def _is_in(choice: Choice) -> bool:

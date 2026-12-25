@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 import scope
 
-from tests.scope.conftest import apply, data, page
+from tests.scope.conftest import apply, change, data, page
 
 HOW = "Only the leader adds songs now."
 
@@ -53,10 +53,41 @@ def test_a_note_that_changed_a_size_keeps_every_choice(
     assert [each["size"] for each in after] == [each["size"] for each in before]
     assert "- Nobody else can add a song.\n" in page(scoped, "SPEC.md")
     assert f"not me **Settled:** {HOW}\n" in page(scoped, "SCOPE.md")
+    assert "| The song list | Lean, changed since | 5 |" in page(scoped, "SCOPE.md")
+    assert 'Where it says "changed since", ' in page(scoped, "SCOPE.md")
     said = capsys.readouterr().out
+    assert (
+        "in each one when you ask for the yes:\n- The song list (songs): Lean\n" in said
+    )
     assert "about 9 pieces of work" in said
     assert "- Printing: My favorite | really\n" in said
     assert "Only the leader, please." not in said
+
+
+def test_a_changed_size_stays_marked_until_they_choose_again(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Settling another note doesn't make it one they saw."""
+    edit(scoped, add_to_songs)
+    settle(scoped, "--feature", "songs")
+
+    settle(scoped, "--feature", "print")
+    assert "Lean, changed since" in page(scoped, "SCOPE.md")
+
+    capsys.readouterr()
+    assert change(scoped, "songs", "Lean") == 0
+    assert "changed since" not in page(scoped, "SCOPE.md")
+    assert "changed after they chose" not in capsys.readouterr().out
+
+
+def test_a_changed_id_that_no_feature_has_is_named(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A typo would look like a spec that doesn't fit."""
+    edit(scoped, add_to_songs)
+
+    assert settle(scoped, "--changed", "songz") == 1
+    assert "No feature is called songz. There are: songs, " in capsys.readouterr().err
 
 
 def test_the_note_below_the_sliders_can_change_several_features(

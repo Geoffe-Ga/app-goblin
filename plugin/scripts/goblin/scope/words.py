@@ -42,6 +42,8 @@ _SOMEONE = """
     undo upload uploads watch watches write writes
 """
 TECHNOLOGY, SOMEONE = (frozenset(text.split()) for text in (_TECHNOLOGY, _SOMEONE))
+# Whoever something is for doesn't say what they could do with it.
+FOR_SOMEONE = re.compile(r"\bfor (?:(?:all|any|each|every|our|the|your) )?\w+")
 WORD = re.compile(r"[a-z0-9]+(?:\.[a-z]+)*")
 
 
@@ -49,9 +51,10 @@ def names_only_technology(line: str) -> bool:
     """Say whether a line names technology, and nobody who uses it or what they do.
 
     A line without a word that's surely technology always passes, so "A table for
-    two" does too.
+    two" does too. It can be wrong both ways: "A Docker image that the team runs"
+    passes, and "A database of plants" doesn't.
     """
-    words = set(WORD.findall(line.lower()))
+    words = set(WORD.findall(FOR_SOMEONE.sub("", line.lower())))
     return bool(words & TECHNOLOGY) and not words & SOMEONE
 
 

@@ -16,7 +16,8 @@ NO_NOTE = "They wrote nothing {}, so there's nothing to settle."
 class Choice:
     """The size that one feature gets, and what the person wrote beside it.
 
-    A settled note says what was done about it.
+    A settled note says what was done about it. It's changed when the feature
+    got other sizes after they chose.
 
     Nobody touched it while is_chosen is false. It stands where the slider started
     then: at the goblin's pick, or at what the app does today.
@@ -27,6 +28,7 @@ class Choice:
     note: str = ""
     is_chosen: bool = True
     settled: str = ""
+    is_changed: bool = False
 
     @property
     def size(self) -> Size:
@@ -91,6 +93,7 @@ def as_data(scope: Scope) -> dict[str, Any]:
                 "chosen": choice.is_chosen,
                 "note": choice.note,
                 "settled": choice.settled,
+                "changed": choice.is_changed,
                 "version": scope.spec.version_of(choice.feature),
             }
             for choice in scope.choices
@@ -103,36 +106,21 @@ def as_data(scope: Scope) -> dict[str, Any]:
 def read_scope(app: Path, spec: Spec, changed: tuple[str, ...] = ()) -> Scope:
     """Return the choices that were saved.
 
-    The sizes of a changed feature may be other ones than they chose from.
+    The sizes of a changed feature may be other ones than they chose from. The choice
+    says so then.
 
     Raises:
-        SpecError: There are none, or they don't fit the spec as it is now.
+        SpecError: There are none, they don't fit the spec as it is now, or a changed ID
+            is one that no feature has.
         OSError: They can't be read.
     """
+    for each in changed:
+        _check_id(spec, each)
     path = scope_path(app)
     try:
         held = json.loads(path.read_text(encoding="utf-8"))
-        features = {feature.id: feature for feature in spec.features}
-        scope = Scope(
-            spec=spec,
-            choices=tuple(
-                Choice(
-                    feature=features[each["id"]],
-                    stop=_known(each["size"]),
-                    note=str(each["note"]),
-                    is_chosen=each["chosen"] is True,
-                    settled=str(each["settled"]),
-                )
-                for each in held["features"]
-            ),
-            note=str(held["note"]),
-            settled=str(held["settled"]),
-        )
-        stale = {
-            each["id"]
-            for each in held["features"]
-            if each["version"] != spec.version_of(features[each["id"]])
-        }
+        stale = _find_stale(held, spec)
+        scope = _build(held, spec, stale)
     except FileNotFoundError as error:
         raise SpecError(f"There's no {path}. Nobody chose the sizes yet.") from error
     except (ValueError, KeyError, TypeError) as error:
@@ -146,15 +134,50 @@ def read_scope(app: Path, spec: Spec, changed: tuple[str, ...] = ()) -> Scope:
     return scope
 
 
+def _find_stale(held: dict[str, Any], spec: Spec) -> set[str]:
+    """Return the ID of each feature whose sizes changed since they chose."""
+    versions = {feature.id: spec.version_of(feature) for feature in spec.features}
+    return {
+        each["id"]
+        for each in held["features"]
+        if each["version"] != versions[each["id"]]
+    }
+
+
+def _build(held: dict[str, Any], spec: Spec, stale: set[str]) -> Scope:
+    """Turn the saved data into the choices."""
+    features = {feature.id: feature for feature in spec.features}
+    return Scope(
+        spec=spec,
+        choices=tuple(
+            Choice(
+                feature=features[each["id"]],
+                stop=_known(each["size"]),
+                note=str(each["note"]),
+                is_chosen=each["chosen"] is True,
+                settled=str(each["settled"]),
+                is_changed=each["id"] in stale or each.get("changed") is True,
+            )
+            for each in held["features"]
+        ),
+        note=str(held["note"]),
+        settled=str(held["settled"]),
+    )
+
+
 def change(scope: Scope, feature: str, stop: str) -> Scope:
     """Return the scope with another size for one feature.
 
     Raises:
         SpecError: No feature has that ID.
     """
-    _check_id(scope, feature)
+    _check_id(scope.spec, feature)
     choices = tuple(
-        replace(each, stop=stop, is_chosen=True) if each.feature.id == feature else each
+        (
+            replace(each, stop=stop, is_chosen=True, is_changed=False)
+            if each.feature.id == feature
+            else each
+        )
         for each in scope.choices
     )
     return replace(scope, choices=choices)
@@ -174,7 +197,7 @@ def settle(scope: Scope, feature: str | None, how: str) -> Scope:
         if not scope.note:
             raise SpecError(NO_NOTE.format("below the sliders"))
         return replace(scope, settled=how)
-    _check_id(scope, feature)
+    _check_id(scope.spec, feature)
     choices = []
     for each in scope.choices:
         if each.feature.id != feature:
@@ -186,9 +209,9 @@ def settle(scope: Scope, feature: str | None, how: str) -> Scope:
     return replace(scope, choices=tuple(choices))
 
 
-def _check_id(scope: Scope, feature: str) -> None:
+def _check_id(spec: Spec, feature: str) -> None:
     """Refuse an ID that no feature has."""
-    known = [choice.feature.id for choice in scope.choices]
+    known = [each.id for each in spec.features]
     if feature not in known:
         raise SpecError(
             f"No feature is called {feature}. There are: {', '.join(known)}."
