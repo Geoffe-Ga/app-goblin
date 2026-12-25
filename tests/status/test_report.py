@@ -10,15 +10,7 @@ from goblin.status.report import THEIR_PART
 
 from tests.github.fake import Answer, FakeGitHub, set_pages
 from tests.state.apps import DECIDED, IDEA, INTERVIEWED, SCOPED
-from tests.status.apps import (
-    DESIGNED,
-    DONE,
-    LAUNCHED,
-    OPEN,
-    App,
-    put_app,
-    sign_in,
-)
+from tests.status.apps import DESIGNED, DONE, LAUNCHED, OPEN, App, put_app, sign_in
 
 SALON = "o/salon"
 QUIET = "Nothing is open. The main branch passes its checks."
