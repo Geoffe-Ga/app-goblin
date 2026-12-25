@@ -372,5 +372,5 @@ def test_making_the_repo_waits_for_a_yes_and_teaches_one_idea() -> None:
     text = SKILL.read_text(encoding="utf-8")
 
     assert "it takes a yes in their own message" in text
-    assert "next_idea.py\" setup --folder" in text
+    assert 'next_idea.py" setup --folder' in text
     assert "](../../references/teaching.md)" in text
