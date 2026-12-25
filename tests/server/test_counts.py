@@ -16,6 +16,7 @@ from starlette.testclient import TestClient
 
 from app_goblin import __version__, counts, server
 from app_goblin.counts import KEEP, NO_FILE, NOT_SAVED, Counts, main, read_counts, today
+from app_goblin.limits import CALLS_A_MINUTE
 from tests.server.test_server import CALL, call_with, stopped_clock
 
 DAY = date(2026, 1, 2)
@@ -127,10 +128,10 @@ def test_nothing_is_counted_unless_the_owner_turns_it_on(
 def test_a_flood_is_not_counted(file: Path) -> None:
     """A call that's told to slow down costs no write."""
     with TestClient(server.create_app(clock=stopped_clock)) as http:
-        for _ in range(63):
+        for _ in range(CALLS_A_MINUTE + 3):
             call_with(http, {})
 
-    assert [number for *_, number in read_counts(file)] == [60]
+    assert [number for *_, number in read_counts(file)] == [CALLS_A_MINUTE]
 
 
 def test_only_calls_of_a_tool_count(file: Path) -> None:
@@ -196,6 +197,21 @@ def test_a_slow_disk_holds_up_nobody_else() -> None:
         return await slow
 
     assert asyncio.run(serve()) == {"tool": "answered"}
+
+
+def test_a_call_in_another_shape_is_still_answered(file: Path) -> None:
+    """If the library ever changes what it hands over, only the count is lost."""
+
+    async def answer(_: object) -> dict[str, Any]:
+        return {"answered": True}
+
+    check = server.count_calls(Counts(file, TOOLS, "1.2.3"))
+    call = SimpleNamespace(
+        method="tools/call", params=SimpleNamespace(name="next_step")
+    )
+
+    assert asyncio.run(check(cast("Any", call), answer)) == {"answered": True}
+    assert not file.exists()
 
 
 def test_the_privacy_page_says_what_the_file_holds() -> None:

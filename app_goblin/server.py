@@ -10,7 +10,7 @@ import logging
 import os
 import time
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -113,8 +113,8 @@ def count_calls(counts: Counts) -> ServerMiddleware[Any]:
     async def check(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
     ) -> HandlerResult:
-        if ctx.method == "tools/call":
-            await asyncio.to_thread(counts.add, (ctx.params or {}).get("name"))
+        if ctx.method == "tools/call" and isinstance(ctx.params, Mapping):
+            await asyncio.to_thread(counts.add, ctx.params.get("name"))
         return await call_next(ctx)
 
     return check
