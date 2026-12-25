@@ -6,6 +6,7 @@ import shlex
 from pathlib import Path
 
 import approvals
+import check_back
 import cost_note
 import deploy
 import pytest
@@ -22,7 +23,12 @@ COMMAND = re.compile(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/(\w+)\.py" (.*)
 
 def fill(words: str) -> str:
     """Put a value where a script wants more than a name."""
-    return A_COMMIT.sub("0" * 40, words).replace("DOLLARS", "5")
+    return (
+        A_COMMIT.sub("0" * 40, words)
+        .replace("DOLLARS", "5")
+        .replace("--worth-file FILE", f"--worth-file {__file__}")
+        .replace("YYYY-MM-DD", "2027-03-25")
+    )
 
 
 @pytest.fixture(name="text")
@@ -54,6 +60,7 @@ def test_every_command_is_one_the_scripts_take(text: str) -> None:
     parsers = {
         "deploy": deploy.build_parser(),
         "cost_note": cost_note.build_parser(["railway"]),
+        "check_back": check_back.build_parser(),
         "approvals": approvals.build_parser(),
         "next_idea": next_idea,
     }
@@ -99,8 +106,8 @@ def test_a_build_ends_with_one_link_for_feedback() -> None:
     """It comes once, after the launch, and warns that everybody can read it."""
     text = (PAGES / "launch.md").read_text(encoding="utf-8")
     link = "https://github.com/Geoffe-Ga/app-goblin/issues/new"
-    _, opening, after = text.partition("## 4. Open it")
-    closing, _, rest = after.partition("## 5.")
+    _, opening, after = text.partition(". Open it\n")
+    closing, _, rest = after.partition("\n## ")
 
     assert opening
     assert closing.count(link) == 1

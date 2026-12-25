@@ -166,3 +166,32 @@ def test_the_last_epic_has_nothing_after_it(
 
     assert (answer["next_epic"], answer["next_issue"]) == (None, None)
     assert answer["why"] == "No issue here is open."
+
+
+def test_the_end_says_what_the_epic_used(filed: FakeApp, run: Ask, note: Path) -> None:
+    """The person hears it with what comes next. Halfway there's nothing to sum up."""
+    assert run("hand-over", 1, "--note", note, "--halfway")["used"] is None
+    for issue in (2, 3):
+        pull = filed.pull(issue)
+        pull.pass_checks()
+        pull.changes |= {"state": "closed", "merged_at": "2026-01-01T12:00:00Z"}
+    finish(filed, 2, 3)
+
+    used = run("hand-over", 1, "--note", note)["used"]
+
+    assert used.startswith("Epic #1 took 2 issues and 12 hours, from its first")
+    assert "Claude plan it used isn't known" in used
+
+
+def test_an_epic_that_nobody_can_sum_up_still_ends(
+    filed: FakeApp, run: Ask, note: Path
+) -> None:
+    """Its issues were closed by hand, so there's nothing to count."""
+    finish(filed, 2, 3)
+
+    answer = run("hand-over", 1, "--note", note)
+
+    assert answer["closed"] is True
+    assert answer["used"].startswith(
+        "What the epic used couldn't be counted. No merged pull request closes"
+    )

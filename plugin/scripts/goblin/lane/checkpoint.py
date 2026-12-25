@@ -21,6 +21,7 @@ from goblin.lane.clone import (
     refuse_other_repo,
     refuse_secrets,
 )
+from goblin.lane.outgoing import refuse_workflows
 from goblin.lane.rules import RefusedError, branch_of
 from goblin.safety.secrets import GitError, run_git
 
@@ -75,11 +76,12 @@ def start(client: Client, repo: str, clone: Path, issue: int) -> dict[str, Any]:
     if _count_missing(clone, f"refs/heads/{branch}", f"--remotes={REMOTE}"):
         raise RefusedError(ONLY_HERE.format(branch))
     pushed, saved = _on_github(clone, branch), _on_github(clone, f"{branch}{SAVED}")
+    older = None
     # A push takes everything along. If the saved work is still there after one, the
     # thread stopped right in between.
     if saved and _count_missing(clone, pushed, saved):
         _remember(clone, branch, saved)
-        saved = ""
+        older, saved = saved, ""
     git(
         clone,
         "switch",
@@ -94,7 +96,12 @@ def start(client: Client, repo: str, clone: Path, issue: int) -> dict[str, Any]:
         git(clone, "reset", "--quiet", "--mixed", "HEAD~1")
         _remember(clone, branch, saved)
     loose = git(clone, "status", "--porcelain").splitlines()
-    return {"branch": branch, "is_new": not (saved or pushed), "unfinished": len(loose)}
+    return {
+        "branch": branch,
+        "is_new": not (saved or pushed),
+        "unfinished": len(loose),
+        "passed_over": older,
+    }
 
 
 def save(
@@ -103,15 +110,17 @@ def save(
     """Put everything in the folder on GitHub, and leave the folder as it is.
 
     Raises:
-        RefusedError: A key would go out, or GitHub holds work that isn't here.
+        RefusedError: A key could get out, or GitHub holds work that isn't here.
         HelperError: GitHub failed.
     """
-    branch = find_branch(repo, clone, look_at_repo(client, repo)["default_branch"])
+    main = str(look_at_repo(client, repo)["default_branch"])
+    branch = find_branch(repo, clone, main)
     issue = LANE.fullmatch(branch)
     if not issue:
         raise RefusedError(NOT_A_LANE.format(branch))
     commit = _commit_all(clone, MESSAGE.format(issue[1]))
     refuse_secrets(clone, commit, settled)
+    refuse_workflows(clone, main, commit)
     _replace_save(clone, branch, commit)
     _remember(clone, branch, commit)
     return {"saved": f"{branch}{SAVED}", "commit": commit}
@@ -133,6 +142,18 @@ def drop_save(clone: Path, branch: str) -> None:
     if _on_github(clone, f"{branch}{SAVED}"):
         _replace_save(clone, branch, "")
         git(clone, "update-ref", "-d", _known(branch))
+
+
+def clear_save(clone: Path, issue: int) -> str | None:
+    """Take away what was saved for a merged issue. Return its branch if that failed."""
+    branch = f"{branch_of(issue)}{SAVED}"
+    try:
+        git(clone, "fetch", "--quiet", "--prune", REMOTE)
+        if _on_github(clone, branch):
+            git(clone, "push", "--quiet", "--delete", REMOTE, f"refs/heads/{branch}")
+    except RefusedError:
+        return branch
+    return None
 
 
 def _commit_all(clone: Path, message: str) -> str:

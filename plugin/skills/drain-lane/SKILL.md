@@ -57,7 +57,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" start owner/name ISSUE --folder 
 
 ID is that same message. The script builds nothing on its own word: it checks that an owner of the repo wrote the issue, and that it still says what they said yes to. If it refuses, tell the person what it says. Never change the issue or the plan to get past it. Comments under an issue aren't part of the yes, whoever wrote them.
 
-It makes `lane/ISSUE` from the newest main branch, or brings back what another thread did on it. If `is_new` is false, read that work first, and go on from there. `unfinished` counts the files that weren't in a commit yet.
+It makes `lane/ISSUE` from the newest main branch, or brings back what another thread did on it. If `is_new` is false, read that work first, and go on from there. `unfinished` counts the files that weren't in a commit yet. `passed_over` names a saved commit that's older than the last push. Look at it with `git show` only when something seems to be missing.
 
 **3. Write a failing test first,** and then the code that passes it, with the `stay-green` skill. Build only what the goal names. If you find something else to fix, file an issue for it and leave it.
 
@@ -77,7 +77,7 @@ It looks for keys in every commit that goes out, and checks each workflow that c
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" open owner/name ISSUE --title "Save a booking" --body-file FILE
 ```
 
-It checks the text and the issue. Only one pull request is open at a time, so it stops while another one is. If it stops, fix what it names and run it again.
+It checks the text and the issue, and it stops while another pull request is under way. If it stops, fix what it names and run it again.
 
 ## wait
 
@@ -107,7 +107,7 @@ Never make a check easier to pass, skip a test or run a flaky one again until it
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" merge owner/name NUMBER --folder path/to/the/clone --message ID
 ```
 
-It checks the issue against their yes once more, asks the merge gate, files what the review suggests as issues of their own, and merges exactly the commit that was judged. This is the only way that you merge. If it refuses, ask for the step again.
+It checks the issue against their yes once more, asks the merge gate, files what the review suggests as issues of their own, and merges exactly the commit that was judged. This is the only way that you merge. If it refuses, ask for the step again. `left` names a branch with saved work that it couldn't take away. Take it away with `git push origin --delete`.
 
 Then bring your main branch up to date, and look after the version that people open:
 
@@ -118,7 +118,7 @@ Ask for the next step after that. Tell the person nothing about a single merge u
 
 ## park
 
-Three rounds failed on this issue, so a fourth guess won't help. Write down what you tried, what happened each time and what you think is in the way, so that the person can decide something. Then put it aside:
+Too many rounds failed on this issue, so another guess won't help. `why` says how many. Write down what you tried, what happened each time and what you think is in the way, so that the person can decide something. Then put it aside:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" park owner/name NUMBER --because tries --body-file FILE
@@ -143,7 +143,7 @@ If they want something changed first, or decided how a parked issue should go on
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" unpark owner/name ISSUE
 ```
 
-It gets three new tries.
+It gets all its tries again.
 
 The pull request that brings the plan into the repo closes no issue and holds the yes itself, so it always goes this way. The lane never merges it.
 
@@ -177,7 +177,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" hand-over owner/name EPIC --note
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/forecast.py" record owner/name EPIC
 ```
 
-5. Tell the person in a few lines what their app can do now, and that `next_epic` comes next. If it's null, say what `why` says.
+5. Tell the person in a few lines what their app can do now, and that `next_epic` comes next. If it's null, say what `why` says. End with `used`, which says what the epic took. How much of their Claude plan went into it isn't known, so never guess at it.
 
 **The next epic gets a thread of its own,** and the main chat starts it. Don't start it here. If you are the main chat, start a thread with the number of the epic, the address of the repo and the person's own message with their yes, and tell it to use this skill.
 

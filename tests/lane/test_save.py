@@ -7,7 +7,7 @@ import pytest
 from tests.lane.conftest import Ask
 from tests.lane.fake_app import FakeApp
 from tests.lane.test_open_and_merge import TEXT, options
-from tests.lane.test_push import on_github
+from tests.lane.test_push import WORKFLOW, on_github
 from tests.lane.test_step import PAUSE
 from tests.safety.git_repo import STRIPE, Repo
 
@@ -55,7 +55,12 @@ def test_a_new_thread_finishes_what_the_last_one_began(
     assert (found["step"], found["started"]) == ("build", "lane/2-saved")
     assert "holds work on it already" in found["why"]
     started = run("start", 2, "--folder", other.root)
-    assert started == {"branch": "lane/2", "is_new": False, "unfinished": 2}
+    assert started == {
+        "branch": "lane/2",
+        "is_new": False,
+        "unfinished": 2,
+        "passed_over": None,
+    }
     assert read(other) == read(clone)
     assert other.git("log", "--format=%s", "-1") == "Change"
 
@@ -117,6 +122,40 @@ def test_a_key_isnt_saved_either(run: Ask, clone: Repo) -> None:
     assert not on_github(clone, "lane/2-saved")
 
 
+def test_a_workflow_that_isnt_safe_isnt_saved(run: Ask, clone: Repo) -> None:
+    """It isn't in a commit yet, and it's checked all the same."""
+    folder = clone.root / ".github/workflows"
+    folder.mkdir(parents=True)
+    unsafe = WORKFLOW.format("actions/checkout@v7")
+    (folder / "ci.yml").write_text(unsafe, encoding="utf-8")
+
+    assert "line 6" in run("save", "--folder", clone.root, code=4)
+    assert not on_github(clone, "lane/2-saved")
+
+
+def test_a_merge_leaves_no_saved_work_behind(
+    filed: FakeApp, run: Ask, clone: Repo
+) -> None:
+    """The issue is done, so nobody goes on from there."""
+    run("save", "--folder", clone.root)
+    filed.pull(2).pass_checks()
+
+    assert run("merge", 101)["left"] == []
+    assert not on_github(clone, "lane/2-saved")
+
+
+def test_a_branch_that_cant_be_taken_away_is_named(
+    filed: FakeApp, run: Ask, clone: Repo
+) -> None:
+    """The merge is done by then, so it can't fail any more."""
+    run("save", "--folder", clone.root)
+    filed.pull(2).pass_checks()
+    assert filed.origin
+    filed.origin.git("config", "receive.denyDeletes", "true")
+
+    assert run("merge", 101)["left"] == ["lane/2-saved"]
+
+
 @pytest.mark.parametrize("command", ["save", "push"])
 def test_work_from_another_thread_is_never_lost(
     run: Ask, clone: Repo, command: str
@@ -139,12 +178,12 @@ def test_a_thread_killed_right_after_a_push_goes_by_the_push(
 ) -> None:
     """The saved work is older then, and the next push takes it away."""
     write(clone, "a.py", "BLUE = 1\n")
-    run("save", "--folder", clone.root)
+    saved = run("save", "--folder", clone.root)["commit"]
     clone.commit(a_py="BLUE = 2\n")
     clone.git("push", "--quiet", "origin", "lane/2")
 
     other = new_machine(clone)
-    run("start", 2, "--folder", other.root)
+    assert run("start", 2, "--folder", other.root)["passed_over"] == saved
     assert read(other)["a.py"] == "BLUE = 2\n"
 
     other.commit(b_py="RED = 1\n")

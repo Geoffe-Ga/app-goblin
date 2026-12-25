@@ -100,25 +100,25 @@ def measure(client: Client, repo: str, epic: int) -> Took:
         NotFinishedError: It has no issues, one is still open, or none was built.
         HelperError: GitHub failed, or part of a list is missing.
     """
-    issues = _read_finished(client, repo, epic)
-    pulls = _find_merged(client, repo, issues)
-    if not pulls:
-        raise NotFinishedError(
-            f"No merged pull request closes an issue of epic #{epic}, so there's "
-            "nothing to learn from it."
-        )
+    issues = read_finished(client, repo, epic)
+    pulls = find_merged(client, repo, epic, issues)
     return Took(
         repo=int(pick(client.request("GET", f"/repos/{repo}"), "id")["id"]),
         epic=epic,
-        size=len(issues & set().union(*(closes(pull, repo) for pull in pulls))),
-        days=_count_days(pulls),
-        checks=sum(_count_checks(client, repo, pull) for pull in pulls),
-        reviews=sum(_count_reviews(client, repo, pull) for pull in pulls),
+        size=count_built(repo, issues, pulls),
+        days=count_days(pulls),
+        checks=sum(count_checks(client, repo, pull) for pull in pulls),
+        reviews=sum(count_reviews(client, repo, pull) for pull in pulls),
     )
 
 
-def _read_finished(client: Client, repo: str, epic: int) -> set[int]:
-    """Return the epic's issues, when every one of them is closed."""
+def read_finished(client: Client, repo: str, epic: int) -> set[int]:
+    """Return the epic's issues, when every one of them is closed.
+
+    Raises:
+        NotFinishedError: It has no issues, or one is still open.
+        HelperError: GitHub failed, or part of a list is missing.
+    """
     work = [each for each in read_epic(client, repo, epic).children if is_work(each)]
     if not work:
         raise NotFinishedError(f"#{epic} has no issues linked to it on GitHub.")
@@ -128,7 +128,12 @@ def _read_finished(client: Client, repo: str, epic: int) -> set[int]:
     return {int(each["number"]) for each in work}
 
 
-def _count_days(pulls: list[Any]) -> float:
+def count_built(repo: str, issues: set[int], pulls: list[Any]) -> int:
+    """Count the issues that a pull request built. One can close without any work."""
+    return len(issues & set().union(*(closes(pull, repo) for pull in pulls)))
+
+
+def count_days(pulls: list[Any]) -> float:
     """Return the days from the first pull request to the last merge.
 
     It's rounded up to a minute or two, so nothing takes no time.
@@ -172,18 +177,29 @@ def _read(client: Client, home: str) -> tuple[str, str | None]:
     return held.decode("utf-8", errors="replace"), version
 
 
-def _find_merged(client: Client, repo: str, issues: set[int]) -> list[Any]:
-    """Return each merged pull request that closes one of these issues."""
+def find_merged(client: Client, repo: str, epic: int, issues: set[int]) -> list[Any]:
+    """Return each merged pull request that closes one of an epic's issues.
+
+    Raises:
+        NotFinishedError: There's none, so nothing was built.
+        HelperError: GitHub failed, or part of a list is missing.
+    """
     # All of them, because an open one that closes meanwhile would move the others.
     path = f"/repos/{repo}/pulls"
-    return [
+    found = [
         pull
         for pull in read_all(client, path, state="all", sort="created", direction="asc")
         if pull["merged_at"] and is_trusted(pull) and closes(pull, repo) & issues
     ]
+    if not found:
+        raise NotFinishedError(
+            f"No merged pull request closes an issue of epic #{epic}, so there's "
+            "nothing to learn from it."
+        )
+    return found
 
 
-def _count_checks(client: Client, repo: str, pull: Any) -> int:
+def count_checks(client: Client, repo: str, pull: Any) -> int:
     """Count how often the checks ran on a pull request."""
     branch = pull["head"]["ref"]
     asked = {"branch": branch, "event": "pull_request"}
@@ -197,7 +213,7 @@ def _count_checks(client: Client, repo: str, pull: Any) -> int:
     )
 
 
-def _count_reviews(client: Client, repo: str, pull: Any) -> int:
+def count_reviews(client: Client, repo: str, pull: Any) -> int:
     """Count the verdicts that the reviewer gave on a pull request."""
     path = f"/repos/{repo}/issues/{pull['number']}/comments"
     return sum(map(_is_verdict, read_all(client, path)))

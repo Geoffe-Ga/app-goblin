@@ -6,7 +6,7 @@ description: >-
   ticket an agent can pick up. Not for a scan.
 metadata:
   author: Geoff
-  version: 2.0.0
+  version: 2.1.0
 ---
 
 # Flare
@@ -29,6 +29,10 @@ The helper answers in JSON. Exit code 2 means that it didn't take the command.
 If you wrote it as it stands here, the helper is an older version, so take that
 step from the same page. If it exits with anything else but 0, pass on its
 reason and stop: a list you couldn't read isn't an empty one.
+
+**In App Goblin,** where `${CLAUDE_PLUGIN_ROOT}/scripts/flare.py` is there too, do
+steps 1 to 3 below and then
+[the page about App Goblin](references/in-app-goblin.md) in place of steps 4 to 7.
 
 ## Instructions
 

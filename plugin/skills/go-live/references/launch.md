@@ -42,7 +42,23 @@ When they say yes in this chat, keep it:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record launch --folder PATH_TO_REPO --message ID --from chat
 ```
 
-## 4. Open it
+## 4. Pick a day to look back
+
+Once the app is in use, it's easy to go on building out of habit. So the person decides now what would make it worth more, before they know how it goes. Ask both in one message:
+
+> What would have to happen for APP NAME to be worth more of your time? And when should I ask you again? I suggest DATE, three months from now.
+
+If they don't want to, leave it out and don't bring it up again. Otherwise put their words in a file, exactly as they wrote them. If others can read the repo, tell them so first, and leave out names and numbers they'd only tell you.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_back.py" save --folder PATH_TO_REPO --on YYYY-MM-DD --worth-file FILE --message ID --from chat
+```
+
+It writes `docs/goblin/check_back.json`. That goes into the same pull request as the launch.
+
+Then set a reminder for that day in this chat, in their time zone: "Look back at OWNER/REPO with the go-live skill, on its page about looking back." In a thread that can't set one, ask the main chat to. If no reminder can be set anywhere, say so. "Where were we" brings the question up too, from that day on.
+
+## 5. Open it
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" launch PATH_TO_REPO --message ID
@@ -58,7 +74,7 @@ End that message with one line about App Goblin itself:
 
 They write it themselves. Never file it for them, and never send anything about their app.
 
-## 5. Mark the day
+## 6. Mark the day
 
 A first live app is worth showing. Offer a page they can share, with the link, what the app does and what they decided:
 
