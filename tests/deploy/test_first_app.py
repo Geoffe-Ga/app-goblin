@@ -70,6 +70,14 @@ def test_holds_the_link_what_was_built_and_what_they_decided(launched: Path) -> 
     assert "Open since December 5, 2026." in page.said
 
 
+def test_finds_the_launch_in_an_app_with_a_folder_for_each_side(launched: Path) -> None:
+    """The server's code is one folder further down there."""
+    (launched / "backend").mkdir()
+    (launched / "salon").rename(launched / "backend/salon")
+
+    assert ADDRESS in make_page(launched, STORY)
+
+
 def test_loads_nothing_from_anywhere(launched: Path) -> None:
     """A page that phones home would tell on its visitors."""
     text = make_page(launched, STORY)

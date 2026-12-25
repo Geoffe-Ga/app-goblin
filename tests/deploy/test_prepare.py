@@ -41,20 +41,76 @@ def test_writes_every_file_with_no_blank_left(app: Path) -> None:
         assert not re.search(r"__[A-Z_]+__", (app / name).read_text(encoding="utf-8"))
 
 
-def test_the_apps_own_tests_pass_with_the_new_files(app: Path) -> None:
+@pytest.mark.parametrize(("layout", "home"), [("app", "."), ("split", "backend")])
+def test_the_apps_own_tests_pass_with_the_new_files(
+    request: pytest.FixtureRequest, layout: str, home: str
+) -> None:
     """They ask for the health check and a page, so this tries what goes online."""
+    app = request.getfixturevalue(layout)
     prepare(app, SALON)
 
     ran = subprocess.run(  # nosec B603 - this Python, on a copy of the sample app
         [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
-        cwd=app,
-        env=os.environ | {"PYTHONPATH": str(app)},
+        cwd=app / home,
+        env=os.environ | {"PYTHONPATH": str(app / home)},
         capture_output=True,
         text=True,
         check=False,
     )
 
     assert ran.returncode == 0, ran.stdout + ran.stderr
+
+
+def test_an_app_can_have_a_folder_for_each_side(split: Path) -> None:
+    """The container looks the same inside, so the server finds the pages."""
+    assert prepare(split, SALON) == [
+        "Dockerfile",
+        ".dockerignore",
+        ".railway/railway.ts",
+        "backend/salon/online.py",
+        "backend/salon/stage.py",
+        "backend/tests/test_online.py",
+    ]
+
+    dockerfile = (split / "Dockerfile").read_text(encoding="utf-8")
+    for line in (
+        "WORKDIR /build/frontend/",
+        "COPY frontend/package.json frontend/package-lock.json ./",
+        "COPY backend/requirements.txt ./",
+        "COPY backend/salon ./salon",
+        "COPY --from=pages /build/frontend/dist ./dist",
+    ):
+        assert f"{line}\n" in dockerfile
+    kept_out = (split / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert {"frontend/dist", "frontend/coverage", "backend/tests"} <= {*kept_out}
+
+
+def test_names_the_folder_of_what_is_missing(split: Path) -> None:
+    """The person has to know which side to look at."""
+    (split / "backend/requirements.txt").write_text("fastapi\n", encoding="utf-8")
+    (split / "frontend/package-lock.json").unlink()
+
+    with pytest.raises(CannotPrepareError) as refused:
+        prepare(split, SALON)
+
+    assert str(refused.value).splitlines() == [
+        "There's no frontend/package-lock.json.",
+        "No line of backend/requirements.txt starts with uvicorn, which runs the "
+        "server.",
+    ]
+
+
+def test_never_guesses_between_two_folders(split: Path) -> None:
+    """A folder for the docs doesn't count, because it's never the app."""
+    for folder in ("docs", "tools"):
+        (split / folder).mkdir()
+        (split / folder / "requirements.txt").touch()
+
+    with pytest.raises(CannotPrepareError, match="backend/, tools/") as refused:
+        prepare(split, SALON)
+
+    assert "docs" not in str(refused.value)
+    assert not (split / "Dockerfile").exists()
 
 
 def test_the_container_runs_the_app_on_railways_port_and_not_as_root() -> None:

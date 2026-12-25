@@ -41,7 +41,8 @@ def find_needed(app: Path) -> list[Needed]:
     Raises:
         OSError: A file can't be read.
     """
-    explained = dict(_explained(app / EXAMPLE))
+    examples = [app / EXAMPLE, *sorted(app.glob(f"*/{EXAMPLE}"))]
+    explained = {name: why for path in examples for name, why in _explained(path)}
     read = {name for path in _server_files(app) for name in _names_read(path)}
     return [
         Needed(name, explained.get(name) or UNEXPLAINED)
@@ -103,13 +104,19 @@ def _names_read(path: Path) -> Iterator[str]:
     except (SyntaxError, ValueError):
         return
     for node in ast.walk(tree):
-        key = None
-        if isinstance(node, ast.Subscript) and _is_environ(node.value):
-            key = node.slice
-        elif isinstance(node, ast.Call) and node.args and _reads(node.func):
-            key = node.args[0]
-        if isinstance(key, ast.Constant) and NAME.fullmatch(str(key.value)):
-            yield str(key.value)
+        key = _key_read(node)
+        name = key.value if isinstance(key, ast.Constant) else None
+        if isinstance(name, str) and NAME.fullmatch(name):
+            yield name
+
+
+def _key_read(node: ast.AST) -> ast.expr | None:
+    """Return what some code uses to name a setting, if that's what it reads."""
+    if isinstance(node, ast.Subscript) and _is_environ(node.value):
+        return node.slice
+    if isinstance(node, ast.Call) and node.args and _reads(node.func):
+        return node.args[0]
+    return None
 
 
 def _is_environ(node: ast.expr) -> bool:

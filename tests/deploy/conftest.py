@@ -23,3 +23,18 @@ def copy_sample_app(tmp_path: Path) -> Path:
     app = Path(shutil.copytree(SAMPLE, tmp_path / "app"))
     keep(app)
     return app
+
+
+@pytest.fixture(name="split")
+def give_each_side_a_folder(app: Path) -> Path:
+    """Return the same app, with a folder for the server and one for the pages."""
+    for folder, names in (
+        ("backend", ("requirements.txt", "salon")),
+        ("frontend", ("package.json", "package-lock.json", "index.html", "src")),
+    ):
+        (app / folder).mkdir()
+        for name in names:
+            (app / name).rename(app / folder / name)
+    (app / "tsconfig.json").rename(app / "frontend/tsconfig.json")
+    keep(app)
+    return app

@@ -1,7 +1,8 @@
 """Give a web app the files it needs to run on Railway.
 
 The app is a Python server with TypeScript pages, laid out the way repo setup
-leaves it. Nothing is written until everything that the container needs is there.
+leaves it: everything at the top, or a folder for each side. Nothing is written
+until everything that the container needs is there.
 """
 
 import json
@@ -14,7 +15,9 @@ from goblin.deploy import backup
 from goblin.deploy.shared import HEALTH
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "templates" / "railway"
-NEEDED = ("requirements.txt", "package.json", "package-lock.json")
+# These files show which folder holds the server, and which one the pages.
+SERVER_FILE, PAGES_FILE = "requirements.txt", "package.json"
+FOLDER = re.compile(r"(?!(?:docs|node_modules|tests)$)[A-Za-z0-9][\w.-]*", re.ASCII)
 
 SERVER = re.compile(
     r"(?P<package>[a-z]\w*)(?P<rest>(?:\.[a-z_]\w*)+):(?P<name>[A-Za-z_]\w*)", re.ASCII
@@ -67,9 +70,47 @@ class Settings:
         return self.module.partition(".")[0]
 
 
-def render(settings: Settings) -> dict[str, str]:
+@dataclass(frozen=True)
+class Layout:
+    """Where each side of the app is. It's empty at the top, or like "backend/"."""
+
+    server: str = ""
+    pages: str = ""
+
+
+TOP = Layout()
+
+
+def find_layout(app: Path) -> Layout:
+    """Find both sides of the app, at the top or one folder down.
+
+    Raises:
+        CannotPrepareError: More than one folder could be the one.
+    """
+    homes = {name: _find_homes(app, name) for name in (SERVER_FILE, PAGES_FILE)}
+    if unclear := [
+        f"More than one folder has a {name}: {', '.join(found)}. "
+        "Put the app's own at the top, or the others further down."
+        for name, found in homes.items()
+        if len(found) > 1
+    ]:
+        raise CannotPrepareError("\n".join(unclear))
+    return Layout(*("".join(found) for found in homes.values()))
+
+
+def _find_homes(app: Path, name: str) -> list[str]:
+    """Return each place that could be the one, and only the top if it's there."""
+    if (app / name).is_file():
+        return [""]
+    folders = sorted(path.parent.name for path in app.glob(f"*/{name}"))
+    return [f"{folder}/" for folder in folders if FOLDER.fullmatch(folder)]
+
+
+def render(settings: Settings, layout: Layout = TOP) -> dict[str, str]:
     """Return each file's place in the app and its text."""
     values = {
+        "__SERVER_FOLDER__": layout.server,
+        "__PAGES_FOLDER__": layout.pages,
         "__APP_NAME__": settings.app_name,
         "__REPO__": settings.repo,
         "__BRANCH__": settings.branch,
@@ -82,9 +123,9 @@ def render(settings: Settings) -> dict[str, str]:
         "Dockerfile.tmpl": "Dockerfile",
         "dockerignore.tmpl": ".dockerignore",
         "railway.ts.tmpl": ".railway/railway.ts",
-        "online.py.tmpl": f"{settings.package}/online.py",
-        "test_banner/stage.py.tmpl": f"{settings.package}/stage.py",
-        "test_online.py.tmpl": "tests/test_online.py",
+        "online.py.tmpl": f"{layout.server}{settings.package}/online.py",
+        "test_banner/stage.py.tmpl": f"{layout.server}{settings.package}/stage.py",
+        "test_online.py.tmpl": f"{layout.server}tests/test_online.py",
     }
     # One pass, so a value that looks like a blank is never filled in itself.
     blank = re.compile("|".join(values))
@@ -115,26 +156,28 @@ def _pre_deploy(change: str) -> str:
     return f" {value}" if fits else f"\n      {value}"
 
 
-def find_gaps(app: Path, settings: Settings) -> Iterator[str]:
+def find_gaps(app: Path, settings: Settings, layout: Layout = TOP) -> Iterator[str]:
     """Name each thing that the container would miss."""
     if (app / CHANGER).exists() and not settings.change:
         yield f"This app has a {CHANGER}. Say what changes its database."
-    missing = [name for name in NEEDED if not (app / name).is_file()]
+    server, pages = layout.server + SERVER_FILE, layout.pages + PAGES_FILE
+    needed = (server, pages, f"{layout.pages}package-lock.json")
+    missing = [name for name in needed if not (app / name).is_file()]
     for name in missing:
         yield f"There's no {name}."
-    if "package.json" not in missing and not _builds_pages(app / "package.json"):
-        yield 'package.json has no "build" script, so there are no pages to show.'
-    if "requirements.txt" not in missing:
-        yield from _missing_packages(app / "requirements.txt")
-    yield from _missing_server(app, settings)
+    if pages not in missing and not _builds_pages(app / pages):
+        yield f'{pages} has no "build" script, so there are no pages to show.'
+    if server not in missing:
+        yield from _missing_packages(app, server)
+    yield from _missing_server(app / layout.server, settings)
 
 
-def _missing_server(app: Path, settings: Settings) -> Iterator[str]:
-    """Name what the server lacks."""
-    module = app / settings.module.replace(".", "/")
+def _missing_server(home: Path, settings: Settings) -> Iterator[str]:
+    """Name what the server lacks, in the folder that holds its side of the app."""
+    module = home / settings.module.replace(".", "/")
     if not (module.with_suffix(".py").is_file() or (module / "__init__.py").is_file()):
         yield f"There's no {settings.module} to run."
-    elif not _answers_health(app / settings.package):
+    elif not _answers_health(home / settings.package):
         yield (
             f'No Python file in {settings.package} has "{HEALTH}" in it. Add that '
             "address to the server, and let it say that the app is up. If it's put "
@@ -149,9 +192,10 @@ def prepare(app: Path, settings: Settings, *, replace: bool = False) -> list[str
         CannotPrepareError: Something is missing or in the way.
         OSError: A file can't be read or written.
     """
-    if gaps := [*find_gaps(app, settings)]:
+    layout = find_layout(app)
+    if gaps := [*find_gaps(app, settings, layout)]:
         raise CannotPrepareError("\n".join(gaps))
-    files = {name: text.encode() for name, text in render(settings).items()}
+    files = {name: text.encode() for name, text in render(settings, layout).items()}
     _refuse_links(app.resolve(), files)
     changed = _find_changes(app, files, replace=replace)
     for name in changed:
@@ -192,15 +236,15 @@ def _builds_pages(package: Path) -> bool:
         return False
 
 
-def _missing_packages(requirements: Path) -> Iterator[str]:
+def _missing_packages(app: Path, requirements: str) -> Iterator[str]:
     """Name what the container needs and pip wouldn't install."""
-    listed = requirements.read_text(encoding="utf-8")
+    listed = (app / requirements).read_text(encoding="utf-8")
     for pattern, names, job in (
         (RUNS_IT, "uvicorn", "runs the server"),
         (SERVES_FILES, "fastapi or starlette", "shows the pages"),
     ):
         if not pattern.search(listed):
-            yield f"No line of requirements.txt starts with {names}, which {job}."
+            yield f"No line of {requirements} starts with {names}, which {job}."
 
 
 def _answers_health(package: Path) -> bool:

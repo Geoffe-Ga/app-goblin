@@ -13,6 +13,7 @@ from pathlib import Path
 
 from goblin.deploy.launch import DONE, LAUNCHED
 from goblin.deploy.record import read_live
+from goblin.deploy.shared import find_in_package
 from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import find_secrets
 from goblin.state.handoff import PRIVATE
@@ -74,7 +75,7 @@ def _read_launch_day(app: Path) -> str:
     done = app / PLANNING_FOLDER / DONE
     found = LAUNCH_DAY.search(done.read_text("utf-8")) if done.is_file() else None
     # Taking a launch back removes this file, and the note about it stays.
-    if not (found and any(app.glob(f"*/{LAUNCHED}"))):
+    if not (found and any(find_in_package(app, LAUNCHED))):
         raise PageError(NOT_LAUNCHED)
     day = date.fromisoformat(found[1])
     return f"{day:%B} {day.day}, {day.year}"

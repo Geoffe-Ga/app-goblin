@@ -213,6 +213,17 @@ def test_the_mark_goes_only_after_the_yes(
     ]
 
 
+def test_opens_an_app_with_a_folder_for_each_side(salon: Path) -> None:
+    """The file that opens it goes beside the server's code."""
+    (salon / "backend").mkdir()
+    (salon / "salon").rename(salon / "backend/salon")
+    ready(salon, *KEEPS_PEOPLE)
+    say_yes(salon)
+
+    assert launch(salon) == 0
+    assert (salon / "backend/salon/launched.txt").exists()
+
+
 def test_a_page_that_changed_after_the_yes_needs_another(
     salon: Path, page: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

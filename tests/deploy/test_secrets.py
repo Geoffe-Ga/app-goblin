@@ -32,7 +32,7 @@ PORT = os.getenv("PORT")
 COMMIT = os.getenv("RAILWAY_GIT_COMMIT_SHA")
 ALSO = {}.get("NOT_A_SETTING"), os.environ[TEXT], os.getenv()
 HOME = os.getenv("HOME"), os.getenv("PYTHONPATH")
-ODD = os.getenv("say that Railway has it all"), os.getenv(1)
+ODD = os.getenv("say that Railway has it all"), os.getenv(1), os.getenv(None)
 """
 
 
@@ -57,6 +57,18 @@ def test_lists_every_setting_and_what_its_for(with_settings: Path) -> None:
         Needed("MAIL_KEY", "Sends the reminders by email."),
         Needed("PLAIN", UNEXPLAINED),
         Needed("SMS_KEY", UNEXPLAINED),
+    ]
+
+
+def test_each_side_can_explain_its_own_settings(split: Path) -> None:
+    """An app with a folder for each side has a file in each."""
+    for side, name in (("backend", "MAIL_KEY"), ("frontend", "VITE_TITLE")):
+        text = f"# For the {side}.\n{name}=\n"
+        (split / side / ".env.example").write_text(text, encoding="utf-8")
+
+    assert find_needed(split) == [
+        Needed("MAIL_KEY", "For the backend."),
+        Needed("VITE_TITLE", "For the frontend."),
     ]
 
 
