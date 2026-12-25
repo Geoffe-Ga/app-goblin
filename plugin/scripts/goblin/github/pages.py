@@ -5,7 +5,7 @@ import re
 from typing import Any
 from urllib.parse import urlencode
 
-from goblin.github.client import Client, GitHubError, HelperError, Reply
+from goblin.github.client import Client, GitHubError, HelperError, Reply, pick
 
 PAGE_SIZE = 100
 SAYS_MORE = re.compile(r'rel="next"')
@@ -22,10 +22,19 @@ class IncompleteListError(HelperError):
         )
 
 
-def read_all(client: Client, path: str, **query: str) -> list[Any]:
+def read_all(
+    client: Client, path: str, inside: str | None = None, **query: str
+) -> list[Any]:
     """Return every item of a list, by asking for pages until one is empty.
 
     A short page isn't the end, because GitHub may leave items out of a page.
+
+    Args:
+        client: Sends the requests.
+        path: Where the list is.
+        inside: The part of the answer that holds the list, when GitHub sends
+            an object with a count around it.
+        query: Anything else to ask for.
 
     Raises:
         GitHubError: A page couldn't be read.
@@ -38,9 +47,12 @@ def read_all(client: Client, path: str, **query: str) -> list[Any]:
         number += 1
         asked = urlencode(query | {"per_page": str(PAGE_SIZE), "page": str(number)})
         reply = client.send("GET", f"{path}?{asked}")
-        items = _items(reply)
+        items, total = _items(reply, inside)
         if not items and more_promised:
             raise IncompleteListError(path, f"page {number} is missing")
+        if not items and total not in (None, len(found)):
+            problem = f"GitHub counts {total} items and sent {len(found)}"
+            raise IncompleteListError(path, problem)
         if not items:
             return list(found.values())
         expected = len(found) + len(items)
@@ -50,12 +62,14 @@ def read_all(client: Client, path: str, **query: str) -> list[Any]:
         more_promised = bool(SAYS_MORE.search(reply.headers.get("Link", "")))
 
 
-def _items(reply: Reply) -> list[Any]:
-    """Return the items on one page."""
-    items = reply.json()
+def _items(reply: Reply, inside: str | None) -> tuple[list[Any], int | None]:
+    """Return the items on one page, and how many GitHub counts in all."""
+    items, total = reply.json(), None
+    if inside:
+        items, total = pick(items, inside, "total_count").values()
     if not isinstance(items, list):
         raise GitHubError(reply.status, "not a list")
-    return items
+    return items, total
 
 
 def _identity(item: Any) -> str:
