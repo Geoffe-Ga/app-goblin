@@ -288,6 +288,52 @@ def test_words_split_over_lines_are_still_found(tmp_path: Path) -> None:
     assert [problem.line for problem in report.problems] == [7]
 
 
+@pytest.mark.parametrize("mark", ["|", ">", ">-"])
+def test_the_line_is_the_one_that_holds_the_words(tmp_path: Path, mark: str) -> None:
+    """In a folded text too, where the lines become one."""
+    step = (
+        f"      - run: {mark}\n          echo hi\n\n"
+        "          echo ${{ github.event.issue.title }}\n"
+    )
+
+    report = checked_step(tmp_path, step, on="issues")
+
+    assert [problem.line for problem in report.problems] == [8]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git fetch origin \\\n            "$THEIRS"',
+        'git \\\n            -C app \\\n            checkout "$THEIRS"',
+        "gh pr \\\n            checkout 7",
+    ],
+)
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_a_command_goes_on_after_a_backslash(
+    tmp_path: Path, command: str, ending: str
+) -> None:
+    """The shell reads both lines as one command, and so does the check."""
+    step = f"      - env: {{THEIRS: '{HEAD}'}}\n        run: |\n          {command}\n"
+    text = f"on: issue_comment\njobs:\n  build:\n    steps:\n{step}"
+    write(tmp_path, "ci.yml", "")
+    file = tmp_path / ".github" / "workflows" / "ci.yml"
+    file.write_bytes(text.replace("\n", ending).encode())
+
+    assert check_workflows(tmp_path).problems
+
+
+def test_the_next_command_is_another_one(tmp_path: Path) -> None:
+    """Naming a stranger's commit after a fetch gets no code."""
+    step = (
+        f"      - env: {{THEIRS: '{HEAD}'}}\n        run: |\n"
+        "          git fetch origin main\n"
+        '          echo "$THEIRS"\n'
+    )
+
+    assert not checked_step(tmp_path, step).problems
+
+
 def test_a_script_for_the_github_action_counts_too(tmp_path: Path) -> None:
     """Its script runs with the same keys."""
     step = (
