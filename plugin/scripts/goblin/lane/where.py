@@ -107,6 +107,7 @@ def look_at_pull(
     )
     step, rules = _judge(seen)
     reasons = [seen.why(rule) for rule in rules]
+    # This asks GitHub three more things. Only a round that failed needs them.
     if step == "fix" and count_failed_rounds(client, repo, build) >= MOST_ROUNDS:
         step, reasons = "park", [f"{MOST_ROUNDS} rounds failed.", *reasons]
     why = " ".join(reasons or ["Every rule for merging it agrees."])

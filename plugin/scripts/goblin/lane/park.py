@@ -33,14 +33,16 @@ LABEL = {
     "description": "Put aside until the person decides",
 }
 PARKED = MARKER.partition("{")[0] + "parked-"
+WORK = "The work so far is in #{number}, which is a draft now."
 COMMENT = """\
 {marker}
 **{why}**
 
 {words}
 
-The work so far is in #{number}, which is a draft now. Issues that build on this one \
-wait too, and everything else goes on."""
+{work}
+
+Issues that build on this one wait too, and everything else goes on."""
 # How GitHub calls a run that didn't pass. One that was replaced is "cancelled".
 FAILURES = frozenset({"failure", "timed_out", "startup_failure"})
 TOO_EARLY = (
@@ -49,7 +51,7 @@ TOO_EARLY = (
 NO_WORDS = "Say what was tried, or what the person has to decide."
 LEAKS = "The text holds {}. Leave it out, because others can read it."
 NOT_OPEN = "#{} isn't an open pull request that builds an issue."
-NOT_PARKED = "No draft holds work on #{}."
+NOT_PARKED = "The lane put nothing aside for #{}, or it isn't open anymore."
 
 
 class Why(Enum):
@@ -130,7 +132,10 @@ def park(
     ensure_label(client, repo, LABEL)
     marker = f"{PARKED}{pull['commit'][:12]} -->"
     body = COMMENT.format(
-        marker=marker, why=SAID[why], words=words.strip(), number=number
+        marker=marker,
+        why=SAID[why],
+        words=words.strip(),
+        work=WORK.format(number=number),
     )
     for issue in pull["closes"]:
         _set_label(client, repo, issue, blocked=True)
@@ -151,10 +156,16 @@ def unpark(client: Client, repo: str, issue: int) -> dict[str, Any]:
     """
     refuse_new_work(client, repo, issue)
     builds = [each for each in find_builds(client, repo) if issue in each["closes"]]
-    drafts = find_parked(client, repo, issue)
-    if not builds and not drafts:
+    said = "\n".join(note["body"] for note in _find_notes(client, repo, issue))
+    # A draft without such a note is the person's own, and stays the way it is.
+    ours = [
+        pull["number"]
+        for pull in (*builds, *find_parked(client, repo, issue))
+        if WORK.format(number=pull["number"]) in said.splitlines()
+    ]
+    if not ours:
         raise RefusedError(NOT_PARKED.format(issue))
-    number = (builds or drafts)[0]["number"]
+    number = ours[0]
     set_draft(client, repo, number, draft=False)
     _set_label(client, repo, issue, blocked=False)
     return {"issue": issue, "pull_request": number}
