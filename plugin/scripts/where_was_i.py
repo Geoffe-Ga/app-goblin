@@ -19,7 +19,13 @@ from goblin.github.repo import repo_name
 from goblin.own_use.check_back import note_for
 from goblin.scope.without_code import list_by_hand
 from goblin.setup.expiry import look_at_token
-from goblin.state.github_state import check_state_file, read_work, sum_up
+from goblin.state.github_state import (
+    check_state_file,
+    is_clean_up,
+    read_work,
+    sum_up,
+    sum_up_clean_up,
+)
 from goblin.state.look import look_in_folder, look_in_repo
 from goblin.state.resume import Task, next_issue, started_work
 from goblin.state.steps import Found, name_the_step
@@ -64,13 +70,15 @@ def find_step(
             # Planning is finished, so the issues say how far the work is.
             work = read_work(client, options.repo)
             task = after_planning(client, options.repo, found, work)
+        elif found.half_built:
+            task = after_the_leaks(client, options.repo, found)
         note = note or check_state_file(client, options.repo, task.step)
         note = add_token_note(client, options.repo, today, note)
         if "LAUNCH.md" in found.files:
             note = _join(note, note_for(client, options.repo, today))
         # Nothing in a half-built app is touched before the rescue has begun.
-        is_rescue = task.step.step == "Rescue"
-        started = None if is_rescue else started_work(client, options.repo)
+        is_new = task.step.skill == "rescue-audit"
+        started = None if is_new else started_work(client, options.repo)
         # A pause stops only what's new.
         task = started or paused_task(client, options.repo) or task
     more = {"where": task.where, "note": note, "sensitive": found.sensitive}
@@ -104,6 +112,18 @@ def after_planning(client: Client, repo: str, found: Found, work: list[Any]) -> 
     if issues == "open":
         return next_issue(client, repo, work)
     return Task(name_the_step(replace(found, issues=issues)))
+
+
+def after_the_leaks(client: Client, repo: str, found: Found) -> Task:
+    """Name the step of a rescue, and the issue to build if its clean-up has begun.
+
+    Other issues in the repo were there before the rescue, and nobody agreed to them.
+    """
+    work = [each for each in read_work(client, repo) if is_clean_up(each)]
+    clean_up = sum_up_clean_up(work)
+    if clean_up == "open":
+        return next_issue(client, repo, work)
+    return Task(name_the_step(replace(found, clean_up=clean_up)))
 
 
 def skill_here(name: str, skills: Path = SKILLS) -> str | None:

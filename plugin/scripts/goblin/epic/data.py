@@ -94,6 +94,11 @@ class Epic:
     outcome: str
     issues: tuple[Issue, ...]
 
+    @property
+    def is_refactor(self) -> bool:
+        """Say whether it only cleans up code that's there."""
+        return all(issue.is_refactor for issue in self.issues)
+
 
 def epic_path(app: Path) -> Path:
     """Return where an app keeps its epics as data."""

@@ -154,13 +154,14 @@ def test_one_yes_files_the_whole_list_once(
     assert sorted(repo.labels) == [
         "P2",
         "agent-ready",
+        "clean-up",
         "epic",
         "epic:E1",
         "tracer-code",
     ]
     assert [[label["name"] for label in each["labels"]] for each in repo.issues] == [
-        ["epic", "epic:E1"],
-        *[["agent-ready", "epic:E1", "P2"]] * 3,
+        ["epic", "epic:E1", "clean-up"],
+        *[["agent-ready", "epic:E1", "P2", "clean-up"]] * 3,
     ]
 
 

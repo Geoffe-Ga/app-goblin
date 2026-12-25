@@ -25,6 +25,7 @@ from goblin.github.issues import (
 from goblin.github.subissues import add_children, order_children
 from goblin.scope.choices import Scope
 from goblin.spec.page import finish_page, is_as_made
+from goblin.state.github_state import CLEAN_UP
 from goblin.state.look import PLANNING_FOLDER, files_on_github
 from goblin.state.planning_files import git_hash
 
@@ -41,6 +42,7 @@ LABELS = {
     SKELETON: ("1d76db", "The thinnest path that works, which later issues fill in"),
 }
 EPIC_COLOR = "c5def5"
+CLEAN_UP_LABEL = {CLEAN_UP: ("c2e0c6", "Makes code easier to change, not different")}
 
 
 class NotOnMainYetError(HelperError):
@@ -165,6 +167,8 @@ class Filer:
         if epic.id in self._there:
             return Filed(epic.id, self._numbers[epic.id], THERE)
         labels = [EPIC_LABEL, _own_label(epic)]
+        if epic.is_refactor:
+            labels.append(CLEAN_UP)
         return self._create(epic.id, f"epic: {epic.title}", write_epic(epic), labels)
 
     def _file_issue(self, issue: Issue, epic: Epic) -> Filed:
@@ -174,7 +178,9 @@ class Filer:
         found = self._there.get(issue.id)
         if found is None:
             labels = [READY, _own_label(epic), PRIORITY]
-            if not (issue.waits_for or issue.is_refactor or scope.spec.is_in_code):
+            if issue.is_refactor:
+                labels.append(CLEAN_UP)
+            elif not (issue.waits_for or scope.spec.is_in_code):
                 labels.append(SKELETON)
             return self._create(issue.id, issue.title, text, labels)
         what = _compare(found, text)
@@ -262,7 +268,8 @@ def without_marker(body: str) -> str:
 
 def _labels_for(epic: Epic) -> dict[str, tuple[str, str]]:
     """Return the color and the meaning of every label that an epic needs."""
-    return LABELS | {_own_label(epic): (EPIC_COLOR, epic.title)}
+    more = CLEAN_UP_LABEL if epic.is_refactor else {}
+    return LABELS | more | {_own_label(epic): (EPIC_COLOR, epic.title)}
 
 
 def _own_label(epic: Epic) -> str:
