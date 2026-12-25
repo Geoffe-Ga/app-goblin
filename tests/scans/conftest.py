@@ -54,6 +54,7 @@ def github_run(
     for name, value in {
         "GITHUB_API_URL": fake.url,
         "GITHUB_OUTPUT": str(tmp_path / "output"),
+        "GITHUB_REF": "refs/heads/main",
         "GITHUB_REPOSITORY": "o/r",
         "GITHUB_RUN_ID": "77",
         "GITHUB_SERVER_URL": "https://github.com",
