@@ -1,0 +1,311 @@
+"""Check that a repo's workflows keep the owner's keys away from strangers.
+
+Anyone can open a pull request, so its code, its title and its branch name are
+a stranger's. GitHub gives a workflow no keys when it runs on pull_request from
+a fork. Some other starts do bring the keys along, and those are checked here.
+"""
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+from goblin.safety.quote import show_hidden
+from goblin.safety.workflow_reader import (
+    Mapping,
+    Node,
+    Scalar,
+    Sequence,
+    UnreadableError,
+    read_workflow,
+)
+
+FOLDER = Path(".github") / "workflows"
+
+# A stranger can set these off, and they run with the owner's keys.
+STARTS_WITH_KEYS = frozenset(
+    {
+        "discussion",
+        "discussion_comment",
+        "issue_comment",
+        "issues",
+        "pull_request_target",
+        "workflow_run",
+    }
+)
+
+EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.DOTALL)
+IN_BRACKETS = re.compile(r"\s*\[\s*'([^']*)'\s*\]")
+# What leads to a stranger's code.
+THEIR_CODE = re.compile(
+    r"github\.head_ref"
+    r"|github\.event\.number"
+    r"|github\.event\.issue\.number"
+    r"|github\.event\.pull_request\.(?:head|number|merge_commit_sha)"
+    r"|github\.event\.workflow_run\.(?:head_|pull_requests)"
+)
+# What a stranger can write. A script that holds one runs whatever it says.
+THEIR_WORDS = re.compile(
+    r"github\.head_ref"
+    r"|github\.event\.(?:issue|pull_request|comment|review|discussion)\.(?:title|body)"
+    r"|github\.event\.pull_request\.head\.(?:ref|label|repo)"
+    r"|github\.event\.workflow_run\.(?:head_branch|head_commit|display_title)"
+    # Everything at once, like toJSON(github.event).
+    r"|github(?:\.event(?:\.[a-z_]+)?)?\s*\)"
+)
+# What a checkout can name and still get the owner's own code.
+OWN_CODE = re.compile(
+    r"\s*github\.(?:sha|ref|ref_name|base_ref|repository|event\.repository\.[\w.]+"
+    r"|event\.pull_request\.base\.[\w.]+)\s*"
+)
+GETS_CODE = re.compile(
+    r"\bgh\s+pr\s+checkout\b|\brefs/pull/|\bpull/[^\s/]+/(?:head|merge)\b"
+)
+GIT_MOVES = re.compile(
+    r"\bgit\b[^\n;|&]*\b(?:fetch|checkout|switch|pull|clone|merge|reset|worktree)\b"
+    r"[^\n]*"
+)
+KEY = re.compile(r"\bsecrets\b(?!\s*\.\s*github_token\b)")
+# Only work from the repo itself gets past one of these conditions. A branch
+# name isn't one of them, because a stranger can call a branch main too.
+FROM_HERE = re.compile(
+    r"github\.event\.(?:pull_request\.head\.repo|workflow_run\.head_repository)"
+    r"\.(?:full_name\s*==\s*github\.repository\b|fork\s*==\s*false\b)"
+    r"|github\.event\.workflow_run\.event\s*==\s*'(?:push|schedule)'"
+)
+
+RUNS_CODE = "a job that has keys can get a pull request's code."
+RUNS_WORDS = "a job that has keys puts a stranger's words into a script."
+ADVICE = {
+    RUNS_CODE: (
+        "Run checks on pull_request, where a stranger's code gets no keys. If the "
+        "job needs them, let it start only for this repo's own pull requests, with "
+        "if: github.event.pull_request.head.repo.full_name == github.repository"
+    ),
+    RUNS_WORDS: (
+        "Put the words in an env setting and use that in the script, in quotes. "
+        "Then they stay words and can't become a command."
+    ),
+}
+
+
+@dataclass(frozen=True)
+class Problem:
+    """One place where a stranger could reach a key."""
+
+    file: str
+    line: int
+    reason: str
+
+
+@dataclass(frozen=True)
+class Report:
+    """The answer, and the words that explain it."""
+
+    problems: tuple[Problem, ...]
+    # Files that couldn't be read, so nobody knows what they do.
+    unread: tuple[str, ...]
+    text: str
+
+
+def get(node: Node | None, name: str) -> Node | None:
+    """Return a value by name, or None when it isn't there."""
+    return node.items.get(name) if isinstance(node, Mapping) else None
+
+
+def text_of(node: Node | None) -> str:
+    """Return the text of one value, or nothing when it isn't one."""
+    return node.text if isinstance(node, Scalar) else ""
+
+
+def words(node: Node | None) -> Iterator[Scalar]:
+    """Return every single value inside a node."""
+    if isinstance(node, Scalar):
+        yield node
+    elif isinstance(node, Mapping):
+        for item in node.items.values():
+            yield from words(item)
+    elif isinstance(node, Sequence):
+        for item in node.items:
+            yield from words(item)
+
+
+def expressions(text: str) -> list[str]:
+    """Return what stands in ${{ }}, in the one spelling the patterns know.
+
+    GitHub doesn't mind capitals, and reads github['head_ref'] like
+    github.head_ref.
+    """
+    found = EXPRESSION.findall(text)
+    return [IN_BRACKETS.sub(r".\1", expression).lower() for expression in found]
+
+
+def mentions(pattern: re.Pattern[str], text: str) -> bool:
+    """Say whether an expression in a text holds a pattern."""
+    return any(map(pattern.search, expressions(text)))
+
+
+def starts(workflow: Node) -> set[str]:
+    """Return what sets a workflow off, however it's written."""
+    on = get(workflow, "on")
+    if isinstance(on, Mapping):
+        return set(on.items)
+    return {word.text for word in words(on)}
+
+
+def has_keys(workflow: Node, job: Node) -> bool:
+    """Say whether a job holds a secret, or a token that can change something."""
+    parts = [get(workflow, "env"), job]
+    if any(mentions(KEY, word.text) for part in parts for word in words(part)):
+        return True
+    if text_of(get(job, "secrets")) == "inherit":
+        return True
+    allowed = get(job, "permissions") or get(workflow, "permissions")
+    if allowed is None:
+        # Nobody said, so the token gets the repo's default, which can be write.
+        return True
+    return any("write" in word.text for word in words(allowed))
+
+
+def only_from_here(node: Node) -> bool:
+    """Say whether a condition keeps pull requests from other repos out."""
+    condition = text_of(get(node, "if"))
+    turned_around = "||" in condition or "!(" in condition
+    return not turned_around and FROM_HERE.search(condition) is not None
+
+
+def names_their_code(place: Scalar) -> bool:
+    """Say whether a checkout could get something other than the owner's code."""
+    named = expressions(place.text)
+    return "refs/pull/" in place.text or not all(map(OWN_CODE.fullmatch, named))
+
+
+def their_settings(nodes: list[Node]) -> Iterator[str]:
+    """Return the settings that lead to a stranger's code, ready for a pattern."""
+    for node in nodes:
+        settings = get(node, "env")
+        if isinstance(settings, Mapping):
+            for name, value in settings.items.items():
+                if mentions(THEIR_CODE, text_of(value)):
+                    yield re.escape(name)
+
+
+def script_gets_code(script: str, settings: list[str]) -> bool:
+    """Say whether commands fetch a stranger's code."""
+    if GETS_CODE.search(script):
+        return True
+    moves = " ".join(match[0] for match in GIT_MOVES.finditer(script))
+    used = any(re.search(r"\$\{?" + name + r"\b", moves) for name in settings)
+    return used or mentions(THEIR_CODE, moves)
+
+
+def check_step(step: Node, settings: list[str]) -> Iterator[tuple[int, str]]:
+    """Name what's wrong with one step of a job that has keys."""
+    inputs = get(step, "with")
+    if "/checkout@" in text_of(get(step, "uses")):
+        for name in ("repository", "ref"):
+            place = get(inputs, name)
+            if isinstance(place, Scalar) and names_their_code(place):
+                yield place.line, RUNS_CODE
+                break
+    script = get(step, "run") or get(inputs, "script")
+    if isinstance(script, Scalar):
+        if script_gets_code(script.text, settings):
+            yield script.line, RUNS_CODE
+        for number, line in enumerate(script.text.split("\n")):
+            if mentions(THEIR_WORDS, line):
+                yield script.line + number, RUNS_WORDS
+
+
+def check_job(workflow: Node, job: Node) -> Iterator[tuple[int, str]]:
+    """Name what's wrong with one job that a stranger can set off."""
+    if only_from_here(job) or not has_keys(workflow, job):
+        return
+    steps = get(job, "steps")
+    for step in steps.items if isinstance(steps, Sequence) else []:
+        if not only_from_here(step):
+            yield from check_step(step, list(their_settings([workflow, job, step])))
+
+
+def jobs_of(workflow: Node) -> list[Node]:
+    """Return a workflow's jobs."""
+    jobs = get(workflow, "jobs")
+    return list(jobs.items.values()) if isinstance(jobs, Mapping) else []
+
+
+def reached_with_keys(workflows: dict[str, Node]) -> set[str]:
+    """Return the files a stranger can set off with keys, through others too."""
+    reached: set[str] = set()
+    waiting = [
+        name
+        for name, workflow in workflows.items()
+        if starts(workflow) & STARTS_WITH_KEYS
+    ]
+    while waiting:
+        name = waiting.pop()
+        if name in reached or name not in workflows:
+            continue
+        reached.add(name)
+        waiting.extend(
+            text_of(get(job, "uses")).removeprefix(f"./{FOLDER.as_posix()}/")
+            for job in jobs_of(workflows[name])
+            if not only_from_here(job)
+        )
+    return reached
+
+
+def find_problems(workflows: dict[str, Node]) -> list[Problem]:
+    """Name each place where a stranger could reach a key."""
+    return [
+        Problem(name, line, reason)
+        for name in sorted(reached_with_keys(workflows))
+        for job in jobs_of(workflows[name])
+        for line, reason in check_job(workflows[name], job)
+    ]
+
+
+def read_all(folder: Path) -> tuple[dict[str, Node], tuple[str, ...]]:
+    """Read every workflow in a folder, and say which ones can't be read."""
+    workflows, unread = {}, []
+    for path in sorted([*folder.glob("*.yml"), *folder.glob("*.yaml")]):
+        name = show_hidden(path.name)
+        try:
+            workflows[path.name] = read_workflow(path.read_text(encoding="utf-8"))
+        except UnreadableError as error:
+            unread.append(f"{name}, {error}")
+        except (OSError, UnicodeDecodeError):
+            unread.append(f"{name} isn't readable text")
+    return workflows, tuple(unread)
+
+
+def explain(problems: list[Problem]) -> Iterator[str]:
+    """Write the lines that say no, with what to do about each kind."""
+    if problems:
+        yield "Stop. A stranger's pull request could reach this repo's keys."
+    for problem in problems:
+        yield f"- {show_hidden(problem.file)}, line {problem.line}: {problem.reason}"
+    reasons = {problem.reason for problem in problems}
+    yield from (advice for reason, advice in ADVICE.items() if reason in reasons)
+
+
+def all_fine(count: int) -> str:
+    """Write the answer that says yes, and promise no more than was checked."""
+    if not count:
+        return "There are no workflows here."
+    checked = "1 workflow" if count == 1 else f"{count} workflows"
+    return (
+        f"Checked {checked}. No job that has keys gets a stranger's pull request, "
+        "as far as these checks can tell."
+    )
+
+
+def check_workflows(repo: Path) -> Report:
+    """Check every workflow in a repo."""
+    workflows, unread = read_all(repo / FOLDER)
+    problems = find_problems(workflows)
+    lines = list(explain(problems))
+    if unread:
+        lines.append("Not checked, so read these yourself:")
+        lines.extend(f"- {file}." for file in unread)
+    text = "\n".join(lines) or all_fine(len(workflows))
+    return Report(tuple(problems), unread, text)
