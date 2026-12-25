@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlencode
 
@@ -59,6 +60,36 @@ def read_all(
         found |= {_identity(item): item for item in items}
         if len(found) < expected:
             raise IncompleteListError(path, f"page {number} repeats an item")
+        more_promised = bool(SAYS_MORE.search(reply.headers.get("Link", "")))
+
+
+def find_first(
+    client: Client, path: str, fits: Callable[[Any], bool], **query: str
+) -> Any | None:
+    """Return the first item of a list that fits, and read no further than that.
+
+    Args:
+        client: Sends the requests.
+        path: Where the list is.
+        fits: Says whether an item is the one.
+        query: Anything else to ask for, like the order.
+
+    Raises:
+        GitHubError: A page couldn't be read.
+        IncompleteListError: A page is missing.
+    """
+    more_promised = False
+    number = 0
+    while True:
+        number += 1
+        asked = urlencode(query | {"per_page": str(PAGE_SIZE), "page": str(number)})
+        reply = client.send("GET", f"{path}?{asked}")
+        items, _ = _items(reply, None)
+        if not items and more_promised:
+            raise IncompleteListError(path, f"page {number} is missing")
+        found = [item for item in items if fits(item)]
+        if found or not items:
+            return found[0] if found else None
         more_promised = bool(SAYS_MORE.search(reply.headers.get("Link", "")))
 
 

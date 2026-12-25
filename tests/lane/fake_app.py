@@ -189,7 +189,8 @@ class FakeApp(FakeRepo):
         if found := re.fullmatch(r"/commits/(\w+)/(check-runs|statuses)", inner):
             return self._checks(found[1], found[2], is_first)
         if inner == "/issues/comments":
-            return Answer(body=self.said if is_first else [])
+            order = -1 if "direction=desc" in query else 1
+            return Answer(body=self.said[::order] if is_first else [])
         if found := re.fullmatch(r"/issues/(\d+)/comments", inner):
             return Answer(body=self.answer_talk(int(found[1])) if is_first else [])
         if found := re.fullmatch(r"/git/matching-refs/(.+)", inner):

@@ -89,6 +89,31 @@ def test_running_it_again_leaves_one_note(filed: FakeApp, run: Ask, note: Path) 
     assert len(filed.said) == 1
 
 
+def test_running_it_again_after_the_end_gives_the_same_answer(
+    filed: FakeApp, run: Ask, note: Path
+) -> None:
+    """A thread can stop right after the epic closed. Another note comes too late."""
+    finish(filed, 2, 3)
+    first = run("hand-over", 1, "--note", note)
+
+    assert run("hand-over", 1, "--note", note) == first
+    assert len(filed.said) == 1
+
+    note.write_text(json.dumps(NOTE | {"next": "Rest."}), encoding="utf-8")
+    said = run("hand-over", 1, "--note", note, code=4)
+    assert "#1 was handed over already" in said
+    assert first["note"] in said
+
+
+def test_an_epic_that_was_closed_by_hand_has_no_note(
+    filed: FakeApp, run: Ask, note: Path
+) -> None:
+    """Nobody handed it over, so there's nothing to repeat."""
+    finish(filed, 1, 2, 3)
+
+    assert "isn't an open epic" in run("hand-over", 1, "--note", note, code=1)
+
+
 @pytest.mark.parametrize(
     "change, words",
     [
