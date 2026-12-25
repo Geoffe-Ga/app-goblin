@@ -7,7 +7,13 @@ from typing import Any
 from urllib.parse import quote as escape
 
 from goblin.github.client import Client, GitHubError, HelperError, pick
-from goblin.github.commands import add_body, add_command, number
+from goblin.github.commands import (
+    add_body,
+    add_command,
+    add_edit,
+    named_changes,
+    number,
+)
 from goblin.github.pages import read_all
 
 MARKER = "<!-- goblin:{} -->"
@@ -165,9 +171,9 @@ def _run_list(client: Client, options: argparse.Namespace) -> Any:
 
 
 def _run_edit(client: Client, options: argparse.Namespace) -> Any:
-    changes = {"title": options.title, "body": options.body}
-    changes = {name: text for name, text in changes.items() if text is not None}
-    if options.add_label or options.remove_label:
+    relabel = options.add_label or options.remove_label
+    changes = named_changes(options, labels=relabel or None)
+    if relabel:
         issue = read_issue(client, options.repo, options.number)
         changes["labels"] = _new_labels(issue, options)
     return edit_issue(client, options.repo, options.number, changes)
@@ -224,10 +230,7 @@ def add_issue_commands(parser: argparse.ArgumentParser) -> None:
     listing.add_argument("--state", choices=("open", "closed", "all"), default="open")
     listing.add_argument("--label", action="append", default=[])
 
-    edit = add_command(commands, "edit", _run_edit, "change an issue")
-    edit.add_argument("number", type=number)
-    edit.add_argument("--title")
-    add_body(edit, required=False)
+    edit = add_edit(commands, _run_edit, "change an issue")
     edit.add_argument("--add-label", action="append", default=[])
     edit.add_argument("--remove-label", action="append", default=[])
 

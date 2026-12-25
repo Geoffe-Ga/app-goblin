@@ -5,7 +5,13 @@ from http import HTTPStatus
 from typing import Any
 
 from goblin.github.client import Client, GitHubError, HelperError, pick
-from goblin.github.commands import add_body, add_command, number
+from goblin.github.commands import (
+    add_body,
+    add_command,
+    add_edit,
+    named_changes,
+    number,
+)
 from goblin.github.issues import is_trusted
 from goblin.github.pages import IncompleteListError, read_all
 
@@ -234,10 +240,8 @@ def _run_read(client: Client, options: argparse.Namespace) -> Any:
 
 
 def _run_edit(client: Client, options: argparse.Namespace) -> Any:
-    named = {"title": options.title, "body": options.body}
-    changes = {name: text for name, text in named.items() if text is not None}
     path = f"/repos/{options.repo}/pulls/{options.number}"
-    return describe(client.request("PATCH", path, changes))
+    return describe(client.request("PATCH", path, named_changes(options)))
 
 
 def _run_draft(client: Client, options: argparse.Namespace) -> Any:
@@ -298,10 +302,7 @@ def add_pull_commands(parser: argparse.ArgumentParser) -> None:
     opening.add_argument("--base", help="where it goes (default: the main branch)")
     opening.add_argument("--draft", action="store_true")
 
-    edit = add_command(commands, "edit", _run_edit, "change its title or text")
-    edit.add_argument("number", type=number)
-    edit.add_argument("--title")
-    add_body(edit, required=False)
+    add_edit(commands, _run_edit, "change its title or text")
 
     threads = add_command(
         commands, "threads", _run_threads, "read the comments on lines of code"
