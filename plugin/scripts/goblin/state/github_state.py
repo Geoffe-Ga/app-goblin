@@ -32,7 +32,7 @@ def read_work(client: Client, repo: str) -> list[Any]:
         GitHubError: GitHub failed.
         IncompleteListError: Part of the list is missing.
     """
-    return [issue for issue in list_issues(client, repo) if _is_work(issue)]
+    return [issue for issue in list_issues(client, repo) if is_work(issue)]
 
 
 def is_pause_issue(issue: dict[str, Any]) -> bool:
@@ -74,7 +74,7 @@ def _explain(written: Any, step: Step) -> str:
     return f"{STATE_FILE} says {written}. GitHub shows {step.step}, and GitHub counts."
 
 
-def _is_work(issue: dict[str, Any]) -> bool:
+def is_work(issue: dict[str, Any]) -> bool:
     """Leave out dropped issues, a pause, and a stranger's, which nobody agreed to.
 
     A bot's issue needs the goblin's marker, because a bot also files findings that

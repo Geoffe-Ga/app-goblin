@@ -63,7 +63,7 @@ class FakeRepo:
         routes: dict[tuple[str, str], Act] = {
             ("GET", ""): lambda: Answer(body=FACTS),
             ("GET", "/git/trees/HEAD"): self._tree,
-            ("GET", "/issues"): lambda: Answer(body=self.issues if is_first else []),
+            ("GET", "/issues"): lambda: Answer(body=self._all() if is_first else []),
             ("POST", "/issues"): lambda: self._create(sent),
             ("GET", ONE): lambda n: Answer(body=self.issues[int(n) - 1]),
             ("PATCH", ONE): lambda n: self._edit(int(n), sent),
@@ -78,6 +78,17 @@ class FakeRepo:
             if found and method == request.method:
                 return act(*found.groups())
         return Answer(404, {"message": "Not Found"})
+
+    def _all(self) -> list[dict[str, Any]]:
+        """List every issue. GitHub says there how many each epic holds."""
+        return [
+            (
+                each | {"sub_issues_summary": {"total": len(self.children[number])}}
+                if (number := each["number"]) in self.children
+                else each
+            )
+            for each in self.issues
+        ]
 
     def _tree(self) -> Answer:
         tree = [

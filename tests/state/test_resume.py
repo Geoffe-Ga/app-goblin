@@ -20,12 +20,19 @@ from tests.state.apps import (
 GITHUB = "https://github.com/o/r"
 OPEN = {"state": "open"}
 DONE = {"state": "closed"}
+BLOCKED = OPEN | {"labels": [{"name": "blocked"}]}
 
 
 def epic(*children: int, **changes: Any) -> dict[str, Any]:
     """Make up an open epic that lists its issues in its text."""
     lines = "\n".join(f"- [ ] #{child}" for child in children)
     return OPEN | {"body": f"## Issues\n\n{lines}\n\nSee #1."} | changes
+
+
+def waits(*numbers: int) -> dict[str, Any]:
+    """Make up an open issue that needs others merged first."""
+    named = ", ".join(f"#{number}" for number in numbers)
+    return OPEN | {"body": f"- **Must be merged first:** {named}\n"}
 
 
 def test_a_red_main_comes_before_an_open_pull_request(
@@ -115,6 +122,11 @@ def test_parked_and_strangers_pull_requests_wait(
         ([OPEN, OPEN], 1, "issue #1 is open."),
         ([DONE | {"body": "- [ ] #2"}, OPEN], 2, "issue #2 is open."),
         ([OPEN | {"body": None}], 1, "issue #1 is open."),
+        ([epic(2, 3), BLOCKED, OPEN], 3, "#3 is next in epic #1."),
+        ([epic(2, 3), BLOCKED, waits(2), OPEN], 4, "issue #4 is open."),
+        ([epic(3), epic(3), BLOCKED], 3, "Every open issue is blocked or waits"),
+        ([epic(2, 3), BLOCKED, waits(2)], 2, "Every open issue is blocked or waits"),
+        ([epic(2), BLOCKED, epic(4), DONE], 3, "Epic #3 is open, and no issue in it"),
     ],
     ids=[
         "the epic's order",
@@ -130,6 +142,11 @@ def test_parked_and_strangers_pull_requests_wait(
         "no epics",
         "a closed epic",
         "no text",
+        "past a blocked issue",
+        "past one that waits",
+        "a blocked issue in two epics",
+        "nothing but waiting",
+        "an epic to close while others wait",
     ],
 )
 def test_the_next_issue_follows_its_epic(
