@@ -1,7 +1,6 @@
-"""Remember which ideas a person has had while they build an app.
+"""Remember which ideas a person has had, and how much they want explained.
 
-It's kept with the app's plan, and it only says what was explained. There's no
-place in it for how anyone did.
+It's kept with the app's plan. There's no place in it for how anyone did.
 """
 
 import json
@@ -33,9 +32,9 @@ def read_taught(app: Path) -> list[Taught]:
         OSError: It can't be read.
     """
     try:
-        return [Taught(each["stop"], each["idea"]) for each in _read(app)[IDEAS]]
+        return [Taught(each["stop"], each["idea"]) for each in read_record(app)[IDEAS]]
     except (KeyError, TypeError) as error:
-        raise _damaged() from error
+        raise damaged() from error
 
 
 def add_taught(app: Path, taught: Taught) -> None:
@@ -45,9 +44,18 @@ def add_taught(app: Path, taught: Taught) -> None:
         RecordError: The app has no planning folder, or the record is damaged.
         OSError: It can't be read or written.
     """
-    record = _read(app) | {
-        IDEAS: [each._asdict() for each in (*read_taught(app), taught)]
-    }
+    ideas = [each._asdict() for each in (*read_taught(app), taught)]
+    change_record(app, IDEAS, ideas)
+
+
+def change_record(app: Path, name: str, value: object) -> None:
+    """Set one entry, and leave the others as they are.
+
+    Raises:
+        RecordError: The app has no planning folder, or the record is damaged.
+        OSError: It can't be read or written.
+    """
+    record = read_record(app) | {name: value}
     path = _record_path(app)
     draft = path.with_suffix(".new")
     draft.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -62,8 +70,13 @@ def _record_path(app: Path) -> Path:
     return folder / RECORD_FILE
 
 
-def _read(app: Path) -> dict[str, Any]:
-    """Return everything in the record, or an empty one."""
+def read_record(app: Path) -> dict[str, Any]:
+    """Return everything in the record, or an empty one.
+
+    Raises:
+        RecordError: The app has no planning folder, or the record is damaged.
+        OSError: It can't be read.
+    """
     empty: dict[str, Any] = {IDEAS: []}
     path = _record_path(app)
     try:
@@ -71,13 +84,13 @@ def _read(app: Path) -> dict[str, Any]:
     except FileNotFoundError:
         return empty
     except (ValueError, TypeError, RecursionError) as error:
-        raise _damaged() from error
+        raise damaged() from error
     return record
 
 
-def _damaged() -> RecordError:
+def damaged() -> RecordError:
     """Say what to do about a record that can't be read."""
     return RecordError(
         f"{RECORD_FILE} is damaged. Put back its last good version from git, or "
-        "delete it. Then some ideas may come up again."
+        "delete it. Then some ideas may come up again, at the usual depth."
     )
