@@ -26,8 +26,12 @@ from goblin.github.repo import NO_ACCESS, repo_name
 
 APP = "claude"
 INSTALL_APP = (
-    "Install the Claude GitHub App at "
-    "https://github.com/apps/claude/installations/new, and give it the app's repo."
+    "Install the Claude GitHub App at https://github.com/apps/claude/installations/new"
+)
+ADD_THE_REPO = f"{INSTALL_APP}, and choose this repo for it."
+NO_REPO_YET = (
+    f"{INSTALL_APP}. On an account with no repos, choose all of them, so that the "
+    "app's own is in as soon as it's made."
 )
 CHECK_NAME = (
     "Check the name first. If it's right, open the Claude GitHub App in GitHub's "
@@ -98,9 +102,9 @@ def _is_refused(error: GitHubError) -> bool:
 
 
 def check_plan(place: Place) -> Result:
-    """Claude Code sets this mark on what it runs, and the free plan lacks it."""
+    """See that Claude runs this. It sets this mark, and nothing here names a plan."""
     if place.in_claude:
-        return Result("Claude is running code here, which the free plan can't do.")
+        return Result("Claude can run code here, and that's what building takes.")
     return Result(
         why="This didn't run inside Claude, so it can't tell which plan there is.",
         next="Start App Goblin from Claude. Building takes the Pro plan or a higher "
@@ -112,7 +116,7 @@ def check_account(place: Place) -> Result:
     """Ask GitHub whose key this is."""
     then = "Make a GitHub account if there's none yet, then connect it to Claude."
     if not place.key:
-        return Result(why="This session has no GitHub key.", next=then)
+        return Result(why="Claude isn't connected to GitHub in this chat.", next=then)
     found = _try(place.client, "/user")
     if isinstance(found, GitHubError):
         return Result(why=f"GitHub doesn't say who this is. {found}", next=then)
@@ -136,14 +140,17 @@ def check_app(place: Place) -> Result:
     if place.facts and listed is None:
         return Result()
     if place.repo and not place.facts:
-        return Result(why=place.unreachable, next=INSTALL_APP)
+        return Result(why=place.unreachable, next=ADD_THE_REPO)
     if listed is None:
         return Result(
             why="This session can't see which apps are installed.",
-            next=f"{INSTALL_APP} Then run this again with --repo OWNER/NAME, which "
+            next=f"{NO_REPO_YET} Then run this again with --repo OWNER/NAME, which "
             "is how it's checked here.",
         )
-    return Result(why="GitHub doesn't list the app as installed.", next=INSTALL_APP)
+    return Result(
+        why="GitHub doesn't list the app as installed.",
+        next=ADD_THE_REPO if place.repo else NO_REPO_YET,
+    )
 
 
 def _is_app_listed(client: Client) -> bool | None:

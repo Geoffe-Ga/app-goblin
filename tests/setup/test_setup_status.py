@@ -119,6 +119,16 @@ def test_outside_claude_the_first_step_is_the_plan(
     assert not fake.received
 
 
+def test_the_plan_check_says_only_what_it_saw(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Running code shows that code can run, and not which plan is paid for."""
+    [plan, *_] = ask(fake, capsys)["proven"]
+
+    assert "can run code" in plan["proof"]
+    assert "plan" not in plan["proof"]
+
+
 def test_without_a_key_the_step_is_the_account(
     fake: FakeGitHub,
     capsys: pytest.CaptureFixture[str],
@@ -130,7 +140,7 @@ def test_without_a_key_the_step_is_the_account(
     answer = ask(fake, capsys)
 
     assert (names(answer), answer["step"]) == (["Claude plan"], "GitHub account")
-    assert "no GitHub key" in answer["why"]
+    assert "isn't connected to GitHub" in answer["why"]
     assert not fake.received
 
 
@@ -205,6 +215,7 @@ def test_where_apps_cannot_be_listed_a_private_repo_proves_both(
     assert without["step"] == "Claude GitHub App"
     assert "can't see which apps" in without["why"]
     assert "--repo" in without["next"]
+    assert "On an account with no repos" in without["next"]
 
     add_repo(fake)
     answer = ask(fake, capsys, "--repo", "o/r")
@@ -235,6 +246,7 @@ def test_a_repo_out_of_reach_is_not_blamed_on_a_missing_repo(
     hidden = ask(fake, capsys, "--repo", "o/r")
     assert hidden["step"] == "Claude GitHub App"
     assert "Can't reach o/r" in hidden["why"]
+    assert hidden["next"].endswith("choose this repo for it.")
 
     install(fake, {"app_slug": "claude", "suspended_at": None})
     seen = ask(fake, capsys, "--repo", "o/r")
@@ -373,5 +385,6 @@ def test_making_the_repo_waits_for_a_yes_and_teaches_one_idea() -> None:
     text = SKILL.read_text(encoding="utf-8")
 
     assert "it takes a yes in their own message" in text
+    assert 'approvals.py" ask setup --folder path/to/the/app --file SETUP.md' in text
     assert 'next_idea.py" setup --folder' in text
     assert "](../../references/teaching.md)" in text
