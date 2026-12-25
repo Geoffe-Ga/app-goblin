@@ -87,6 +87,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" trace --folder path/to/the/app
 
 It names each answer and decision that no feature carries out. Give it a real place, and never point at a feature that doesn't do it.
 
+Last, look at the choices that you made by yourself, like where it runs. Put the ID of each one in `rests_on` at every feature that would change with it, make the page again, and see that each is on the list in `DECISIONS.md`:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py" defaults --folder path/to/the/app
+```
+
+It prints the list. If it exits with anything but 0, the spec rests on a choice that nobody was told about. Add the ones it names with `add-default`, as the `decide` skill says. Then show the person what you added and ask for the `decisions` yes again, because the last one doesn't cover it.
+
 **Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
 
 Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.

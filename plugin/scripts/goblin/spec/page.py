@@ -197,9 +197,12 @@ def _write_need(feature: Feature, need: Need) -> str:
 
 
 def _say_what_it_carries(feature: Feature) -> str:
-    """Name the answers and decisions behind a feature, if it has any."""
+    """Name the answers, the decisions and the goblin's own choices behind it."""
     names = ", ".join(f"`{name}`" for name in feature.carries_out)
-    return f" It carries out {names}." if names else ""
+    carries = f" It carries out {names}." if names else ""
+    # decide/defaults.py looks for this form, to see that each one is listed.
+    own = ", ".join(f"(default: `{name}`)" for name in feature.rests_on)
+    return f"{carries} App Goblin chose by itself: {own}." if own else carries
 
 
 def _write_size(stop: str, size: Size) -> Iterator[str]:

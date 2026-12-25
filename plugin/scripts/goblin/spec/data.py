@@ -48,7 +48,8 @@ class Feature:
     """One thing a person could name, and could ask to leave out.
 
     What was asked for lands at one stop. The pick is the stop the goblin would
-    build, and why. It carries out answers and decisions, each named by its ID.
+    build, and why. It carries out answers and decisions, and rests on choices that
+    the goblin made by itself, each named by its ID.
     """
 
     id: str
@@ -60,6 +61,7 @@ class Feature:
     why: str
     needs: tuple[Need, ...]
     carries_out: tuple[str, ...]
+    rests_on: tuple[str, ...]
     today: Today | None
     sizes: tuple[Size, ...]
 
@@ -97,11 +99,10 @@ class Spec:
 
     @property
     def has_decisions(self) -> bool:
-        """Say whether a decision is behind any feature, next to the answers."""
+        """Say whether any feature leads to the decisions, next to the answers."""
         return any(
-            not ANSWER_ID.fullmatch(name)
+            feature.rests_on or not all(map(ANSWER_ID.fullmatch, feature.carries_out))
             for feature in self.features
-            for name in feature.carries_out
         )
 
     @property
@@ -175,6 +176,7 @@ def _build(held: dict[str, Any]) -> Spec:
                 why=one_line(each["why"]),
                 needs=tuple(map(build_need, each.get("needs", []))),
                 carries_out=tuple(each.get("carries_out", ())),
+                rests_on=tuple(each.get("rests_on", ())),
                 today=build_today(each.get("today")),
                 sizes=tuple(
                     Size(
@@ -241,6 +243,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
             "asks_for",
             "pick",
             "carries_out",
+            "rests_on",
             "needs",
             "today",
             "sizes",
@@ -257,11 +260,23 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
     yield from check_needs(part_of(held, "needs", []), where)
     yield from check_today(part_of(held, "today"), where)
     yield from check_lines(part_of(held, "carries_out", []), "carries_out", where)
+    yield from _check_ids(part_of(held, "rests_on", []), where)
     sizes = part_of(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
         yield f"{where} needs five sizes: {', '.join(STOPS)}."
         return
     yield from _check_sizes(sizes, where)
+
+
+def _check_ids(names: Any, where: str) -> Iterator[str]:
+    """Say whether a name can't be one of the goblin's own choices.
+
+    The check for ones that aren't listed would read over it on the page.
+    """
+    if not isinstance(names, list) or not all(
+        isinstance(name, str) and re.fullmatch(ID, name) for name in names
+    ):
+        yield f'{where} needs "rests_on" to be a list of IDs, like "hosting".'
 
 
 def _check_stops(held: Any, where: str) -> Iterator[str]:
