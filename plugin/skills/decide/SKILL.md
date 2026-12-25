@@ -16,7 +16,7 @@ description: >-
   record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Decide
@@ -56,19 +56,20 @@ A sheet in a repo can be read by everyone who can read the repo, so keep secrets
 Follow [references/schema.md](references/schema.md). The bar for each decision:
 
 - **Summary:** what's being decided, why now, and what it unblocks.
-- **Options:** 2–4 real alternatives, each labeled in a few words with a one-line summary and up to three pros and cons. Don't add "Other" or "Later", because the page provides both.
+- **Options:** 2–4 real alternatives, each labeled in a few words with a one-line summary and up to three pros and cons. Don't add "Something else" or "Ask me later", because the page provides both.
 - **Trade-offs:** 3–6 dimensions that actually separate the options, with a cell filled for every option. Include any dimension the project's constraints make critical: if CLAUDE.md or an ADR names a non-negotiable (privacy, security, accessibility, offline support, cost ceiling), it is a row on every decision it touches.
 - **Costs:** build time, running cost, complexity, and **reversibility** (how expensive changing your mind would be later).
 - **Risks:** a severity, a mitigation, and which options each risk applies to.
 - **Examples:** real precedents only. Add a URL only when you are sure it exists. When unsure, give the name and a detail without a link.
-- **Lean:** set `recommended` only when you have a real, defensible preference, and give the reason. When you don't, say nothing rather than manufacture one.
+- **Pick:** set `recommended` on every decision and give the honest reason. Every card offers it as **Use your pick**, and **Ask me later** goes with it for now, so it has to be a choice you'd stand behind. When it's close, say so in the reason, and say what would tip it.
+- **Needed for:** set `needed_for` to the first work that can't start until this is settled. That's when someone who chose **Ask me later** is asked again.
 
 Keep the same sheet `id` when you revise a sheet the user has already started, so their saved answers survive. Use a new `id` for a new sheet.
 
 ### Step 4: Build
 
 ```bash
-python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <id>.json --out <scratchpad>/<id>.html
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <folder from step 3>/<id>.json --out <scratchpad>/<id>.html
 ```
 
 (`CLAUDE_SKILL_DIR` is this skill's own folder. If it wasn't filled in for you, use the folder that holds this file. The script is standard-library only and resolves its template relative to itself.)
@@ -92,13 +93,16 @@ If `${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py` exists (App Goblin ships it), sa
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py" apply --folder <project> --block <file>
 ```
 
+The same script guards the choices that aren't settled. Before you start on an issue, run `decisions.py ready --folder <project> --issue <file>` with the issue's text: it stops you when the work needs an answer first, and says what to ask. `decisions.py settle` records an answer that they give in chat.
+
 1. Re-read the sheet JSON with that `id` (Step 3's location) so you have the full options and analysis. If you can't find it, work from the block's labels and say so.
 2. Read each answer:
    - `decided`: the chosen option id(s). `__other` means the user's own approach, given in `other`. If it's ambiguous, ask one focused question about it rather than guessing.
-   - `deferred` (`__defer`) or `open`: not decided. Don't build anything that depends on it, and list it as still open.
+   - `deferred` (`__defer`): not settled. Plan with the pick in `for_now`, mark it as not settled wherever you record it, and ask again before the first work that depends on it (`needed_for`).
+   - `open`: they skipped it. Ask about it before anything that depends on it.
    - `notes`: constraints and conditions. They bind as firmly as the choice itself.
 3. Play the result back as a compact table: decision, choice, and the notes that matter.
-4. Record it, and commit the sheet with the record. Architectural choices become ADRs (use `architectural-decisions`). Product choices update the relevant project doc or its open-questions list. Then continue the work the user originally asked for, now unblocked. State any assumption in one line instead of asking.
+4. Record it, and commit the sheet with the record when both are in a repo. Architectural choices become ADRs (use `architectural-decisions`). Product choices update the relevant project doc or its open-questions list. Then continue the work the user originally asked for, now unblocked. State any assumption in one line instead of asking.
 
 ## Examples
 
@@ -113,9 +117,9 @@ User: "/decide how should we ship offline support?"
 
 ### Example 2: Applying pasted answers
 
-The user pastes a block starting `<!-- decide-answers sheet=2026-11-18-offline-support -->`. The JSON says sync = `two-way`, conflict policy = `__other` with "last writer wins, but never for billing fields", screens = `__defer`.
+The user pastes a block starting `<!-- decide-answers sheet=2026-11-18-offline-support -->`. The JSON says sync = `two-way`, conflict policy = `__other` with "last writer wins, but never for billing fields", screens = `__defer` with `for_now` set to `today`.
 
-Play back a three-row table, record the sync choice as an ADR via `architectural-decisions`, treat the billing-field note as a binding constraint, leave the screens decision open (and build nothing that depends on it), then resume the original task.
+Play back a three-row table, record the sync choice as an ADR via `architectural-decisions`, treat the billing-field note as a binding constraint, plan the screens around `today` but mark that as not settled, then resume the original task. Ask about the screens again before the first issue that builds one.
 
 ### Example 3: No real decision
 
