@@ -1,0 +1,10 @@
+{
+  "name": "iPhone app",
+  "covers": "An app from the App Store that runs on an iPhone.",
+  "label": "not yet",
+  "limits": [
+    "It can't be built in Duet's workspace, which runs on Linux. Apple's tools need a Mac: the person's own, or one of GitHub's.",
+    "Putting it on other people's phones takes a paid Apple developer account, and Apple reviews it before it's in the App Store.",
+    "A web app opens on an iPhone too, in its browser, and that kind can be built."
+  ]
+}
