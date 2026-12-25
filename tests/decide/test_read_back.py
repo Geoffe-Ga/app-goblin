@@ -2,8 +2,10 @@
 
 import json
 import re
+from errno import ENOSPC
 from pathlib import Path
 
+import decisions
 import pytest
 
 from tests.decide.salon import (
@@ -286,3 +288,28 @@ def test_broken_saved_answers_stop_the_save(
     assert apply(app, block()) == 1
     assert "can't be read" in capsys.readouterr().err
     assert not page_of(app).exists()
+
+
+@pytest.mark.parametrize("name", ["DECISIONS.md", "2026-12-25-salon.answers.json"])
+def test_a_save_that_fails_changes_neither_file(
+    app: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """The page and the data never tell two stories."""
+    apply(app, block())
+    before = {path: path.read_bytes() for path in app.rglob("*") if path.is_file()}
+    write = Path.write_bytes
+
+    def fill_the_disk(path: Path, held: bytes) -> int:
+        """Run out of space halfway through one file."""
+        if name in path.name:
+            write(path, held[:10])
+            raise OSError(ENOSPC, "full")
+        return write(path, held)
+
+    pasted = app.parent / "pasted.md"
+    pasted.write_text(block(changed(1, notes="New")), encoding="utf-8")
+    monkeypatch.setattr(Path, "write_bytes", fill_the_disk)
+    options = ["apply", "--folder", str(app), "--block", str(pasted)]
+    assert decisions.main(options) == 1
+    after = {path: path.read_bytes() for path in app.rglob("*") if path.is_file()}
+    assert after == before
