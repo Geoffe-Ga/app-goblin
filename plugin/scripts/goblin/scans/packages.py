@@ -89,4 +89,6 @@ def draft_warning(run: Run, warning: Any) -> Draft:
             address=f"{run.home}/security/dependabot/{int(warning['number'])}",
             severity=flaw["severity"],
         ),
+        file=manifest,
+        line=1,
     )

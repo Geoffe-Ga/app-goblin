@@ -5,6 +5,7 @@ import shlex
 from pathlib import Path
 
 import pytest
+import rescue_backup
 import rescue_map
 import yaml
 from goblin.state.steps import Found, name_the_step
@@ -88,3 +89,25 @@ def test_nothing_changes_and_no_password_is_asked_for(text: str) -> None:
     assert "**Change nothing in the app, its accounts or its live site.**" in text
     assert "never for a password" in part(text, 1)
     assert "**Nobody is removed yet, and nothing is moved.**" in part(text, 2)
+
+
+def test_the_backup_commands_are_ones_the_script_takes(text: str) -> None:
+    """The same file is made and then proved."""
+    commands = re.findall(r"rescue_backup\.py\" (.+)", part(text, 5))
+    parser = rescue_backup.build_parser()
+
+    made, proved = (parser.parse_args(shlex.split(command)) for command in commands)
+
+    assert made.run is rescue_backup.run_make
+    assert proved.run is rescue_backup.run_prove
+    assert made.to == proved.backup
+    assert not made.to.is_relative_to(made.app)
+
+
+def test_nothing_changes_before_the_backup_is_proved(text: str) -> None:
+    """The rule that every later step leans on."""
+    backup = part(text, 5)
+
+    assert "**Until the backup is proved, nothing in the app changes.**" in backup
+    assert "Run `prove` again at the start of each later step" in backup
+    assert "Keep it out of every repo and every public page." in backup

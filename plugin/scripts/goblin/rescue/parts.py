@@ -15,8 +15,10 @@ from goblin.safety.registries import REGISTRIES
 ADDRESS = re.compile(r"\bhttps?://([A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63})(?![\w.-]*@)")
 DATABASE = re.compile(
     r"\b(postgres|mysql|mariadb|mongodb|redis|libsql|mssql)(?:ql)?(?:\+[a-z0-9]+)?s?://"
-    r"(?:[^\s/@\"'`]{0,300}@)?([A-Za-z0-9.-]{1,253})"
+    r"(?:[^\s\"'`]{0,300}@)?([A-Za-z0-9.-]{1,253})(?=:\d|[/?\s\"'`]|$)"
+    r"(?![^\s\"'`]*@)"
 )
+IN_A_FILE = "the file "
 DATABASE_FILE = re.compile(r".+\.(?:db|sqlite3?)")
 HOSTED_DATABASE = re.compile(
     r"[\w-]+\.(?:supabase\.co|firebaseio\.com|turso\.io|convex\.cloud)"
@@ -207,7 +209,7 @@ def _find_databases(app: App, hosts: Places) -> Places:
             databases[host] = places
     for name in app.names:
         if DATABASE_FILE.fullmatch(name):
-            _add(databases, f"the file {Place(name)}", Place(name))
+            _add(databases, f"{IN_A_FILE}{Place(name)}", Place(name))
     return databases
 
 

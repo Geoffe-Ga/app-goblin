@@ -20,6 +20,7 @@ from goblin.github.repo import look_at_repo
 from goblin.scans.filing import Run, draft_findings, file_worst, filed_before
 from goblin.scans.finding import BadAnswerError, read_answer
 from goblin.scans.packages import draft_warning, read_warnings
+from goblin.scans.private import known_alerts, tell_owner
 from goblin.status.pause import read_pause
 
 # GitHub sets all of these in a workflow, apart from the key.
@@ -27,6 +28,7 @@ NEEDED = (
     "GH_TOKEN",
     "GITHUB_API_URL",
     "GITHUB_OUTPUT",
+    "GITHUB_REF",
     "GITHUB_REPOSITORY",
     "GITHUB_RUN_ID",
     "GITHUB_SERVER_URL",
@@ -35,12 +37,13 @@ NEEDED = (
 SCANS = ("security", "bugs")
 PAUSED = "The app is paused, so nothing was scanned."
 # Anyone can read these lines, so they say the same whether there's a hole or not.
-NO_PUBLIC_SCAN = (
-    "In a public repo there's no security scan yet, so nothing was scanned."
+IN_PRIVATE = (
+    " This repo is public. What someone could misuse is never filed here. Only people "
+    "who can change the repo find it, under Security, then Code scanning."
 )
 NO_PUBLIC_WARNINGS = (
-    "In a public repo nothing about packages is filed. Its owner sees GitHub's "
-    "warnings under Security, and nobody else does."
+    "In a public repo nothing about packages is filed. Only people who can change the "
+    "repo see GitHub's own warnings, under Security."
 )
 
 
@@ -51,28 +54,32 @@ def save_known(client: Client, run: Run, options: argparse.Namespace) -> str:
     """
     if read_pause(client, run.repo):
         return PAUSED
-    if options.scan == "security" and is_public(client, run):
-        return NO_PUBLIC_SCAN
     known = [
         {name: issue[name] for name in ("title", "state", "body")}
         for issue in filed_before(client, run.repo)
     ]
+    filed = len(known)
+    if is_public(client, run):
+        known += known_alerts(client, run.repo)
     options.path.write_text(json.dumps(known, indent=2) + "\n", encoding="utf-8")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         output.write("ready=true\n")
-    return f"Earlier scans filed {len(known)}."
+    return f"Earlier scans filed {filed}."
 
 
 def file_answer(client: Client, run: Run, options: argparse.Namespace) -> str:
-    """File what's new in Claude's answer, and never a hole where anyone can read."""
+    """File what's new in Claude's answer, and tell only the owner about a hole."""
     found = read_answer(options.path)
     drafts = draft_findings(run, found)
     if is_public(client, run):
         in_security = options.scan == "security"
         holes = {each.fingerprint for each in found if each.hole or in_security}
+        private = [draft for draft in drafts if draft.fingerprint in holes]
         drafts = [draft for draft in drafts if draft.fingerprint not in holes]
+        where = (os.environ["GITHUB_SHA"], os.environ["GITHUB_REF"])
+        tell_owner(client, run.repo, where, private)
         # What was dropped may have been a hole, so the public log leaves it out.
-        return file_worst(client, run.repo, drafts).text
+        return file_worst(client, run.repo, drafts).text + IN_PRIVATE
     text = file_worst(client, run.repo, drafts).text
     if dropped := len(found) - len(drafts):
         text += f" {dropped} dropped, because the code doesn't show it."

@@ -192,6 +192,7 @@ def test_with_the_app_the_next_step_is_a_repo(
     answer = ask(fake, capsys)
 
     assert (names(answer)[-1], answer["step"]) == ("Claude GitHub App", "Repo")
+    assert answer["next"].startswith("Show what it costs and what a public repo")
 
 
 def test_where_apps_cannot_be_listed_a_private_repo_proves_both(

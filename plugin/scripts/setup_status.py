@@ -162,8 +162,9 @@ def check_repo(place: Place) -> Result:
     if not place.repo:
         return Result(
             why="No repo was named.",
-            next="Make a repo for the app, or name the one there is. Then run this "
-            "again with --repo OWNER/NAME.",
+            next="Show what it costs and what a public repo lets people see, if they "
+            "haven't seen both. Then make a repo for the app, or name the one there "
+            "is, and run this again with --repo OWNER/NAME.",
         )
     if not place.facts:
         return Result(why=place.unreachable, next=CHECK_NAME)
