@@ -23,6 +23,7 @@ from goblin.rescue.checks.report import (
 from goblin.state.look import PLANNING_FOLDER
 
 CLOSED_IN = re.compile(r"(\d{1,4})=#?(\d{1,7})")
+TWICE = "Number {} is there twice. Name only the pull request that closed it."
 
 
 def read_fix(words: str) -> tuple[int, int]:
@@ -35,10 +36,20 @@ def read_fix(words: str) -> tuple[int, int]:
 
 
 def run_write(options: argparse.Namespace) -> str:
-    """Write the report, and return it."""
+    """Write the report, and return it.
+
+    Raises:
+        ReportError: A leak was given twice, or the report can't be written.
+        OSError: A file can't be read or written.
+    """
+    fixed: dict[int, int] = {}
+    for leak, pull in options.fixed:
+        if leak in fixed:
+            raise ReportError(TWICE.format(leak))
+        fixed[leak] = pull
     home = options.folder / PLANNING_FOLDER
     data = (home / "audit.json").read_text(encoding="utf-8")
-    report = write_report(data, dict(options.fixed))
+    report = write_report(data, fixed)
     (home / "RESCUE.md").write_text(report, encoding="utf-8")
     return report
 

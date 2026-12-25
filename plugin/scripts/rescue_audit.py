@@ -55,23 +55,32 @@ def try_copy(address: str | None, plan: Path | None, tables: Places) -> Result:
         return Result(unsure=[NOT_TRIED])
     wanted = read_plan(plan.read_text(encoding="utf-8"))
     result = check_access(Copy(address, wanted), wanted, tables)
-    tried = (wanted.tables, wanted.records, wanted.admin)
+    tables_tried = _count(len(wanted.tables), "table")
+    records = _count(len(wanted.records), "record")
+    admin = _count(len(wanted.admin), "admin request")
     result.checked.append(
-        "Who can open {} tables, {} records and {} admin requests, on a copy with "
-        "made-up data.".format(*map(len, tried))
+        f"Who can open {tables_tried}, {records} and {admin}, on a copy with made-up "
+        "data."
     )
     return result
+
+
+def _count(number: int, thing: str) -> str:
+    """Write a number of things the way a person would, like 1 table or 2 tables."""
+    return f"{number} {thing}{'' if number == 1 else 's'}"
 
 
 def name_checks(app: App, packages: dict[str, Places]) -> Iterator[str]:
     """Say what was looked at in the code, so nobody takes the rest for checked."""
     past = ", in their history" if app.history else ""
-    yield f"Keys, in {len(app.names)} files{past} and in what visitors download."
+    files = _count(len(app.names), "file")
+    yield f"Keys, in {files}{past} and in what visitors download."
     for registry, places in packages.items():
         if places:
             yield (
-                f"{len(places)} packages from {REGISTRIES[registry].label}: whether "
-                "they exist, their names, their licenses and their published holes."
+                f"{_count(len(places), 'package')} from {REGISTRIES[registry].label}: "
+                "whether each one exists, its name, its license and its published "
+                "holes."
             )
 
 

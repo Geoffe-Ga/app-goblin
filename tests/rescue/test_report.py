@@ -173,6 +173,22 @@ def test_a_number_that_isnt_on_the_list_is_refused(number: int) -> None:
         write_report(write_data(FOUND), {number: 12})
 
 
+@pytest.mark.parametrize("again", ["1=13", "1=12"])
+def test_a_number_that_is_given_twice_is_refused(
+    tmp_path: Path, again: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Keeping one would drop the other without a word."""
+    save(tmp_path, "audit.json", write_data(FOUND))
+    folder = ["--folder", str(tmp_path)]
+
+    assert rescue_report.main(["write", *folder, "--fixed=1=12", f"--fixed={again}"])
+
+    assert capsys.readouterr().err == (
+        "Number 1 is there twice. Name only the pull request that closed it.\n"
+    )
+    assert not (tmp_path / "docs" / "goblin" / "RESCUE.md").exists()
+
+
 def test_the_report_follows_an_audit(
     app: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -249,13 +249,14 @@ def test_other_rows_than_before_arent_proof(kept: Path) -> None:
         lambda path: reword(path, rows=[]),
         lambda path: reword(path, rows={"data/members.csv": 3}),
         lambda path: reword(path, rows={"data/members.csv": {"members": "3"}}),
+        lambda path: reword(path, rows={"data/members.csv": {"members": True}}),
         lambda path: reword(path, missing="members"),
         lambda path: reword(path, without=[1]),
     ],
     ids=[
         *("cut", "empty", "gone", "no list", "bad list", "wrong list", "short list"),
         *("held", "short pair", "wrong pair", "rows", "count", "word for a count"),
-        *("missing", "without"),
+        *("yes for a count", "missing", "without"),
     ],
 )
 def test_a_damaged_backup_says_so(
