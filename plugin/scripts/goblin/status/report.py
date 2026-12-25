@@ -56,9 +56,15 @@ def report(client: Client, repos: Iterable[str]) -> dict[str, Any]:
             apps.append(read_app(client, repo))
         except HelperError as error:
             unreadable.append(_unread(repo, error))
-    apps.sort(key=lambda app: (app["main"] != FAILED, not app["waits_on_you"]))
+    apps.sort(key=_urgency)
     summary = _sum_up(len(apps), [app["repo"] for app in unreadable])
     return {"summary": summary, "apps": apps, "unreadable": unreadable}
+
+
+def _urgency(app: dict[str, Any]) -> tuple[bool, ...]:
+    """Put a red main branch first, then stuck work, then the other questions."""
+    is_asking = bool(app["waits_on_you"])
+    return app["main"] != FAILED, not (is_asking and app["stuck"]), not is_asking
 
 
 def _sum_up(read: int, unreadable: list[str]) -> str:
@@ -95,14 +101,16 @@ def read_app(client: Client, repo: str) -> dict[str, Any]:
     pulls = read_all(client, f"/repos/{repo}/pulls", state="open")
     step = name_the_step(replace(found, issues=sum_up(work)))
     paused = read_pause(client, repo) is not None
+    stuck = [issue["number"] for issue in issues if _is_stuck(issue)]
     app = {
         "repo": repo,
         "number": step.number,
         "step": step.step,
         "paused": paused,
         "open": {"issues": len(issues), "pulls": len([*filter(is_trusted, pulls)])},
+        "stuck": stuck,
         "main": _main_branch(client, repo),
-        "waits_on_you": [] if paused else _waits(step.step, issues),
+        "waits_on_you": [] if paused else _waits(step.step, stuck),
     }
     return app | {"line": _in_words(app)}
 
@@ -113,12 +121,13 @@ def _is_epic(issue: Any) -> bool:
     return bool(children or LISTED.search(issue.get("body") or ""))
 
 
-def _waits(step: str, issues: list[Any]) -> list[str]:
+def _waits(step: str, stuck: list[int]) -> list[str]:
     """Name what can't go on without the person."""
     waits = [THEIR_PART[step]] if step in THEIR_PART else []
-    if stuck := [f"#{issue['number']}" for issue in issues if _is_stuck(issue)]:
+    if stuck:
         kind = "issue" if len(stuck) == 1 else "issues"
-        waits.append(f"{kind} {', '.join(stuck)}, stuck after three tries")
+        numbers = ", ".join(f"#{number}" for number in stuck)
+        waits.append(f"{kind} {numbers}, stuck after three tries")
     return waits
 
 

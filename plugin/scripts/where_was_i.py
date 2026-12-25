@@ -59,7 +59,8 @@ def find_step(client: Client, options: argparse.Namespace) -> dict[str, Any]:
         started = None if is_rescue else started_work(client, options.repo)
         # A pause stops only what's new.
         task = started or paused_task(client, options.repo) or task
-    return task.step.as_dict() | {"where": task.where, "note": note}
+    more = {"where": task.where, "note": note, "sensitive": found.sensitive}
+    return task.step.as_dict() | more
 
 
 def after_planning(client: Client, repo: str, found: Found, work: list[Any]) -> Task:

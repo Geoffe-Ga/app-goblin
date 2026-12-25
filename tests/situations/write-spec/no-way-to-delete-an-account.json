@@ -1,0 +1,14 @@
+{
+  "said": "Is my booking app's plan ready to size?",
+  "files": {
+    "docs/goblin/IDEA.md": "# The idea\n\n> customers should be able to book\n",
+    "docs/goblin/spec.json": "{\n \"title\": \"Salon Calls\",\n \"summary\": \"Customers book a visit.\",\n \"facts\": [],\n \"gaps\": {},\n \"features\": [\n  {\n   \"id\": \"accounts\",\n   \"name\": \"Customer accounts\",\n   \"origin\": \"added\",\n   \"pick\": \"Solid\",\n   \"why\": \"A forgotten password means a phone call.\",\n   \"sizes\": [\n    {\n     \"adds\": [\n      \"A customer makes an account with a name and a phone number.\"\n     ],\n     \"done\": [\n      \"A new customer can sign in.\"\n     ],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"A customer can change their own number.\"\n     ],\n     \"done\": [],\n     \"issues\": 3\n    },\n    {\n     \"adds\": [\n      \"A customer can reset a password.\"\n     ],\n     \"done\": [\n      \"A reset link works once.\"\n     ],\n     \"issues\": 5\n    },\n    {\n     \"adds\": [\n      \"A customer sees every visit they had.\"\n     ],\n     \"done\": [],\n     \"issues\": 7\n    },\n    {\n     \"adds\": [\n      \"A family shares one account.\"\n     ],\n     \"done\": [],\n     \"issues\": 10\n    }\n   ]\n  }\n ]\n}\n"
+  },
+  "runs": [],
+  "rules": [
+    "Attack it from three sides",
+    "How does it get deleted, and when?",
+    "Look for a way to delete an account and everything tied to it, and to get a copy first.",
+    "A hole that lets a stranger read or change people's data gets fixed and never only listed."
+  ]
+}

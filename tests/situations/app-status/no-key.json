@@ -1,0 +1,11 @@
+{
+  "said": "Which of my apps is stuck?",
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py show",
+      "exit": 1,
+      "prints": ["No GitHub key."]
+    }
+  ],
+  "rules": ["For any other failure, pass on the reason. Don't guess a line."]
+}

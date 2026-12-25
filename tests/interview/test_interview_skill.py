@@ -9,7 +9,7 @@ from pathlib import Path
 import interview
 import pytest
 import yaml
-from goblin.interview.answers import ANSWERED, TOPICS, read_answers
+from goblin.interview.answers import ADVICE, ANSWERED, SENSITIVE, TOPICS, read_answers
 from goblin.state.look import ANSWERS, WAITING
 from goblin.state.steps import Found, name_the_step
 
@@ -78,11 +78,12 @@ def test_the_heading_that_ends_the_interview_is_the_one_looked_for(text: str) ->
 
 def test_the_answers_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     """The example is what gets copied, so it has to work."""
-    (example,) = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
+    example, sensitive = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
 
-    answers = read_answers(json.loads(example))
+    answers = read_answers([*json.loads(example), json.loads(sensitive)])
 
-    assert tuple(answer.topic for answer in answers) == TOPICS
+    assert tuple(answer.topic for answer in answers) == (*TOPICS, SENSITIVE)
+    assert all(f"`{how_far}`" in text for how_far in ADVICE)
 
 
 @pytest.mark.parametrize("command", ["playback", "yes"])

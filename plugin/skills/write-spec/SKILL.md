@@ -67,7 +67,11 @@ Leave out passwords, keys and the names of private people. Everyone who can read
 
 **If you can't run code here,** give them `spec.json` as a file to keep, and list the features and their sizes in your reply. The page gets made from it later.
 
-## 6. Go on to the scope slider
+## 6. Attack the draft
+
+A draft always reads better to whoever wrote it. Attack it from three sides, as [the attack](references/attack.md) says: missing facts, security, and what trips up a newcomer. Fix each finding or list it in `gaps`, then make the page again. The slider's script refuses a draft that wasn't attacked.
+
+## 7. Go on to the scope slider
 
 Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet.
 
