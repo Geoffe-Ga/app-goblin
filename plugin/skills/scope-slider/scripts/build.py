@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Build an interactive scope-slider page from a JSON sheet.
+
+Usage:
+    python3 build.py SHEET.json [--out PAGE.html]
+
+Validates the sheet (see ../references/schema.md), refuses one that carries a
+credential, checks theme tokens against a strict allowlist so DESIGN.md-derived
+values can never inject CSS or markup, embeds the data safely, and writes the
+page next to the JSON unless --out is given. Exits 1 with every problem listed
+when validation fails. Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import math
+import re
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+TEMPLATE = SKILL_DIR / "assets" / "template.html"
+
+STOPS = 5
+STAGES = ("planned", "built")
+ORIGINS = ("asked", "implied", "surfaced")
+
+ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+COLOR_RE = re.compile(
+    r"#[0-9a-fA-F]{3,8}"
+    r"|(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\([0-9.,%\s/+-]{1,60}\)"
+)
+FONT_RE = re.compile(r"[A-Za-z0-9 ,'\"_-]{1,160}")
+LENGTH_RE = re.compile(r"[0-9]{1,3}(\.[0-9]{1,2})?(px|rem|em)")
+FONTS_URL_RE = re.compile(r"https://fonts\.googleapis\.com/css2\?[A-Za-z0-9=&:;,@+.%_-]{1,600}")
+MARKER_RE = re.compile(r"<!--__SCOPE_FONTS__-->|/\*__SCOPE_THEME__\*/|__SCOPE_TITLE__|__SCOPE_DATA__")
+
+SHEET_KEYS = {"id", "title", "stage", "source", "work", "unit", "ask", "summary", "unsure", "features", "theme"}
+FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "unit", "basis", "refs", "levels"}
+LEVEL_KEYS = {"scope", "size", "risk"}
+THEME_KEYS = {"light", "dark", "fonts", "fontsUrl", "radius", "source"}
+# The same tokens as the decide skill, so one theme block brands both sheets.
+COLOR_TOKENS = {
+    "bg",
+    "surface",
+    "sunken",
+    "fg",
+    "muted",
+    "line",
+    "accent",
+    "accent-ink",
+    "accent-soft",
+    "rec",
+    "rec-soft",
+    "sev-low",
+    "sev-med",
+    "sev-high",
+}
+FONT_TOKENS = {"display": "font-display", "body": "font-body", "mono": "font-mono"}
+
+# Sheets quote real prompts and get shared, so one that carries a credential is refused.
+SECRETS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("AWS access key id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("private key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("Stripe key", re.compile(r"\b[rs]k_(?:live|test)_[0-9A-Za-z]{10,}")),
+    ("GitHub token", re.compile(r"\bgh[pousr]_[0-9A-Za-z]{30,}\b|\bgithub_pat_[0-9A-Za-z_]{30,}")),
+    ("Slack token", re.compile(r"\bxox[abprs]-[0-9A-Za-z-]{10,}")),
+    ("Slack webhook", re.compile(r"hooks\.slack\.com/services/[0-9A-Za-z/]{20,}")),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+    ("Google OAuth token", re.compile(r"\bya29\.[0-9A-Za-z_-]{20,}")),
+    ("JWT", re.compile(r"\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}")),
+    ("AI provider key", re.compile(r"\bsk-(?:ant-|proj-|svcacct-)?[0-9A-Za-z_-]{32,}")),
+    ("URL with a password", re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s:/@]+:[^\s@/]+@")),
+)
+
+
+class SheetError(ValueError):
+    """Raised with every validation problem found in a sheet."""
+
+    def __init__(self, problems: list[str]) -> None:
+        """Store the problems and build a readable message."""
+        self.problems = problems
+        super().__init__("\n".join(f"- {p}" for p in problems))
+
+
+def _check_keys(obj: dict[str, Any], allowed: set[str], where: str, problems: list[str]) -> None:
+    """Report unknown keys, so a typo cannot silently drop content."""
+    problems.extend(f"{where}: unknown key '{key}'" for key in sorted(set(obj) - allowed))
+
+
+def _check_text(obj: dict[str, Any], keys: tuple[str, ...], where: str, problems: list[str], *, required: bool) -> None:
+    """Report each key that is not a non-empty string, or is missing when required."""
+    for key in keys:
+        value = obj.get(key)
+        if value is None and not required:
+            continue
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"{where}: '{key}' must be a non-empty string")
+
+
+def _check_strings(obj: dict[str, Any], key: str, where: str, problems: list[str]) -> None:
+    """Report an optional list that holds anything but strings."""
+    value = obj.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        problems.append(f"{where}: '{key}' must be a list of strings")
+
+
+def _check_stop(feature: dict[str, Any], key: str, where: str, problems: list[str]) -> None:
+    """Report a marker that is not a whole stop on the scale."""
+    value = feature.get(key)
+    if type(value) is not int or not 1 <= value <= STOPS:
+        problems.append(f"{where}: '{key}' must be a stop from 1 to {STOPS}")
+
+
+def _check_levels(levels: object, where: str, problems: list[str]) -> None:
+    """Check the five stops: concrete text, and sizes that never shrink."""
+    if not isinstance(levels, list) or len(levels) != STOPS:
+        problems.append(f"{where}: 'levels' needs exactly {STOPS} stops, smallest first")
+        return
+    previous = 0.0
+    for i, level in enumerate(levels):
+        spot = f"{where}.levels[{i}]"
+        if not isinstance(level, dict):
+            problems.append(f"{spot}: must be an object")
+            continue
+        _check_keys(level, LEVEL_KEYS, spot, problems)
+        _check_text(level, ("scope",), spot, problems, required=True)
+        _check_text(level, ("risk",), spot, problems, required=False)
+        size = level.get("size")
+        # The range also refuses NaN and Infinity, which json.loads accepts and JSON.parse does not.
+        if isinstance(size, bool) or not isinstance(size, (int, float)) or not 0 <= size < math.inf:
+            problems.append(f"{spot}: 'size' must be a number, 0 or more")
+            continue
+        if size < previous:
+            problems.append(f"{spot}: a bigger stop cannot be smaller than the one before it")
+        previous = size
+
+
+def _check_origin(feature: dict[str, Any], where: str, problems: list[str]) -> None:
+    """Check that the origin is known and that its evidence matches it."""
+    origin = feature.get("origin")
+    if origin not in ORIGINS:
+        problems.append(f"{where}: 'origin' must be one of {', '.join(ORIGINS)}")
+    if origin == "asked" and not feature.get("quote"):
+        problems.append(f"{where}: an 'asked' feature needs the 'quote' that asks for it")
+    if origin == "surfaced" and feature.get("asked") != 1:
+        problems.append(f"{where}: a 'surfaced' feature was not asked for, so 'asked' must be 1")
+
+
+def _check_feature(feature: object, i: int, seen: set[str], problems: list[str]) -> None:
+    """Validate one feature and record its id in seen to catch duplicates."""
+    where = f"features[{i}]"
+    if not isinstance(feature, dict):
+        problems.append(f"{where}: must be an object")
+        return
+    fid = feature.get("id")
+    if not isinstance(fid, str) or not ID_RE.fullmatch(fid):
+        problems.append(f"{where}: 'id' must be lowercase letters, digits, hyphens")
+    elif fid in seen:
+        problems.append(f"{where}: duplicate feature id '{fid}'")
+    else:
+        seen.add(fid)
+        where = f"features[{i}] ({fid})"
+    _check_keys(feature, FEATURE_KEYS, where, problems)
+    _check_text(feature, ("name", "basis"), where, problems, required=True)
+    _check_text(feature, ("quote", "unit"), where, problems, required=False)
+    _check_stop(feature, "asked", where, problems)
+    _check_stop(feature, "now", where, problems)
+    _check_origin(feature, where, problems)
+    _check_strings(feature, "refs", where, problems)
+    _check_levels(feature.get("levels"), where, problems)
+
+
+def _check_palette(palette: object, where: str, problems: list[str]) -> None:
+    """Check a palette holds only known tokens and plain colors."""
+    if not isinstance(palette, dict):
+        problems.append(f"{where}: must be an object")
+        return
+    for token, value in palette.items():
+        if token not in COLOR_TOKENS:
+            problems.append(f"{where}: unknown token '{token}'")
+        elif not isinstance(value, str) or not COLOR_RE.fullmatch(value):
+            problems.append(f"{where}.{token}: not a plain CSS color")
+
+
+def _check_theme(theme: object, problems: list[str]) -> None:
+    """Validate the DESIGN.md theme: plain colors, font stacks, lengths only."""
+    if theme is None:
+        return
+    if not isinstance(theme, dict):
+        problems.append("theme: must be an object")
+        return
+    _check_keys(theme, THEME_KEYS, "theme", problems)
+    for mode in ("light", "dark"):
+        _check_palette(theme.get(mode, {}), f"theme.{mode}", problems)
+    fonts = theme.get("fonts", {})
+    if not isinstance(fonts, dict):
+        problems.append("theme.fonts: must be an object")
+        fonts = {}
+    for role, value in fonts.items():
+        if role not in FONT_TOKENS:
+            problems.append(f"theme.fonts: unknown role '{role}' (allowed: display, body, mono)")
+        elif not isinstance(value, str) or not FONT_RE.fullmatch(value):
+            problems.append(f"theme.fonts.{role}: not a plain font stack")
+    for key, pattern, wanted in (
+        ("fontsUrl", FONTS_URL_RE, "a Google Fonts css2 stylesheet URL"),
+        ("radius", LENGTH_RE, "a length like '8px' or '0.5rem'"),
+    ):
+        value = theme.get(key)
+        if value is not None and (not isinstance(value, str) or not pattern.fullmatch(value)):
+            problems.append(f"theme.{key}: must be {wanted}")
+
+
+def _walk(node: object, path: str = "sheet") -> Iterator[tuple[str, str]]:
+    """Yield every string in the sheet with the path that leads to it."""
+    if isinstance(node, str):
+        yield path, node
+    elif isinstance(node, dict):
+        for key, child in node.items():
+            yield from _walk(child, f"{path}.{key}")
+    elif isinstance(node, list):
+        for i, child in enumerate(node):
+            yield from _walk(child, f"{path}[{i}]")
+
+
+def _check_secrets(sheet: dict[str, Any], problems: list[str]) -> None:
+    """Report where a credential sits and its kind, never its value."""
+    problems.extend(
+        f"{path}: looks like a credential ({kind}); remove it from the sheet"
+        for path, text in _walk(sheet)
+        for kind, pattern in SECRETS
+        if pattern.search(text)
+    )
+
+
+def validate(sheet: object) -> None:
+    """Raise SheetError listing every problem in the sheet; return None when valid."""
+    if not isinstance(sheet, dict):
+        raise SheetError(["sheet: top level must be a JSON object"])
+    problems: list[str] = []
+    _check_keys(sheet, SHEET_KEYS, "sheet", problems)
+    sid = sheet.get("id")
+    if not isinstance(sid, str) or not ID_RE.fullmatch(sid):
+        problems.append("sheet: 'id' must be lowercase letters, digits, hyphens (it keys saved choices)")
+    if sheet.get("stage") not in STAGES:
+        problems.append(f"sheet: 'stage' must be one of {', '.join(STAGES)}")
+    _check_text(sheet, ("title", "source", "work", "unit", "ask"), "sheet", problems, required=True)
+    _check_text(sheet, ("summary",), "sheet", problems, required=False)
+    _check_strings(sheet, "unsure", "sheet", problems)
+    features = sheet.get("features")
+    if not isinstance(features, list) or not features:
+        problems.append("sheet: 'features' must be a non-empty list")
+        features = []
+    seen: set[str] = set()
+    for i, feature in enumerate(features):
+        _check_feature(feature, i, seen, problems)
+    _check_theme(sheet.get("theme"), problems)
+    _check_secrets(sheet, problems)
+    if problems:
+        raise SheetError(problems)
+
+
+def theme_css(theme: dict[str, Any]) -> str:
+    """Return CSS that overrides template tokens with validated theme values."""
+    light = [f"--{token}: {value};" for token, value in theme.get("light", {}).items()]
+    light += [f"--{FONT_TOKENS[role]}: {value};" for role, value in theme.get("fonts", {}).items()]
+    if theme.get("radius"):
+        light.append(f"--radius: {theme['radius']};")
+    parts = [f":root {{ {' '.join(light)} }}"] if light else []
+    dark = " ".join(f"--{token}: {value};" for token, value in theme.get("dark", {}).items())
+    if dark:
+        parts.append(f'@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{ {dark} }} }}')
+        parts.append(f':root[data-theme="dark"] {{ {dark} }}')
+    return "\n".join(parts)
+
+
+def render(sheet: dict[str, Any], template: str) -> str:
+    """Return the finished page for a validated sheet, in plain ASCII so no viewer can misread its encoding."""
+    theme = sheet.get("theme") or {}
+    fonts_url = theme.get("fontsUrl")
+    data = json.dumps({k: v for k, v in sheet.items() if k != "theme"})
+    # Keep the JSON inert inside <script>: no "</script>" and no "<!--".
+    for char, escaped in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026")):
+        data = data.replace(char, escaped)
+    values = {
+        "__SCOPE_TITLE__": html.escape(sheet["title"]).encode("ascii", "xmlcharrefreplace").decode("ascii"),
+        "<!--__SCOPE_FONTS__-->": f'<link rel="stylesheet" href="{html.escape(fonts_url)}">' if fonts_url else "",
+        "/*__SCOPE_THEME__*/": theme_css(theme),
+        "__SCOPE_DATA__": data,
+    }
+    if sorted(MARKER_RE.findall(template)) != sorted(values):
+        msg = f"template must contain each marker exactly once: {', '.join(values)}"
+        raise RuntimeError(msg)
+    # One pass, so sheet text that looks like a marker is never expanded.
+    return MARKER_RE.sub(lambda match: values[match.group()], template)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Validate SHEET.json and write the page; return a process exit code."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("sheet", type=Path, help="scope sheet JSON")
+    parser.add_argument("--out", type=Path, help="output .html (default: next to the JSON)")
+    args = parser.parse_args(argv)
+    try:
+        sheet = json.loads(args.sheet.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:  # ValueError covers bad JSON and bad UTF-8
+        sys.stderr.write(f"Could not read {args.sheet}: {exc}\n")
+        return 1
+    try:
+        validate(sheet)
+    except SheetError as exc:
+        sys.stderr.write(f"{args.sheet} has {len(exc.problems)} problem(s):\n{exc}\n")
+        return 1
+    out = args.out or args.sheet.with_suffix(".html")
+    out.write_text(render(sheet, TEMPLATE.read_text(encoding="utf-8")), encoding="utf-8")
+    sys.stdout.write(f"{out}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

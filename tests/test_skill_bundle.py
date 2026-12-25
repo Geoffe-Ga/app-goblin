@@ -8,8 +8,21 @@ from typing import Any
 
 import pytest
 import sync_skills
+import yaml
 
 ROOT = Path(__file__).parent.parent
+BUNDLED_AS_THEY_ARE = {
+    "architectural-decisions",
+    "comprehensive-pr-review",
+    "decide",
+    "file-naming-conventions",
+    "max-quality-no-shortcuts",
+    "prompt-engineering",
+    "scope-slider",
+    "security",
+    "testing",
+    "tracer-code",
+}
 SKILL = "---\nname: {name}\ndescription: A test skill\n---\n"
 
 
@@ -90,6 +103,46 @@ def test_the_lock_here_can_be_read() -> None:
 
     assert lock.source == "https://github.com/Geoffe-Ga/well-worn-tools"
     assert list(lock.skills) == sorted(lock.skills)
+
+
+def description(skill: Path) -> str:
+    """Return what Claude reads when it decides whether to use a skill."""
+    _, frontmatter, _ = (
+        (skill / "SKILL.md").read_text(encoding="utf-8").split("---\n", 2)
+    )
+    return str(yaml.safe_load(frontmatter)["description"])
+
+
+def test_the_plugin_carries_the_ten_skills_that_work_as_they_are() -> None:
+    """They're in the lock and on disk."""
+    lock = sync_skills.read_lock(ROOT / "plugin" / "skills.lock.json")
+
+    assert set(lock.skills) >= BUNDLED_AS_THEY_ARE
+    assert all((ROOT / "plugin" / "skills" / name).is_dir() for name in lock.skills)
+
+
+def test_only_copies_keep_scripts_in_their_own_folder() -> None:
+    """The checks here skip those, so the plugin's own go in plugin/scripts."""
+    lock = sync_skills.read_lock(ROOT / "plugin" / "skills.lock.json")
+    folders = {path.parent.name for path in (ROOT / "plugin").glob("skills/*/scripts")}
+
+    assert folders <= set(lock.skills)
+    assert {path.parent for path in (ROOT / "plugin" / "skills").rglob("*.py")} <= {
+        ROOT / "plugin" / "skills" / name / "scripts" for name in lock.skills
+    }
+
+
+@pytest.mark.parametrize("name", sorted(BUNDLED_AS_THEY_ARE))
+def test_a_description_opens_on_its_trigger_words(name: str) -> None:
+    """A long list of skills is cut from the end, so the triggers come first."""
+    assert description(ROOT / "plugin" / "skills" / name).startswith("Use when ")
+
+
+def test_all_descriptions_fit_the_room_claude_gives_them() -> None:
+    """Past about 8,000 characters, Claude starts dropping descriptions."""
+    skills = [path.parent for path in (ROOT / "plugin" / "skills").glob("*/SKILL.md")]
+
+    assert sum(len(description(skill)) for skill in skills) < 8000
 
 
 def test_copies_exact_bytes_and_records_every_fingerprint(

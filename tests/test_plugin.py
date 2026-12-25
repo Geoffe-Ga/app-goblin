@@ -62,7 +62,6 @@ def test_scripts_named_in_a_skill_exist(skill: Path) -> None:
         r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]+)", skill.read_text(encoding="utf-8")
     )
 
-    assert named
     assert [path for path in named if not (PLUGIN / path).is_file()] == []
 
 

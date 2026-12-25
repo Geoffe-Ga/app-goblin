@@ -4,6 +4,8 @@
 
 default_language_version:
   python: python3.11
+# Exact copies of scripts that well-worn-tools checks. A test keeps others out.
+exclude: ^plugin/skills/[^/]+/scripts/
 repos:
 - repo: https://github.com/pre-commit/pre-commit-hooks
   rev: v4.5.0

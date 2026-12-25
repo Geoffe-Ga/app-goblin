@@ -1,0 +1,97 @@
+{
+  "id": "2026-12-24-due-date-reminders",
+  "title": "Due Date Reminders",
+  "stage": "built",
+  "source": "The prompt that opened this session",
+  "work": "Branch feat/due-reminders, compared with main",
+  "unit": "lines",
+  "ask": "Email borrowers the day before a tool is due back. One email per loan, with the tool's name and the due date.",
+  "summary": "The ask was one daily email. The branch holds about twenty times what that needs, and most of the extra is a delivery queue and a preferences page nobody asked for.",
+  "unsure": [
+    "Only the sizes marked Now are measured. The others are counted from the functions each stop would keep or add.",
+    "Nobody has checked how many loans fall due on a busy day."
+  ],
+  "features": [
+    {
+      "id": "delivery-queue",
+      "name": "Delivery queue",
+      "origin": "surfaced",
+      "asked": 1,
+      "now": 5,
+      "basis": "Now is measured with git diff --numstat. The other stops are counted from the functions each one keeps.",
+      "refs": ["app/reminders/queue.py:1", "app/reminders/worker.py:1"],
+      "levels": [
+        { "scope": "Not present. The daily job sends each email in a loop.", "size": 0, "risk": "If the mail service is down when the job runs, that day's reminders are lost." },
+        { "scope": "One retry per email, and a log line for each one that still fails.", "size": 20 },
+        { "scope": "Records each reminder as sent, so a second run of the job skips it.", "size": 60 },
+        { "scope": "A queue table and a worker with three timed retries.", "size": 280 },
+        { "scope": "The queue, a dead-letter table, an admin page to resend, metrics and a cleanup job.", "size": 720 }
+      ]
+    },
+    {
+      "id": "preferences",
+      "name": "Reminder preferences",
+      "origin": "surfaced",
+      "asked": 1,
+      "now": 4,
+      "basis": "Now is measured with git diff --numstat. The other stops are estimates.",
+      "refs": ["app/accounts/preferences.py:12"],
+      "levels": [
+        { "scope": "Not present. Every borrower gets the reminder.", "size": 0, "risk": "Borrowers have no way to turn the emails off." },
+        { "scope": "A link in the email that turns reminders off.", "size": 25 },
+        { "scope": "The link, and an on/off switch on the account page.", "size": 60 },
+        { "scope": "A preferences page with a switch per email type and a choice of how many days ahead.", "size": 210 },
+        { "scope": "The page, plus text messages, quiet hours and a change history.", "size": 540 }
+      ]
+    },
+    {
+      "id": "reminder-email",
+      "name": "Reminder email",
+      "origin": "asked",
+      "quote": "One email per loan, with the tool's name and the due date.",
+      "asked": 2,
+      "now": 3,
+      "basis": "Now is measured with git diff --numstat. The other stops are estimates.",
+      "refs": ["app/reminders/email.py:8"],
+      "levels": [
+        { "scope": "A fixed message that says something is due tomorrow.", "size": 10, "risk": "It would not name the tool or the date, and the ask requires both." },
+        { "scope": "A plain-text email with the tool's name and the due date.", "size": 25 },
+        { "scope": "Adds an HTML version and a link to the loan.", "size": 70 },
+        { "scope": "Adds a photo of the tool and the pickup desk's opening hours.", "size": 130 },
+        { "scope": "Adds templates that staff can edit, with a preview and version history.", "size": 380 }
+      ]
+    },
+    {
+      "id": "daily-job",
+      "name": "Daily job",
+      "origin": "implied",
+      "asked": 2,
+      "now": 2,
+      "basis": "Now is measured with git diff --numstat. The other stops are estimates.",
+      "refs": ["app/reminders/job.py:1"],
+      "levels": [
+        { "scope": "A command that staff run by hand each morning.", "size": 15, "risk": "No reminders go out on a day when nobody runs it." },
+        { "scope": "The command, run once a day on the existing scheduler.", "size": 25 },
+        { "scope": "Adds an alert when the job fails or does not run.", "size": 50 },
+        { "scope": "Adds each borrower's own time zone.", "size": 110 },
+        { "scope": "Adds a schedule that staff can edit per branch.", "size": 260 }
+      ]
+    },
+    {
+      "id": "follow-up-issues",
+      "name": "Follow-up issues",
+      "origin": "surfaced",
+      "asked": 1,
+      "now": 4,
+      "unit": "issues filed",
+      "basis": "Now is counted from the tracker. The other stops are the issues each one would keep open.",
+      "levels": [
+        { "scope": "None filed.", "size": 0 },
+        { "scope": "One issue, for loans renewed after the reminder went out.", "size": 1 },
+        { "scope": "That issue, and one for email addresses that bounce.", "size": 2 },
+        { "scope": "One issue for every edge case found in review.", "size": 7 },
+        { "scope": "One issue for every edge case the session imagined.", "size": 15 }
+      ]
+    }
+  ]
+}
