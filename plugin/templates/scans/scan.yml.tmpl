@@ -1,0 +1,74 @@
+name: Claude scan
+
+# This always runs from the main branch, so a pull request can't change what it
+# does. Every run uses some of the owner's Claude plan.
+"on":
+  schedule:
+    # Mondays at 13:23 UTC. GitHub is less busy away from the full hour.
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+
+# One run waits for another, so two can't file the same thing.
+concurrency:
+  group: claude-scan
+
+permissions: {}
+
+jobs:
+  scan:
+    name: Look for a bug
+    # A person can start a run by hand from any branch. Only the main one counts.
+    if: >-
+      github.event_name == 'schedule' ||
+      github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    env:
+      TOKEN_IS_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - name: Say what's missing
+        if: env.TOKEN_IS_SET != 'true'
+        run: echo "CLAUDE_CODE_OAUTH_TOKEN isn't saved in this repo, so nothing ran."
+
+      - name: Check out the main branch
+        if: env.TOKEN_IS_SET == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # In a paused app it says so, and the steps below don't run.
+      - name: List what scans filed before
+        id: known
+        if: env.TOKEN_IS_SET == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scans/scan_intake.py known already-filed.json
+
+      # It can only read. The next step decides what becomes an issue.
+      - name: Look
+        id: claude
+        if: steps.known.outputs.ready == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Look for bugs in this repo. Read .github/scans/rules.md first and
+            follow it. Answer only with the structured result. An empty list is
+            a good answer.
+          claude_args: >-
+            --max-turns 80
+            --allowed-tools "Read,Grep,Glob"
+            --disallowed-tools "Bash,Write,Edit,WebFetch,WebSearch,Task,Read(//proc/**)"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["findings"],"properties":{"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["title","file","line","code","problem","fix"],"properties":{"title":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"code":{"type":"string"},"problem":{"type":"string"},"fix":{"type":"string"}}}}}}'
+
+      # The answer is read from its file. A setting would show it in the log.
+      - name: Check it against the code and file it
+        if: steps.known.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANSWER_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: python3 .github/scans/scan_intake.py file "$ANSWER_FILE"
