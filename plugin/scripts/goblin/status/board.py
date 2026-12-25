@@ -18,7 +18,7 @@ from goblin.status.report import tell
 
 PLUGIN = Path(__file__).resolve().parents[3]
 TEMPLATE = PLUGIN / "templates" / "dashboard" / "page.html.tmpl"
-# The goblin's picture. Until there's one, the page goes without.
+# The goblin's picture. Without it, the page is still whole.
 GOBLIN = PLUGIN / "brand" / "goblin.svg"
 # Only an app that somebody began elsewhere takes this step, and it comes first.
 RESCUE, *PATH = STEPS

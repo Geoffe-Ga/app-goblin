@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -36 128 152" role="img">
+  <title>App Goblin</title>
+  <path d="M36 52L6 30Q8 62 36 74Z" fill="#f6cb35" stroke="#1f1c17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M92 52L122 30Q120 62 92 74Z" fill="#f6cb35" stroke="#1f1c17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 58L17 45Q19 58 32 65ZM96 58L111 45Q109 58 96 65Z" fill="#d59b1b"/>
+  <path d="M64 20C88 20 98 38 98 60C98 88 82 108 64 108C46 108 30 88 30 60C30 38 40 20 64 20Z" fill="#f6cb35" stroke="#1f1c17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50" cy="52" r="9.5" fill="#fbf8f0" stroke="#1f1c17" stroke-width="4"/>
+  <circle cx="50" cy="49" r="4.2" fill="#1f1c17"/>
+  <circle cx="78" cy="52" r="9.5" fill="#fbf8f0" stroke="#1f1c17" stroke-width="4"/>
+  <circle cx="78" cy="49" r="4.2" fill="#1f1c17"/>
+  <path d="M36 -6L28 -9M41 -20L35 -26M92 -6L100 -9M87 -20L93 -26" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 -27C80 -27 87 -15 85 -4C83 4 76 7 75 15H53C52 7 45 4 43 -4C41 -15 48 -27 64 -27Z" fill="#ffffff" stroke="#1f1c17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M57 0L61 -8L67 -2L71 -9" fill="none" stroke="#1f1c17" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M53 14H75V24H53Z" fill="#aab3b9" stroke="#1f1c17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 68H92Q98 68 98 74V98Q98 104 92 104H36Q30 104 30 98V74Q30 68 36 68Z" fill="#fbf8f0" stroke="#1f1c17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 79H96" fill="none" stroke="#1f1c17" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 86L49 91.5L55 97M73 86L79 91.5L73 97" fill="none" stroke="#1f1c17" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
