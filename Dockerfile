@@ -1,0 +1,14 @@
+# The MCP server only. The plugin is installed from the repo, not from here.
+FROM python:3.13-slim
+
+WORKDIR /srv
+COPY requirements.txt .
+RUN pip install --no-cache-dir --requirement requirements.txt
+COPY app_goblin ./app_goblin
+
+RUN useradd --no-create-home goblin
+USER goblin
+
+# The access log is off, because it would hold each caller's address.
+# One process, because the limit on calls is counted in its memory.
+CMD ["sh", "-c", "exec uvicorn --factory app_goblin.server:create_app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --limit-concurrency 200"]
