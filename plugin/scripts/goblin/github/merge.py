@@ -72,6 +72,8 @@ def _check(client: Client, path: str, commit: str) -> str | None:
     """Refuse what mustn't merge, and return the result of an earlier merge."""
     found = client.request("GET", path)
     pull = describe(found)
+    if pull["state"] == "closed":
+        raise NotMergedError(NOT_READY.format(pull["number"], "closed"))
     merged = pull["state"] == "merged"
     if pull["commit"] != commit:
         words, advice = (
@@ -83,8 +85,6 @@ def _check(client: Client, path: str, commit: str) -> str | None:
         raise NotMergedError(problem + advice)
     if merged:
         return str(pick(found, "merge_commit_sha")["merge_commit_sha"])
-    if pull["state"] == "closed":
-        raise NotMergedError(NOT_READY.format(pull["number"], "closed"))
     if pull["draft"]:
         raise NotMergedError(NOT_READY.format(pull["number"], "still a draft"))
     return None
@@ -123,5 +123,8 @@ def add_merge_command(commands: Any) -> None:
         "Without a person's ask, the merge gate decides.",
     )
     merge.add_argument(
-        "--method", choices=("squash", "merge", "rebase"), default="squash"
+        "--method",
+        choices=("squash", "merge", "rebase"),
+        default="squash",
+        help="how to merge, for a repo that doesn't allow a squash",
     )

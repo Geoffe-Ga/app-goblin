@@ -106,7 +106,12 @@ def test_parked_and_strangers_pull_requests_wait(
         ([epic(4, 3), epic(5), OPEN, DONE, OPEN], 3, "#3 is next in epic #1."),
         ([epic(4, 3), epic(5), DONE, DONE, OPEN], 5, "#5 is next in epic #2."),
         ([epic(3), OPEN, DONE], 2, "issue #2 is open."),
-        ([epic(3), epic(3), DONE], 1, "Every issue of epic #1 is closed"),
+        ([epic(3), epic(3), DONE], 1, "Epic #1 is open, and no issue in it is."),
+        ([epic(2, 3), epic(4), OPEN, OPEN], 4, "#4 is next in epic #2."),
+        ([epic(2, 3), epic(4), OPEN, DONE], 3, "#3 is next in epic #1."),
+        ([epic(2), epic(3), DONE], 2, "Epic #2 is open, and no issue in it is."),
+        ([epic(2), epic(1), OPEN], 3, "issue #3 is open."),
+        ([epic(2), epic(1)], 1, "Epic #1 is open"),
         ([OPEN, OPEN], 1, "issue #1 is open."),
         ([DONE | {"body": "- [ ] #2"}, OPEN], 2, "issue #2 is open."),
         ([OPEN | {"body": None}], 1, "issue #1 is open."),
@@ -117,6 +122,11 @@ def test_parked_and_strangers_pull_requests_wait(
         "the next epic",
         "outside every epic",
         "an epic to close",
+        "an epic inside an epic",
+        "after the epic inside",
+        "the inner epic closes first",
+        "two epics that list each other",
+        "nothing but a loop",
         "no epics",
         "a closed epic",
         "no text",
@@ -153,6 +163,22 @@ def test_githubs_own_sub_issues_give_the_order(
     answer = ask(capsys, "--repo", "o/r", api=fake.url)
 
     assert answer["where"] == f"{GITHUB}/issues/3"
+
+
+def test_each_epic_is_read_once(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A big repo has dozens, and each one read is a request."""
+    put_on_github(fake, SCOPED)
+    linked = epic(sub_issues_summary={"total": 1})
+    put_issues_on_github(fake, [linked, linked, DONE])
+    set_pages(fake, f"{ISSUES}/1/sub_issues", [{"id": 2, "number": 2}])
+    set_pages(fake, f"{ISSUES}/2/sub_issues", [{"id": 3, "number": 3}])
+
+    ask(capsys, "--repo", "o/r", api=fake.url)
+
+    asked = [each.path for each in fake.received if "/sub_issues" in each.path]
+    assert len(asked) == len(set(asked)) == 4
 
 
 def test_a_strangers_issue_in_an_epic_is_passed_over(

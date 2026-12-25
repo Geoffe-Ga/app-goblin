@@ -162,6 +162,15 @@ def test_a_draft_or_a_closed_one_is_left_alone(
     assert not fake.changes()
 
 
+def test_a_closed_one_that_moved_on_is_closed(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A review of the new commit wouldn't help."""
+    set_pull(fake, NEWER, state="closed")
+
+    assert refuse(fake, capsys) == "Not merged. #7 is closed.\n"
+
+
 def test_merging_twice_is_not_a_failure(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:

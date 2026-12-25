@@ -55,3 +55,14 @@ def test_every_page_the_skill_points_to_exists() -> None:
 
     assert links
     assert [link for link in links if not (SKILL.parent / link).is_file()] == []
+
+
+def test_a_new_app_hears_its_limits_before_the_plan_goes_on() -> None:
+    """Nobody should find out halfway that their kind of app can't be built."""
+    carry_on = SKILL.read_text(encoding="utf-8").partition("## 3. Carry on")[2]
+    paragraph, _, after = carry_on.partition('/scripts/packs.py" show ')
+
+    assert "**A new app**" in paragraph
+    assert "before you plan further" in paragraph
+    # A real kind here would be run as it stands, whatever they want to build.
+    assert after.startswith("KIND\n")

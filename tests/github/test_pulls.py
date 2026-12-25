@@ -438,6 +438,32 @@ def test_threads_names_the_file_and_line(
     assert places == [(3, "a.py", 9, True), (4, "b.py", None, False)]
 
 
+def test_answer_replies_in_the_thread(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], text: str
+) -> None:
+    """In the conversation instead, the thread would still wait."""
+    url = "https://github.com/o/r/pull/7#5"
+    fake.on("POST", f"{PULL}/comments/1/replies", Answer(201, comment(5)))
+
+    answer = run(fake, capsys, "pull", "answer", "o/r", "7", "1", "--body-file", text)
+
+    assert answer == {"id": 5, "url": url}
+    sent = ("POST", f"{PULL}/comments/1/replies", {"body": "Before: `x`.\n"})
+    assert fake.changes() == [sent]
+
+
+def test_an_answer_to_a_missing_thread_fails(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], text: str
+) -> None:
+    """A wrong id never turns into a new comment somewhere else."""
+    repo = {"full_name": "o/r", "default_branch": "main", "private": False}
+    fake.on("GET", "/repos/o/r", Answer(body=repo))
+    command = ["pull", "answer", "o/r", "7", "1", "--body-file", text]
+
+    assert github.main(command, api=fake.url) == 1
+    assert capsys.readouterr().err == "GitHub answered 404: Not Found\n"
+
+
 def test_a_branch_name_cannot_be_empty(fake: FakeGitHub, text: str) -> None:
     """An empty name would match every branch."""
     with pytest.raises(SystemExit) as caught:

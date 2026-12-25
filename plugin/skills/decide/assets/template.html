@@ -515,7 +515,8 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   }
 
   function restore(text) {
-    var m = text.match(/```json\s*([\s\S]*?)```/);
+    // Only a fence on a line of its own ends the JSON, because a note can hold one.
+    var m = text.match(/^```json\s*\n([\s\S]*?)\n```\s*$/m);
     var parsed;
     try { parsed = JSON.parse(m ? m[1] : text); } catch (e) { return; }
     if (!parsed || parsed.sheet !== DATA.id) { flash("That block is from a different sheet."); return; }
