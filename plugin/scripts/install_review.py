@@ -103,15 +103,17 @@ def has_checks(repo: Path, name: str) -> bool:
     )
 
 
-def check_repo(repo: Path, ci_workflow: str) -> None:
-    """Refuse a place where the review could never run or would land elsewhere."""
+def check_folder(repo: Path) -> None:
+    """Refuse a folder that isn't a repo."""
     if not (repo / ".git").exists():
         raise CannotInstallError(NOT_A_REPO.format(repo))
+
+
+def check_repo(repo: Path, ci_workflow: str) -> None:
+    """Refuse a place where the review could never run."""
+    check_folder(repo)
     if not has_checks(repo, ci_workflow):
         raise CannotInstallError(NO_CHECKS.format(ci_workflow))
-    for name in TARGETS.values():
-        if not (repo / name).resolve().is_relative_to(repo.resolve()):
-            raise CannotInstallError(OUTSIDE.format(name))
 
 
 def write(repo: Path, files: dict[str, bytes]) -> None:
@@ -124,14 +126,16 @@ def write(repo: Path, files: dict[str, bytes]) -> None:
             path.chmod(0o755)
 
 
-def install(repo: Path, settings: Settings, *, replace: bool = False) -> list[str]:
-    """Write the reviewer's files and return the ones that changed.
+def put(repo: Path, files: dict[str, bytes], *, replace: bool = False) -> list[str]:
+    """Write files into an app's repo and return the ones that changed.
 
     Raises:
         CannotInstallError: Something is in the way. Nothing was written.
     """
-    files = {name: text.encode() for name, text in render(settings).items()}
-    check_repo(repo, settings.ci_workflow)
+    check_folder(repo)
+    for name in files:
+        if not (repo / name).resolve().is_relative_to(repo.resolve()):
+            raise CannotInstallError(OUTSIDE.format(name))
     there = {
         name: (repo / name).read_bytes() for name in files if (repo / name).exists()
     }
@@ -141,6 +145,17 @@ def install(repo: Path, settings: Settings, *, replace: bool = False) -> list[st
         raise CannotInstallError(CHANGED.format(", ".join(differ)))
     write(repo, to_write)
     return list(to_write)
+
+
+def install(repo: Path, settings: Settings, *, replace: bool = False) -> list[str]:
+    """Write the reviewer's files and return the ones that changed.
+
+    Raises:
+        CannotInstallError: Something is in the way. Nothing was written.
+    """
+    files = {name: text.encode() for name, text in render(settings).items()}
+    check_repo(repo, settings.ci_workflow)
+    return put(repo, files, replace=replace)
 
 
 def main(argv: list[str] | None = None) -> int:
