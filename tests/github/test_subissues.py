@@ -70,7 +70,7 @@ class LateEpic(FakeEpic):
         """Swap the children in once one was added."""
         found = super().answer(request)
         if request.method == "POST":
-            self.children = list(self.listed)
+            self.children = self.listed.copy()
         return found
 
 
