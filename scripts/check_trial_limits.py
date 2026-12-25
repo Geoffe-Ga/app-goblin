@@ -19,13 +19,11 @@ import threading
 from collections.abc import Iterator
 from pathlib import Path
 from socketserver import ThreadingMixIn
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import Any, NamedTuple
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
+from wsgiref.types import StartResponse, WSGIEnvironment
 
 import try_situations
-
-if TYPE_CHECKING:
-    from wsgiref.types import StartResponse, WSGIEnvironment
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = "scripts/show_version.py"
@@ -114,7 +112,7 @@ class StandIn:
         self.tries = tries
         self.worked: list[bool] = []
 
-    def __call__(self, asked: "WSGIEnvironment", start: "StartResponse") -> list[bytes]:
+    def __call__(self, asked: WSGIEnvironment, start: StartResponse) -> list[bytes]:
         """Ask for the next thing, or say that it's done."""
         # Claude Code says hello first, with nothing in the request.
         size = int(asked.get("CONTENT_LENGTH") or 0)
