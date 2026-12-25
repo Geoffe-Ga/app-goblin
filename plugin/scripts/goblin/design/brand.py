@@ -26,7 +26,8 @@ SMALL_SHARE = 0.02
 
 HEX = r"#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z_-])"
 CALL = r"(?:rgb|hsl)a?\([^()]{1,60}\)"
-COLOR = re.compile(rf"{HEX}|{CALL}", re.IGNORECASE)
+# In url(#abc), the name of a gradient only looks like a color.
+COLOR = re.compile(rf"(?<!url\()(?<!url\(['\"]){HEX}|{CALL}", re.IGNORECASE)
 NUMBER = re.compile(r"\d+(?:\.\d+)?|\.\d+")
 WORD = re.compile(
     r"\b(?:fill|stroke|stop-color|color|background)\s*:\s*([a-z]+)\b", re.IGNORECASE
@@ -205,7 +206,9 @@ def _read_text(path: Path, held: bytes) -> tuple[list[str], list[str]]:
 
 def _find_colors(sheet: str) -> Counter[str]:
     """Count each color that the styles name. See-through ones don't count."""
-    found = [_read_color(name.lower()) for name in COLOR.findall(sheet)]
+    # What's in front of a brace is a selector, and #fade is a name there.
+    bodies = "\n".join(rule.rpartition("{")[2] for rule in sheet.split("}"))
+    found = [_read_color(name.lower()) for name in COLOR.findall(bodies)]
     found += [PLAIN.get(name.lower()) for name in WORD.findall(sheet)]
     return Counter(color for color in found if color)
 
@@ -304,7 +307,7 @@ def _ask(brand: Brand, counted: Counter[str], names: list[str]) -> Iterator[str]
             f"The files only name {' and '.join(names)}. "
             "What are the exact values, like #1a2b3c?"
         )
-    else:
+    if brand.colors or not names:
         yield from _ask_colors(brand.colors, counted)
     yield from _ask_letters(brand)
     if brand.sentences:

@@ -13,7 +13,8 @@ from collections.abc import Iterator
 START = b"\x89PNG\r\n\x1a\n"
 GRAY, RGB, PALETTE, GRAY_ALPHA, RGB_ALPHA = 0, 2, 3, 4, 6
 CHANNELS = {GRAY: 1, RGB: 3, PALETTE: 1, GRAY_ALPHA: 2, RGB_ALPHA: 4}
-MOST_PIXELS = 4_000_000
+# The slowest kind of picture takes about two seconds for each million.
+MOST_PIXELS = 2_000_000
 SEEN = 128
 DAMAGED = "The picture is damaged or cut off. Ask for it again."
 TOO_BIG = f"The picture has more than {MOST_PIXELS:,} pixels. Ask for a smaller one."
@@ -68,6 +69,9 @@ def _read_head(head: bytes) -> tuple[int, int, int]:
     width, height, depth, kind, _, _, interlaced = struct.unpack(">IIBBBBB", head)
     if depth != 8 or interlaced or kind not in CHANNELS:
         raise PictureError(OTHER_KIND)
+    # Without a pixel there's no size to hold the unpacking to.
+    if not width * height:
+        raise PictureError(DAMAGED)
     if width * height > MOST_PIXELS:
         raise PictureError(TOO_BIG)
     return width, height, kind

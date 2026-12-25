@@ -180,6 +180,15 @@ def test_a_color_that_is_only_named_is_asked_about(tmp_path: Path) -> None:
     )
 
 
+def test_a_name_and_two_that_lead_bring_two_questions(tmp_path: Path) -> None:
+    """One gap doesn't hide another."""
+    found = css(tmp_path, "#fade, #bad { color: teal; fill: #c8102e; stroke: #0040a0 }")
+
+    assert found.colors == ["#c8102e", "#0040a0"]
+    assert found.questions[1].startswith("The files only name teal.")
+    assert found.questions[2] == "Which one is the main color: #c8102e or #0040a0?"
+
+
 def test_two_fonts_with_no_heading_are_asked_about(tmp_path: Path) -> None:
     """Fonts that every device has aren't the brand's own."""
     found = css(
@@ -211,6 +220,9 @@ def test_two_fonts_with_no_heading_are_asked_about(tmp_path: Path) -> None:
         ("rgb(var(--red))", None),
         ("rgb(. . .)", None),
         ("url(#abc-def)", None),
+        ("url(#abc)", None),
+        ("url('#bad')", None),
+        ("linear-gradient(#abc, #fff)", "#aabbcc"),
     ],
 )
 def test_every_way_to_write_a_color(
@@ -281,13 +293,13 @@ def test_every_kind_of_picture(
         (make_png([[RED]], 5), "8 bits a channel and not interlaced"),
         (
             make_png([[RED]], 2).replace(
-                struct.pack(">II", 1, 1), struct.pack(">II", 2_001, 2_000)
+                struct.pack(">II", 1, 1), struct.pack(">II", 2_001, 1_000)
             ),
-            "more than 4,000,000 pixels",
+            "more than 2,000,000 pixels",
         ),
         (
             make_png([[RED]], 2).replace(
-                struct.pack(">II", 1, 1), struct.pack(">II", 2_000, 2_000)
+                struct.pack(">II", 1, 1), struct.pack(">II", 2_000, 1_000)
             ),
             "damaged",
         ),
@@ -297,6 +309,20 @@ def test_a_picture_that_cannot_be_read_says_why(picture: bytes, said: str) -> No
     """Its size is checked before it's unpacked."""
     with pytest.raises(PictureError, match=said):
         count_colors(picture)
+
+
+@pytest.mark.parametrize("size", [(0, 1), (1, 0), (0, 4_000_000_000), (0, 0)])
+def test_a_picture_with_no_pixels_is_never_unpacked(
+    monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
+) -> None:
+    """A small file can unpack to gigabytes, and nothing here would stop it."""
+    monkeypatch.setattr(zlib, "decompressobj", lambda: pytest.fail("It was unpacked."))
+    picture = make_png([[RED]], 2)
+
+    with pytest.raises(PictureError, match="damaged"):
+        count_colors(
+            picture.replace(struct.pack(">II", 1, 1), struct.pack(">II", *size))
+        )
 
 
 def test_an_unknown_filter_is_damage() -> None:
@@ -370,6 +396,6 @@ def test_a_damaged_page_is_read_in_a_moment(tmp_path: Path, piece: str) -> None:
 
 def test_a_long_page_with_no_end_is_read_in_a_moment(tmp_path: Path) -> None:
     """A page can be built to keep a search busy."""
-    found = css(tmp_path, "a" * 2_000_000 + "{color:#c8102e" + "{" * 200_000)
+    found = css(tmp_path, "a" * 2_000_000 + "{color:#c8102e}" + "{" * 200_000)
 
     assert found.colors == ["#c8102e"]
