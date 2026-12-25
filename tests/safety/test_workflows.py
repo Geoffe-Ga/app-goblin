@@ -373,6 +373,112 @@ def test_a_call_that_keeps_strangers_out_brings_nothing(tmp_path: Path) -> None:
     assert not checked(tmp_path, on="workflow_call").problems
 
 
+def call(repo: Path, name: str, on: str, uses: str, given: str) -> None:
+    """Add a workflow that calls another one and hands it something."""
+    write(
+        repo,
+        name,
+        f"on: {on}\njobs:\n  go:\n    uses: ./.github/workflows/{uses}\n"
+        f"    with:\n      Given: {given}\n",
+    )
+
+
+def called_with(repo: Path, given: str, command: str) -> list[tuple[str, int]]:
+    """Check a workflow that runs a command, called with something."""
+    call(repo, "first.yml", "issues", "ci.yml", given)
+    step = f"      - run: |\n          echo hi\n          {command}\n"
+    report = checked_step(repo, step, on="workflow_call")
+    return [(problem.file, problem.line) for problem in report.problems]
+
+
+@pytest.mark.parametrize(
+    "used",
+    [
+        "inputs.given",
+        "Inputs . Given",
+        "inputs['given']",
+        "format('{0}', inputs.given)",
+        "toJSON(inputs)",
+        "inputs.*",
+    ],
+)
+def test_their_words_are_followed_into_a_called_workflow(
+    tmp_path: Path, used: str
+) -> None:
+    """The call hands them on, and the script there would run them."""
+    given = "about ${{ github.event.issue.title }}"
+
+    problems = called_with(tmp_path, given, f"echo ${{{{ {used} }}}}")
+
+    assert problems == [("ci.yml", 7)]
+
+
+@pytest.mark.parametrize(
+    "given, used",
+    [
+        ("a fixed word", "inputs.given"),
+        ("${{ github.event.issue.number }}", "inputs.given"),
+        ("${{ github.event.issue.title }}", "inputs.other"),
+        ("${{ github.event.issue.title }}", "inputs['other']"),
+        ("${{ github.event.issue.title }}", "contains(inputs.given, 'bug')"),
+        ("${{ github.event.issue.title }}", "steps.inputs.given"),
+    ],
+)
+def test_a_call_that_hands_on_no_strangers_words_is_fine(
+    tmp_path: Path, given: str, used: str
+) -> None:
+    """A number, a fixed word and a yes or a no can't hold a command."""
+    assert not called_with(tmp_path, given, f"echo ${{{{ {used} }}}}")
+
+
+@pytest.mark.parametrize("mark", ["|", ">"])
+def test_an_input_over_two_lines_moves_no_line(tmp_path: Path, mark: str) -> None:
+    """What's put in its place is as many lines long."""
+    call(tmp_path, "first.yml", "issues", "ci.yml", "${{ github.event.issue.title }}")
+    step = (
+        f"      - run: {mark}\n          echo ${{{{ inputs\n            .given }}}}\n"
+        "          echo ${{ inputs.given }}\n"
+    )
+
+    report = checked_step(tmp_path, step, on="workflow_call")
+
+    assert [problem.line for problem in report.problems] == [6, 8]
+
+
+def test_their_code_is_followed_too(tmp_path: Path) -> None:
+    """A commit's name is no command, but checking it out gets their code."""
+    command = "git checkout ${{ inputs.given }}"
+
+    assert called_with(tmp_path, HEAD, command) == [("ci.yml", 6)]
+    assert not called_with(tmp_path, "main", command)
+
+
+def test_words_are_followed_through_every_call(tmp_path: Path) -> None:
+    """Also when a workflow comes back to itself, or two of them call one."""
+    title = "${{ github.event.issue.title }}"
+    again = "${{ inputs.given }}"
+    call(tmp_path, "first.yml", "issues", "b.yml", title)
+    call(tmp_path, "z.yml", "issues", "b.yml", "a fixed word")
+    call(tmp_path, "b.yml", "workflow_call", "c.yml", again)
+    call(tmp_path, "c.yml", "workflow_call", "b.yml", again)
+    with (tmp_path / ".github/workflows/c.yml").open("a", encoding="utf-8") as file:
+        file.write(f"  run:\n    steps:\n      - run: echo {again}\n")
+
+    problems = check_workflows(tmp_path).problems
+
+    assert [(problem.file, problem.line) for problem in problems] == [("c.yml", 9)]
+
+
+def test_a_value_that_is_used_when_none_is_given_counts(tmp_path: Path) -> None:
+    """The called workflow can pick a stranger's words by itself."""
+    call(tmp_path, "first.yml", "issues", "ci.yml", "a fixed word")
+    title = "${{ github.event.issue.title }}"
+    step = "      - run: echo ${{ inputs.about }}\n"
+    on = f"{{workflow_call: {{inputs: {{about: {{default: '{title}'}}}}}}}}"
+
+    assert checked_step(tmp_path, step, on=on).problems
+
+
 def test_a_file_that_cannot_be_read_is_not_a_yes(tmp_path: Path) -> None:
     """The others are still checked, and the person hears which one wasn't."""
     write(tmp_path, "a.yaml", "on: &start push\n")
