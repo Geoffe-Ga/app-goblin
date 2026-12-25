@@ -96,7 +96,7 @@ def test_each_part_of_a_split_report_is_covered(
 @pytest.mark.parametrize(
     "case, reason",
     [
-        (("backlog", PAYS, ANSWER), 'haven\'t said "Build it now" about #6'),
+        (("backlog", PAYS, ANSWER), 'haven\'t said "Build it now" about #{issue}'),
         (("now", PAYS, "msg_9"), "points to another message than yours"),
         (("now", "+readToken()", ANSWER), 'Their "Build it now" doesn\'t cover that.'),
     ],
@@ -111,7 +111,7 @@ def test_nothing_else_is_covered(
     answer = judge(filed, run, issue, patch, held)
 
     assert answer["step"] == "ask"
-    assert reason in answer["why"]
+    assert reason.format(issue=issue) in answer["why"]
 
 
 def test_words_that_changed_after_the_yes_dont_count(
