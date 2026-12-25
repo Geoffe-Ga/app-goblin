@@ -220,8 +220,30 @@ def test_an_unwatched_function_gets_a_test_first(tmp_path: Path) -> None:
     # The first test may bring the tool that runs it, and the rest use that one.
     assert [bool(each["risks"]) for each in issues] == [True, False, False, False]
     assert issues[0]["risks"][0]["kinds"] == ["new packages"]
-    assert "every visit in `tests/behavior/behavior.json` went as" in page(app, "E1.1")
+    assert "A copy of the app had it broken on purpose, and no visit in" in (
+        page(app, "E1.1")
+    )
+    assert "Put an error in the first line of the function" in page(app, "E1.1")
     assert "The issue before this one adds the test" in page(app, "E1.2")
+
+
+def test_code_that_nobody_could_break_says_so(tmp_path: Path) -> None:
+    """The next one would look for a visit that was never made."""
+    text = "if 1: pass\n" * 15 + "def go(a): return " + "a or " * 12 + "a\n"
+    app = write_app(tmp_path, [ONE], tool_py=text)
+
+    run("plan", app)
+
+    outside, _, inside, _ = issues_in(app)
+    assert [outside["title"], inside["title"]] == [
+        "test: notice when the code outside its functions breaks in tool.py",
+        "test: notice when go breaks in tool.py",
+    ]
+    for issue in (outside, inside):
+        assert "Nothing here could break it on purpose, so nobody" in issue["context"]
+        assert "broken on purpose, and no visit" not in issue["context"]
+    assert outside["examples"].startswith("Change what one part of that code does,")
+    assert inside["examples"].startswith("Put an error in the first line")
 
 
 def test_an_app_with_a_test_tool_needs_no_new_one(tmp_path: Path) -> None:
@@ -314,6 +336,18 @@ def test_a_new_plan_takes_the_place_of_one_that_nobody_agreed_to(
 
     assert [epic.id for epic in read_epics(app)] == ["E1", "E2"]
     assert issues_in(app)[-1]["id"] == "E2.2"
+
+
+def test_a_plan_that_changed_after_the_yes_makes_room_too(tmp_path: Path) -> None:
+    """Nobody agreed to what's in it now, and it can't be filed."""
+    app = write_app(tmp_path, [ONE], a_ts=tangle("save"))
+    run("plan", app)
+    say_yes(app)
+    change(app, lambda held: held["epics"][0].update(title="Something else"))
+
+    assert run("plan", app) == 0
+
+    assert [epic.title for epic in read_epics(app)] == ["Untangle the code"]
 
 
 def test_new_features_dont_wait_for_the_clean_up(tmp_path: Path) -> None:

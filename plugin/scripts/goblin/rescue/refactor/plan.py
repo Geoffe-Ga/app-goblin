@@ -15,7 +15,7 @@ from typing import Any
 from goblin.approvals.store import has_yes
 from goblin.epic.data import epic_path, read_epics
 from goblin.rescue.files import App
-from goblin.rescue.refactor.guards import Spot, find_guards
+from goblin.rescue.refactor.guards import Spot, can_break, find_guards
 from goblin.rescue.refactor.issues import NEW_TOOL, Step, write_step, write_test
 from goblin.rescue.refactor.measure import EASY
 from goblin.rescue.refactor.ranking import Ranking
@@ -74,7 +74,9 @@ class Planner:
 
     def _add_test(self, spot: Spot) -> str:
         """Add the issue that has a function watched, and return its ID."""
-        issue = write_test(self._next(), spot)
+        issue = write_test(
+            self._next(), spot, can_break(spot, self.app.texts[spot.path])
+        )
         self.issues.append(issue)
         if PurePosixPath(spot.path).suffix in SCRIPTS and not self._has_tool():
             if self.brings_tool:

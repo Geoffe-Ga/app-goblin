@@ -92,8 +92,8 @@ def test_it_says_when_a_number_got_worse(
     assert "ways through one function: 34 before, 20 now.\n" in page
     assert "easier to change than before the clean-up. 2 functions were hard" in page
     assert (
-        "What got worse: there are 1,193 more lines to read, 1 fewer visits watch the "
-        "app, book in app.py has 14 ways through it, up from 12, and all in new.py is "
+        "What got worse: the code is 1193 lines longer, the app is watched by 1 visit "
+        "less, book in app.py has 14 ways through it, up from 12, and all in new.py is "
         "new and has 20 ways through it.\n"
     ) in page
     assert "None of these" not in page
@@ -194,6 +194,19 @@ def test_each_clean_up_starts_where_its_own_plan_came_in(
     assert capsys.readouterr().err == (
         "E3 isn't a clean-up in this app's plan. These are: E1, E2.\n"
     )
+
+
+def test_a_plan_that_was_damaged_once_is_passed_over(
+    club: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The clean-up began with the first plan that somebody could read."""
+    write(club, docs__goblin__epic_json="{half a file")
+    commit(club, "Save it halfway")
+    epic_path(club).unlink()
+    start = plan(club)
+
+    assert report(club) == 0
+    assert f"and now ({start} to {start})\n" in capsys.readouterr().out
 
 
 def test_a_plan_that_isnt_merged_has_no_beginning(

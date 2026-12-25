@@ -11,7 +11,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from goblin.epic.data import Epic, epic_path, read_epics
+from goblin.epic.data import Epic, count, epic_path, read_epics
 from goblin.rescue.files import Place, read_app
 from goblin.rescue.refactor.measure import EASY, OUTSIDE, measure
 from goblin.rescue.repair.behavior import read_record
@@ -38,12 +38,12 @@ EASIER = "This code is easier to change than before the clean-up."
 SAME = "This code is about as hard to change as before the clean-up."
 HARDER = "This code is harder to change than before the clean-up."
 FOLLOWS = f"With up to {EASY} ways through it, a function is easy to follow."
-WENT = "{} hard to follow before, and {} now."
+WENT = "{} {} hard to follow before, and {} {} now."
 MOST = "The most tangled one had {} ways through it, and now the most is {}."
 GOT_WORSE = "What got worse: {}."
 NOTHING_WORSE = "None of these numbers got worse."
-MORE_LINES = "there are {:,} more lines to read"
-FEWER_VISITS = "{} fewer visits watch the app"
+MORE_LINES = "the code is {} longer"
+FEWER_VISITS = "the app is watched by {} less"
 HARDER_ONE = "{} in {} has {} ways through it, up from {}"
 NEW_ONE = "{} in {} is new and has {} ways through it"
 SCOPE = (
@@ -195,9 +195,13 @@ def _write_paragraph(before: Numbers, now: Numbers) -> str:
     first = SAME
     if now.over != before.over:
         first = EASIER if now.over < before.over else HARDER
-    was = f"{before.hard} {'function was' if before.hard == 1 else 'functions were'}"
-    is_now = f"{now.hard} {'is' if now.hard == 1 else 'are'}"
-    sentences = [first, WENT.format(was, is_now)]
+    went = WENT.format(
+        count(before.hard, "function"),
+        "was" if before.hard == 1 else "were",
+        now.hard,
+        "is" if now.hard == 1 else "are",
+    )
+    sentences = [first, went]
     if max(before.most, now.most) > EASY:
         sentences.append(MOST.format(before.most, now.most))
     worse = _join(_find_worse(before, now))
@@ -208,9 +212,9 @@ def _write_paragraph(before: Numbers, now: Numbers) -> str:
 def _find_worse(before: Numbers, now: Numbers) -> Iterator[str]:
     """Name everything that's worse than it was."""
     if now.lines > before.lines:
-        yield MORE_LINES.format(now.lines - before.lines)
+        yield MORE_LINES.format(count(now.lines - before.lines, "line"))
     if now.visits < before.visits:
-        yield FEWER_VISITS.format(before.visits - now.visits)
+        yield FEWER_VISITS.format(count(before.visits - now.visits, "visit"))
     anywhere: dict[str, int] = {}
     for (_, name), ways in before.ways.items():
         anywhere[name] = max(ways, anywhere.get(name, 0))
@@ -219,7 +223,7 @@ def _find_worse(before: Numbers, now: Numbers) -> Iterator[str]:
         known = None if name == OUTSIDE else anywhere.get(name)
         was = before.ways.get((path, name), known)
         if ways > max(EASY, was or 0):
-            text = HARDER_ONE if was else NEW_ONE
+            text = NEW_ONE if was is None else HARDER_ONE
             yield text.format(name, Place(path), ways, was)
 
 

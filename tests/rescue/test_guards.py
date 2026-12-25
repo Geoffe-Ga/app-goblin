@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from goblin.rescue.refactor.guards import Spot, find_guards
+from goblin.rescue.refactor.guards import Spot, can_break, find_guards
 from goblin.rescue.refactor.measure import measure
 from goblin.rescue.repair.behavior import BehaviorError
 from goblin.rescue.repair.replay import CopyError
@@ -85,6 +85,7 @@ def test_a_function_that_the_app_starts_with_has_no_visit_to_name(
     [
         ("main.go", "func go() {\n}\n"),
         ("tool.py", "def go(): return 1\n"),
+        ("tool.py", "def go():\n    @print\n    def one(): pass\n"),
     ],
 )
 def test_a_function_that_cant_be_broken_has_no_guard(
@@ -94,6 +95,7 @@ def test_a_function_that_cant_be_broken_has_no_guard(
     app = write_app(tmp_path, [ONE], **{name.replace(".", "_"): text})
     (spot,) = spots_in(app, name, "go")
 
+    assert not can_break(spot, text)
     assert find_guards(app, [spot]) == {spot: []}
 
 
