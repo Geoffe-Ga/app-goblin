@@ -15,6 +15,7 @@
 | `ask` | yes | The original prompt or document, word for word. |
 | `summary` | no | One or two sentences on how the work compares with the ask. |
 | `unsure` | no | Where the estimates are weakest, as a list of strings. |
+| `forecast` | no | What the page works out a time and a cost from (see [Forecast](#forecast)). |
 | `first` | no | How many of the features to start with. The page puts them under their own heading, so a long sheet has a clear beginning. |
 | `features` | yes | One entry per feature, with no upper limit. Put the biggest overshoot first, or what matters most when nothing is built yet. |
 | `theme` | no | Brand tokens from DESIGN.md (see [Theme](#theme-from-designmd)). |
@@ -54,6 +55,43 @@ A feature that is kept can depend on one that gets cut. The page then warns on b
 | `scope` | yes | What exists at this stop, concretely. Claude builds or cuts to this text, so name behavior rather than effort. |
 | `size` | yes | The feature's total size at this stop, in its unit. Never smaller than the stop before it. |
 | `risk` | no | What breaks or is exposed at this stop. |
+| `uses` | no | What this stop is the first to need that costs money every month, by its `id` in `forecast.monthly`. |
+
+## Forecast
+
+With a forecast, the page says how long the chosen stops are likely to take and what they cost each month, and both move with the sliders. Leave out the part that you have no numbers for. Never fill in a guess of your own.
+
+| Field | Required | Notes |
+|---|---|---|
+| `basis` | yes | What the numbers rest on, as a list of sentences. If there's too little to go on for a time, say that here. |
+| `days` | no | A `low` and a `high`, both more than 0: the days that one of the sheet's `unit` took in work that was finished. It's a range, because no two pieces went at the same pace. |
+| `monthly` | no | What costs money every month, as a list. |
+
+Each thing in `monthly`:
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | yes | What a stop's `uses` names. |
+| `name` | yes | What the user would call it. |
+| `low` | yes | The least it adds in a month, in US dollars. |
+| `high` | yes | The most it adds. |
+| `why` | yes | What that depends on, and where and when the price was read. |
+| `always` | no | `true` for what every version needs, like hosting. |
+
+Features that use the same thing pay for it once.
+
+```json
+"forecast": {
+  "days": { "low": 0.4, "high": 0.7 },
+  "monthly": [
+    { "id": "hosting", "name": "Hosting", "low": 5, "high": 10, "always": true, "why": "$5 is the plan. Read at the host's price page on 2026-12-24." },
+    { "id": "database", "name": "A database", "low": 0, "high": 5, "why": "It's nothing extra while it stays small. Read there too." }
+  ],
+  "basis": ["Five finished epics of 3 to 8 issues. Four of them fit this pace."]
+}
+```
+
+In a `built` sheet, only what's added to the work takes time. A feature with a `unit` of its own is left out of the time.
 
 ## The five stops
 

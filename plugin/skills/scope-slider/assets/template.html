@@ -78,6 +78,9 @@ h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; t
 .bar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-block: 10px; }
 .bar-title { font-family: var(--font-display); font-weight: 600; font-size: 17px; flex: 1 1 200px; min-width: 0; }
 .running { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.likely { flex: 1 0 100%; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Only a screen reader gets this one. */
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .btn {
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 8px;
   padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
@@ -179,9 +182,11 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
 <div class="bar" id="bar" role="region" aria-label="Your choices so far">
   <div class="wrap gutter bar-inner">
     <div class="bar-title" id="bar-title"></div>
-    <span class="running" id="running" role="status"></span>
+    <span class="running" id="running"></span>
     <button class="btn btn-primary" id="copy-top" type="button">Copy for Claude</button>
+    <p class="likely" id="likely" hidden></p>
   </div>
+  <p class="said" id="said" role="status"></p>
 </div>
 
 <header class="wrap gutter intro">
@@ -202,6 +207,10 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   <section class="unsure" id="unsure" hidden>
     <h2 class="eyebrow">Where the estimates are weakest</h2>
     <ul id="unsure-list"></ul>
+  </section>
+  <section class="unsure" id="forecast" hidden>
+    <h2 class="eyebrow">What the forecast rests on</h2>
+    <ul id="forecast-list"></ul>
   </section>
 </header>
 
@@ -357,6 +366,59 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     return rows;
   }
 
+  // The forecast: a range of days for each unit of work, and what costs money each month.
+  var DAYS = (DATA.forecast || {}).days;
+  var MONTHLY = (DATA.forecast || {}).monthly || [];
+  // Work in another unit takes another time, which nobody measured.
+  function toBuild(f, stop) {
+    if (unitOf(f) !== DATA.unit) return 0;
+    return Math.max(0, sizeAt(f, stop) - (DATA.stage === "built" ? sizeAt(f, f.now) : 0));
+  }
+  // The fast end is rounded down and the slow one up, so rounding loses nothing. A
+  // computer's 12 hours can be 12.000000000000002, which is not 13.
+  function end(days, round) {
+    var unit = days >= 1 ? "day" : "hour";
+    return { n: round(Number((days >= 1 ? days : days * 24).toFixed(6))), unit: unit };
+  }
+  function many(n, unit) { return n + " " + unit + (n === 1 ? "" : "s"); }
+  function timeText(work) {
+    if (!work) return "nothing to build";
+    var low = end(DAYS.low * work, Math.floor);
+    var high = end(DAYS.high * work, Math.ceil);
+    if (low.n === high.n && low.unit === high.unit) high.n += 1;
+    var first = !low.n ? "a few minutes" : low.unit === high.unit ? low.n : many(low.n, low.unit);
+    return first + " to " + many(high.n, high.unit);
+  }
+  function dollars(costs) {
+    function sum(key) { return costs.reduce(function (all, c) { return all + c[key]; }, 0); }
+    return "$" + fmt(sum("low")) + (sum("low") === sum("high") ? "" : " to $" + fmt(sum("high"))) + " a month";
+  }
+  // A bigger stop holds the smaller ones, so it uses what they use too.
+  function uses(f, stop, cost) {
+    return f.levels.slice(0, stop).some(function (level) { return (level.uses || []).indexOf(cost.id) !== -1; });
+  }
+  // What two features share is paid for once.
+  function monthlyNow() {
+    return MONTHLY.filter(function (c) {
+      return c.always || DATA.features.some(function (f) { return uses(f, target(f), c); });
+    });
+  }
+  function likely() {
+    var work = DATA.features.reduce(function (all, f) { return all + toBuild(f, target(f)); }, 0);
+    var costs = monthlyNow();
+    return [
+      DAYS ? (work ? timeText(work) + " to build" : timeText(0)) : "",
+      costs.length ? dollars(costs) + " to keep online" : ""
+    ].filter(Boolean).join(", ");
+  }
+  function likelyFor(f, stop) {
+    var extra = MONTHLY.filter(function (c) { return !c.always && uses(f, stop, c); });
+    return [
+      DAYS && toBuild(f, stop) ? "Likely " + timeText(toBuild(f, stop)) + " to build." : "",
+      extra.length ? "Adds " + dollars(extra) + ": " + extra.map(function (c) { return oneLine(c.name); }).join(", ") + "." : ""
+    ].filter(Boolean).join(" ");
+  }
+
   // Each kept feature that a cut leaves without something it needs.
   function breaks() {
     var found = [];
@@ -462,6 +524,8 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
         rows.map(function (r) { return change(r.now, r.target, r.unit); }).join(" \u00b7 ")) +
       (untouched().length ? " \u00b7 " + untouched().length + " not chosen yet" : "") +
       (broken ? " \u00b7 " + broken + (broken === 1 ? " warning" : " warnings") : "");
+    $("likely").textContent = "Likely: " + likely();
+    $("likely").hidden = !likely();
     $("totals").textContent = "";
     $("totals").appendChild(h("tr", null));
     TOTAL_HEADS.forEach(function (text) { $("totals").firstChild.appendChild(h("th", { scope: "col", text: text })); });
@@ -477,7 +541,20 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   function clearTheBar() {
     document.documentElement.style.scrollPaddingTop = $("bar").offsetHeight + 16 + "px";
   }
-  function changed() { save(); refresh(); }
+  // A slider passes every stop on its way, so a screen reader hears where it ended:
+  // one short line, and none when nothing in it is new.
+  var speaking;
+  function speak() {
+    window.clearTimeout(speaking);
+    speaking = window.setTimeout(function () {
+      var broken = breaks().length;
+      var text = "In all, about " + totals().map(function (r) { return fmt(r.target) + " " + r.unit; }).join(" and ") + "." +
+        (likely() ? " " + likely() + "." : "") +
+        (broken ? " " + many(broken, "warning") + "." : "");
+      if ($("said").textContent !== text) $("said").textContent = text;
+    }, 500);
+  }
+  function changed() { save(); refresh(); speak(); }
 
   function renderFeature(f) {
     function move(stop) { setStop(f, stop); changed(); }
@@ -509,6 +586,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     var keep = h("button", { class: "btn", type: "button", onclick: function () { move(target(f)); input.focus(); } });
     var delta = h("span", { class: "delta" });
     var scope = h("p");
+    var time = h("p", { class: "small" });
     var risk = h("p", { class: "risk" });
     var warnings = h("div", { class: "breaks" });
     var note = h("input", {
@@ -521,7 +599,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       f.quote ? h("p", { class: "small muted", text: "The ask says: \u201c" + f.quote + "\u201d" }) : null,
       h("div", { class: "slider" }, input, stopRow),
       h("div", { class: "actions" }, smaller, bigger, keep),
-      h("div", { class: "detail" }, scope, risk, warnings,
+      h("div", { class: "detail" }, scope, time, risk, warnings,
         h("p", { class: "small muted", text: "Size in " + unitOf(f) + ". " + f.basis }),
         f.refs && f.refs.length ? h("p", { class: "small muted refs", text: f.refs.join(" \u00b7 ") }) : null),
       note);
@@ -544,6 +622,8 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       delta.dataset.dir = level.size < before ? "down" : level.size > before ? "up" : "";
       delta.textContent = t === f.now ? "No change" : change(before, level.size, unitOf(f));
       scope.textContent = SCALE[t - 1].name + ": " + level.scope;
+      time.textContent = likelyFor(f, t);
+      time.hidden = !time.textContent;
       risk.textContent = level.risk ? "Risk at this size: " + level.risk : "";
       risk.hidden = !level.risk;
       warnings.textContent = "";
@@ -594,6 +674,10 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   });
   (DATA.unsure || []).forEach(function (text) { $("unsure-list").appendChild(h("li", { text: text })); });
   $("unsure").hidden = !(DATA.unsure && DATA.unsure.length);
+  $("forecast").hidden = !DATA.forecast;
+  (DATA.forecast ? DATA.forecast.basis : []).concat(MONTHLY.map(function (c) {
+    return oneLine(c.name) + ": " + dollars([c]) + ". " + oneLine(c.why);
+  })).forEach(function (text) { $("forecast-list").appendChild(h("li", { text: text })); });
 
   load();
   var first = DATA.first < DATA.features.length ? DATA.first : 0;
