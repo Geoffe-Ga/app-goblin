@@ -28,6 +28,7 @@ Read `SPEC.md`, `SCOPE.md` and `DECISIONS.md` in `docs/goblin`, and look through
 **Settle what doesn't fit before you split.** If `SPEC.md` and `DECISIONS.md` disagree, or something is too open to say when it's done, ask the person now. A small gap that's easy to change later needs no question: choose, and tell them with the list.
 
 - **A working skeleton first.** The first issue makes one small action work all the way, from the screen to the saved data and back, with made-up answers for the rest. For a web app, build what [this skeleton](../../packs/web-app/skeleton.md) says. After that, one real part at a time.
+- **A half-built app has its skeleton already.** Plan only what it lacks. `SPEC.md` marks what's in the app today. Something the app has and the plan doesn't keep needs an issue of its own that takes it out, with a risk that says who would miss it.
 - **Only what's in the plan.** What's under "Not in this version" gets no issue, however useful it looks. If something is missing, say so to the person instead.
 - **One small pull request each.** If you can't say in a sentence how anyone would check it, split it.
 - **Real behavior and its tests together.** No issue is only for tests, clean-up or polish, unless the plan asks for it.
