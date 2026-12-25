@@ -9,6 +9,7 @@ from goblin.gate.verdict_rule import file_suggestions
 from goblin.github.client import Client
 from goblin.github.merge import Approval, Merge, merge_commit
 from goblin.github.pulls import open_pull, read_pull, set_draft
+from goblin.lane.checkpoint import clear_save
 from goblin.lane.intake import refuse_unapproved
 from goblin.lane.rules import RefusedError, branch_of, closes, refuse_unbuildable
 
@@ -74,7 +75,9 @@ def merge_through_gate(
         reasons = " ".join(rule["reason"] for rule in refusals)
         raise RefusedError(f"Not merged. {reasons}")
     merge = Merge(number, answer["commit"], Approval.GATE)
-    return merge_commit(client, repo, merge) | {"filed": filed}
+    merged = merge_commit(client, repo, merge)
+    left = [clear_save(clone, issue) for issue in sorted(closes(pull, repo))]
+    return merged | {"filed": filed, "left": [*filter(None, left)]}
 
 
 def _refusals(answer: dict[str, Any]) -> list[dict[str, Any]]:
