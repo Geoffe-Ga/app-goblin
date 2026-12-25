@@ -1,10 +1,13 @@
 """What a person chose on the scope slider, and the data it's kept in."""
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from goblin.spec.data import STOPS, Feature, Size, Spec, spec_path
+from goblin.spec.data import Feature, Size, Spec, SpecError, spec_path
+from goblin.spec.page import version_of, write_page
+from goblin.spec.stops import STOPS
 
 
 @dataclass(frozen=True)
@@ -61,3 +64,59 @@ def as_data(scope: Scope) -> dict[str, Any]:
         ],
         "note": scope.note,
     }
+
+
+def read_scope(app: Path, spec: Spec) -> Scope:
+    """Return the choices that were saved.
+
+    Raises:
+        SpecError: There are none, or they don't fit the spec as it is now.
+        OSError: They can't be read.
+    """
+    path = scope_path(app)
+    version = version_of(write_page(spec))
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+        features = {feature.id: feature for feature in spec.features}
+        scope = Scope(
+            spec=spec,
+            version=held["spec"],
+            choices=tuple(
+                Choice(features[each["id"]], _known(each["size"]), str(each["note"]))
+                for each in held["features"]
+            ),
+            note=str(held["note"]),
+        )
+    except FileNotFoundError as error:
+        raise SpecError(f"There's no {path}. Nobody chose the sizes yet.") from error
+    except (ValueError, KeyError, TypeError) as error:
+        raise SpecError(f"{path} can't be read: {error!r}") from error
+    if version != scope.version or len(scope.choices) != len(features):
+        raise SpecError(
+            f"{path} is about another version of the spec. Make the slider again and "
+            "ask them to choose again."
+        )
+    return scope
+
+
+def change(scope: Scope, feature: str, stop: str) -> Scope:
+    """Return the scope with another size for one feature.
+
+    Raises:
+        SpecError: No feature has that ID.
+    """
+    known = [choice.feature.id for choice in scope.choices]
+    if feature not in known:
+        raise SpecError(
+            f"No feature is called {feature}. There are: {', '.join(known)}."
+        )
+    choices = tuple(
+        replace(each, stop=stop) if each.feature.id == feature else each
+        for each in scope.choices
+    )
+    return replace(scope, choices=choices)
+
+
+def _known(stop: str) -> str:
+    """Return a size, if it's one of the five."""
+    return STOPS[STOPS.index(stop)]

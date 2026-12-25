@@ -1,0 +1,139 @@
+"""A cut that breaks something they keep brings up a warning, with both ways out."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.scope.conftest import apply, change, data, page
+
+BROKEN = (
+    "Practice recordings: one for each voice at Solid needs Signing in at Solid or "
+    "higher, and that's at Lean. A recording has a singer's voice on it, and a shared "
+    "password spreads. Set Signing in (sign-in) to Solid, or Practice recordings: one "
+    "for each voice (practice) to Lean."
+)
+
+
+@pytest.fixture(name="scoped")
+def make_scoped_app(app: Path, brief: str, capsys: pytest.CaptureFixture[str]) -> Path:
+    """Make an app whose sizes were chosen, with nothing broken yet."""
+    assert apply(app, brief) == 0
+    assert "break" not in capsys.readouterr().out + page(app, "SCOPE.md")
+    return app
+
+
+def sizes(app: Path) -> dict[str, str]:
+    """Return the size of each feature."""
+    return {each["id"]: each["size"] for each in data(app, "scope.json")["features"]}
+
+
+def test_a_cut_that_breaks_something_kept_is_said_twice(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """In the chat now, and on the page that they say yes to."""
+    assert change(scoped, "practice", "Solid") == 0
+
+    said = capsys.readouterr().out
+    assert "The plan is about 11 issues, " in said
+    assert (
+        "These cuts break something they keep. Ask which way out they want, and set "
+        f"it with the change command:\n- {BROKEN}\n"
+    ) in said
+    assert f"## What these cuts break\n\n- {BROKEN}\n\n" in page(scoped, "SCOPE.md")
+
+
+@pytest.mark.parametrize(
+    ("feature", "size"), [("sign-in", "Solid"), ("practice", "Lean")]
+)
+def test_either_way_out_settles_it(
+    scoped: Path, capsys: pytest.CaptureFixture[str], feature: str, size: str
+) -> None:
+    """Bring back what's needed, or cut what needs it."""
+    change(scoped, "practice", "Solid")
+    capsys.readouterr()
+
+    assert change(scoped, feature, size) == 0
+
+    assert "break" not in capsys.readouterr().out + page(scoped, "SCOPE.md")
+
+
+def test_a_change_keeps_every_other_choice_and_note(scoped: Path) -> None:
+    """The plan is made again from the same choices, with one size changed."""
+    before = data(scoped, "scope.json")
+
+    change(scoped, "songs", "Solid")
+
+    after = data(scoped, "scope.json")
+    assert after["features"][0] == before["features"][0] | {"size": "Solid"}
+    assert after["features"][1:] == before["features"][1:]
+    assert after["note"] == before["note"]
+    assert "- People search by title, composer or first line.\n" in page(
+        scoped, "SPEC.md"
+    )
+
+
+def test_a_brief_with_the_pages_own_warning_reads_the_same(
+    app: Path, brief: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The warning is worked out from the spec, never taken from the paste."""
+    capsys.readouterr()
+    warning = (
+        "## Cuts that break something kept\n\n"
+        "Ask the reviewer which way out to take for each of these before you change "
+        "anything.\n\n- One at Lean needs two. Ways out: Set two to Lean, or not.\n\n"
+    )
+    text = brief.replace(
+        "## Keep exactly as they are", f"{warning}## Keep exactly as they are", 1
+    )
+    text = text.replace(warning, "", 1) if text.index(warning) < 500 else text
+
+    assert apply(app, text) == 0
+    said = capsys.readouterr().out
+    assert "isn't saved anywhere" not in said
+    assert "These cuts break" not in said
+
+
+@pytest.mark.parametrize(
+    ("edit", "reason"),
+    [
+        (None, "Nobody chose the sizes yet."),
+        ({"spec": "0"}, "is about another version of the spec."),
+        ({"features": []}, "is about another version of the spec."),
+        ({"features": [{"id": "songs", "size": "Big", "note": ""}]}, "can't be read"),
+        ({"features": [{"id": "gone", "size": "Lean", "note": ""}]}, "can't be read"),
+        ({"features": 3}, "can't be read"),
+    ],
+)
+def test_choices_that_do_not_fit_are_refused(
+    scoped: Path,
+    capsys: pytest.CaptureFixture[str],
+    edit: dict[str, Any] | None,
+    reason: str,
+) -> None:
+    """Anyone can edit the file, so it's checked before it's used."""
+    path = scoped / "docs/goblin/scope.json"
+    if edit is None:
+        path.unlink()
+    else:
+        path.write_text(json.dumps(data(scoped, "scope.json") | edit), encoding="utf-8")
+    before = page(scoped, "SPEC.md")
+
+    assert change(scoped, "songs", "Solid") == 1
+
+    assert reason in capsys.readouterr().err
+    assert page(scoped, "SPEC.md") == before
+
+
+def test_an_unknown_feature_names_the_ones_there_are(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A wrong ID changes nothing."""
+    before = sizes(scoped)
+
+    assert change(scoped, "song", "Solid") == 1
+
+    said = capsys.readouterr().err
+    assert "called song. There are: songs, sign-in, practice, print." in said
+    assert sizes(scoped) == before

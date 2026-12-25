@@ -11,11 +11,11 @@ from typing import Any
 from goblin.decide.sheet import ID
 from goblin.spec.facts import Fact, build_fact, check_facts
 from goblin.spec.gaps import Gaps, build_gaps, check_gaps
+from goblin.spec.needs import Need, build_need, check_needed, check_needs
+from goblin.spec.stops import STOPS
 from goblin.spec.words import check_lines, check_parts, has_words, one_line, part_of
 from goblin.state.look import PLANNING_FOLDER
 
-# The scope slider's five stops, smallest first.
-STOPS = ("Skeletal", "Lean", "Solid", "Thorough", "Bloated")
 ORIGINS = ("asked", "needed", "added")
 
 
@@ -51,6 +51,7 @@ class Feature:
     asks_for: str
     pick: str
     why: str
+    needs: tuple[Need, ...]
     sizes: tuple[Size, ...]
 
 
@@ -118,6 +119,7 @@ def _build(held: dict[str, Any]) -> Spec:
                 asks_for=each.get("asks_for", STOPS[0]),
                 pick=each["pick"],
                 why=one_line(each["why"]),
+                needs=tuple(map(build_need, each.get("needs", []))),
                 sizes=tuple(
                     Size(
                         adds=tuple(map(one_line, size["adds"])),
@@ -157,6 +159,7 @@ def _check_spec(held: Any) -> Iterator[str]:
         f"{n} features are called {each}. Give each its own name."
         for each, n in _twice(features, "name")
     )
+    yield from check_needed(features)
 
 
 def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:
@@ -174,7 +177,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         where,
         words=("name", "why"),
         may=("quote",),
-        others=("id", "origin", "asks_for", "pick", "sizes"),
+        others=("id", "origin", "asks_for", "pick", "needs", "sizes"),
     )
     if not re.fullmatch(ID, str(part_of(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
@@ -184,6 +187,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
     if origin == "asked" and not part_of(held, "quote"):
         yield f'{where} was asked for, so it needs the "quote" that asks for it.'
     yield from _check_stops(held, where)
+    yield from check_needs(part_of(held, "needs", []), where)
     sizes = part_of(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
         yield f"{where} needs five sizes: {', '.join(STOPS)}."

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from goblin.decide.page import write_data, write_together
 from goblin.scope.choices import Choice, Scope, as_data, scope_path
+from goblin.scope.needs import find_breaks
 from goblin.spec.page import (
     check_page,
     finish_page,
@@ -79,6 +80,8 @@ def write_scope(scope: Scope) -> str:
         SCOPE_INTRO,
         "\n".join([*table, f"| **Total, about** |  | **{scope.issues}** |"]),
     ]
+    if breaks := list_breaks(scope):
+        parts += ["## What these cuts break", _bullets(breaks)]
     if risks := list_risks(scope):
         parts += ["## What these sizes leave open", _bullets(risks)]
     quoted = [f"> {plain(line)}".rstrip() for line in scope.note.splitlines()]
@@ -90,6 +93,11 @@ def write_scope(scope: Scope) -> str:
 def count(issues: int) -> str:
     """Say how many issues something takes."""
     return "1 issue" if issues == 1 else f"{issues} issues"
+
+
+def list_breaks(scope: Scope) -> list[str]:
+    """Say which cuts break something that's kept, with both ways out."""
+    return [f"{each.describe()} {each.ways_out()}" for each in find_breaks(scope)]
 
 
 def list_risks(scope: Scope) -> list[str]:

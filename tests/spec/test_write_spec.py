@@ -51,6 +51,8 @@ def test_the_page_holds_everything_in_the_data(
         "Lean is enough for that. Its ID is `booking`.\n\n"
         "App Goblin's pick is Solid. Without a way to cancel, people call, and "
         "that's what they want to stop.\n\n"
+        "- **From Lean,** Booking a visit needs `staff-sign-in` at Lean or higher. "
+        "The salon sets its free times there, and nobody else may.\n\n"
         "- **Skeletal, 2:** A form that sends the salon a request for a day and a "
         "time.\n"
         "  - Done means: A request from a phone reaches the salon.\n"
@@ -351,3 +353,45 @@ def test_two_features_cannot_share_a_name(
 
     assert write(app, held) == 1
     assert "- 2 features are called Booking a visit. " in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("needs", "problem"),
+    [
+        ({}, 'Booking a visit needs "needs" to be a list.'),
+        (["x"], "Booking a visit, need 1 has to be an object with named parts."),
+        ([{"why": ""}], 'Booking a visit, need 1 needs words in "why".'),
+        ([{"form": "Lean"}], 'need 1 has a part called "form", and nothing reads'),
+        ([{"from": "Skeletal"}], 'need 1 needs "from": Lean, Solid, Thorough, Bloat'),
+        ([{"at_least": ["Lean"]}], 'need 1 needs "at_least": Lean, Solid, Thorough'),
+        ([{"feature": "gone"}], "booking needs gone, and that isn't another feature's"),
+        ([{"feature": "booking"}], "booking needs booking, and that isn't another"),
+        (
+            [{"at_least": "Thorough"}],
+            "Your picks don't fit: booking at Solid needs more of staff-sign-in.",
+        ),
+    ],
+)
+def test_a_need_that_does_not_hold_up_is_refused(
+    app: Path,
+    held: dict[str, Any],
+    capsys: pytest.CaptureFixture[str],
+    needs: Any,
+    problem: str,
+) -> None:
+    """Each need leads to another feature, and the goblin's own picks fit."""
+    booking = held["features"][0]
+    if needs and isinstance(needs[0], dict):
+        needs = [booking["needs"][0] | needs[0]]
+    booking["needs"] = needs
+
+    assert write(app, held) == 1
+    assert problem in capsys.readouterr().err
+
+
+def test_a_pick_below_the_need_is_fine(app: Path, held: dict[str, Any]) -> None:
+    """Only a size that needs the other feature has to fit it."""
+    booking = held["features"][0]
+    booking["needs"][0] |= {"from": "Thorough", "at_least": "Bloated"}
+
+    assert write(app, held) == 0
