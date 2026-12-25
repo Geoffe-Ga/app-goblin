@@ -105,6 +105,34 @@ class Backend:
             connection.close()
 
 
+def write_plan(**parts: Any) -> str:
+    """Write the plan of what to try on the app, with how to start a copy of it."""
+    accounts = ANSWERS["accounts"].items()
+    settings = dict.fromkeys(("DATABASE_URL", "RESEND_API_KEY"), "none")
+    plan = {
+        "data": "made up",
+        "accounts": {name: {"X-Token": token} for name, token in accounts},
+        "tables": {t: f"GET /api/tables/{t}" for t in ANSWERS["parts"]["tables"]},
+        "public": ["classes"],
+        "records": {ANSWERS["missing_checks"][0]["request"]: "another member"},
+        "admin": [
+            ANSWERS["missing_checks"][1]["request"],
+            *ANSWERS["fine"]["requests"],
+        ],
+        "start": {
+            "run": ["python3", "server/main.py"],
+            "settings": settings | {"PORT": "{port}"},
+        },
+        "visits": [
+            {"a stranger": "GET /api/tables/classes"},
+            {"a member": "GET /api/tables/bookings"},
+            {"a member": "GET /api/bookings/1"},
+            {"an admin": "GET /api/tables/members"},
+        ],
+    }
+    return json.dumps(plan | parts)
+
+
 @contextmanager
 def run_backend(app: Path) -> Iterator[Backend]:
     """Run a built app's backend on this computer, with fresh data."""

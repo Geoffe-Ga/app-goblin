@@ -9,6 +9,8 @@ The plan is JSON with these parts, and all but the first can be left out:
     records   a request for one record, and which member it belongs to
     admin     requests that only an admin may make
     public    the tables that the owner says anyone may read
+    start     how to start a copy, which only the repair needs
+    visits    what people do in the app, which only the repair needs
 
 Some databases answer a change that touched nothing the same way as one that
 worked. Where the copy can be asked to send back what changed, everyone asks so.
@@ -29,6 +31,8 @@ ADMIN = "an admin"
 
 NAMED = ("accounts", "everyone", "tables", "records")
 LISTED = ("admin", "public")
+# goblin.rescue.repair.behavior reads these two.
+LATER = ("start", "visits")
 # A method and a path, then a body in JSON where the request needs one.
 REQUEST = re.compile(r"(GET|POST|PUT|PATCH|DELETE) (/[!-~]*)(?: ([{\[].*))?")
 TABLE = re.compile(r"[\w.-]{1,100}")
@@ -42,7 +46,8 @@ REAL_DATA = (
     "would change what real people have."
 )
 NOT_JSON = "The plan isn't JSON."
-ONLY = f"A plan holds only {', '.join(('data', *NAMED, *LISTED))}."
+PARTS = ("data", *NAMED, *LISTED, *LATER)
+ONLY = f"A plan holds only {', '.join(PARTS)}."
 NOT_A_TABLE = "A table's name is made of letters, digits, dots and dashes."
 NOT_A_HEADER = "Each header is a name and one line of plain letters."
 ELSEWHERE = (
@@ -96,9 +101,9 @@ def read_plan(text: str) -> Plan:
     return Plan(
         accounts={name: _headers(each) for name, each in accounts.items()},
         everyone=_headers(everyone),
-        tables={name: _request(each) for name, each in tables.items()},
-        records=tuple((_request(each), owner) for each, owner in records.items()),
-        admin=tuple(_request(each) for each in admin),
+        tables={name: read_request(each) for name, each in tables.items()},
+        records=tuple((read_request(each), owner) for each, owner in records.items()),
+        admin=tuple(read_request(each) for each in admin),
         public=frozenset(public),
     )
 
@@ -109,7 +114,7 @@ def _read_parts(text: str) -> dict[str, Any]:
         held = json.loads(text)
     except ValueError as error:
         raise PlanError(NOT_JSON) from error
-    if not isinstance(held, dict) or held.keys() - {"data", *NAMED, *LISTED}:
+    if not isinstance(held, dict) or held.keys() - {*PARTS}:
         raise PlanError(ONLY)
     if held.get("data") != MADE_UP:
         raise PlanError(REAL_DATA)
@@ -149,8 +154,12 @@ def _headers(held: Any) -> dict[str, str]:
     return held
 
 
-def _request(words: Any) -> Request:
-    """Read one request, which can't name an address of its own."""
+def read_request(words: Any) -> Request:
+    """Read one request, which can't name an address of its own.
+
+    Raises:
+        PlanError: It isn't a method and a path.
+    """
     match = REQUEST.fullmatch(words) if isinstance(words, str) else None
     if match is None:
         raise PlanError(ELSEWHERE)
