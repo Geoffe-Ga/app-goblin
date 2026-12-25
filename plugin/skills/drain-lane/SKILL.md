@@ -81,6 +81,8 @@ It checks the text and the issue. Only one pull request is open at a time, so it
 
 ## wait
 
+GitHub is still at work. While `running` is true, its checks or its review aren't done with the last push, so `lane.py push` sends nothing new.
+
 Use the `await-claude-review` skill to wait. It ends your turn, and GitHub wakes you. If the reviewer isn't connected to this repo yet, no review will come. Then treat the step as `ask`.
 
 ## fix
