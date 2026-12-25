@@ -29,6 +29,8 @@ KINDS = (
 EPIC_ID = re.compile(r"E[1-9][0-9]*")
 ISSUE_ID = re.compile(r"(E[1-9][0-9]*)\.[1-9][0-9]*")
 LONGEST_TITLE = 100
+# In front of a part of the look, which comes from DESIGN.md and not the scope.
+DESIGN = "design:"
 
 
 @dataclass(frozen=True)
@@ -45,9 +47,10 @@ class Risk:
 class Issue:
     """One small pull request's worth of work.
 
-    It builds features from the scope, waits for earlier issues, reads or changes
-    files that are there by then, and makes new ones. The person reads what it does
-    in plain words, and each risky change in it, before anything gets built.
+    It builds features from the scope or picks from the design, waits for earlier
+    issues, reads or changes files that are there by then, and makes new ones. The
+    person reads what it does in plain words, and each risky change in it, before
+    anything gets built.
     """
 
     id: str
@@ -59,6 +62,18 @@ class Issue:
     files: tuple[str, ...]
     makes: tuple[str, ...]
     parts: dict[str, str]
+
+    @property
+    def features(self) -> tuple[str, ...]:
+        """Return the features it builds, by their IDs in the scope."""
+        return tuple(name for name in self.builds if not name.startswith(DESIGN))
+
+    @property
+    def looks(self) -> tuple[str, ...]:
+        """Return the parts of the look it builds, by their short names."""
+        return tuple(
+            name.removeprefix(DESIGN) for name in self.builds if name.startswith(DESIGN)
+        )
 
 
 @dataclass(frozen=True)
@@ -205,7 +220,10 @@ def _check_issue(held: Any, where: str, epic: Any) -> Iterator[str]:
     for part in LISTS:
         yield from check_lines(part_of(held, part, []), part, where)
     if not part_of(held, "builds"):
-        yield f'{where} needs "builds", the IDs of the features it\'s for.'
+        yield (
+            f'{where} needs "builds", the IDs of the features it\'s for, or parts of '
+            f'the look like "{DESIGN}buttons".'
+        )
     yield from _check_text(held, where, words)
     if "`" in str(part_of(held, "plain")):
         yield f'{where} has code in "plain". Say it the way the person would.'

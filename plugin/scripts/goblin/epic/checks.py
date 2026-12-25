@@ -1,7 +1,7 @@
-"""Check the epics against the scope, and against the files in the repo.
+"""Check the epics against the scope, the picks and the files in the repo.
 
-An issue may build only what the person chose, and may name only files that are
-there when its turn comes.
+An issue may build only what the person chose or picked, and may name only files that
+are there when its turn comes.
 """
 
 import re
@@ -9,7 +9,8 @@ from collections.abc import Iterator
 from itertools import chain
 from pathlib import Path
 
-from goblin.epic.data import Epic, Issue
+from goblin.design.parts import Look
+from goblin.epic.data import DESIGN, Epic, Issue
 from goblin.scope.choices import Choice, Scope
 
 CODE = re.compile(r"`([^`\n]+)`")
@@ -39,7 +40,7 @@ def check_scope(epics: tuple[Epic, ...], scope: Scope) -> Iterator[str]:
         (issue.id, feature)
         for epic in epics
         for issue in epic.issues
-        for feature in issue.builds
+        for feature in issue.features
     ]
     for issue, feature in named:
         yield from _find_extra(issue, feature, choices)
@@ -68,6 +69,26 @@ def _find_missing(choice: Choice) -> Iterator[str]:
         yield f"No issue builds {choice.feature.name} (`{choice.feature.id}`)."
     if any(size.adds for size in choice.leaving):
         yield f"No issue takes out {choice.feature.name} (`{choice.feature.id}`)."
+
+
+def check_look(epics: tuple[Epic, ...], look: Look) -> Iterator[str]:
+    """Name every issue that builds what nobody picked, and every pick left out.
+
+    A plan that changes nothing about the look doesn't have to carry out the picks.
+    """
+    built = set()
+    for issue in chain.from_iterable(epic.issues for epic in epics):
+        for name in issue.looks:
+            built.add(name)
+            if name not in look.parts:
+                asked = ", ".join(DESIGN + each for each in look.parts) or "nothing"
+                yield (
+                    f"{issue.id} builds {DESIGN}{name}, and the picks in DESIGN.md "
+                    f"don't ask for it. They ask for: {asked}."
+                )
+    for name in sorted(look.newest - built) if built else ():
+        part = look.parts[name].name
+        yield f"No issue builds the pick for {part} (`{DESIGN}{name}`)."
 
 
 def check_order(epics: tuple[Epic, ...]) -> Iterator[str]:
