@@ -31,6 +31,7 @@ def keep(
     words: str | bytes = SAID,
     summary: str = "A booking page for one salon.",
     date: str = "2026-12-24",
+    asked: Path | None = None,
 ) -> int:
     """Write the two input files, and add them to the idea."""
     drafts = app.parent / "drafts"
@@ -41,6 +42,7 @@ def keep(
         [
             *("idea", "--folder", str(app), "--date", date),
             *("--words", str(said), "--summary", str(short)),
+            *(("--asked", str(asked)) if asked else ()),
         ]
     )
 
@@ -117,6 +119,34 @@ def test_a_second_run_adds_and_changes_nothing_before_it(app: Path) -> None:
     )
 
 
+def test_an_answer_keeps_the_questions_it_answers(app: Path) -> None:
+    """A "yes" on its own would mean nothing a week later."""
+    questions = write(app.parent, "asked.txt", b"1. Can people cancel?\n2. Until when?")
+
+    assert keep(app, "1. yes 2. you choose", asked=questions) == 0
+
+    assert (
+        "**App Goblin asked:**\n"
+        "\n"
+        "> 1. Can people cancel?\n"
+        "> 2. Until when?\n"
+        "\n"
+        "**In their words:**\n"
+        "\n"
+        "> 1. yes 2. you choose\n"
+    ) in idea_in(app).read_text(encoding="utf-8")
+
+
+def test_empty_questions_add_nothing(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The answers would stand there with nothing to answer."""
+    assert keep(app, asked=write(app.parent, "asked.txt", b"\n")) == 1
+
+    assert "asked.txt is empty" in capsys.readouterr().err
+    assert not (app / "docs").exists()
+
+
 def test_a_file_someone_else_began_is_kept(app: Path) -> None:
     """One that stops without a line break doesn't run into the new part."""
     write(app, "docs/goblin/IDEA.md", b"My notes")
@@ -157,11 +187,13 @@ def test_an_apps_own_spec_doesnt_draw_the_idea_to_it(app: Path) -> None:
     assert idea_in(app).is_file()
 
 
-def test_no_words_or_summary_can_finish_the_interview(app: Path) -> None:
+def test_no_input_can_finish_the_interview(app: Path) -> None:
     """The step finder looks for a heading, and only a yes may add it."""
     heading = "Hi\n## Interview answers\n"
 
-    assert keep(app, heading, heading) == 0
+    questions = write(app.parent, "asked.txt", heading.encode())
+
+    assert keep(app, heading, heading, asked=questions) == 0
 
     found = look_in_folder(app)
     assert found.files == {"IDEA.md"}
