@@ -52,7 +52,7 @@ It looks at the app, the backup, the privacy page and the advice once more, and 
 
 Then give them the link, and say what happens next: they use it, and what's wrong becomes issues.
 
-End with one line about App Goblin itself, once, and don't ask again:
+End that message with one line about App Goblin itself:
 
 > Was anything about building this confusing? You can [tell App Goblin's makers](https://github.com/Geoffe-Ga/app-goblin/issues/new). Everybody can read it there, so leave out anything private.
 

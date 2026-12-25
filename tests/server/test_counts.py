@@ -1,12 +1,15 @@
 """The server counts calls, and nothing in the file can say who made them."""
 
+import asyncio
 import logging
 import sqlite3
+import threading
 from collections.abc import Callable
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from starlette.testclient import TestClient
@@ -167,7 +170,32 @@ def test_the_owner_can_read_the_counts(
 
 def test_the_day_holds_no_time() -> None:
     """A time could tell two callers apart."""
-    assert date.fromisoformat(today().isoformat()) == today()
+    assert not isinstance(today(), datetime)
+
+
+def test_a_slow_disk_holds_up_nobody_else() -> None:
+    """The count waits in a thread of its own, so the server goes on answering."""
+    others_ran = threading.Event()
+
+    class SlowCounts(Counts):
+        """Its disk is done only after somebody else was served."""
+
+        def add(self, tool: object) -> None:
+            """Wait for the others. On the server's own thread they never come."""
+            assert others_ran.wait(timeout=10)
+
+    async def answer(_: Any) -> dict[str, Any]:
+        return {"tool": "answered"}
+
+    async def serve() -> Any:
+        check = server.count_calls(SlowCounts(Path("unused"), TOOLS, "1.2.3"))
+        call = SimpleNamespace(method="tools/call", params={"name": "next_step"})
+        slow = asyncio.ensure_future(check(cast("Any", call), answer))
+        await asyncio.sleep(0)
+        others_ran.set()
+        return await slow
+
+    assert asyncio.run(serve()) == {"tool": "answered"}
 
 
 def test_the_privacy_page_says_what_the_file_holds() -> None:

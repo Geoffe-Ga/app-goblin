@@ -5,6 +5,7 @@ stored questions and no log of what a caller sent. All it can keep is how often
 each tool was called on a day.
 """
 
+import asyncio
 import logging
 import os
 import time
@@ -104,13 +105,16 @@ def caller_of(request: Request[State] | None, *, behind_edge: bool) -> str:
 
 
 def count_calls(counts: Counts) -> ServerMiddleware[Any]:
-    """Count each tool call that gets this far, by the tool's name alone."""
+    """Count each tool call that gets this far, by the tool's name alone.
+
+    A slow disk holds up the one who called, and nobody else.
+    """
 
     async def check(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
     ) -> HandlerResult:
         if ctx.method == "tools/call":
-            counts.add((ctx.params or {}).get("name"))
+            await asyncio.to_thread(counts.add, (ctx.params or {}).get("name"))
         return await call_next(ctx)
 
     return check
