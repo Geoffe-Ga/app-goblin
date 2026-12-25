@@ -19,7 +19,8 @@ STOPS = ("Skeletal", "Lean", "Solid", "Thorough", "Bloated")
 @pytest.fixture(name="planned")
 def make_planned_app(settled: Path, held: dict[str, Any]) -> Path:
     """Make an app whose spec was written."""
-    added = json.loads(json.dumps(held["features"][0])) | {"id": "x", "origin": "added"}
+    added = json.loads(json.dumps(held["features"][0]))
+    added |= {"id": "x", "name": "Extra", "origin": "added"}
     del added["quote"], added["asks_for"], added["carries_out"]
     held["features"].append(added | {"pick": "Skeletal"})
     save(settled, held)

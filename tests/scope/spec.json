@@ -1,0 +1,201 @@
+{
+  "title": "Choir Songbook",
+  "summary": "One place for a choir's sheet music, so nobody sings from an old copy.",
+  "facts": [
+    {
+      "question": "May a choir share scans of sheet music?",
+      "answer": "Only inside the choir."
+    }
+  ],
+  "features": [
+    {
+      "id": "songs",
+      "name": "The song list",
+      "origin": "asked",
+      "quote": "all our sheet music in one place",
+      "asks_for": "Lean",
+      "pick": "Solid",
+      "why": "People look for a song by its first line, not its title.",
+      "sizes": [
+        {
+          "adds": [
+            "Everyone opens one page with links to the sheet music."
+          ],
+          "done": [
+            "A singer opens a song from a phone."
+          ],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "The leader adds and removes songs."
+          ],
+          "done": [
+            "A removed song is gone for everyone."
+          ],
+          "issues": 4,
+          "risk": "Two songs with one title look the same."
+        },
+        {
+          "adds": [
+            "People search by title, composer or first line."
+          ],
+          "done": [
+            "A first line finds its song."
+          ],
+          "issues": 7
+        },
+        {
+          "adds": [
+            "Old versions of a song stay, marked as old."
+          ],
+          "done": [],
+          "issues": 10
+        },
+        {
+          "adds": [
+            "Songs sort themselves into programs for each concert."
+          ],
+          "done": [],
+          "issues": 15
+        }
+      ]
+    },
+    {
+      "id": "sign-in",
+      "name": "Signing in",
+      "origin": "needed",
+      "asks_for": "Lean",
+      "pick": "Lean",
+      "why": "Publishers don't let sheet music be public.",
+      "sizes": [
+        {
+          "adds": [],
+          "done": [],
+          "issues": 0,
+          "risk": "Anyone with the address can copy the music."
+        },
+        {
+          "adds": [
+            "One password that the whole choir shares."
+          ],
+          "done": [
+            "Without it, nobody sees a song."
+          ],
+          "issues": 1
+        },
+        {
+          "adds": [
+            "Each singer signs in as themselves."
+          ],
+          "done": [],
+          "issues": 4
+        },
+        {
+          "adds": [
+            "The leader sees who's in and removes people."
+          ],
+          "done": [],
+          "issues": 6
+        },
+        {
+          "adds": [
+            "Section leaders manage their own section."
+          ],
+          "done": [],
+          "issues": 9
+        }
+      ]
+    },
+    {
+      "id": "practice",
+      "name": "Practice recordings: one for each voice",
+      "origin": "added",
+      "pick": "Skeletal",
+      "why": "Nobody asked, and recording takes someone's time.",
+      "sizes": [
+        {
+          "adds": [],
+          "done": [],
+          "issues": 0
+        },
+        {
+          "adds": [
+            "A song can have one recording."
+          ],
+          "done": [
+            "It plays on a phone."
+          ],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "A song can have a recording for each voice."
+          ],
+          "done": [],
+          "issues": 3
+        },
+        {
+          "adds": [
+            "A singer slows a recording down."
+          ],
+          "done": [],
+          "issues": 5
+        },
+        {
+          "adds": [
+            "A singer mutes their own voice in the mix."
+          ],
+          "done": [],
+          "issues": 12
+        }
+      ]
+    },
+    {
+      "id": "print",
+      "name": "Printing",
+      "origin": "added",
+      "pick": "Bloated",
+      "why": "It's small at every size.",
+      "sizes": [
+        {
+          "adds": [
+            "A song prints on plain paper."
+          ],
+          "done": [
+            "Nothing is cut off at the edge."
+          ],
+          "issues": 1
+        },
+        {
+          "adds": [
+            "A whole program prints in one go."
+          ],
+          "done": [],
+          "issues": 1
+        },
+        {
+          "adds": [
+            "Two pages fit on one sheet."
+          ],
+          "done": [],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "Large print."
+          ],
+          "done": [],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "A booklet that folds in the right order."
+          ],
+          "done": [],
+          "issues": 3
+        }
+      ]
+    }
+  ]
+}

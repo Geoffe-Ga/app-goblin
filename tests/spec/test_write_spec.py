@@ -347,3 +347,14 @@ def test_the_command_in_the_skill_is_one_the_script_takes(skill: str) -> None:
         spec.run_slider,
     ]
     assert {each.folder for each in options} == {Path("path/to/the/app")}
+
+
+def test_two_features_cannot_share_a_name(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The slider gives the choices back by name."""
+    for feature in held["features"]:
+        feature["name"] = "Booking  a visit"
+
+    assert write(app, held) == 1
+    assert "- 2 features are called Booking a visit. " in capsys.readouterr().err
