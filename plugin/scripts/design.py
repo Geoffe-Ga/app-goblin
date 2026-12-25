@@ -1,5 +1,6 @@
 """Check the samples before a person picks a look, and keep what they pick.
 
+    suggest pick a starting point from what they said in the interview
     start   build a page of samples from a starting point for this kind of app
     brand   say what a logo or a site tells about a brand, and what to ask
     kit     start the brand's kit from its main color
@@ -34,7 +35,9 @@ from goblin.design.page import PageError, read_page
 from goblin.design.partners import WHITE, find_uses
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
 from goblin.design.starters import StarterError, build_page, kinds
+from goblin.design.suggest import SuggestError, describe_fits, suggest
 from goblin.safety.quote import quote
+from goblin.state.look import PLANNING_FOLDER
 
 PASSED = (
     "Every color pair and every control in the page's data passes, in every mix of "
@@ -60,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Check the samples of a look, and keep the one a person picks."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    pick = commands.add_parser("suggest", help="pick a starting point")
+    pick.add_argument("--folder", type=Path, required=True, help="the app's folder")
+    pick.set_defaults(run=suggest_start)
     start = commands.add_parser("start", help="build a page from a starting point")
     start.add_argument("kind", help=f"one of: {', '.join(kinds())}")
     start.add_argument("--app", required=True, help="the app's name")
@@ -100,6 +106,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="the day they picked, like 2026-12-24",
     )
     return parser
+
+
+def suggest_start(options: argparse.Namespace) -> int:
+    """Name the starting point that fits their answers, and two others."""
+    idea = options.folder / PLANNING_FOLDER / "IDEA.md"
+    fits = suggest(idea.read_text(encoding="utf-8"))
+    print(*describe_fits(fits), sep="\n")
+    return 0
 
 
 def start_page(options: argparse.Namespace) -> int:
@@ -197,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
         PageError,
         PicksError,
         StarterError,
+        SuggestError,
         OSError,
         UnicodeDecodeError,
     ) as error:

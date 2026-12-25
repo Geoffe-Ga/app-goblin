@@ -1,6 +1,11 @@
 {
   "name": "Booking",
   "covers": "A time that people reserve: a visit, a lesson, a table or a room.",
+  "look": "Round and calm, with a sun that crosses the day.",
+  "fits": [
+    "book", "appointment", "reserv", "schedul", "slot", "visit", "lesson", "table",
+    "calendar", "cancel", "cancell", "class", "clinic", "salon"
+  ],
   "intro": "A starting point for an app that takes bookings: what's on offer, the free times, a last check, and what's booked. Pick one sample for each question. The phone puts your picks together as you go.",
   "fonts": "https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Fraunces:opsz,wght@9..144,500&family=Nunito:wght@400;600;800&family=Outfit:wght@400;500;600&display=swap",
   "screens": [

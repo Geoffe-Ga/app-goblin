@@ -2,7 +2,8 @@
 
 Each folder in plugin/design/starters is one kind, with three files:
 
-    starter.json    the questions, and the "looks" data that page.py describes
+    starter.json    the questions, and the "looks" data that page.py describes.
+                    "fits" holds the words that suggest.py looks for
     samples.css     the styles that only this kind has
     screens.html    a template for each screen and sample, with id="screen-NAME"
 
@@ -69,10 +70,16 @@ def build_page(
         ) from error
 
 
+def read_starter(kind: str, folder: Path = STARTERS) -> dict[str, Any]:
+    """Return what one kind's starting point holds."""
+    held: dict[str, Any] = json.loads(_read(folder / kind / DATA))
+    return held
+
+
 def _fill(folder: Path, kind: str, name: str, kit: Kit | None) -> str:
     """Put one kind's parts in the gaps of the frame."""
     home = folder / kind
-    held, styles = json.loads(_read(home / DATA)), _read(home / STYLES)
+    held, styles = read_starter(kind, folder), _read(home / STYLES)
     if kit:
         held, styles = wear(kit, held, styles)
     links = [held["fonts"], *held.get(OWN_FONTS, ())]
