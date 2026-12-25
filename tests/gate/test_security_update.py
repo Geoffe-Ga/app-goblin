@@ -141,3 +141,15 @@ def test_a_silent_registry_means_wait(
     assert code == merge_gate.NOT_SAFE
     assert reason.startswith("It names no issue.")
     assert "can't be checked now" in reason
+
+
+def test_an_answer_it_cannot_read_keeps_the_no(
+    update: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One odd answer can't bring the whole gate down."""
+    set_change(update, UPDATE, base={"ref": "main"})
+
+    code, answer = ask(update, capsys)
+
+    assert code == merge_gate.NOT_SAFE
+    assert "names no issue" in answer["rules"][0]["reason"]

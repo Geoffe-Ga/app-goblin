@@ -128,7 +128,8 @@ def needs_no_yes(
 def _read_updates(client: Client, repo: str, number: int, commit: str) -> list[Update]:
     """Return every update in a pull request that holds nothing else."""
     pull = client.request("GET", f"/repos/{repo}/pulls/{number}")
-    head, base = pick(pull, "head", "base").values()
+    sides = pick(pull, "head", "base").values()
+    head, base = (pick(side, "sha", "repo") for side in sides)
     if head["sha"] != commit:
         raise MoreThanAVersionError(f"#{number} isn't at that commit any more")
     if (head["repo"] or {}).get("full_name") != base["repo"]["full_name"]:
