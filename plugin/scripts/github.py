@@ -15,6 +15,7 @@ from goblin.github.issues import add_issue_commands, add_label_commands
 from goblin.github.merge import add_merge_command
 from goblin.github.pulls import add_pull_commands
 from goblin.github.repo import find_cause, look_at_repo
+from goblin.github.subissues import add_epic_commands
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,6 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
         "say whether a repo is there or empty",
     )
     add_issue_commands(commands.add_parser("issue", help="work on issues"))
+    add_epic_commands(commands.add_parser("epic", help="link issues to an epic"))
     add_label_commands(commands.add_parser("label", help="work on labels"))
     add_pull_commands(commands.add_parser("pull", help="work on pull requests"))
     add_merge_command(commands)
