@@ -23,6 +23,10 @@ OPENER = (
     "This one opens its epic, and the others in it build on it. Keep it to the "
     "smallest part that really works."
 )
+KEEP = (
+    "This changes how the code reads and nothing that it does. A test of what it does "
+    "today may be added, and none may be changed."
+)
 LIMITS = (
     "Build only the part named in the goal. The rest belongs to other issues.",
     "The app still works after this merges, with everything it could do before.",
@@ -34,6 +38,8 @@ LIMITS = (
 LOOK = """\
 The words of each pick are in `{}/DESIGN.md`, under that day. Go by those. What it \
 says there under "Also:" and "Keep while building:" holds for this issue too."""
+
+PLAN = tuple(f"{PLANNING_FOLDER}/{name}" for name in ("SPEC.md", "DECISIONS.md"))
 
 # Turns the ID of an epic or an issue into what to call it on a page.
 Names = Callable[[str], str]
@@ -131,9 +137,7 @@ def _list_facts(issue: Issue, epic: Epic, names: Names) -> str:
         FIRST: waits_for or "nothing, because this one comes first",
         "Files it reads or changes": _code(issue.files),
         "Files it makes": _code(issue.makes),
-        "The plan": _code(
-            f"{PLANNING_FOLDER}/{name}" for name in ("SPEC.md", "DECISIONS.md")
-        ),
+        "The plan": "" if issue.is_refactor else _code(PLAN),
     }
     return _bullets(f"**{name}:** {fact}" for name, fact in facts.items() if fact)
 
@@ -182,7 +186,9 @@ def _adds(sizes: Iterable[Size]) -> list[str]:
 
 def _say_limits(issue: Issue, epic: Epic, app: Path, is_new: bool) -> Iterator[str]:
     """Yield the limits that every issue has. Only a new app needs a skeleton."""
-    if is_new and not issue.waits_for:
+    if issue.is_refactor:
+        yield KEEP
+    elif is_new and not issue.waits_for:
         yield SKELETON
     elif issue is epic.issues[0]:
         yield OPENER

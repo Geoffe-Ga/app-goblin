@@ -6,7 +6,7 @@ adds one more. Up to 10 is easy to follow, and App Goblin's own checks stop ther
 
 import ast
 import warnings
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
@@ -38,6 +38,8 @@ class Function:
     line: int
     end: int
     ways: int
+    # Where its first line of code can go in the text, if anywhere.
+    body: int | None = field(default=None, compare=False)
 
     @property
     def over(self) -> int:
@@ -84,8 +86,11 @@ def _read(text: str, ending: str) -> list[Function] | None:
     try:
         with warnings.catch_warnings(action="ignore"):
             tree = ast.parse(text)
+        starts = _find_lines(text)
         functions = [
-            _count(node) for node in ast.walk(tree) if isinstance(node, FUNCTIONS)
+            _count(node, starts)
+            for node in ast.walk(tree)
+            if isinstance(node, FUNCTIONS)
         ]
         outside = 1 + sum(_ways_in(tree))
     except (SyntaxError, ValueError, RecursionError):
@@ -98,10 +103,19 @@ def _outside(text: str, ways: int) -> Function:
     return Function(OUTSIDE, 1, len(text.splitlines()), ways)
 
 
-def _count(node: ast.FunctionDef | ast.AsyncFunctionDef) -> Function:
+def _find_lines(text: str) -> list[int]:
+    """Return where each line begins, the way Python counts lines."""
+    return [0, *(place + 1 for place, mark in enumerate(text) if mark == "\n")]
+
+
+def _count(
+    node: ast.FunctionDef | ast.AsyncFunctionDef, starts: Sequence[int]
+) -> Function:
     """Return one Python function with the ways through it."""
+    first = node.body[0]
+    body = starts[first.lineno - 1] + first.col_offset
     ways = 1 + sum(_ways_in(node))
-    return Function(node.name, node.lineno, node.end_lineno or node.lineno, ways)
+    return Function(node.name, node.lineno, node.end_lineno or node.lineno, ways, body)
 
 
 def _ways_in(node: ast.AST) -> Iterator[int]:
@@ -130,5 +144,5 @@ def _read_braces(text: str, ending: str) -> list[Function]:
     for block in sorted(blocks, key=lambda each: each.start):
         line, end = (1 + text.count("\n", 0, at) for at in (block.start, block.end))
         name = block.name or "a function with no name"
-        functions.append(Function(name, line, end, block.ways))
+        functions.append(Function(name, line, end, block.ways, block.start + 1))
     return [*functions, _outside(text, outside)]

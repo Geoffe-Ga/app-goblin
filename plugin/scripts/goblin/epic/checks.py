@@ -120,6 +120,9 @@ def check_files(epics: tuple[Epic, ...], app: Path) -> Iterator[str]:
     """
     made: dict[str, frozenset[str]] = {}
     for issue in chain.from_iterable(epic.issues for epic in epics):
+        if issue.is_refactor:
+            # A script named its files when they were there. It may have split them.
+            continue
         own = map(_clean, issue.makes)
         earlier = (made.get(other, frozenset()) for other in issue.waits_for)
         made[issue.id] = frozenset(chain(own, *earlier))

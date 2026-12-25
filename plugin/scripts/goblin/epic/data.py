@@ -31,6 +31,9 @@ ISSUE_ID = re.compile(r"(E[1-9][0-9]*)\.[1-9][0-9]*")
 LONGEST_TITLE = 100
 # In front of a part of the look, which comes from DESIGN.md and not the scope.
 DESIGN = "design:"
+# In front of a file that gets cleaned up. That adds nothing to the app, so it's in no
+# scope. rescue_refactor.py writes these.
+REFACTOR = "refactor:"
 
 
 @dataclass(frozen=True)
@@ -66,7 +69,8 @@ class Issue:
     @property
     def features(self) -> tuple[str, ...]:
         """Return the features it builds, by their IDs in the scope."""
-        return tuple(name for name in self.builds if not name.startswith(DESIGN))
+        others = (DESIGN, REFACTOR)
+        return tuple(name for name in self.builds if not name.startswith(others))
 
     @property
     def looks(self) -> tuple[str, ...]:
@@ -74,6 +78,11 @@ class Issue:
         return tuple(
             name.removeprefix(DESIGN) for name in self.builds if name.startswith(DESIGN)
         )
+
+    @property
+    def is_refactor(self) -> bool:
+        """Say whether it only cleans up code that's there, and builds nothing."""
+        return all(name.startswith(REFACTOR) for name in self.builds)
 
 
 @dataclass(frozen=True)
@@ -123,7 +132,7 @@ def refuse(app: Path, problems: list[str]) -> None:
 
 def _build(held: list[dict[str, Any]]) -> tuple[Epic, ...]:
     """Turn data that was checked into epics."""
-    first = held[0]["issues"][0]["id"]
+    first = _find_first(held)
     return tuple(
         Epic(
             id=epic["id"],
@@ -138,16 +147,31 @@ def _build(held: list[dict[str, Any]]) -> tuple[Epic, ...]:
     )
 
 
+def _find_first(held: list[dict[str, Any]]) -> str:
+    """Return the first issue that builds something, or else the very first."""
+    issues = [issue for epic in held for issue in epic["issues"]]
+    building = (each["id"] for each in issues if not _is_refactor(each))
+    return str(next(building, issues[0]["id"]))
+
+
+def _is_refactor(held: dict[str, Any]) -> bool:
+    """Say the same about an issue's data as Issue.is_refactor."""
+    return all(name.startswith(REFACTOR) for name in held["builds"])
+
+
 def _build_issue(held: dict[str, Any], openers: tuple[str, str]) -> Issue:
     """Turn one issue's data into an issue.
 
     Args:
         held: The data.
         openers: The first issue of the whole plan, and the first of this epic. Each
-            is a skeleton that the later ones fill in, so those wait for it.
+            is a skeleton that the later ones fill in, so those wait for it. Cleaning
+            up needs none, so one that gets stuck doesn't hold up the others.
     """
     first, opener = openers
-    waits_for = [first if held["id"] == opener else opener, *held.get("after", [])]
+    waits_for = held.get("after", [])
+    if not _is_refactor(held):
+        waits_for = [first if held["id"] == opener else opener, *waits_for]
     lists = {name: tuple(held.get(name, ())) for name in ("files", "makes")}
     return Issue(
         id=held["id"],

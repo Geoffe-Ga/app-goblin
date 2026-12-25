@@ -174,7 +174,7 @@ class Filer:
         found = self._there.get(issue.id)
         if found is None:
             labels = [READY, _own_label(epic), PRIORITY]
-            if not (issue.waits_for or scope.spec.is_in_code):
+            if not (issue.waits_for or issue.is_refactor or scope.spec.is_in_code):
                 labels.append(SKELETON)
             return self._create(issue.id, issue.title, text, labels)
         what = _compare(found, text)
