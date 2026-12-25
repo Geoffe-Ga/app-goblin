@@ -1,11 +1,11 @@
 """Turn a spec into the scope slider's input, so nobody types it again."""
 
-import json
 import re
 from itertools import chain
 from pathlib import Path
 from typing import Any
 
+from goblin.decide.page import write_data, write_together
 from goblin.spec.data import Feature, Spec, SpecError, spec_path
 from goblin.spec.gaps import not_attacked
 from goblin.spec.page import (
@@ -28,10 +28,15 @@ def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
     """Write the file that the scope slider's builder reads.
 
     Raises:
-        SpecError: The page isn't made from this data, or the draft wasn't attacked
-            from every side.
+        SpecError: It would land in the app's folder, the page isn't made from this
+            data, or the draft wasn't attacked from every side.
         OSError: A file can't be read or written.
     """
+    if out.resolve().is_relative_to(app.resolve()):
+        raise SpecError(
+            f"{out} is in the app's folder, where it could replace a planning file. "
+            "Put the sheet somewhere else. It can be made again at any time."
+        )
     page = write_page(spec)
     path = page_path(app)
     if not path.is_file() or path.read_text(encoding="utf-8") != page:
@@ -46,7 +51,7 @@ def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
         )
     idea = path.with_name("IDEA.md").read_text(encoding="utf-8")
     held = export(spec, idea, version_of(page))
-    out.write_text(json.dumps(held, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_together({out: write_data(held)})
 
 
 def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:

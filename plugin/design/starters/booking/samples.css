@@ -1,0 +1,52 @@
+/* Booking: round, quiet and roomy, with a sun that crosses the day. */
+.w[data-font=airy]{--fh:"Outfit",system-ui,sans-serif;--fb:"Outfit",system-ui,sans-serif;--hw:500}
+.w[data-font=letter]{--fh:"Fraunces",Georgia,serif;--fb:"Figtree",system-ui,sans-serif;--hw:500}
+.w[data-font=friendly]{--fh:"Nunito",system-ui,sans-serif;--fb:"Nunito",system-ui,sans-serif;--hw:800}
+.w[data-shape=pill]{--r:24px;--rb:99px}
+.w[data-shape=soft]{--r:14px;--rb:12px}
+.w[data-shape=corner]{--r:4px;--rb:4px}
+.w .h{font-size:1.8em}
+.w .card{display:grid;gap:10px;padding:16px;border-radius:var(--r);background:var(--surface);color:var(--ink)}
+.w[data-cards=lifted] .card{box-shadow:0 1px 2px rgb(0 0 0/.08),0 10px 24px -12px rgb(0 0 0/.3)}
+.w[data-cards=lined] .card{border:1.5px solid var(--line)}
+.w[data-cards=tinted] .card{background:var(--wash);color:var(--ink)}
+.w[data-cards=tinted] .card .quiet{color:var(--ink)}
+.w .offers{display:grid;gap:12px}
+.w .offer{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:var(--row)}
+.w .offer b{display:block;font:var(--hw) 1.08em/1.3 var(--fh)}
+.w .badge{display:grid;place-items:center;width:46px;aspect-ratio:1;border-radius:min(var(--rb),50%);background:var(--act);color:var(--on)}
+.w .week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.w .month{display:none;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.w[data-days=month] .week{display:none}
+.w[data-days=month] .month{display:grid}
+.w .day{display:grid;place-content:center;min-height:var(--tap);padding:6px 0;border-radius:var(--rb);text-align:center;line-height:1.2}
+.w .week .day{border-radius:min(var(--rb),20px);background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.w .day b{font:var(--hw) 1.25em/1.2 var(--fh)}
+.w .day.on,.w .week .day.on{border-color:var(--act);background:var(--act);color:var(--on)}
+.w .day.full{color:var(--muted);text-decoration:line-through}
+.w .sky{display:none}
+.w[data-sky=arc] .sky{display:block;width:100%;margin-bottom:-6px}
+.w[data-sky=bar] .hours{display:flex}
+.w .hours{display:none;gap:3px}
+.w .hours i{flex:1;padding:4px 0;border-radius:4px;background:var(--wash);color:var(--ink)}
+.w .hours i.on{background:var(--act);color:var(--on)}
+.track{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round}
+.ground{fill:none;stroke:var(--line);stroke-width:2;stroke-linecap:round}
+.sun{fill:var(--pic3)}.ray{fill:none;stroke:var(--pic3);stroke-width:2.5;stroke-linecap:round}
+.hill1{fill:var(--pic1)}.hill2{fill:var(--pic2)}
+.w .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.w .slot{display:flex;align-items:center;justify-content:center;gap:10px;min-height:var(--button);padding:6px 10px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+.w .slot.on{border-color:var(--act);background:var(--act);color:var(--on);font-weight:600}
+.w .slot small{display:none;font-size:.88em}
+.w .part{display:none;grid-column:1/-1;margin-top:4px;font:var(--hw) 1em/1.3 var(--fh)}
+.w[data-times=parts] .part{display:block}
+.w[data-times=list] .slots{grid-template-columns:minmax(0,1fr)}
+.w[data-times=list] .slot{justify-content:space-between;padding:6px 18px}
+.w[data-times=list] .slot small{display:block}
+.w .facts{display:grid;gap:10px}
+.w .fact{display:flex;align-items:center;gap:12px}
+.w .fact .ic{color:var(--act)}
+.w .tick{display:grid;place-items:center;width:64px;aspect-ratio:1;border-radius:50%;background:var(--wash);color:var(--ink)}
+.w .tick .ic{width:34px;height:34px}
+.w .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.w .pair .btn{padding:8px 10px}

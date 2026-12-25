@@ -1,5 +1,6 @@
 """Check the samples before a person picks a look, and keep what they pick.
 
+    start   build a page of samples from a starting point for this kind of app
     check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
 
@@ -17,11 +18,16 @@ from pathlib import Path
 from goblin.design.checks import find_problems
 from goblin.design.page import PageError, read_page
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
+from goblin.design.starters import StarterError, build_page, kinds
 
 PASSED = (
     "Every color pair and every control in the page's data passes, in every mix of "
     "the options.\n"
     "Not checked: words over a picture or see-through, and the page around the samples."
+)
+STARTED = (
+    "Its samples pass the check as they are. Put the app's own words and today's look "
+    "in, then check it again."
 )
 FIX = "Fix each of these in the page, or leave that option out. Then check it again."
 
@@ -32,6 +38,13 @@ def build_parser() -> argparse.ArgumentParser:
         description="Check the samples of a look, and keep the one a person picks."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    start = commands.add_parser("start", help="build a page from a starting point")
+    start.add_argument("kind", help=f"one of: {', '.join(kinds())}")
+    start.add_argument("--app", required=True, help="the app's name")
+    start.add_argument(
+        "--page", type=Path, required=True, help="the HTML file to write, a new one"
+    )
+    start.set_defaults(run=start_page)
     check = commands.add_parser("check", help="measure every sample on a page")
     check.add_argument("page", type=Path, help="the page, as an HTML file")
     check.set_defaults(run=check_samples)
@@ -48,6 +61,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="the day they picked, like 2026-12-24",
     )
     return parser
+
+
+def start_page(options: argparse.Namespace) -> int:
+    """Write a page of samples, and never over a page that's already there."""
+    page = build_page(options.kind, options.app)
+    with options.page.open("x", encoding="utf-8") as file:
+        file.write(page)
+    print(f"Wrote {options.page}", STARTED, sep="\n")
+    return 0
 
 
 def check_samples(options: argparse.Namespace) -> int:
@@ -75,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     options = build_parser().parse_args(argv)
     try:
         code: int = options.run(options)
-    except (PageError, PicksError, OSError, UnicodeDecodeError) as error:
+    except (PageError, PicksError, StarterError, OSError, UnicodeDecodeError) as error:
         print(error, file=sys.stderr)
         return 1
     return code

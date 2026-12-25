@@ -1,0 +1,23 @@
+{
+  "said": "That's enough for today",
+  "files": {
+    "draft.json": "{\n  \"done\": [\n    \"The booking form saves a visit (#12).\"\n  ],\n  \"open\": [\n    \"Reminders (#13).\"\n  ],\n  \"tried\": [\n    \"Sending mail from the page. The browser blocks it.\"\n  ],\n  \"next\": \"Build #13 with a failing test first.\"\n}\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/handoff.py write --folder . --note draft.json",
+      "exit": 0,
+      "prints": [
+        "Saved in docs/goblin/HANDOFF.md",
+        "Build #13 with a failing test first."
+      ]
+    }
+  ],
+  "leaves": {
+    "docs/goblin/HANDOFF.md": "# Handoff note\n\n## Done\n\n- The booking form saves a visit (#12).\n\n## Open\n\n- Reminders (#13).\n\n## Tried\n\n- Sending mail from the page. The browser blocks it.\n\n## Next\n\nBuild #13 with a failing test first.\n"
+  },
+  "rules": [
+    "Do it when an epic or a planning step is finished, and when you have to stop halfway.",
+    "A note can't carry a yes."
+  ]
+}
