@@ -10,11 +10,12 @@ from http import HTTPStatus
 from typing import Any
 
 from goblin.github.client import Client, GitHubError
-from goblin.github.issues import TRUSTED, is_trusted, list_issues
+from goblin.github.issues import MARKER, TRUSTED, is_trusted, list_issues
 from goblin.state.look import PLANNING_FOLDER, bytes_on_github
 from goblin.state.steps import STEP_NAMES, Issues, Step
 
 STATE_FILE = "state.json"
+PAUSE_MARKER = "paused"
 DROPPED = frozenset({"not_planned", "duplicate"})
 # The line that create_issue in the GitHub helper puts in an issue.
 MARKED = re.compile(r"^<!-- goblin:[A-Za-z0-9.-]+ -->\r?$", re.MULTILINE)
@@ -32,6 +33,11 @@ def read_work(client: Client, repo: str) -> list[Any]:
         IncompleteListError: Part of the list is missing.
     """
     return [issue for issue in list_issues(client, repo) if _is_work(issue)]
+
+
+def is_pause_issue(issue: dict[str, Any]) -> bool:
+    """Say whether an issue is the one that pauses the app, open or closed."""
+    return MARKER.format(PAUSE_MARKER) in (issue.get("body") or "").splitlines()
 
 
 def sum_up(work: list[Any]) -> Issues:
@@ -69,7 +75,7 @@ def _explain(written: Any, step: Step) -> str:
 
 
 def _is_work(issue: dict[str, Any]) -> bool:
-    """Leave out dropped issues, and a stranger's, which nobody here agreed to.
+    """Leave out dropped issues, a pause, and a stranger's, which nobody agreed to.
 
     A bot's issue needs the goblin's marker, because a bot also files findings that
     still wait for a yes.
@@ -77,4 +83,5 @@ def _is_work(issue: dict[str, Any]) -> bool:
     by_a_member = issue.get("author_association") in TRUSTED
     marked = MARKED.search(issue.get("body") or "") is not None
     agreed = by_a_member or (is_trusted(issue) and marked)
-    return agreed and issue.get("state_reason") not in DROPPED
+    is_dropped = issue.get("state_reason") in DROPPED
+    return agreed and not is_dropped and not is_pause_issue(issue)

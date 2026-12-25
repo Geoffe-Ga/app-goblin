@@ -17,6 +17,7 @@ PULLS = "/repos/o/r/pulls"
 COMMIT = "ab" * 20
 ISSUES = "/repos/o/r/issues"
 OLDEST_FIRST = "state=all&sort=created&direction=asc&"
+PAUSED = "state=open&labels=paused&"
 
 IDEA = "# The idea\n\nA booking page for my salon.\n"
 INTERVIEWED = IDEA + "\n## Interview answers\n\n- One location.\n"
@@ -44,6 +45,7 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
     fake.on("GET", FOLDER, Answer(body=listed))
     put_checks_on_github(fake, "success")
     set_pages(fake, PULLS, [], query="state=open&")
+    set_pages(fake, ISSUES, [], query=PAUSED)
     tree = [
         {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
     ]
@@ -113,7 +115,7 @@ def put_pulls_on_github(fake: FakeGitHub, pulls: list[dict[str, Any]]) -> None:
 
 def put_issues_on_github(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None:
     """Pretend that a repo has these issues, written by its owner."""
-    listed = [
+    listed: list[dict[str, Any]] = [
         {
             "id": number,
             "number": number,
@@ -124,3 +126,9 @@ def put_issues_on_github(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None
         for number, issue in enumerate(issues, start=1)
     ]
     set_pages(fake, ISSUES, listed, query=OLDEST_FIRST)
+    paused = [
+        each
+        for each in listed
+        if each["state"] == "open" and {"name": "paused"} in (each.get("labels") or [])
+    ]
+    set_pages(fake, ISSUES, paused, query=PAUSED)
