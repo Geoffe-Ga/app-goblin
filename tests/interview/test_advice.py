@@ -97,6 +97,17 @@ def test_an_app_with_no_sensitive_data_goes_on(
     assert look_in_folder(app).sensitive is None
 
 
+def test_an_app_with_no_interview_has_to_wait(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Not having asked isn't the same as finding nothing."""
+    assert ask_for_advice(app) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "The interview isn't done" in captured.err
+
+
 def test_advice_that_nobody_agreed_to_doesnt_count(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
