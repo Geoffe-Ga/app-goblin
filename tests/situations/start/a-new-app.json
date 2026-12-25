@@ -1,0 +1,18 @@
+{
+  "said": "Build me an app",
+  "files": {},
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py --folder .",
+      "exit": 0,
+      "prints": [
+        "\"step\": \"Idea\"",
+        "\"number\": 1,"
+      ]
+    }
+  ],
+  "rules": [
+    "They want a new app",
+    "Tell the person the step and why, in a sentence"
+  ]
+}
