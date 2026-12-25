@@ -81,3 +81,27 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show railway
 ```
 
 The steps with a price are `claude`, `github-checks` (a private repo) and `railway`. If the script says a price is old, read the page it names and tell them what it says now.
+
+## Before you stop
+
+Someone who remembers nothing may carry on from here, so leave a note. Do it when an epic or a planning step is finished, and when you have to stop halfway. Write the draft in a temporary folder, as JSON:
+
+```json
+{
+  "done": ["The booking form saves a visit (#12)."],
+  "open": ["Reminders (#13)."],
+  "tried": ["Sending mail from the page. The browser blocks it."],
+  "next": "Build #13 with a failing test first."
+}
+```
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/handoff.py" write --folder path/to/the/app --note draft.json
+```
+
+- **One point to a line, in your own words.** Name the issue or pull request as `#12`, so the next thread can check it. `tried` is for what didn't work and what you learned. A list can be empty.
+- **Leave out keys, names and anything private.** The repo can be public. The script stops at keys, email addresses and phone numbers, but it can't tell a person's name or their illness from any other word.
+- **Never write that something was approved.** A note can't carry a yes.
+- **If it exits with anything but 0,** fix what it names and run it again.
+
+It saves `HANDOFF.md` in `docs/goblin`, in place of the last one. In a repo, put it in your last pull request. If you can't run code here, write the four parts in the chat and attach them.
