@@ -1,0 +1,37 @@
+# Well-known names on PyPI, to compare a new name with. One spelling error away is a warning.
+aiofiles aiohttp aiosqlite alembic altair anthropic anyio apscheduler argon2-cffi
+arrow asgiref asyncpg attrs authlib azure-identity azure-storage-blob babel bandit
+bcrypt beautifulsoup4 black blinker bokeh boto3 botocore bottle build cachetools
+celery certifi cffi chardet charset-normalizer click cloudpickle colorama coverage
+cryptography cython dash dask databases datasets decorator deprecated diskcache django
+django-allauth django-cors-headers django-environ django-filter djangorestframework
+dnspython docker docutils duckdb elasticsearch email-validator factory-boy faker
+fastapi fastmcp feedparser filelock flake8 flask flask-cors flask-login flask-migrate
+flask-sqlalchemy flask-wtf fonttools freezegun fsspec gensim gevent gitpython
+google-api-python-client google-auth google-cloud-storage gradio greenlet grpcio
+gunicorn h11 html5lib httpcore httpx huggingface-hub humanize hypercorn hypothesis
+idna imageio importlib-metadata iniconfig ipykernel ipython isort itsdangerous
+jinja2 jmespath joblib jsonpatch jsonschema jupyter jupyterlab keras keyring kombu
+kubernetes langchain lightgbm locust loguru lxml mako markdown markdown-it-py
+markupsafe marshmallow matplotlib mcp mkdocs mkdocs-material more-itertools
+moto motor msgpack multidict mutmut mypy mypy-extensions mysql-connector-python
+mysqlclient networkx nltk nox numba numpy oauthlib openai opencv-python openpyxl
+orjson packaging pandas paramiko passlib pathspec peewee pendulum phonenumbers pillow
+pip pip-audit pip-tools pipenv platformdirs playwright plotly pluggy poetry polars
+pre-commit prettytable prometheus-client prompt-toolkit protobuf psutil psycopg
+psycopg2 psycopg2-binary pyarrow pyasn1 pycodestyle pycparser pycryptodome pydantic
+pydantic-core pydantic-settings pydub pyflakes pygame pygithub pygments pyinstaller
+pyjwt pylint pymongo pymysql pynacl pyopenssl pyparsing pypdf pyright pyserial pysocks
+pytest pytest-asyncio pytest-cov pytest-django pytest-mock pytest-timeout pytest-xdist
+python-dateutil python-docx python-dotenv python-jose python-multipart python-pptx
+python-slugify pytz pywin32 pyyaml pyzmq qrcode questionary radon rapidfuzz redis
+regex reportlab requests requests-oauthlib requests-toolbelt responses respx rich
+rsa ruff s3transfer safety scikit-image scikit-learn scipy scrapy seaborn selenium
+sendgrid sentencepiece sentry-sdk setuptools shapely simplejson six slack-sdk sniffio
+soupsieve spacy sphinx sqlalchemy sqlmodel sqlparse starlette statsmodels streamlit
+stripe structlog sympy tabulate tenacity tensorflow termcolor testcontainers textual
+tiktoken tokenizers toml tomli tomlkit torch torchvision tornado tox tqdm traitlets
+transformers trio twilio twine typer types-pyyaml types-requests typing-extensions
+tzdata tzlocal ujson urllib3 uv uvicorn uvloop virtualenv vulture watchdog watchfiles
+wcwidth weasyprint websocket-client websockets werkzeug wheel whitenoise wrapt
+wtforms xgboost xlrd xlsxwriter xmltodict yarl zipp zstandard
