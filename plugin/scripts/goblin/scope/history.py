@@ -15,7 +15,7 @@ from goblin.github.client import Client, HelperError, pick
 from goblin.github.issues import is_trusted
 from goblin.github.pages import read_all
 from goblin.github.subissues import read_epic
-from goblin.lane.pulls import closes
+from goblin.lane.rules import closes
 from goblin.review.trust import REVIEW_APP
 from goblin.review.verdict import NotAVerdictError, read_verdict
 from goblin.state.github_state import is_work
