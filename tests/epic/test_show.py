@@ -49,8 +49,12 @@ def test_the_list_opens_on_the_risky_changes_and_names_every_issue(
         "**This is everything that gets built,** 3 issues in the order they come. "
     )
     assert shown.partition("## Risky changes, so read these first\n\n")[2] == (
-        "Each of these could hurt the app or the people in it if it went wrong. Your "
-        "yes covers these changes, and no others like them.\n\n"
+        "Each of these could hurt the app or the people in it if it went wrong. The "
+        "words in brackets say what kind of risk it is.\n\n"
+        "**Your yes covers every change of that kind in that issue,** and not only the "
+        "one described. After a yes to a deposit, a second payment in the same issue "
+        "wouldn't be asked about again. A kind that isn't listed for an issue still "
+        "stops and asks you.\n\n"
         "- **Issue E1.2 (personal data, database changes):** Starts to keep the name "
         "and phone number of everyone who books. At worst: a stranger reads who visits "
         "the salon and when. Undo: the list can be emptied, but what was read stays "
@@ -83,6 +87,7 @@ def test_the_gate_can_read_every_risky_change(app: Path) -> None:
         ("E2.1", "sign-in"),
     ]
     assert all(line in read(app, "EPIC.md") for line in lines)
+    assert "a kind that isn't listed for the issue it closes" in read(app, "RISKS.md")
 
 
 def test_an_epic_with_nothing_risky_says_so(app: Path) -> None:
