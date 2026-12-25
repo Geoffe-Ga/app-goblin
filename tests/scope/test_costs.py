@@ -15,7 +15,12 @@ from goblin.scope.forecast import Pace
 from goblin.scope.forecast_page import Basis, write_forecast
 from goblin.spec.data import Spec, SpecError, read_spec
 
+from tests.github.conftest import fake_github, key
+from tests.github.fake import FakeGitHub
+from tests.scope import finished
 from tests.scope.conftest import data
+
+__all__ = ["fake_github", "key"]
 
 PRICES = {
     "railway": Price("Hosting", 5, 10, "The plan is $5.", "https://a.example"),
@@ -132,6 +137,31 @@ def test_the_real_prices_can_be_read() -> None:
     for price in prices.values():
         assert price.low <= price.high
         assert re.fullmatch(r"https://\S+ \(\d{4}-\d\d-\d\d\)", price.source)
+
+
+def test_the_command_puts_the_real_prices_in_the_page(
+    fake: FakeGitHub,
+    _key: None,
+    app: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The day is the newest price's, so an old price can't break this later."""
+    needs(app, 0, 1)
+    finished.finish_an_epic(fake)
+    real = forecast.find_prices
+    monkeypatch.setattr(forecast, "find_prices", lambda _today: real(newest()))
+    prices, _ = real(newest())
+    assert prices
+    database = prices["database"]
+    capsys.readouterr()
+
+    assert forecast.main(["show", "--folder", str(app)], api=fake.url) == 0
+
+    page = capsys.readouterr().out
+    extra = f"adds ${database.low} to ${database.high} a month (a database)"
+    assert _row(page) == ["nothing extra", *[extra] * 4]
+    assert f"Read at {database.source}." in page
 
 
 def test_an_old_price_is_never_used() -> None:

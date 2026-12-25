@@ -56,6 +56,7 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 - "Done means" is what someone could check when it's built. The smallest size that adds anything needs a line, because it may be the one they pick.
 - Count in pieces of work, each about one small pull request. The data calls that number `issues`. The number is the total up to that size. It's a guess, so say so when you show it.
 - Add a **risk** where a small size leaves out something that protects people or their data.
+- Name what a size **uses** that costs money every month. For now that's a database, for anything the app has to remember.
 - Say what it **needs** from another feature, like merging by itself needs a review. A cut that breaks that then brings up a warning.
 
 **If the app is there already,** read its code and say for each feature which size it has `today`, and in which files you saw it. The `slider` command looks those files up.
@@ -106,7 +107,17 @@ The slider's input comes from the same data, so don't write it yourself:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" slider --folder path/to/the/app --out sheet.json
 ```
 
-Put that file outside the app's folder. If a half-built app's code is somewhere else, add `--code path/to/the/code`. Then use the `scope-slider` skill from its step 5, with this file as the sheet.
+Put that file outside the app's folder. If a half-built app's code is somewhere else, add `--code path/to/the/code`.
+
+Then add the forecast, so the page says how long each size may take and what it costs each month:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/forecast.py" add --folder path/to/the/app --sheet sheet.json
+```
+
+It goes by the epics they finished before, which it reads on their GitHub, and by the prices in [costs](../../references/costs.md). With fewer than three epics it gives no time, and says so on the page. If it exits with anything but 0, go on without a forecast. Never make up a number in its place.
+
+Then use the `scope-slider` skill from its step 5, with this file as the sheet. In a chat where they choose without the page, `forecast.py show` prints the same as a table.
 
 ## 8. Save the choices
 

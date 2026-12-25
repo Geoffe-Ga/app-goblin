@@ -5,7 +5,7 @@ features that run on the same thing share it, so it's counted once.
 """
 
 import re
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from goblin.scope.choices import Choice
@@ -75,7 +75,7 @@ def say_extra(choice: Choice, prices: Prices) -> str:
     )
 
 
-def write_costs(choices: Iterable[Choice], prices: Prices) -> Iterator[str]:
+def write_costs(choices: Sequence[Choice], prices: Prices) -> Iterator[str]:
     """Yield what the whole app costs each month, and then why."""
     needed_by = {
         each: [choice.feature.name for choice in choices if each in uses(choice)]
