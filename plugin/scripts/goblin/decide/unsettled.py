@@ -18,7 +18,7 @@ from goblin.decide.sheet import (
     DecisionsError,
     Sheet,
     list_sheets,
-    sheet_path,
+    path_in_app,
 )
 
 NEEDS = re.compile(r"^\W*needs decisions?\W*:(.*)$", re.IGNORECASE | re.MULTILINE)
@@ -151,7 +151,7 @@ def describe_unsettled(each: Asked) -> str:
     return (
         f"- {each.decision.title} ({each.name}): {now}. "
         f"Settle it before {each.decision.needed_for}. Options: {options}. "
-        f"Sheet: {sheet_path(Path(), each.sheet.id).as_posix()}"
+        f"Sheet: {path_in_app(each.sheet.id)}"
     )
 
 

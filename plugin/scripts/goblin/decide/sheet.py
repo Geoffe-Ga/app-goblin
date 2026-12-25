@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from goblin.state.look import PLANNING_FOLDER
@@ -40,9 +40,14 @@ class Sheet:
     decisions: tuple[Decision, ...]
 
 
+def path_in_app(sheet_id: str) -> PurePosixPath:
+    """Return where a sheet's source is, seen from the app's folder."""
+    return PurePosixPath(PLANNING_FOLDER, "decisions", f"{sheet_id}.json")
+
+
 def sheet_path(app: Path, sheet_id: str) -> Path:
     """Return where an app keeps the source of a sheet."""
-    return app / PLANNING_FOLDER / "decisions" / f"{sheet_id}.json"
+    return app / path_in_app(sheet_id)
 
 
 def answers_path(app: Path, sheet_id: str) -> Path:
