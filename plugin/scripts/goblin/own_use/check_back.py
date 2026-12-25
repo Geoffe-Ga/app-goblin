@@ -41,7 +41,9 @@ class LookBackError(Exception):
     """It can't be saved or read. The message says why."""
 
 
-def save_day(app: Path, on: date, worth: str, yes: Yes, today: date) -> Path:
+def save_day(
+    app: Path, on: date, worth: str, yes: Yes, today: date
+) -> tuple[Path, str | None]:
     """Keep what would make the app worth more, and the day to ask about it.
 
     Args:
@@ -51,6 +53,9 @@ def save_day(app: Path, on: date, worth: str, yes: Yes, today: date) -> Path:
         yes: The message they wrote it in.
         today: The day it is where they are.
 
+    Returns:
+        The file, and the day that this one replaces if nobody had answered it yet.
+
     Raises:
         LookBackError: The day has passed, they wrote nothing, or the file is damaged.
         OSError: The file can't be read or written.
@@ -59,8 +64,9 @@ def save_day(app: Path, on: date, worth: str, yes: Yes, today: date) -> Path:
         raise LookBackError(f"{on} isn't after today. Ask for another day.")
     if not worth.strip():
         raise LookBackError(NO_WORDS)
-    # A new day takes the place of one that hasn't been answered.
-    asks = [each for each in _read(app) if each["answer"]]
+    before = _read(app)
+    asks = [each for each in before if each["answer"]]
+    replaced = next((str(each["on"]) for each in before if not each["answer"]), None)
     new = {
         "on": on.isoformat(),
         "worth": worth.strip(),
@@ -68,7 +74,7 @@ def save_day(app: Path, on: date, worth: str, yes: Yes, today: date) -> Path:
         "message": yes.message,
         "answer": None,
     }
-    return _write(app, [*asks, new])
+    return _write(app, [*asks, new]), replaced
 
 
 def find_question(app: Path, today: date) -> str | None:
@@ -99,6 +105,8 @@ def next_day(app: Path) -> date:
 
 def save_answer(app: Path, choice: str, yes: Yes, today: date) -> Path:
     """Keep what they decided, and when.
+
+    It can be before the day, because nobody has to wait with a decision.
 
     Raises:
         LookBackError: No day is open, or the file is damaged.
@@ -164,6 +172,9 @@ def _write(app: Path, asks: list[dict[str, Any]]) -> Path:
     if not path.parent.is_dir():
         raise LookBackError(f"There's no {PLANNING_FOLDER} in {app}.")
     draft = path.with_name(f"{FILE}.new")
-    draft.write_text(json.dumps({"asks": asks}, indent=2) + "\n", encoding="utf-8")
-    draft.replace(path)
+    try:
+        draft.write_text(json.dumps({"asks": asks}, indent=2) + "\n", encoding="utf-8")
+        draft.replace(path)
+    finally:
+        draft.unlink(missing_ok=True)
     return path
