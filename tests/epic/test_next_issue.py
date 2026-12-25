@@ -153,6 +153,19 @@ def test_one_epic_can_be_asked_for(filed: FakeRepo, capsys: Printed) -> None:
     assert ask(filed, capsys, "--epic", "1")["why"] == "No issue here is open."
 
 
+def test_an_issue_in_two_nested_epics_is_named_once(
+    filed: FakeRepo, capsys: Printed
+) -> None:
+    """The one right around it is the epic that's named."""
+    filed.add("- [ ] #4\n- [ ] #5")
+    assert ask(filed, capsys, "--epic", "6")["skipped"] == [
+        {"issue": 5, "why": "It waits for #2 and #3."}
+    ]
+    close(filed, 2)
+    close(filed, 3)
+    assert ask(filed, capsys, "--epic", "6")["epic"] == 4
+
+
 @pytest.mark.parametrize("number", ["2", "9"])
 def test_a_number_that_isnt_an_epic_is_refused(
     filed: FakeRepo, capsys: Printed, number: str

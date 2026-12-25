@@ -93,19 +93,24 @@ class Backlog:
         """Return why an open issue has to wait, or None when it doesn't."""
         return why_not(self.issues[number], self.work)
 
-    def in_order(self) -> Iterator[tuple[int | None, int]]:
-        """Yield each issue to build with its epic, and last the ones without one."""
+    def in_order(self, within: int | None = None) -> Iterator[tuple[int | None, int]]:
+        """Yield each issue to build once, with the epic right around it.
+
+        The ones without an epic come last. Given an epic, it yields only what's in it.
+        """
         yielded = set()
-        for number in self.issues:
-            for epic, issue in self.under(number):
+        for number in [within] if within else self.issues:
+            for epic, issue in self._under(number):
                 if issue not in yielded:
                     yielded.add(issue)
                     yield epic, issue
+        if within:
+            return
         for number in self.issues:
             if number not in yielded and not self.is_epic(number):
                 yield None, number
 
-    def under(
+    def _under(
         self, epic: int, seen: frozenset[int] = frozenset()
     ) -> Iterator[tuple[int, int]]:
         """Yield each issue to build under an epic, going down into the epics in it.
@@ -116,7 +121,7 @@ class Backlog:
             if not self.is_epic(child):
                 yield epic, child
             elif child not in seen | {epic}:
-                yield from self.under(child, seen | {epic})
+                yield from self._under(child, seen | {epic})
 
 
 def _all_wait(backlog: Backlog) -> Task:
