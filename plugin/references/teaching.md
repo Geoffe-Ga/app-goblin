@@ -77,3 +77,15 @@ It's their app. If their choice has a cost you haven't named, name it once. Then
 Turning your pick down isn't a yes to the rest of what you showed. Change that part, show it again, and ask about whatever is still open.
 
 Write down what they chose and why, in their words, in the file that holds the choice, like DECISIONS.md or SCOPE.md. If they gave no reason, leave it out. Don't ask for one, and don't make one up.
+
+## Explain each pull request
+
+Start its text from `${CLAUDE_PLUGIN_ROOT}/templates/pull_request.md`. It has three parts: what changed for the person who uses the app, why, and how to undo it. Use words they'd use. The names of files and functions can go below, under a heading of their own.
+
+"Revert this pull request" is enough when it's true. Say what a revert can't bring back, like data that was deleted or a message that was sent.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_pr_text.py" text.md
+```
+
+If it exits with anything but 0, add what it names before you open the pull request.

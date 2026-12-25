@@ -11,7 +11,7 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
-from goblin.teaching.parts import read_parts, says_something
+from goblin.teaching.parts import check_file, read_parts, says_something
 
 PICK, WHY = "My pick", "Why"
 AGAINST, CHANGE = "The best case against it", "What would change my mind"
@@ -50,15 +50,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("draft", type=Path, help="a file with what you'll say")
     draft = parser.parse_args(argv).draft
-    try:
-        problems = [*find_problems(draft.read_bytes().decode("utf-8", "replace"))]
-    except OSError as error:
-        problems = [str(error)]
-    if problems:
-        print(*problems, sep="\n", file=sys.stderr)
-        return 1
-    print("Nothing is missing. Leave the choice with them.")
-    return 0
+    return check_file(
+        draft, find_problems, "Nothing is missing. Leave the choice with them."
+    )
 
 
 if __name__ == "__main__":
