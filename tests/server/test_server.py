@@ -3,12 +3,13 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import httpx2
 import pytest
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from starlette.requests import Request
 from starlette.testclient import TestClient
 
 import app_goblin
@@ -36,16 +37,18 @@ def ask(question: Callable[[Client], Awaitable[Answer]]) -> Answer:
     return asyncio.run(talk())
 
 
-def test_lists_one_read_only_tool() -> None:
+def test_lists_two_read_only_tools() -> None:
     """Claude can see that asking changes nothing."""
-    (tool,) = ask(lambda client: client.list_tools()).tools
+    tools = ask(lambda client: client.list_tools()).tools
 
-    assert tool.name == "current_version"
-    assert tool.description
-    assert tool.annotations is not None
-    assert tool.annotations.read_only_hint is True
-    assert tool.annotations.destructive_hint is False
-    assert tool.annotations.open_world_hint is False
+    assert [tool.name for tool in tools] == ["current_version", "next_step"]
+    for tool in tools:
+        assert tool.description
+        assert tool.input_schema["additionalProperties"] is False
+        assert tool.annotations is not None
+        assert tool.annotations.read_only_hint is True
+        assert tool.annotations.destructive_hint is False
+        assert tool.annotations.open_world_hint is False
 
 
 def test_answers_the_package_version() -> None:
@@ -56,14 +59,96 @@ def test_answers_the_package_version() -> None:
     assert result.structured_content == {"version": app_goblin.__version__}
 
 
-def test_never_logs_what_a_caller_sent(caplog: pytest.LogCaptureFixture) -> None:
-    """A mistyped name could be private, so it isn't kept."""
+def test_answers_the_next_step() -> None:
+    """The answer is a name and a fact."""
+    state = {"planning_files": ["IDEA.md"]}
+    result = ask(lambda client: client.call_tool("next_step", {"state": state}))
+
+    assert not result.is_error
+    assert result.structured_content == {
+        "step": "Interview",
+        "why": "IDEA.md has no interview answers yet.",
+    }
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("my_secret_app", {}),
+        ("current_version", {"my_secret_app": 1}),
+        ("next_step", {"state": {}, "my_secret_app": 1}),
+        ("next_step", {"state": {"my_secret_app": 1}}),
+        ("next_step", {"state": {"planning_files": ["my_secret_app"]}}),
+    ],
+)
+def test_refuses_what_it_does_not_know_and_never_logs_it(
+    caplog: pytest.LogCaptureFixture, tool: str, arguments: dict[str, Any]
+) -> None:
+    """A mistake gets an answer, and could be private, so it isn't kept."""
     caplog.set_level(logging.DEBUG)
 
-    result = ask(lambda client: client.call_tool("my_secret_app", {}))
+    result = ask(lambda client: client.call_tool(tool, arguments))
 
     assert result.is_error
     assert "my_secret_app" not in caplog.text
+
+
+CALL = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {"name": "current_version", "arguments": {}},
+}
+
+
+def call_with(http: TestClient, headers: dict[str, str]) -> dict[str, Any]:
+    """Call a tool once, and return the answer as it's sent."""
+    response = http.post(
+        "/mcp", json=CALL, headers={"accept": "application/json"} | headers
+    )
+    result: dict[str, Any] = response.json()["result"]
+    return result
+
+
+def stopped_clock() -> float:
+    """Keep every call in the same minute."""
+    return 0.0
+
+
+# Railway's edge names the caller in a header. Without it, the connection does.
+@pytest.mark.parametrize("caller", [{"x-real-ip": "192.0.2.1"}, {}])
+def test_slows_down_one_caller_and_not_another(caller: dict[str, str]) -> None:
+    """The 61st call in a minute gets a clear answer instead of a version."""
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        answers = [call_with(http, caller) for _ in range(61)]
+        neighbor = call_with(http, {"x-real-ip": "192.0.2.2"})
+
+    assert [answer["isError"] for answer in answers] == [False] * 60 + [True]
+    assert answers[-1]["content"][0]["text"] == (
+        "Slow down: too many calls in a minute. Free in 60 seconds."
+    )
+    assert neighbor["isError"] is False
+
+
+def test_lets_the_caller_back_in_a_minute_later() -> None:
+    """Waiting as long as it said is enough."""
+    now = [0.0]
+    with TestClient(server.create_app(clock=lambda: now[0])) as http:
+        for _ in range(61):
+            call_with(http, {})
+        now[0] = 59.5
+        early = call_with(http, {})
+        now[0] = 60.0
+        on_time = call_with(http, {})
+
+    assert early["isError"] is True
+    assert on_time["isError"] is False
+
+
+def test_callers_without_an_address_share_one_count() -> None:
+    """Hiding the address doesn't lift the limit."""
+    assert server.caller_of(None) == "unknown"
+    assert server.caller_of(Request({"type": "http", "headers": []})) == "unknown"
 
 
 def test_health_says_it_is_up() -> None:
