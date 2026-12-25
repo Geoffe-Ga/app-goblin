@@ -17,7 +17,11 @@ Read `docs/goblin/IDEA.md` with the interview's answers in it, and `docs/goblin/
 
 If `docs/goblin/spec.json` is there already, change that one. Never start over.
 
-## 2. List the features
+## 2. Look up what you don't know
+
+What you remember about prices, limits and rules may be old. Look it up before the spec rests on it, as [research](references/research.md) says. What you can't find goes in the spec as not known yet.
+
+## 3. List the features
 
 A feature is something the person could name, and could ask to leave out. List every one that would be useful, in three groups:
 
@@ -29,7 +33,7 @@ Put the ones that matter most first.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
-## 3. Give each one five sizes
+## 4. Give each one five sizes
 
 | Size | What it holds |
 |---|---|
@@ -47,7 +51,7 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 
 Then pick the size you'd build, and say why in a sentence. The slider shows it beside the size they asked for, and they decide.
 
-## 4. Write the data, then make the page
+## 5. Write the data, then make the page
 
 Write `docs/goblin/spec.json` in the form of [this example](references/spec-data.md). Then run:
 
@@ -63,7 +67,7 @@ Leave out passwords, keys and the names of private people. Everyone who can read
 
 **If you can't run code here,** give them `spec.json` as a file to keep, and list the features and their sizes in your reply. The page gets made from it later.
 
-## 5. Go on to the scope slider
+## 6. Go on to the scope slider
 
 Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet.
 
