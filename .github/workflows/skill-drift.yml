@@ -1,0 +1,36 @@
+name: Skill drift
+
+# Compares the copied skills with their source, and keeps one issue about it.
+"on":
+  schedule:
+    - cron: "41 9 * * 1"
+  workflow_dispatch:
+
+# Two runs at once could both file the issue.
+concurrency:
+  group: skill-drift
+
+permissions: {}
+
+jobs:
+  drift:
+    name: Compare the skills with their source
+    # A run by hand from another branch would write what that branch says.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Compare, and keep the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: plugin/scripts
+        run: python3 scripts/skill_drift.py --issue-in "$GITHUB_REPOSITORY"
