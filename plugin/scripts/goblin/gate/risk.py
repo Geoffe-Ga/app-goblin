@@ -14,7 +14,8 @@ from goblin.github.client import Client
 
 # Rule 6. These decide what may merge, so no yes for an epic covers them.
 GUARDED = re.compile(
-    r"\.github/.*"
+    # GitHub also reads who has to approve from these two places.
+    r"\.github/.*|(?:docs/)?codeowners"
     r"|(?:.*/)?(?:claude|claude\.local|agents)\.md"
     r"|(?:.*/)?\.claude/.*|(?:.*/)?\.mcp\.json"
     # The plan the person agreed to, with their approvals.

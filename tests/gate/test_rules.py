@@ -91,7 +91,7 @@ def set_state(
     return set_pull(fake, **changes)
 
 
-def comment(number: int, login: str, answers: int | None = None) -> dict[str, Any]:
+def line_comment(number: int, login: str, answers: int | None = None) -> dict[str, Any]:
     """Make up a comment on a line of code by somebody who works on the repo."""
     return {
         "id": number,
@@ -317,7 +317,7 @@ def test_a_repo_without_workflows_has_nothing_that_checks(fake: FakeGitHub) -> N
 
 def test_nothing_in_the_way(fake: FakeGitHub) -> None:
     """Open, no conflict, and the one comment has an answer."""
-    client = set_state(fake, [comment(1, "ann"), comment(2, "o", answers=1)])
+    client = set_state(fake, [line_comment(1, "ann"), line_comment(2, "o", answers=1)])
 
     assert nothing_is_in_the_way(client, PULL) == Answer(YES, CLEAN.format("main"))
 
@@ -354,7 +354,7 @@ def test_a_conflict_that_github_has_not_looked_for_is_not_checked(
 
 def test_a_comment_without_an_answer_is_a_no(fake: FakeGitHub) -> None:
     """The reason says where the first one is."""
-    client = set_state(fake, [comment(1, "ann"), comment(2, "ben")])
+    client = set_state(fake, [line_comment(1, "ann"), line_comment(2, "ben")])
 
     answer = nothing_is_in_the_way(client, PULL)
 
