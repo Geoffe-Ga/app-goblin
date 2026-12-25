@@ -130,6 +130,8 @@ It says what to do, how to undo it and what follows. Do that one step, or ask th
 
 What you say with these is remembered the next time, and so is `--misused` below.
 
+If a command says that another one is writing its notes, try again. When it says so every time, a command was cut off halfway. Show the person that message, and delete the file it names only when no other repair is running.
+
 **Turning the old key off can't be undone,** so it needs a yes of its own, and the yes to the list isn't it. When its turn comes, the script writes `OLD_KEY_1.md` in the waiting folder, which says who would be cut off. Show the person that page, with the number of old phone versions from the store, and ask its one question. When they say yes, keep that answer:
 
 ```bash

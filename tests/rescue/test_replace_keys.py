@@ -333,10 +333,18 @@ def test_two_commands_never_write_at_once(rescue: Rescue) -> None:
     assert rescue.key(MAIL)[0] == 0
     assert not draft.exists()
 
-    (home / "repairs.json").write_text("{", encoding="utf-8")
+
+def test_a_damaged_note_about_another_leak_is_never_copied(rescue: Rescue) -> None:
+    """It would look as good as the notes around it."""
+    home = rescue.waiting / "docs" / "goblin"
+    damaged = '{"leaks": {"2": {"done": 1}}}'
+    (home / "repairs.json").write_text(damaged, encoding="utf-8")
+
     with pytest.raises(ledger.LedgerError, match=r"^repairs\.json is damaged\."):
-        ledger.change(rescue.waiting, more=1)
-    assert not draft.exists()
+        ledger.write_repair(rescue.waiting, 1, {})
+
+    assert (home / "repairs.json").read_text(encoding="utf-8") == damaged
+    assert not (home / "repairs.json.new").exists()
 
 
 def test_what_was_said_about_a_key_can_be_taken_back(rescue: Rescue) -> None:
