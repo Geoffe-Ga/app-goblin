@@ -3,10 +3,12 @@
 import argparse
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
 
 from goblin.safety.packages import Wanted, check
 from goblin.safety.quote import quote
 from goblin.safety.registries import REGISTRIES, NoAnswerError, fetch_json
+from goblin.safety.secrets import GitError, scan
 
 PASSED, STOPPED, NOT_CHECKED = 0, 1, 3
 
@@ -35,6 +37,17 @@ def run_package(arguments: argparse.Namespace) -> int:
             f"Not checked, so don't add it yet. {label} couldn't be read: {error}.",
             file=sys.stderr,
         )
+        return NOT_CHECKED
+    print(report.text)
+    return PASSED if report.passed else STOPPED
+
+
+def run_secrets(arguments: argparse.Namespace) -> int:
+    """Look for secrets in what's about to be pushed."""
+    try:
+        report = scan(arguments.repo, arguments.remote, frozenset(arguments.settled))
+    except GitError as error:
+        print(f"Not checked, so don't push yet. {error}.", file=sys.stderr)
         return NOT_CHECKED
     print(report.text)
     return PASSED if report.passed else STOPPED
@@ -76,6 +89,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="the person said in chat that this exact name is the one they mean",
     )
     package.set_defaults(run=run_package)
+
+    secrets = commands.add_parser(
+        "secrets",
+        help="find keys and passwords in what's about to be pushed",
+        epilog="Exit codes: 0 push it, 1 don't, 3 it couldn't be checked.",
+    )
+    secrets.add_argument(
+        "--repo", type=Path, default=Path(), help="this folder if left out"
+    )
+    secrets.add_argument("--remote", default="origin", help="where the push goes")
+    secrets.add_argument(
+        "--settled",
+        action="append",
+        default=[],
+        metavar="PLACE",
+        help="a place like app.py:3 that the person says is no secret, or is replaced",
+    )
+    secrets.set_defaults(run=run_secrets)
     return parser
 
 
