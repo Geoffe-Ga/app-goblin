@@ -57,12 +57,7 @@ def put_part(text: str, name: str, part: str) -> str:
     """
     opening = OPENING.format(name)
     fresh = f"{opening}\n\n{part}\n\n{CLOSING.format(name, _fingerprint(part))}"
-    marks = CLOSING.format(re.escape(name), "([0-9a-f]+)")
-    old = re.search(
-        rf"^{re.escape(opening)}\r?\n(.*?)\r?\n{marks}\r?$",
-        text,
-        re.DOTALL | re.MULTILINE,
-    )
+    old = _find_part(text, name)
     if old is None:
         if opening in text:
             raise DecisionsError(_by_hand(name))
@@ -72,6 +67,22 @@ def put_part(text: str, name: str, part: str) -> str:
     if _fingerprint(old[1]) != old[2]:
         raise DecisionsError(_by_hand(name))
     return text[: old.start()] + fresh + text[old.end() :]
+
+
+def drop_part(text: str, name: str) -> str:
+    """Return the file without this part, if it has one."""
+    old = _find_part(text, name)
+    return text[: old.start()] + text[old.end() :] if old else text
+
+
+def _find_part(text: str, name: str) -> re.Match[str] | None:
+    """Find a part between its marks. It holds the part and its fingerprint."""
+    marks = CLOSING.format(re.escape(name), "([0-9a-f]+)")
+    return re.search(
+        rf"^{re.escape(OPENING.format(name))}\r?\n(.*?)\r?\n{marks}\r?$",
+        text,
+        re.DOTALL | re.MULTILINE,
+    )
 
 
 def _by_hand(name: str) -> str:

@@ -10,7 +10,7 @@ description: >-
   recording a choice already made (use architectural-decisions).
 metadata:
   author: Geoff
-  version: 1.4.1
+  version: 1.5.0
 ---
 
 # Decide
@@ -34,6 +34,8 @@ The sheet exists so the user can make a **discerning** choice. Every decision ha
      --reason "It runs the app and its database in one place." \
      --change "Say where. It takes about a day before launch." --matters-for database
    ```
+
+   Show the user what's in that list in the message that hands over the sheet, and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" ask decisions --folder <project>` just before it. Their answers can then cover the list too. A choice that you add later needs its own look.
 5. If the prompt implies only one decision, make a one-decision sheet. If it implies none, say so and don't build a sheet.
 
 ### Step 2: Brand from DESIGN.md (when it exists)
@@ -70,6 +72,8 @@ Keep the same sheet `id` when you revise a sheet the user has already started, s
 
 ### Step 4: Build
 
+**If you can't run code here,** lay the choices out in the chat as [deciding without code](references/without-code.md) says. It takes the place of steps 4 and 5, and of the script in step 6.
+
 ```bash
 python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <folder from step 3>/<id>.json --out <scratchpad>/<id>.html
 ```
@@ -92,10 +96,12 @@ A pasted block starts with `<!-- decide-answers sheet=<id> -->` and ends with a 
 If `${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py` exists (App Goblin ships it), save the pasted block to a file exactly as it came and run this first. It records every answer in `docs/goblin/DECISIONS.md`, so in step 4 only the ADRs are left. It refuses a damaged block and names the line. Read what it prints, because some of it may need you to ask:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py" apply --folder <project> --block <file>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py" apply --folder <project> --block <file> --message <id> --from chat
 ```
 
-The same script guards the choices that aren't settled. Before you start on an issue, run `decisions.py ready --folder <project> --issue <file>` with the issue's text: it stops you when the work needs an answer first, and says what to ask. `decisions.py settle` records an answer that they give in chat.
+`--message` is the message they pasted it in, by its id, or by its time if you can't see one. `--from` is where you read it, and only their own message in this chat counts. Their answers are their yes to the decisions, so don't ask them to agree to their own picks. The last line says whether that yes is on record. If it isn't, do what the line says.
+
+The same script guards the choices that aren't settled. Before you start on an issue, run `decisions.py ready --folder <project> --issue <file>` with the issue's text: it stops you when the work needs an answer first, and says what to ask. `decisions.py settle` records an answer that they give in chat, and takes the same `--message` and `--from`.
 
 1. Re-read the sheet JSON with that `id` (Step 3's location) so you have the full options and analysis. If you can't find it, work from the block's labels and say so.
 2. Read each answer:
