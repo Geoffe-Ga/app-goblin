@@ -101,3 +101,36 @@ Anyone who has seen the code may have the key, and so may anyone who has opened 
 ### What to say
 
 Tell them in two or three sentences what the app is made of, and what to do about the first row. Say what you looked at and what you didn't. Never call the app safe or secure, because this only shows what's there.
+
+## 5. Back it up, and prove it
+
+**Until the backup is proved, nothing in the app changes.** That holds for a small fix, and for one that feels urgent. Only a key that someone is misusing can't wait.
+
+1. **Get a file for each table.** CSV files are best, because they can be checked here. [Get the code out](references/export.md) says where each builder's button is. Ask the person to read you the builder's own list of tables, because the code may not name them all. Then ask whether something they know is recent is in it, like last week's booking. The builder can show an old copy while the live site uses the database on the map.
+2. **Ask what else would be missed.** Pictures and files that people uploaded are often kept apart from the tables, and so are settings at the website's host. Get those out too, or write down that they aren't in it.
+3. **Make the backup,** in the waiting folder and with today's date in its name. A second one on the same day gets `-2` at the end:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_backup.py" make --app path/to/the/code --data members.csv --data bookings.csv --to path/to/the/waiting/folder/2026-12-24-kiln-club.zip
+```
+
+4. **Prove it.** This restores all of it into an empty folder and compares every file and every table's rows:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_backup.py" prove path/to/the/waiting/folder/2026-12-24-kiln-club.zip
+```
+
+5. **Compare the rows with the builder.** Read each table's count to the person, and ask what the builder shows. An export can stop early, or hold only the rows that were ticked. The script can't see that.
+6. **Tidy up.** Once a whole backup is proved, delete the incomplete ones you made on the way. They hold the same keys.
+
+- **`--data members=export.csv`** says which table a file holds, when its name doesn't.
+- **`--table NAME`** adds a table that the builder shows and the code doesn't name. If the builder gives no code, leave out `--app` and name every table.
+- **`--without NAME`** leaves a table out. Keeping it costs one more file, so recommend that first, and say how many rows the builder shows. "It's all in the payment company's account too" may be wrong: the table can be the only place that ties a payment to a person. Leave it out when they've heard that and still say it holds nothing worth keeping.
+
+If a command ends with anything but 0, say what it printed and stop there. A file that only its own database can open, like a dump, is worth adding, and it doesn't count: ask for the CSV files too.
+
+**The backup holds the app's keys and people's information.** Keep it out of every repo and every public page. Every chat in this project can read the waiting folder, so say that. Offer to attach the file, so that the person has a copy of their own.
+
+Run `prove` again at the start of each later step that changes the app. A proof from last week doesn't show that the file is still whole.
+
+Then tell them what's kept, what isn't, and that the app is just as it was. When you recommend what to do next, give the case against it too, as [the page on recommending](../../references/teaching.md) shows.
