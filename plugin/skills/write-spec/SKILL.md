@@ -128,6 +128,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" settle --folder path/to/the/app
 
 Every other choice stays. Leave `--feature` out for the note below the sliders, and add `--changed ID` for each other feature whose sizes changed. Something that's a feature of its own needs the slider again, because nobody has sized it.
 
+**Sizes they want to use again,** like a "weekend version", get a name. Another app of theirs then starts from them, where its features have the same IDs. This needs their GitHub:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/presets.py" save "weekend version" --folder path/to/the/app
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/presets.py" load "weekend version" --folder path/to/the/app
+```
+
+Load one only when they ask for it by name, which `list` shows. Read them what it prints, like after `apply`: a size can hold something else in this app, and the features that it skipped aren't in the plan.
+
 Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
 
 ```bash
