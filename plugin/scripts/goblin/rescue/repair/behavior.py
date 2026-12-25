@@ -396,6 +396,10 @@ def _save(app: Path, new: Mapping[str, Any]) -> None:
     folder = app / HOME
     if not folder.resolve().is_relative_to(app.resolve()):
         raise BehaviorError(IN_THE_WAY.format(HOME))
+    for name in (RECORD, CHECK):
+        # Writing to a link would write wherever it leads.
+        if (folder / name).is_symlink():
+            raise BehaviorError(IN_THE_WAY.format(HOME / name))
     folder.mkdir(parents=True, exist_ok=True)
     text = json.dumps(new, indent=2, ensure_ascii=False)
     (folder / RECORD).write_text(f"{text}\n", encoding="utf-8")

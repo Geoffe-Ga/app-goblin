@@ -194,6 +194,18 @@ def test_a_folder_that_leads_away_is_refused(kiln: Path, tmp_path: Path) -> None
     assert not list(outside.iterdir())
 
 
+def test_a_link_in_the_way_is_passed_by(kiln: Path, tmp_path: Path) -> None:
+    """It can lead to a file that isn't there yet, outside the app."""
+    folder = kiln / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    (folder / "goblin-checks.yml").symlink_to(tmp_path / "outside.yml")
+
+    name, _ = add_checks(kiln, Checks("Kiln Club"))
+
+    assert name == ".github/workflows/goblin-checks-2.yml"
+    assert not (tmp_path / "outside.yml").exists()
+
+
 def test_checks_with_nothing_to_check_are_refused(kiln: Path) -> None:
     """An empty gate would always pass."""
     for path in (kiln / "tests" / "behavior").iterdir():
@@ -272,7 +284,7 @@ OLD = check_run(3, "success", name="Goblin checks")
 STOPPED = check_run(7, "failure", name="Goblin checks")
 PASSED = check_run(8, "success", name="Goblin checks 2")
 RUNNING = check_run(7, None, name="Goblin checks")
-ANOTHER = check_run(7, "failure", name="Tests")
+ANOTHER = check_run(7, "failure", name="Goblin checks and more")
 ANOTHER_APP = check_run(7, "failure", name="Goblin checks", app={"slug": "other"})
 
 

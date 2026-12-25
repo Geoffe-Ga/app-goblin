@@ -25,6 +25,7 @@ TEMPLATE = Path(__file__).parents[4] / "templates" / "rescue" / "checks.yml.tmpl
 WORKFLOWS = ".github/workflows"
 FILE = "goblin-checks"
 NAME = "Goblin checks"
+OURS = re.compile(rf"{NAME}(?: \d+)?")
 GITHUBS_OWN = "github-actions"
 # One line, with nothing that GitHub would fill in.
 COMMAND = re.compile(r"(?!.*\$\{\{)[ -~]{1,300}")
@@ -185,7 +186,7 @@ def _read_gate(client: Client, repo: str, commit: str) -> dict[str, Any]:
         check
         for check in read_checks(client, repo, commit)["checks"]
         # Anyone's app can report a check by the same name.
-        if check["by"] == GITHUBS_OWN and str(check["name"]).startswith(NAME)
+        if check["by"] == GITHUBS_OWN and OURS.fullmatch(str(check["name"]))
     ]
     if not found:
         raise ChecksError(NEVER_RAN.format(commit[:7]))
@@ -217,6 +218,9 @@ def _fits(app: Path, place: tuple[str, str, str], titles: set[str]) -> bool:
     """Say whether a file can go there, or is there already just like this."""
     name, title, text = place
     path = app / name
+    if path.is_symlink():
+        # Writing to it would write wherever it leads.
+        return False
     if path.exists():
         return path.read_bytes() == text.encode()
     # The reviewer waits for its checks by their title, so two can't share one.
@@ -225,7 +229,7 @@ def _fits(app: Path, place: tuple[str, str, str], titles: set[str]) -> bool:
 
 def _read_titles(app: Path) -> Iterator[str]:
     """Return the name of each workflow that's there."""
-    for path in (app / WORKFLOWS).glob("*.y*ml"):
+    for path in filter(Path.is_file, (app / WORKFLOWS).glob("*.y*ml")):
         text = path.read_text(encoding="utf-8", errors="replace")
         for title in re.findall(r"^name:\s*(.+?)\s*$", text, re.MULTILINE):
             yield title.strip("\"'")
