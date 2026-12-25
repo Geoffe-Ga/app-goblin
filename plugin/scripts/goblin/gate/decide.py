@@ -13,20 +13,13 @@ from goblin.gate.rules import (
     every_check_passed,
     nothing_is_in_the_way,
 )
+from goblin.gate.verdict_rule import the_review_agrees
 from goblin.github.client import Client, HelperError, pick
-
-NOT_BUILT = "App Goblin can't check this rule yet."
-
-
-def not_built(_client: Client, _pull: PullRequest) -> Answer:
-    """Stand in for a rule that a later version brings."""
-    return Answer(NOT_CHECKED, NOT_BUILT)
-
 
 RULES: tuple[tuple[str, Rule], ...] = (
     ("It closes an approved issue.", closes_an_approved_issue),
     ("Every check passed on this commit.", every_check_passed),
-    ("The newest review of this commit agrees.", not_built),
+    ("The newest review of this commit agrees.", the_review_agrees),
     (
         "It has no conflict, and every comment on the code has an answer.",
         nothing_is_in_the_way,
@@ -34,6 +27,17 @@ RULES: tuple[tuple[str, Rule], ...] = (
     ("It makes no risky change that nobody agreed to.", no_risky_change),
     ("It leaves the rules, the workflows and the gate alone.", leaves_the_gate_alone),
 )
+
+
+def find_pull(client: Client, repo: str, number: int) -> PullRequest:
+    """Return a pull request at the commit it has now.
+
+    Raises:
+        GitHubError: It couldn't be read.
+    """
+    found = client.request("GET", f"/repos/{repo}/pulls/{number}")
+    head = pick(found, "head")["head"]
+    return PullRequest(repo, number, pick(head, "sha")["sha"])
 
 
 def decide(
@@ -50,9 +54,7 @@ def decide(
     Raises:
         GitHubError: The pull request itself couldn't be read.
     """
-    found = client.request("GET", f"/repos/{repo}/pulls/{number}")
-    head = pick(found, "head")["head"]
-    pull = PullRequest(repo, number, pick(head, "sha")["sha"], message)
+    pull = find_pull(client, repo, number)._replace(message=message)
     answers = [_ask(rule, client, pull) for _, rule in rules]
     return {
         "repo": repo,

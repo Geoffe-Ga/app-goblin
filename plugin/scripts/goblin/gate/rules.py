@@ -91,7 +91,8 @@ def every_check_passed(client: Client, pull: PullRequest) -> Answer:
     if not expected:
         return Answer(NO, NO_WORKFLOW)
     # A job that waits for another shows up late, so ask about whole workflows.
-    ran = _runs(client, pull)
+    runs = sorted(runs_of(client, pull), key=lambda run: int(run["id"]))
+    ran = {run["path"]: run["conclusion"] or run["status"] for run in runs}
     problems += [
         f"{path} is {result}"
         for path in expected
@@ -118,6 +119,15 @@ def nothing_is_in_the_way(client: Client, pull: PullRequest) -> Answer:
     if not problems and found["mergeable"] is not True:
         return Answer(NOT_CHECKED, STILL_COUNTING)
     return _judge(problems, CLEAN.format(main))
+
+
+def runs_of(client: Client, pull: PullRequest) -> list[Any]:
+    """Return every workflow run that this commit started as a pull request."""
+    path = f"/repos/{pull.repo}/actions/runs"
+    asked = {"head_sha": pull.commit, "event": "pull_request"}
+    runs = read_all(client, path, inside="workflow_runs", **asked)
+    # GitHub drops a filter it can't read.
+    return [run for run in runs if run["head_sha"] == pull.commit]
 
 
 def _judge(problems: list[str], praise: str) -> Answer:
@@ -188,15 +198,3 @@ def _is_for_pulls(client: Client, repo: str, path: str) -> bool:
     text = YAML_COMMENT.sub("", text)
     start = STARTS_ON.search(text)
     return PULL_REQUEST.search(start[0] if start else text) is not None
-
-
-def _runs(client: Client, pull: PullRequest) -> dict[str, str]:
-    """Return how each workflow's newest run for this commit ended."""
-    path = f"/repos/{pull.repo}/actions/runs"
-    asked = {"head_sha": pull.commit, "event": "pull_request"}
-    runs = read_all(client, path, inside="workflow_runs", **asked)
-    return {
-        run["path"]: run["conclusion"] or run["status"]
-        for run in sorted(runs, key=lambda run: int(run["id"]))
-        if run["head_sha"] == pull.commit
-    }
