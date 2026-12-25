@@ -163,6 +163,48 @@ def test_says_when_a_pick_lost_its_words(
     assert write(app) == 0
 
 
+def lose_words(app: Path, words: str) -> None:
+    """Take the line under a pick out of DESIGN.md."""
+    page = planning(app, "DESIGN.md")
+    text = page.read_text(encoding="utf-8")
+    page.write_text(text.replace(f"   {words}\n", ""), encoding="utf-8")
+
+
+def test_an_older_pick_doesnt_hide_a_lost_one(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Both rounds asked for a second color, and only the older one has its words."""
+    pick(app, PASTED)
+    plan_look(app, ["design:typeface", "design:home-layout", "design:second-color"])
+    pick(app, PASTED.replace("#6b2d5c", "#224466"), "2027-03-01")
+    lose_words(app, "#224466 for links.")
+
+    assert write(app) == 1
+    problems = capsys.readouterr().err
+    assert "- The pick for Second color has no words under it" in problems
+    assert "don't ask for" not in problems
+
+
+def test_a_pick_lost_in_an_older_round_is_over(app: Path) -> None:
+    """Only the newest round still needs its issues."""
+    pick(app, PASTED)
+    lose_words(app, "#6b2d5c for links.")
+    pick(app, LATER, "2027-03-01")
+    plan_look(app, ["design:typeface", "design:home-layout", "design:icons"])
+
+    assert write(app) == 0
+
+
+def test_a_numbered_list_in_the_last_note_is_no_pick(app: Path) -> None:
+    """It has nothing under it either, but its numbers start again."""
+    links = "   #6b2d5c for links.\n"
+    noted = f"{links}   My note: two more things.\n1. Foo: bar\n2. Baz: qux\n"
+    pick(app, PASTED.replace(links, noted))
+    plan_look(app, ["design:typeface", "design:home-layout", "design:second-color"])
+
+    assert write(app) == 0
+
+
 def test_a_second_round_leaves_the_first_ones_issues_alone(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
