@@ -54,7 +54,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app -
 
 If it exits with anything but 0, make no repo. Say what it says, and go back to planning. An app that already has a repo skips this check.
 
-This is the setup stop, so it takes a yes in their own message. They've seen both notes from "Before step one". If you're not sure, show them now. Then write what you're asking about in `docs/goblin/SETUP.md`: the repo's name, who can read it, and that you'll make it. Show them that. Recommend one the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them. Just before you write that message, get the one idea to explain with it:
+This is the setup stop, so it takes a yes in their own message. They've seen both notes from "Before step one". If you're not sure, show them now. Recommend who can read the repo, the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them.
+
+For a new app, go on with step 2 of the `repo-setup` skill. It writes the page they say yes to, and that one yes covers making the repo and putting the starter app in it.
+
+For an app that somebody already began building, write `docs/goblin/SETUP.md` yourself: the repo's name, who can read it, and that you'll make it. Show them that. Just before you write that message, get the one idea to explain with it:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" setup --folder path/to/the/app
@@ -78,6 +82,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" add OWNER/NAME
 ```
 
 The first app makes a small private repo in their account for that list, `app-goblin-apps`. Say so and get a yes before you run it the first time. On a no, carry on without it.
+
+For a new app, the `repo-setup` skill does the rest: the starter app, the first pull request, the reviewer and the lock on the main branch.
 
 ## What stays theirs
 
