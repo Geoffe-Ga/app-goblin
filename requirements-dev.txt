@@ -6,6 +6,8 @@ pytest-mock>=3.12.0
 pytest-asyncio>=0.21.0
 pytest-timeout>=2.1.0
 pytest-xdist>=3.3.0
+# Calls the server in memory
+httpx2>=2.10.0
 
 # Code quality
 ruff>=0.1.0
