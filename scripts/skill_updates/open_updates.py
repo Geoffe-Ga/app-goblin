@@ -4,11 +4,14 @@
     python3 -m skill_updates.open_updates           say what would be offered
     python3 -m skill_updates.open_updates --send    open the pull requests
 
-It needs a key in GH_TOKEN. A repo has at most one of these pull requests open.
-When the source changes again, that one gets another commit and a new description.
-Once somebody closes a pull request, the versions in it aren't offered again.
-A skill that the repo edited itself is never changed. Its pull request shows both
-versions, and names each file that needs a decision.
+It needs a key in GH_TOKEN, and docs/skill-updates.md says how to make one. A repo
+whose main branch that key could push to is left alone.
+
+A repo has at most one of these pull requests open. When the source changes again,
+that one gets another commit and a new description. Once somebody closes it, the
+versions in it aren't offered again. A skill that the repo edited itself is never
+changed. Its pull request shows both versions, and names each file that needs a
+decision.
 """
 
 import argparse
@@ -205,7 +208,9 @@ def send_offer(
 
 def serve(target: Target, source: Source, skills: Iterable[str], *, send: bool) -> str:
     """Offer one repo what's new for it, and say what was done."""
-    trunk = target.take_snapshot(target.find_main_branch())
+    main_branch = target.find_main_branch()
+    target.check_lock(main_branch)
+    trunk = target.take_snapshot(main_branch)
     pulls = list_ours(target)
     updates = [
         update
