@@ -42,13 +42,25 @@ If a file is already there and differs, show the person what would change. Add `
 
 The person does this on a computer, and you guide them with [the page on the token](../first-time-setup/references/token.md). It has one way for their own computer and one for a borrowed one. Without a computer it waits, and they press **Merge** themselves until then.
 
-Then prove it on the pull request that's still open:
+As soon as it's saved, write down the day, so the goblin can warn them a month before it runs out. In a clone, on the branch of the pull request that's still open:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_date.py" --folder path/to/the/clone
+```
+
+Commit that and push it. The push runs the checks, and then the review with the new token. Look with `reviewer_status.py` until it has ended. If nothing was open to push to, or the review was only waiting for the token, let the script try it again:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewer_status.py" OWNER/REPO --try-again
 ```
 
 Say it's connected only when the script answers `"connected": true`.
+
+## When the token gets old
+
+The start skill passes on a warning in its last 30 days. Renewing it is the same as saving the first one: the same name on GitHub, and a small pull request with the new day.
+
+If nobody knows when it was made, ask the person. Their page at `https://github.com/OWNER/REPO/settings/secrets/actions` says when it was last saved. Add `--made` with that day, like `--made 2027-03-01`. If they can't tell either, making a new one settles it.
 
 ## Rules
 
