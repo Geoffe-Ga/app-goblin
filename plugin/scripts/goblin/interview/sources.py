@@ -52,7 +52,9 @@ TENS = {
 }
 WORDS = SMALL | TENS
 TIMES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000}
-NUMBER_WORD = re.compile(r"\d[\d,]*(?:\.\d+)?|[a-z]+")
+# A comma belongs to a number when three digits follow it. In "10,20" it doesn't.
+NUMBER_WORD = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?|[a-z]+")
+CUT = "..."
 
 
 class SourceError(Exception):
@@ -148,7 +150,8 @@ def mark(sources: tuple[Source, ...]) -> str:
 def numbers_in(said: str) -> frozenset[float]:
     """Return every number in a text, written in digits or in words.
 
-    "One" is left out, because it's rarely a number: "one of us", "that one".
+    "One" counts only at the end of a number, as in "twenty one". On its own it's
+    rarely a number: "one of us", "that one".
     """
     count = _Count()
     for word in NUMBER_WORD.findall(said.lower()):
@@ -172,8 +175,8 @@ class _Count:
             self._keep(_times(last, TIMES[word]))
         elif word[0].isdigit():
             self._keep(float(word.replace(",", "")), adds=False)
-        elif word in WORDS:
-            self._keep(self._start_of(WORDS[word]) + WORDS[word])
+        elif word in WORDS or (word == "one" and self._carries_on(1)):
+            self._add(WORDS.get(word, 1))
         # "A hundred and fifty" is one number, and "ten and twenty" are two.
         elif not (word == "and" and self.adds and self.found[-1] >= TIMES["hundred"]):
             self.follows = self.adds = False
@@ -182,11 +185,14 @@ class _Count:
         self.found.append(number)
         self.follows, self.adds = True, adds
 
-    def _start_of(self, value: float) -> float:
-        """Take back the number that this word carries on, or nothing."""
-        if self.adds and _adds(self.found[-1], value):
-            return self.found.pop()
-        return 0
+    def _add(self, value: float) -> None:
+        """Put a word on the end of the number before it, or start a new one."""
+        before = self.found.pop() if self._carries_on(value) else 0
+        self._keep(before + value)
+
+    def _carries_on(self, value: float) -> bool:
+        """Say whether a word this small belongs to the number before it."""
+        return self.adds and _adds(self.found[-1], value)
 
 
 def _read_source(given: Any) -> Source:
@@ -229,6 +235,9 @@ def _name_of(line: str) -> str | None:
 
 def _is_from(source: Source, name: str) -> bool:
     """Say whether a place is in this source, as "plan.pdf, line 5" is."""
+    if name.endswith(CUT):
+        # The idea file holds the start of a long name.
+        return source.place.startswith(name.removesuffix(CUT))
     return source.place == name or source.place.startswith(f"{name}, ")
 
 
@@ -238,11 +247,15 @@ def _plain(text: str) -> str:
 
 
 def _find_clash(sources: tuple[Source, ...]) -> tuple[Source, Source] | None:
-    """Return two sources that hold and give different numbers."""
+    """Return two sources that hold and give different numbers.
+
+    Two numbers from the same place aren't a clash: "15 minutes" and "2 rooms".
+    """
     hold = [source for source in sources if source.holds]
     for one, other in combinations(hold, 2):
         first, second = numbers_in(one.said), numbers_in(other.said)
-        if not (first <= second or second <= first):
+        differ = not (first <= second or second <= first)
+        if differ and one.place != other.place:
             return one, other
     return None
 
