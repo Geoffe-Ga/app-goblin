@@ -16,7 +16,11 @@ from goblin.state.look import PLANNING_FOLDER
 
 # How the spec points at one: (default: `hosting`)
 IN_THE_SPEC = re.compile(rf"\(default: `({ID})`\)")
-FEATURE = re.compile(r"[A-Z]{1,4}[0-9]{1,4}")
+# A spec written by hand can number its features, like F03. The others are kept as
+# spec/booking, so they can't be taken for a decision.
+NUMBERED = re.compile(r"[A-Z]{1,4}[0-9]{1,4}")
+FEATURE_PREFIX = "spec/"
+FEATURE = re.compile(rf"{NUMBERED.pattern}|{FEATURE_PREFIX}{ID}")
 PART = "defaults"
 WRONG_ID = "Use small letters, digits and hyphens for the ID."
 INTRO = (
@@ -125,7 +129,9 @@ def write_part(defaults: list[Default], titles: dict[str, str]) -> str:
         lines = {
             "Why": each.reason,
             "To change it": each.change,
-            "Matters for": ", ".join(titles.get(n, n) for n in each.matters_for),
+            "Matters for": ", ".join(
+                titles.get(n, n.removeprefix(FEATURE_PREFIX)) for n in each.matters_for
+            ),
             "Ask again about": ", ".join(titles.get(n, n) for n in each.ask_again),
         }
         parts += [

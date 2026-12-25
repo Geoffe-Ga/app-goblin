@@ -108,7 +108,7 @@ def describe_default(
         action="append",
         default=[],
         metavar="NAME",
-        help="a decision on a sheet, or a feature like F03, that rests on it",
+        help="the ID of a decision or of a feature in the spec that rests on it",
     )
     adding.set_defaults(run=run_add_default)
     changing.set_defaults(run=run_change_default)
