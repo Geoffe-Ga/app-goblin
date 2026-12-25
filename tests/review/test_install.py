@@ -89,6 +89,13 @@ def test_nothing_is_left_to_fill_in() -> None:
     assert re.findall(r"__[A-Z_]+__", text) == []
 
 
+def test_a_name_that_looks_like_a_blank_is_kept() -> None:
+    """Each blank is filled once, and what fills it is left alone."""
+    rules = render(OURS._replace(app_name="__MAIN_BRANCH__"))
+
+    assert "for __MAIN_BRANCH__." in rules[".github/review-rules.md"]
+
+
 def test_installing_twice_changes_nothing(app: Path) -> None:
     """It's safe to run again."""
     install(app, OURS)
