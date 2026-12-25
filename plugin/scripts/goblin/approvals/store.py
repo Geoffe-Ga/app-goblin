@@ -7,10 +7,11 @@ the person never saw. The pointer isn't the yes. That's the person's own message
 import hashlib
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
+from goblin.approvals.risks import RISKS_FILE, read_risks
 from goblin.approvals.source import MESSAGE, ApprovalError, Yes, confirm
 from goblin.state.github_state import STATE_FILE
 from goblin.state.look import PLANNING_FOLDER
@@ -22,7 +23,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "decisions": ("DECISIONS.md",),
     "scope": ("SCOPE.md", "SPEC.md"),
     "setup": (),
-    "epic": (),
+    "epic": (RISKS_FILE,),
     "design": ("DESIGN.md",),
     "launch": (),
     "leaks": (),
@@ -34,6 +35,8 @@ FILE_NAME = re.compile(r"\w[\w.-]*(?:/\w[\w.-]*)*", re.ASCII)
 WAITING, APPROVALS = "waiting", "approvals"
 
 Shown = dict[str, str]
+# Returns what a planning file holds, or None when it isn't there.
+Reader = Callable[[str], bytes | None]
 
 
 def ask(app: Path, step: str, extra: Iterable[str] = ()) -> list[str]:
@@ -43,7 +46,8 @@ def ask(app: Path, step: str, extra: Iterable[str] = ()) -> list[str]:
         The files to show them, named from the planning folder.
 
     Raises:
-        ApprovalError: A file is missing, or the state file is damaged.
+        ApprovalError: A file is missing, the list of risks leaves something out,
+            or the state file is damaged.
         OSError: A file can't be read or written.
     """
     folder = _planning_folder(app)
@@ -52,10 +56,14 @@ def ask(app: Path, step: str, extra: Iterable[str] = ()) -> list[str]:
         raise ApprovalError(f"Name the file that shows what the {step} yes covers.")
     if not all(_can_cover(name) for name in names):
         raise ApprovalError(f"Name each file from {PLANNING_FOLDER}, like SPEC.md.")
-    shown = _fingerprints(folder, names)
-    if missing := [name for name in names if name not in shown]:
+    read = _read_folder(folder)
+    held = _contents(read, names)
+    if missing := [name for name in names if name not in held]:
         raise ApprovalError(f"{_list(missing)} isn't in {folder}, or it's empty.")
-    state = _read_state(folder)
+    if RISKS_FILE in held:
+        read_risks(held[RISKS_FILE])
+    state = _read_state(read)
+    shown = {name: fingerprint(words) for name, words in held.items()}
     state[WAITING][step] = {"files": shown}
     _write_state(folder, state)
     return names
@@ -72,12 +80,13 @@ def record(app: Path, step: str, yes: Yes) -> list[str]:
         OSError: A file can't be read or written.
     """
     folder = _planning_folder(app)
-    state = _read_state(folder)
+    read = _read_folder(folder)
+    state = _read_state(read)
     if step not in state[WAITING]:
         raise ApprovalError(f"Nothing was shown for the {step} yes. Show it first.")
     # The state is only saved with the yes, so a refusal leaves the entry waiting.
     shown = _shown(state[WAITING].pop(step))
-    if changed := _changed(folder, shown):
+    if changed := _changed(_contents(read, shown), shown):
         raise ApprovalError(
             f"{_list(changed)} changed after it was shown. Show it and ask again."
         )
@@ -89,10 +98,22 @@ def record(app: Path, step: str, yes: Yes) -> list[str]:
 def check(
     app: Path, step: str, held: str | None, needed: Iterable[str] = ()
 ) -> list[str]:
-    """Say what a yes covers, if it still counts.
+    """Say which files a yes covers, if it still counts.
+
+    Raises:
+        ApprovalError: It doesn't count, and why.
+        OSError: A file can't be read.
+    """
+    return sorted(check_with(_read_folder(_planning_folder(app)), step, held, needed))
+
+
+def check_with(
+    read: Reader, step: str, held: str | None, needed: Iterable[str] = ()
+) -> dict[str, bytes]:
+    """Return what a yes covers, word for word, if it still counts.
 
     Args:
-        app: The app's folder.
+        read: Reads one planning file.
         step: The step that needs the yes.
         held: The person's message, which the caller read in chat.
         needed: More files that the yes has to cover.
@@ -100,23 +121,27 @@ def check(
     Raises:
         ApprovalError: The yes is missing, isn't the person's message, doesn't
             cover it, or no longer counts.
-        OSError: A file can't be read.
     """
-    folder = _planning_folder(app)
-    approvals = _read_state(folder)[APPROVALS]
+    approvals = _read_state(read)[APPROVALS]
     if step not in approvals:
         raise ApprovalError(f"No {step} yes is recorded. Show it and ask.")
     shown = _shown(approvals[step])
     message = _message(approvals[step])
     if outside := sorted({*COVERS[step], *needed} - {*shown}):
         raise ApprovalError(f"The {step} yes didn't cover {_list(outside)}. Ask again.")
-    if changed := _changed(folder, shown):
+    now = _contents(read, shown)
+    if changed := _changed(now, shown):
         raise ApprovalError(
             f"{_list(changed)} changed after the {step} yes. "
             "Show what changed and ask again."
         )
     confirm(message, held)
-    return sorted(shown)
+    return now
+
+
+def steps_with_a_yes(read: Reader) -> frozenset[str]:
+    """Name every step that has a yes on record, whether or not it still counts."""
+    return frozenset(_read_state(read)[APPROVALS])
 
 
 def fingerprint(held: bytes) -> str:
@@ -141,22 +166,30 @@ def _planning_folder(app: Path) -> Path:
     return folder
 
 
-def _fingerprints(folder: Path, names: Iterable[str]) -> Shown:
-    """Take the fingerprint of each file that's there with something in it."""
-    found = {}
-    for name in names:
+def _read_folder(folder: Path) -> Reader:
+    """Return a way to read the planning files in a folder."""
+
+    def read(name: str) -> bytes | None:
         path = folder / name
         if path.resolve() != folder.resolve() / name:
             raise ApprovalError(f"{name} is a link. Put the file itself there.")
-        if path.is_file() and (held := path.read_bytes()):
-            found[name] = fingerprint(held)
-    return found
+        return path.read_bytes() if path.is_file() else None
+
+    return read
 
 
-def _changed(folder: Path, shown: Shown) -> list[str]:
+def _contents(read: Reader, names: Iterable[str]) -> dict[str, bytes]:
+    """Read each file that's there with something in it."""
+    return {name: held for name in names if (held := read(name))}
+
+
+def _changed(now: dict[str, bytes], shown: Shown) -> list[str]:
     """Name the files that are gone or aren't what was shown."""
-    now = _fingerprints(folder, shown)
-    return [name for name in sorted(shown) if now.get(name) != shown[name]]
+    return [
+        name
+        for name in sorted(shown)
+        if name not in now or fingerprint(now[name]) != shown[name]
+    ]
 
 
 def _shown(entry: Any) -> Shown:
@@ -175,13 +208,14 @@ def _message(entry: dict[str, Any]) -> str:
     return message
 
 
-def _read_state(folder: Path) -> dict[str, Any]:
+def _read_state(read: Reader) -> dict[str, Any]:
     """Read the state file, with a place for each kind of entry."""
     empty: dict[str, Any] = {WAITING: {}, APPROVALS: {}}
-    try:
-        state: dict[str, Any] = empty | json.loads((folder / STATE_FILE).read_bytes())
-    except FileNotFoundError:
+    held = read(STATE_FILE)
+    if held is None:
         return empty
+    try:
+        state: dict[str, Any] = empty | json.loads(held)
     except (ValueError, TypeError, RecursionError) as error:
         raise _damaged() from error
     if not all(isinstance(state[kind], dict) for kind in empty):

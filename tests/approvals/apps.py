@@ -11,6 +11,15 @@ MESSAGE = "msg_01AbCdEf"
 IN_CHAT = ("--message", MESSAGE, "--from", "chat")
 HELD = ("--message", MESSAGE)
 FILES = ("IDEA.md", "DECISIONS.md", "SPEC.md", "SCOPE.md", "DESIGN.md", "EPIC.md")
+RISKS = """# Risky changes
+
+Your yes covers these changes and no others.
+
+- **Issue E2.6 (deleting data):** Deletes old bookings. At worst: a visit is lost. \
+Undo: they can't be recovered after 30 days.
+- **Issue #40 (payments, secrets):** Takes a deposit by card. At worst: someone pays \
+twice. Undo: refund it.
+"""
 
 
 def planning(app: Path) -> Path:

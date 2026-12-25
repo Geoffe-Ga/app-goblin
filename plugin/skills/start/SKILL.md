@@ -69,5 +69,6 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check scope --folder path/t
 ```
 
 - **`ask`** just before you show it. The steps are `interview`, `decisions`, `scope`, `setup`, `epic`, `design` and `launch`, plus `leaks` and `refactor` for a half-built app. Add `--file NAME` for a step that has no file of its own.
+- **For `epic`,** first list each risky change in `docs/goblin/RISKS.md`, in words about their app: what changes, the worst that could happen, and whether it can be undone. `ask` shows how to write a line. The yes covers what's on that list, and the merge gate holds the rest.
 - **`record`** when they say yes, with their message's id. If you can't see one, use its time. `--from` is where you read the yes. Name that place truthfully, and tell the person what it prints when it isn't their chat.
 - **`check`** before you build on a step, and whenever you come back to the app. Give it the message you can read yourself, written by them. The record alone is no yes, because anyone who can change the repo can write one. If it exits with anything but 0, say what it says and ask again.

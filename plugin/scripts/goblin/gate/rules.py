@@ -54,13 +54,7 @@ def closes_an_approved_issue(client: Client, pull: PullRequest) -> Answer:
 
     An issue that says it's approved proves nothing, and neither does a label.
     """
-    found = read_now(client, pull)
-    # The title becomes the commit's first line, where GitHub reads it too.
-    said = NOT_SAID.sub(" ", f"{found['title']}\n{found['body']}")
-    named = {
-        (int(issue["number"]), (issue["repo"] or pull.repo).lower())
-        for issue in CLOSES.finditer(said)
-    }
+    named = closed_issues(client, pull)
     if not named:
         return Answer(NO, NO_ISSUE)
     problems = [
@@ -70,6 +64,17 @@ def closes_an_approved_issue(client: Client, pull: PullRequest) -> Answer:
     ]
     numbers = ", ".join(f"#{number}" for number, _ in sorted(named))
     return _judge(problems, APPROVED.format(numbers))
+
+
+def closed_issues(client: Client, pull: PullRequest) -> set[tuple[int, str]]:
+    """Return the number and the repo of each issue that this merge closes."""
+    found = read_now(client, pull)
+    # The title becomes the commit's first line, where GitHub reads it too.
+    said = NOT_SAID.sub(" ", f"{found['title']}\n{found['body']}")
+    return {
+        (int(issue["number"]), (issue["repo"] or pull.repo).lower())
+        for issue in CLOSES.finditer(said)
+    }
 
 
 def every_check_passed(client: Client, pull: PullRequest) -> Answer:

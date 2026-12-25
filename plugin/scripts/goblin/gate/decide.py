@@ -41,15 +41,18 @@ def decide(
     repo: str,
     number: int,
     rules: Sequence[tuple[str, Rule]] = RULES,
+    message: str | None = None,
 ) -> dict[str, Any]:
     """Return safe or not, the commit that was judged, and each rule's reason.
+
+    The message is the person's yes to the epic, which the caller read in chat.
 
     Raises:
         GitHubError: The pull request itself couldn't be read.
     """
     found = client.request("GET", f"/repos/{repo}/pulls/{number}")
     head = pick(found, "head")["head"]
-    pull = PullRequest(repo, number, pick(head, "sha")["sha"])
+    pull = PullRequest(repo, number, pick(head, "sha")["sha"], message)
     answers = [_ask(rule, client, pull) for _, rule in rules]
     return {
         "repo": repo,

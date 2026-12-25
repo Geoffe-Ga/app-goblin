@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.approvals.apps import FILES, planning
+from tests.approvals.apps import FILES, RISKS, planning
 
 
 @pytest.fixture(name="app")
@@ -13,4 +13,5 @@ def make_app(tmp_path: Path) -> Path:
     planning(tmp_path).mkdir(parents=True)
     for name in FILES:
         (planning(tmp_path) / name).write_text(f"# {name}\n\nBook a haircut.\n")
+    (planning(tmp_path) / "RISKS.md").write_text(RISKS)
     return tmp_path

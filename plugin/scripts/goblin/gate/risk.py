@@ -8,8 +8,11 @@ import re
 from collections.abc import Iterable
 from typing import NamedTuple
 
+from goblin.approvals.on_github import risks_agreed_to
+from goblin.approvals.source import ApprovalError
 from goblin.gate.change import MEDIA, ChangedFile, read_change
 from goblin.gate.parts import NO, YES, Answer, PullRequest
+from goblin.gate.rules import closed_issues
 from goblin.github.client import Client
 
 # Rule 6. These decide what may merge, so no yes for an epic covers them.
@@ -134,6 +137,7 @@ UNCLEAR = "a change GitHub doesn't show"
 NAME_LENGTH = 120
 CLEAR_OF_RISK = "Nothing in it looks risky."
 CLEAR_OF_RULES = "It touches none of them."
+NOT_LISTED = "The epic's yes didn't list that for this issue."
 WAITS = "This waits for the person. It touches "
 
 
@@ -152,17 +156,24 @@ def find_risks(files: Iterable[ChangedFile]) -> list[Risk]:
 
 
 def no_risky_change(client: Client, pull: PullRequest) -> Answer:
-    """Rule 5: nothing risky merges unless the person agreed to it.
+    """Rule 5: nothing risky merges unless the person said yes to it.
 
-    Nothing records what a person agreed to yet, so every risky change waits.
+    The yes covers the kinds of risk that were listed for the issues this closes.
     """
-    by_kind: dict[str, list[str]] = {}
-    for risk in find_risks(read_change(client, pull)):
-        by_kind.setdefault(risk.kind, []).append(risk.name)
-    found = [f"{kind} in {_list(names)}" for kind, names in by_kind.items()]
-    if found:
-        return Answer(NO, f"{WAITS}{'; '.join(found)}.")
-    return Answer(YES, CLEAR_OF_RISK)
+    risks = find_risks(read_change(client, pull))
+    if not risks:
+        return Answer(YES, CLEAR_OF_RISK)
+    here = pull.repo.lower()
+    issues = [number for number, repo in closed_issues(client, pull) if repo == here]
+    agreed: frozenset[str] = frozenset()
+    why = NOT_LISTED
+    try:
+        agreed = risks_agreed_to(client, pull.repo, issues, pull.message)
+    except ApprovalError as error:
+        why = str(error)
+    if waiting := [risk for risk in risks if risk.kind not in agreed]:
+        return Answer(NO, f"{WAITS}{_sum_up(waiting)}. {why}")
+    return Answer(YES, f"The person said yes to {_sum_up(risks)}.")
 
 
 def leaves_the_gate_alone(client: Client, pull: PullRequest) -> Answer:
@@ -221,6 +232,14 @@ def _kinds_in_text(file: ChangedFile) -> set[str]:
     if FETCHED_CODE.search(text):
         found.add(PACKAGES)
     return found
+
+
+def _sum_up(risks: list[Risk]) -> str:
+    """Name each kind of risk once, with where it is."""
+    by_kind: dict[str, list[str]] = {}
+    for risk in risks:
+        by_kind.setdefault(risk.kind, []).append(risk.name)
+    return "; ".join(f"{kind} in {_list(names)}" for kind, names in by_kind.items())
 
 
 def _list(names: list[str]) -> str:

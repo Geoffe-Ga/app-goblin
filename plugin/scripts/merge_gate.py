@@ -24,6 +24,11 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=repo_name, help="owner/name")
     parser.add_argument("number", type=number, help="the pull request's number")
+    parser.add_argument(
+        "--message",
+        help="the person's yes to the epic: the id of the message you read in chat. "
+        "Without it, every risky change waits.",
+    )
     options = parser.parse_args(argv)
     key = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not key:
@@ -31,7 +36,7 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
         return 1
     client = Client(key, api)
     try:
-        answer = decide(client, options.repo, options.number)
+        answer = decide(client, options.repo, options.number, message=options.message)
     except HelperError as error:
         cause = find_cause(client, options.repo, error)
         print(cause, file=sys.stderr)

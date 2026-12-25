@@ -10,11 +10,15 @@ YES, NO, NOT_CHECKED = "yes", "no", "not checked"
 
 
 class PullRequest(NamedTuple):
-    """The pull request to judge, at one exact commit."""
+    """The pull request to judge, at one exact commit.
+
+    The message is the person's yes to the epic, which the caller read in chat.
+    """
 
     repo: str
     number: int
     commit: str
+    message: str | None = None
 
 
 class Answer(NamedTuple):

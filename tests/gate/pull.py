@@ -23,6 +23,7 @@ def set_pull(fake: FakeGitHub, **changes: Any) -> Client:
         "merged_at": None,
         "mergeable": True,
         "changed_files": 1,
+        "labels": [],
         "user": {"login": "o"},
         "head": {"ref": "blue", "sha": COMMIT, "repo": {"full_name": "o/r"}},
         "base": {"ref": "main"},
