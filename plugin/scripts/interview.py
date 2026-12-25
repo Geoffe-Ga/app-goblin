@@ -37,6 +37,14 @@ from goblin.interview.documents import (
     read_document,
     show,
 )
+from goblin.interview.sources import (
+    WRITTEN,
+    Kind,
+    SourceError,
+    ask_about_clashes,
+    check_said,
+    title,
+)
 from goblin.interview.voice import VoiceError, listen, write_out
 from goblin.state.look import ANSWERS, PLANNING_FOLDER, SENSITIVE, WAITS
 
@@ -77,6 +85,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     idea.add_argument(
         "--asked", type=Path, help="a file with the questions these words answer"
+    )
+    idea.add_argument(
+        "--from",
+        dest="kind",
+        type=Kind,
+        default=Kind.CHAT,
+        help="where the words are from: chat (default), voice, document or picture",
+    )
+    idea.add_argument(
+        "--name", help="what they call the document or picture, like plan.pdf"
     )
     idea.add_argument(
         "--date",
@@ -157,7 +175,11 @@ def quote(words: bytes) -> bytes:
 
 
 def entry(
-    words: bytes, summary: bytes, said_on: date, asked: bytes | None = None
+    words: bytes,
+    summary: bytes,
+    said_on: date,
+    asked: bytes | None = None,
+    above: str = WRITTEN,
 ) -> bytes:
     """Return one dated part of the idea file.
 
@@ -167,7 +189,7 @@ def entry(
     heading = f"## {said_on:%B} {said_on.day}, {said_on.year}\n".encode()
     in_short = b"**In short:** " + b" ".join(summary.split()) + b"\n"
     questions = (b"**App Goblin asked:**\n", quote(asked)) if asked else ()
-    said = (b"**In their words:**\n", quote(words))
+    said = (f"**{above}:**\n".encode(), quote(words))
     return b"\n".join((heading, in_short, *questions, *said))
 
 
@@ -186,6 +208,7 @@ def add_words(options: argparse.Namespace) -> str:
 
     New words can change what was agreed, so the answers wait for a yes again.
     """
+    above = title(options.kind, options.name)
     path = idea_file(options.folder)
     words, summary = read_input(options.words), read_input(options.summary)
     asked = read_input(options.asked) if options.asked else None
@@ -193,7 +216,7 @@ def add_words(options: argparse.Namespace) -> str:
     if path.is_file() and (held := read_idea(path)) != (waiting := reopen(held)):
         write_idea(path, waiting)
         added += "\nThe answers in it wait for a yes again. Play them back."
-    add_to(path, entry(words, summary, options.date, asked))
+    add_to(path, entry(words, summary, options.date, asked, above))
     return added
 
 
@@ -245,7 +268,11 @@ def play_answers_back(options: argparse.Namespace) -> str:
     """Write the answers, note their version, and return what to show."""
     path = plan_file(options.folder)
     answers = read_answers(read_json(options.answers))
-    idea, lines = play_back(read_idea(path), answers)
+    held = read_idea(path)
+    rest_on = [(each.topic, each.sources) for each in answers]
+    check_said(held, rest_on)
+    ask_about_clashes(rest_on)
+    idea, lines = play_back(held, answers)
     write_idea(path, idea)
     ask(options.folder, STEP)
     return f"Show the person these lines as they are. Then wait.\n\n{lines}"
@@ -333,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         AnswersError,
         ApprovalError,
         DocumentError,
+        SourceError,
         VoiceError,
         OSError,
     ) as error:

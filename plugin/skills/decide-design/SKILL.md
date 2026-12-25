@@ -9,7 +9,7 @@ description: >-
   decide), or for polishing one screen in a look that's already set.
 metadata:
   author: Geoff
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # Decide Design
@@ -26,7 +26,23 @@ A design choice made from a description is a guess. Every option on the sheet mu
 2. Write down the **non-negotiables** that every option must respect, and the **ratified records** an option would contradict. Typical ones: a content security policy that forbids remote fonts or images, an offline or PWA precache rule, a script/style size budget, WCAG contrast pairs checked by a test, minimum touch targets, a "light only" or "no animation" rule in the spec.
 3. List what exists today for each element. The current look is always an option, labelled **Today**.
 
+If `${CLAUDE_PLUGIN_ROOT}/scripts/design.py` exists (App Goblin ships it), it can do part of this. For a brand they already have, ask for the logo (SVG or PNG) or a saved page of their site. The first command says what it found and which questions to ask, and the second starts a kit: one small file with the brand's colors, letters and voice.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" brand <logo-or-page>...
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" kit --folder <project> --brand <#main-color>
+```
+
 ### Step 2: Choose the questions and the options
+
+An app with no look of its own yet doesn't need a blank page. With App Goblin's `design.py`, the first command below picks a starting point from their interview answers and names two others. Tell them all three in a line each, and let them choose. The second builds the sample book from it. Leave out `--kit` if there's none. Then put in the app's own words and screens, and go on to the check in Step 3.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" suggest --folder <project>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" start <kind> --app "<name>" --page <page>.html --kit <project>/docs/goblin/kit.json
+```
+
+Otherwise:
 
 1. Pick 6–10 elements that change how the product feels. These ten covered a full overhaul well: typeface, page headings, icons, pictures, home layout, buttons, cards and depth, a second colour, motion, dark or evening theme.
 2. For each, offer **Today** plus 2–4 alternatives that differ in character, not in degree. Name each in two or three words and give it a one-line description.
@@ -41,7 +57,7 @@ Build one self-contained HTML page. [references/page-architecture.md](references
 - Every option card holds a live mini rendering of the product in that style, combined with the owner's other current picks.
 - A sticky phone mockup on wide screens (inline on phones) shows the whole home screen built from every pick so far.
 - Every colour and control size a sample uses comes from the page's `looks` data, never from the styles. That's what makes them checkable.
-- Picks and notes save in `localStorage`. **Copy for Claude** copies a markdown block: one line per element with its pick and build spec, the notes, and a "Keep while building" list of the non-negotiables from Step 1. The same text is always visible in a read-only box, for when the clipboard is blocked.
+- Picks and notes save in `localStorage`. **Copy for Claude** copies a markdown block: one line per element with its pick and build spec, the notes, a "Keep while building" list of the non-negotiables from Step 1, and the closing line `End of my picks.` The same text is always visible in a read-only box, for when the clipboard is blocked.
 - Preview fonts may load from Google Fonts on the sheet itself; the spec still says to self-host them if the product's CSP requires it.
 
 **Check every sample before the owner sees the page.** Words need a contrast of 4.5 to 1 with what's behind them, shapes that mean something need 3 to 1, and a control is at least 44px high. If `${CLAUDE_PLUGIN_ROOT}/scripts/design.py` exists (App Goblin ships it), run:
@@ -64,7 +80,13 @@ If `${CLAUDE_PLUGIN_ROOT}/scripts/design.py` exists (App Goblin ships it), save 
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" save --folder <project> --picks <file> --date <today>
 ```
 
-Without it, paste the block into the project's `DESIGN.md` yourself, unchanged, under a heading with today's date.
+Without it, check that the block ends with `End of my picks.` and paste it into the project's `DESIGN.md` yourself, unchanged, under a heading with today's date.
+
+With App Goblin's script, the kit then carries the picks into the app. If there's no kit yet, start one from the color they picked for buttons. Set its colors, letters and sizes in `docs/goblin/kit.json` to the picks, and write it out as the app's tokens:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" tokens --folder <project> --css <the app's tokens.css>
+```
 
 Then:
 
@@ -74,7 +96,14 @@ Then:
 
 ### Step 5: File the build as an ordered epic
 
-File one epic holding the picks table, and sub-issues in dependency order. Write each in the six-part prompt format: role, goal, context, output format, acceptance criteria, constraints.
+File one epic holding the picks table, and sub-issues in dependency order. Write each in the six-part prompt format: role, goal, context, output format, acceptance criteria, constraints. Name each color by its token, like `var(--color-act)`, and never by its value. A value that's written out stays behind when the look changes. With App Goblin's `design.py`, check the text of every issue, and what every branch adds before it's pushed:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" raw --folder <project> --issue <issue>.md
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" raw --folder <project> --base origin/main
+```
+
+The order:
 
 1. **Foundation:** turn the picks into the project's design system in `DESIGN.md`, build the token-level ones (fonts, colours, type, buttons, cards), and mark the rest "built in #N". This keeps `DESIGN.md` honest and its token-sync test green.
 2. **Components:** the icon set, then the illustrations. These can run in parallel once the foundation has merged.

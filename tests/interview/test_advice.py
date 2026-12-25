@@ -23,16 +23,17 @@ def make_app(tmp_path: Path) -> Path:
     app = tmp_path / "asthma-diary"
     idea = app / "docs" / "goblin" / "IDEA.md"
     idea.parent.mkdir(parents=True)
-    idea.write_text("# The idea\n\n> Kids track asthma\n", encoding="utf-8")
+    idea.write_text("**In their words:**\n\n> Kids track asthma\n", encoding="utf-8")
     return app
 
 
 def agree(app: Path, advice: object = None, *, yes: bool = True) -> int:
     """Play the answers back, with this advice, and say yes to them."""
-    answers = [{"topic": topic, "text": "x", "guess": False} for topic in TOPICS]
+    said = {"sources": [{"from": "chat", "said": "Kids track asthma"}]}
+    answers = [{"topic": topic, "text": "x", "guess": True} for topic in TOPICS]
     if advice:
         sensitive = {"topic": SENSITIVE, "text": CHILDREN, "guess": False}
-        answers.append(sensitive | {"advice": advice})
+        answers.append(sensitive | said | {"advice": advice})
     drafted = app.parent / "answers.json"
     drafted.write_text(json.dumps(answers), encoding="utf-8")
     played = interview.main(
@@ -40,8 +41,8 @@ def agree(app: Path, advice: object = None, *, yes: bool = True) -> int:
     )
     if played or not yes:
         return played
-    said = ("--message", "msg_01AbCdEf", "--from", "chat")
-    return interview.main(["yes", "--folder", str(app), *said])
+    message = ("--message", "msg_01AbCdEf", "--from", "chat")
+    return interview.main(["yes", "--folder", str(app), *message])
 
 
 def ask_for_advice(app: Path) -> int:

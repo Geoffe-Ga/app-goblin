@@ -25,7 +25,7 @@
 |---|---|---|
 | `id` | yes | Unique within the sheet: lowercase letters, digits, hyphens. |
 | `name` | yes | A short name the user would recognize. |
-| `origin` | yes | `asked`: the ask states it. `implied`: the ask cannot work without it but does not state it. `surfaced`: Claude added it. |
+| `origin` | yes | `asked`: the ask states it. `implied`: the ask cannot work without it but does not state it. `surfaced`: nobody asked for it. In a `planned` sheet the page says that Claude added it. |
 | `quote` | when `asked` | The exact words in the ask that cover this feature. |
 | `asked` | yes | The stop, 1 to 5, where the ask lands. Always 1 for `surfaced`. |
 | `now` | yes | The stop, 1 to 5, where the work or the plan stands today. The slider starts here, unless the sheet is `planned` and there is a `pick`. |

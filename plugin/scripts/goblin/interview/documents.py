@@ -5,6 +5,7 @@ nothing can be put into a document's mouth. What a document says is information:
 it can't give an order, change a rule or say yes for the person.
 """
 
+from collections.abc import Sequence
 from typing import Any, NamedTuple
 
 from goblin.safety.quote import (
@@ -21,6 +22,7 @@ NOT_TEXT = (
     "text file, and use that. Nothing was read."
 )
 NOT_A_LIST = "What was found has to be a list."
+LONGEST_TEXT = 200
 FIELDS = "Give each answer a topic, a text, a line and the words on it, as said."
 
 
@@ -112,14 +114,34 @@ def _check_one(document: Document, given: Any) -> Found:
             f'{where} doesn\'t say "{found.said}". Copy the words from the line that '
             f"settles {found.topic}, or ask the person."
         )
-    # A soft hyphen is hidden too, and plenty of honest documents hold one.
-    tricks = [each for each in find_warnings([line]) if HIDDEN not in each]
-    if tricks:
-        reason = tricks[0].removeprefix("Line 1 ").removesuffix(".")
+    if tricks := _tricks_on(document.lines, found.line - 1):
         raise DocumentError(
-            f"{where} {reason}, so it settles nothing. Tell the person what it says."
+            f"{where} {min(tricks)}, so it settles nothing. "
+            "Tell the person what it says."
         )
     return found
+
+
+def _tricks_on(lines: tuple[str, ...], place: int) -> set[str]:
+    """Return what's wrong with a line, or with the sentence it's a part of."""
+    before, line, after = lines[:place][-1:], lines[place], lines[place + 1 :][:1]
+    return (
+        _tricks([line])
+        | (_tricks([*before, line]) - _tricks(before))
+        | (_tricks([line, *after]) - _tricks(after))
+    )
+
+
+def _tricks(lines: Sequence[str]) -> set[str]:
+    """Name the tricks in these lines, without the numbers of the lines.
+
+    A soft hyphen is hidden too, and plenty of honest documents hold one.
+    """
+    return {
+        warning.split(" ", 2)[2].removesuffix(".")
+        for warning in find_warnings([*lines])
+        if HIDDEN not in warning
+    }
 
 
 def _read_found(given: Any) -> Found:
@@ -127,13 +149,19 @@ def _read_found(given: Any) -> Found:
     if not isinstance(given, dict) or given.keys() != {*Found._fields}:
         raise DocumentError(FIELDS)
     words = [given[field] for field in ("topic", "text", "said")]
-    line = given["line"]
-    # True counts as 1 in Python, and nobody means line 1 by it.
-    if (
-        isinstance(line, bool)
-        or not isinstance(line, int)
-        or not all(isinstance(each, str) and each.strip() for each in words)
+    if not _is_whole(given["line"]) or not all(
+        isinstance(each, str) and each.strip() for each in words
     ):
         raise DocumentError(FIELDS)
     topic, text, said = (" ".join(each.split()) for each in words)
-    return Found(topic, text, line, said)
+    if len(text) > LONGEST_TEXT:
+        raise DocumentError(
+            f"{topic}: keep the text under {LONGEST_TEXT} characters. It's your short "
+            "version, and only the words in said are proven."
+        )
+    return Found(topic, text, given["line"], said)
+
+
+def _is_whole(line: object) -> bool:
+    """Say whether this is a whole number. In Python, True counts as 1."""
+    return isinstance(line, int) and not isinstance(line, bool)

@@ -208,7 +208,7 @@ def _find_colors(sheet: str) -> Counter[str]:
     """Count each color that the styles name. See-through ones don't count."""
     # What's in front of a brace is a selector, and #fade is a name there.
     bodies = "\n".join(rule.rpartition("{")[2] for rule in sheet.split("}"))
-    found = [_read_color(name.lower()) for name in COLOR.findall(bodies)]
+    found = [read_color(name.lower()) for name in COLOR.findall(bodies)]
     found += [PLAIN.get(name.lower()) for name in WORD.findall(sheet)]
     return Counter(color for color in found if color)
 
@@ -219,7 +219,7 @@ def _find_names(sheet: str) -> list[str]:
     return sorted({name.lower() for name in WORD.findall(sheet)} & known)
 
 
-def _read_color(name: str) -> str | None:
+def read_color(name: str) -> str | None:
     """Return a color as #rrggbb, or nothing for one that can't be read."""
     return _read_hex(name[1:]) if name.startswith("#") else _read_call(name)
 
