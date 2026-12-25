@@ -35,7 +35,7 @@ If they signed in to Claude Code itself on that computer, they also type `claude
 
 ## Prove it
 
-A saved token can still be cut short or belong to another plan. Go back to the `connect-reviewer` skill, and let its script try the review again. It's connected when the script says so.
+A saved token can still be cut short or belong to another plan. Go back to the `connect-reviewer` skill. It writes down the day, never the token, and lets the review run. It's connected when its script says so.
 
 ## If the token turns up in the chat
 
