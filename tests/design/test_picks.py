@@ -15,6 +15,7 @@ Picked on December 24, 2026 in the Salon design choices page. Please build them.
 1. Typeface: High contrast
    Headings Instrument Serif 400; body Instrument Sans.
    My note: not too fancy  \t
+1. really: not at all
 2. Icons: No icons (unchanged) (not picked, keep today)
    No icons.
 
@@ -129,8 +130,8 @@ def test_the_same_picks_twice_are_kept_once(
     [
         ("", "The first line should be"),
         ("Here you go!\n" + PASTED, "The first line should be"),
-        (PASTED.replace("1. Typeface", "Typeface"), "It has numbers [2]"),
-        (PASTED.replace("2. Icons", "3. Icons"), "It has numbers [1, 3]"),
+        (PASTED.replace("1. ", ""), "Pick 1 is missing."),
+        (PASTED.replace("2. Icons", "3. Icons"), "Pick 2 is missing."),
         (PASTED[: PASTED.index("Keep while")], "The end is missing"),
         (PASTED[: PASTED.index("- Every")], "The end is missing"),
         (PASTED[: PASTED.index("1. Type")], "There are no picks in it."),

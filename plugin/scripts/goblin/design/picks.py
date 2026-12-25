@@ -53,8 +53,9 @@ def check_whole(block: bytes) -> None:
     numbers = _pick_numbers(lines)
     if not numbers:
         raise PicksError(NO_PICKS)
-    if numbers != [*range(1, len(numbers) + 1)]:
-        raise PicksError(f"A pick is missing. It has numbers {numbers}.")
+    # A note can hold a numbered list too, so an extra number is no problem.
+    if missing := {*range(1, max(numbers))} - {*numbers}:
+        raise PicksError(f"Pick {min(missing)} is missing.")
     if LAST_PART not in lines[:-1]:
         raise PicksError(f'The end is missing, from "{LAST_PART}" on.')
 
