@@ -113,8 +113,8 @@ def test_a_brief_that_carries_the_pages_warning_reads_the_same(
     ("edit", "reason"),
     [
         (None, "Nobody chose the sizes yet."),
-        ({"spec": "0"}, "is about another version of the spec."),
-        ({"features": []}, "is about another version of the spec."),
+        ({"spec": "0"}, "doesn't fit the spec as it is now."),
+        ({"features": []}, "doesn't fit the spec as it is now."),
         (
             {"features": [{"id": "songs", "size": "Big", "chosen": True, "note": ""}]},
             "can't be read",
@@ -144,6 +144,19 @@ def test_choices_that_do_not_fit_are_refused(
 
     assert reason in capsys.readouterr().err
     assert page(scoped, "SPEC.md") == before
+
+
+def test_a_feature_named_twice_is_refused(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The count still fits then, and another feature is missing."""
+    held = data(scoped, "scope.json")
+    held["features"][1] = held["features"][0]
+    path = scoped / "docs/goblin/scope.json"
+    path.write_text(json.dumps(held), encoding="utf-8")
+
+    assert change(scoped, "practice", "Solid") == 1
+    assert "doesn't fit the spec as it is now." in capsys.readouterr().err
 
 
 def test_an_unknown_feature_names_the_ones_there_are(

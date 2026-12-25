@@ -105,10 +105,11 @@ def read_scope(app: Path, spec: Spec) -> Scope:
         raise SpecError(f"There's no {path}. Nobody chose the sizes yet.") from error
     except (ValueError, KeyError, TypeError) as error:
         raise SpecError(f"{path} can't be read: {error!r}") from error
-    if version != scope.version or len(scope.choices) != len(features):
+    sized = tuple(choice.feature for choice in scope.choices)
+    if version != scope.version or sized != spec.features:
         raise SpecError(
-            f"{path} is about another version of the spec. Make the slider again and "
-            "ask them to choose again."
+            f"{path} doesn't fit the spec as it is now. Make the slider again and ask "
+            "them to choose again."
         )
     return scope
 
