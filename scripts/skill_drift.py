@@ -51,6 +51,17 @@ To bring App Goblin's copies up to date, run this and open a pull request:
 ```
 python3 scripts/sync_skills.py --commit {}
 ```"""
+UPDATE_SGSG = """\
+To bring sgsg's copies up to date, run this beside a clone of it, then copy
+`reference/skills` over `.claude/skills` there and open a pull request:
+
+```
+python3 scripts/sync_skills.py --into ../start_green_stay_green/reference --commit {}
+```"""
+DECIDE = (
+    "Each of these was changed in sgsg itself. Bring the change to the source, so that "
+    "every copy gets it, or take the source's version there."
+)
 GONE_FIRST = "Take each skill that's gone out of plugin/skills.lock.json first."
 CLOSING = (
     "A weekly check keeps this issue current, and closes it when nothing differs. "
@@ -71,15 +82,23 @@ class Drift:
         return [*self.changed, *self.gone, *self.new]
 
 
+def fetch_newest(repo: Path, address: str, name: str, *options: str) -> None:
+    """Bring the newest commit of another repo's main branch in, under a name."""
+    try:
+        run_git(repo, "fetch", "--quiet", *options, "--", address, f"HEAD:{name}")
+    except SyncError as error:
+        raise SyncError(f"Can't read {address}: {error}") from error
+
+
 def fetch_sgsg(repo: Path, address: str) -> None:
     """Bring sgsg's newest commit into the repo that holds the source."""
-    run_git(repo, "fetch", "--quiet", "--depth=1", "--", address, f"HEAD:{SGSG}")
+    fetch_newest(repo, address, SGSG, "--depth=1")
 
 
 def fetch_source(repo: Path, source: str) -> None:
     """Bring the source's main branch, with its history, into an empty repo."""
     run_git(repo, "init", "--quiet", "--bare")
-    run_git(repo, "fetch", "--quiet", "--", source, f"HEAD:{SOURCE}")
+    fetch_newest(repo, source, SOURCE)
 
 
 def list_folders(repo: Path, commit: str, parent: str) -> dict[str, str]:
@@ -176,7 +195,7 @@ def last_change(repo: Path, names: Iterable[str]) -> str:
     )
 
 
-def compare_sgsg(repo: Path) -> tuple[list[str], list[str]]:
+def compare_sgsg(repo: Path) -> tuple[dict[str, str], list[str]]:
     """Name the skills that differ in sgsg: older copies, then those of its own.
 
     An older copy comes with the commit that wrote it. One that matches no version
@@ -184,14 +203,15 @@ def compare_sgsg(repo: Path) -> tuple[list[str], list[str]]:
     """
     newest = list_folders(repo, SOURCE, SOURCE_FOLDER)
     versions = read_versions(repo)
-    older, own = [], []
+    older: dict[str, str] = {}
+    own: list[str] = []
     for name, found in list_folders(repo, SGSG, SGSG_FOLDER).items():
         origin = versions.get(f"{SOURCE_FOLDER}/{name}", {}).get(found)
         if origin is None:
             own.append(as_code(name))
         elif found != newest.get(name):
             commit = f"{origin.commit[:7]} of {origin.date}"
-            older.append(f"{as_code(name)}, copied from commit {commit}")
+            older[name] = f"{as_code(name)}, copied from commit {commit}"
     return older, own
 
 
@@ -206,8 +226,12 @@ def describe(repo: Path, lock: Lock) -> str:
         parts.append(UPDATE.format(last_change(repo, names)))
     if drift.gone:
         parts.append(GONE_FIRST)
-    parts.extend(list_skill_names("Older in sgsg", older))
+    parts.extend(list_skill_names("Older in sgsg", older.values()))
+    if older:
+        parts.append(UPDATE_SGSG.format(last_change(repo, older)))
     parts.extend(list_skill_names("Changed in sgsg, and not at the source", own))
+    if own:
+        parts.append(DECIDE)
     return "\n\n".join([*parts, CLOSING])
 
 
