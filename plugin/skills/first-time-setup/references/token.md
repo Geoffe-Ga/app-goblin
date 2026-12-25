@@ -7,8 +7,8 @@ It never goes in the chat. Say that before they start, and don't offer to hold i
 It takes a computer with a terminal, a paid Claude plan and admin rights on the repo. Ask which computer they'd use, and give them only that part:
 
 - **Their own:** the first one below.
-- **One they borrow from somebody they trust:** the second one.
-- **A shared one, like in a library, or none:** wait. Until there's a token, they read each pull request and press **Merge** themselves, and building goes on.
+- **One they borrow from somebody they trust:** the second one. If that's on another day, building goes on until then, as [the page for a phone](phone.md) says. They bring their phone and what they need to sign in to GitHub and to Claude, and read your steps on the phone while they type on the computer.
+- **A shared one, like in a library, or none:** wait, and go by [the page for a phone](phone.md). Until there's a token, they read each pull request and press **Merge** themselves, and building goes on.
 
 ## On their own computer
 
@@ -25,25 +25,25 @@ It takes a computer with a terminal, a paid Claude plan and admin rights on the 
 Whoever runs a computer can see what's typed on it, so this is only for one that belongs to somebody they trust. If Claude Code isn't on it yet, they ask that person before they install it.
 
 1. Open a private window in the browser. Everything below that needs a sign-in happens in there.
-2. Do steps 1 to 3 from above. When the browser opens by itself, don't sign in there. Copy the address that the terminal shows, and open it in the private window.
+2. Do steps 1 to 3 from above. When the browser opens by itself, press nothing there. It may already be signed in as the computer's owner, and then the token would belong to them. Copy the address that the terminal shows, and open it in the private window.
 3. Sign in, approve, and paste the code from the browser into the terminal.
 4. Copy the token, and save it in GitHub's secret form, in the private window, as in step 6 above. That's the only place it's saved: no note, no file, no mail to themselves and no photo.
-5. Close the terminal window, and copy any other word.
+5. Close the terminal window, and copy any other word. Windows can keep a list of what was copied: press the Windows key and V, and then **Clear all**.
 6. Sign out of GitHub and of Claude, and then close the private window.
 
 If they signed in to Claude Code itself on that computer, they also type `claude auth logout`.
 
 ## Prove it
 
-A saved token can still be cut short or belong to another plan. Go back to the `connect-reviewer` skill, and let its script try the review again. It's connected when the script says so.
+A saved token can still be cut short or belong to another plan. Go back to the `connect-reviewer` skill. It writes down the day, never the token, and lets the review run. It's connected when its script says so.
 
 ## If the token turns up in the chat
 
 It can also be in a screenshot, a comment or a file. Don't use it, and don't repeat any part of it: not in your answer, a command, a note or a commit. Then say something like this:
 
-> That's your token, and it's now in this chat's history, so let's replace it. Please make a new one the same way and save it on GitHub under the same name. That puts the new one in place of the old one. I haven't used it.
+> That's your token, and it's now in this chat's history, so let's replace it. I haven't used it. It still works for anyone who has it, so first take it off the list at https://claude.ai/settings/claude-code, under **Authorization tokens**. Your phone is fine for that. Then make a new one the same way, and save it on GitHub under the same name.
 
-A new token doesn't switch the old one off, and neither does deleting it on GitHub. They can take the old one off the list at https://claude.ai/settings/claude-code, under **Authorization tokens**. Every sign-in to Claude Code has a line there, so they go by the date they made it.
+A new token doesn't switch the old one off, and neither does deleting it on GitHub. Taking it off the list comes first, because every sign-in to Claude Code has a line there, and two from the same day look alike. If they can't make a new one today, reviews wait and building goes on.
 
 ## Where this was read
 

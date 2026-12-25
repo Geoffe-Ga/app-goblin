@@ -1,7 +1,8 @@
 """Take one epic's issues from open to merged, one at a time.
 
-    step OWNER/REPO [--epic N]        say which step the lane is on, and what to do
-    start OWNER/REPO ISSUE --folder CLONE
+    step OWNER/REPO [--epic N] [--message ID]
+                                      say which step the lane is on, and what to do
+    start OWNER/REPO ISSUE --folder CLONE --message ID
                                       switch to its branch, with any work on it
     save OWNER/REPO --folder CLONE    keep unfinished work safe on GitHub
     open OWNER/REPO ISSUE --title TEXT --body-file FILE
@@ -9,8 +10,11 @@
     push OWNER/REPO --folder CLONE    check what goes out, and push the round's fixes
     park OWNER/REPO NUMBER --because tries|person --body-file FILE
                                       put it aside, so the lane is free
+    hand-over OWNER/REPO EPIC --note FILE [--halfway]
+                                      leave a note, and close a finished epic
     unpark OWNER/REPO ISSUE           go on with it, once the person decided
-    merge OWNER/REPO NUMBER           merge it, if every rule of the gate agrees
+    merge OWNER/REPO NUMBER --folder CLONE --message ID
+                                      merge it, if every rule of the gate agrees
 
 It answers in JSON. The step comes from GitHub alone, so a new thread gets the same
 answer as the one that stopped.
@@ -28,9 +32,11 @@ from typing import Any
 
 from check_pr_text import find_problems
 from goblin.github.client import API, Client, HelperError
-from goblin.github.commands import add_body, add_command, number
+from goblin.github.commands import add_body, add_command, number, text_from
 from goblin.github.repo import find_cause
 from goblin.lane.checkpoint import save, start
+from goblin.lane.handoff import hand_over
+from goblin.lane.intake import refuse_unapproved
 from goblin.lane.park import Why, park, unpark
 from goblin.lane.pulls import merge_through_gate, open_for
 from goblin.lane.rounds import push_round
@@ -40,13 +46,15 @@ from goblin.lane.where import look
 
 def run_step(client: Client, options: argparse.Namespace) -> Any:
     """Say where the lane is."""
-    return look(client, options.repo, options.epic)
+    return look(client, options.repo, options.epic, options.message)
 
 
 def run_start(client: Client, options: argparse.Namespace) -> Any:
     """Switch to the branch of an issue that can be built now."""
-    refuse_unbuildable(client, options.repo, options.issue)
-    return start(client, options.repo, options.folder, options.issue)
+    repo, clone, issue = options.repo, options.folder, options.issue
+    refuse_unbuildable(client, repo, issue)
+    refuse_unapproved(client, repo, clone, issue, options.message)
+    return start(client, repo, clone, issue)
 
 
 def run_save(client: Client, options: argparse.Namespace) -> Any:
@@ -80,9 +88,18 @@ def run_unpark(client: Client, options: argparse.Namespace) -> Any:
     return unpark(client, options.repo, options.issue)
 
 
+def run_hand_over(client: Client, options: argparse.Namespace) -> Any:
+    """Leave a note for the next thread."""
+    return hand_over(
+        client, options.repo, options.epic, options.note, halfway=options.halfway
+    )
+
+
 def run_merge(client: Client, options: argparse.Namespace) -> Any:
     """Merge a pull request if the gate agrees."""
-    return merge_through_gate(client, options.repo, options.number)
+    return merge_through_gate(
+        client, options.repo, options.number, options.folder, options.message
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -109,19 +126,6 @@ def build_parser() -> argparse.ArgumentParser:
     pushing = add_command(
         commands, "push", run_push, "check what goes out, and push the round's fixes"
     )
-    for command in (starting, saving, pushing):
-        command.add_argument(
-            "--folder", type=Path, required=True, help="a clone of the app's repo"
-        )
-    for command in (saving, pushing):
-        command.add_argument(
-            "--settled",
-            action="append",
-            default=[],
-            metavar="PLACE",
-            help="a place that the person says is no secret, or is replaced: commit, "
-            "file and line, like 1a2b3c4:app.py:3. Put it in single quotes",
-        )
     parking = add_command(
         commands, "park", run_park, "put it aside, so the lane is free"
     )
@@ -137,10 +141,46 @@ def build_parser() -> argparse.ArgumentParser:
         commands, "unpark", run_unpark, "go on with it, once the person decided"
     )
     unparking.add_argument("issue", type=number, help="the issue that was put aside")
+    leaving = add_command(
+        commands, "hand-over", run_hand_over, "leave a note, and close a finished epic"
+    )
+    leaving.add_argument("epic", type=number, help="the epic this thread works on")
+    leaving.add_argument(
+        "--note",
+        type=text_from,
+        required=True,
+        metavar="FILE",
+        help="the draft in JSON, as handoff.py takes it, or - for standard input",
+    )
+    leaving.add_argument(
+        "--halfway",
+        action="store_true",
+        help="stop before the epic is finished, and leave it open",
+    )
     merging = add_command(
         commands, "merge", run_merge, "merge it, if every rule of the gate agrees"
     )
     merging.add_argument("number", type=number, help="the pull request's number")
+    for command in (stepping, starting, merging):
+        command.add_argument(
+            "--message",
+            help="the person's yes to the epic: the id of the message, which you read "
+            "in chat yourself. An issue outside every epic needs none, and without it "
+            "every risky change waits",
+        )
+    for command in (starting, saving, pushing, merging):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="a clone of the app's repo"
+        )
+    for command in (saving, pushing):
+        command.add_argument(
+            "--settled",
+            action="append",
+            default=[],
+            metavar="PLACE",
+            help="a place that the person says is no secret, or is replaced: commit, "
+            "file and line, like 1a2b3c4:app.py:3. Put it in single quotes",
+        )
     return parser
 
 

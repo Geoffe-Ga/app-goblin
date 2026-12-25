@@ -11,7 +11,7 @@ from goblin.scope.history import Took, read_history
 
 from tests.github.conftest import fake_github, key
 from tests.github.fake import Answer, FakeGitHub, set_pages
-from tests.review.test_trust import comment as verdict
+from tests.review.answers import comment as verdict
 from tests.scope import finished
 from tests.scope.finished import (
     ENDED,

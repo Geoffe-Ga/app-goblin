@@ -9,13 +9,14 @@ from goblin.github.client import Client
 from goblin.github.merge import Approval, Merge, merge_commit
 
 from tests.approvals.apps import MESSAGE, approve, planning
+from tests.gate.answers import check_run
 from tests.gate.test_agreed import EVERY_ISSUE, LISTED, plan
 from tests.gate.test_risk import file
-from tests.gate.test_rules import check_run, set_issue
+from tests.gate.test_rules import set_issue
 from tests.gate.test_verdict_rule import CHECKED, REVIEWS
 from tests.github import conftest
 from tests.github.fake import Answer, FakeGitHub, issue, set_pages
-from tests.review.test_trust import comment, run
+from tests.review.answers import comment, run
 from tests.state.apps import put_file_on_github
 
 fake = conftest.fake_github

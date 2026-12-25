@@ -5,7 +5,8 @@
 
 APP is a clone of the app's repo, or the folder where its plan waits. The draft
 is JSON. A note that holds a key or a way to reach a person isn't saved. To read
-one, name the repo, the folder or both. The repo's main branch comes first.
+one, name the repo, the folder or both. The newest one in the repo comes first: on
+the main branch, or under an epic, where lane.py leaves it.
 
 Exit codes: 0 done, or there's no note yet. 1 it stopped, and why. 2 wrong
 command. 3 repo out of reach.
@@ -25,7 +26,7 @@ from goblin.state.handoff import (
     HandoffError,
     compare,
     find_note,
-    find_note_on_main,
+    find_note_on_github,
     read_note,
     save_note,
     write_page,
@@ -76,13 +77,13 @@ def run_write(options: argparse.Namespace, _: str) -> str:
 def run_read(options: argparse.Namespace, api: str) -> str:
     """Return the last note as words from outside, and what GitHub says of it."""
     client = _client(api) if options.repo else None
-    place = f"{HANDOFF_FILE} in {options.repo or options.folder}"
-    text = find_note_on_main(client, options.repo) if client else None
-    if text is None and options.folder:
-        # A thread can stop before its note reaches the main branch.
-        text, place = find_note(options.folder), f"{HANDOFF_FILE} in the folder"
-    if text is None:
+    found = find_note_on_github(client, options.repo) if client else None
+    if found is None and options.folder and (text := find_note(options.folder)):
+        # A thread can stop before its note reaches GitHub.
+        found = text, f"{HANDOFF_FILE} in the folder"
+    if found is None:
         return f"{NO_NOTE}\n"
+    text, place = found
     checked = compare(client, options.repo, text) if client else [UNCHECKED]
     facts = "\n".join(f"- {line}" for line in (*checked, ONLY_CLAIMS))
     return f"{quote(text, place).text}\n\nWhere they differ, GitHub counts:\n{facts}\n"

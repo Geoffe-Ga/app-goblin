@@ -9,12 +9,15 @@ import json
 import os
 import sys
 from dataclasses import replace
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+import reviewer_status
 from goblin.github.client import API, Client, HelperError
 from goblin.github.repo import repo_name
 from goblin.scope.without_code import list_by_hand
+from goblin.setup.expiry import look_at_token
 from goblin.state.github_state import check_state_file, read_work, sum_up
 from goblin.state.look import look_in_folder, look_in_repo
 from goblin.state.resume import Task, next_issue, started_work
@@ -49,7 +52,9 @@ def look(client: Client, options: argparse.Namespace) -> Found:
     return waiting if waiting.files or waiting.half_built else on_github
 
 
-def find_step(client: Client, options: argparse.Namespace) -> dict[str, Any]:
+def find_step(
+    client: Client, options: argparse.Namespace, today: date
+) -> dict[str, Any]:
     """Name the step, where to work, and what's wrong with the state file."""
     found = look(client, options)
     task, note = Task(name_the_step(found)), say_take_over(options.folder)
@@ -59,6 +64,7 @@ def find_step(client: Client, options: argparse.Namespace) -> dict[str, Any]:
             work = read_work(client, options.repo)
             task = after_planning(client, options.repo, found, work)
         note = note or check_state_file(client, options.repo, task.step)
+        note = add_token_note(client, options.repo, today, note)
         # Nothing in a half-built app is touched before the rescue has begun.
         is_rescue = task.step.step == "Rescue"
         started = None if is_rescue else started_work(client, options.repo)
@@ -74,6 +80,16 @@ def say_take_over(folder: Path | None) -> str | None:
     return TAKE_OVER.format(" and ".join(names)) if names else None
 
 
+def add_token_note(
+    client: Client, repo: str, today: date, note: str | None
+) -> str | None:
+    """Add a sentence when the review token runs out soon, or nobody knows when."""
+    said = look_at_token(
+        client, repo, today, lambda: reviewer_status.look(client, repo).connected
+    )
+    return " ".join(filter(None, (note, said))) or None
+
+
 def after_planning(client: Client, repo: str, found: Found, work: list[Any]) -> Task:
     """Name the step from the issues, and the issue to build if one is open."""
     issues = sum_up(work)
@@ -87,7 +103,9 @@ def skill_here(name: str, skills: Path = SKILLS) -> str | None:
     return name if (skills / name / "SKILL.md").is_file() else None
 
 
-def main(argv: list[str] | None = None, api: str = API) -> int:
+def main(
+    argv: list[str] | None = None, api: str = API, today: date | None = None
+) -> int:
     """Print the step, or say what couldn't be read."""
     parser = build_parser()
     options = parser.parse_args(argv)
@@ -98,7 +116,8 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
         print("No GitHub key. Set GH_TOKEN first.", file=sys.stderr)
         return 1
     try:
-        step = find_step(Client(key or "", api), options)
+        today = today or datetime.now(UTC).date()
+        step = find_step(Client(key or "", api), options, today)
     except HelperError as error:
         print(error, file=sys.stderr)
         return error.exit_code

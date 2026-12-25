@@ -52,7 +52,12 @@ def test_their_own_computer_has_one_way_from_start_to_end(
 
 def test_a_borrowed_computer_keeps_nothing(sections: dict[str, str]) -> None:
     """The next person at that computer finds neither a token nor a sign-in."""
-    steps = ("private window", "the only place it's saved", "Close the terminal window")
+    steps = (
+        "private window",
+        "press nothing there",
+        "the only place it's saved",
+        "Close the terminal window",
+    )
 
     assert in_order(sections[BORROWED], *steps, "Sign out of GitHub and of Claude")
     assert "no note, no file, no mail to themselves and no photo" in sections[BORROWED]
@@ -65,7 +70,8 @@ def test_a_pasted_token_is_replaced_and_never_repeated(
     [answer] = re.findall(r"^> (.+)$", sections[LEAKED], re.MULTILINE)
 
     assert "don't repeat any part of it" in sections[LEAKED]
-    assert "make a new one" in answer
+    assert in_order(answer, "still works for anyone", "Authorization tokens")
+    assert in_order(answer, "take it off the list", "make a new one")
     assert "I haven't used it" in answer
     assert "doesn't switch the old one off" in sections[LEAKED]
 
@@ -86,3 +92,12 @@ def test_the_reviewer_skill_leads_here_and_has_no_second_way() -> None:
     assert "(../first-time-setup/references/token.md)" in skill
     assert "claude setup-token" not in skill
     assert "--try-again" in skill
+
+
+def test_a_renewed_token_is_judged_by_its_own_review() -> None:
+    """Last year's review passed with last year's token."""
+    skill = (SKILLS / "connect-reviewer" / "SKILL.md").read_text(encoding="utf-8")
+    [_, renewal] = skill.split("## When the token gets old\n")
+
+    assert "remembers older reviews" in renewal
+    assert "check list OWNER/REPO COMMIT" in renewal

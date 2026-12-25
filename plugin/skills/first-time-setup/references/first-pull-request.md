@@ -12,7 +12,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" check list OWNER/NAME COMMIT
 
 - **`passed`:** go on, if the list holds each check from the last time they ran on the main branch. One that hasn't shown up yet isn't in it.
 - **`failed`:** use the `ci-debugging` skill, and push a fix to the same pull request. Don't ask them to merge it anyway.
-- **`pending`:** wait, and look again.
+- **`pending`:** wait, and look again. One case won't end by waiting: once the reviewer's files are on the main branch and there's no token yet, `Claude review` stays pending on every pull request. If that's the only one left, go on, and tell them that GitHub will show it as unfinished.
 - **`none`:** right after a push, look again in a minute. If it's still `none`, nothing ran, and waiting won't turn it green. The usual cause is that GitHub has workflows turned off. Ask them to open the repo's **Actions** tab and turn them on, then push again.
 
 ## Give them the summary
@@ -25,7 +25,7 @@ Use the same words for the first part of the pull request's own text, so they me
 
 ## Tell them where to press
 
-- **What they'll see:** at the pull request's address, its title and text at the top. Near the bottom, a box says that the checks have passed. It works in a phone's browser too.
+- **What they'll see:** at the pull request's address, its title and text at the top. Near the bottom, a box says how the checks went. It works in a phone's browser too.
 - **What to press:** they read the text, press **Merge pull request**, and then **Confirm merge**. They may leave the message as it is. GitHub may offer to delete the branch afterwards, and that's fine. **Close pull request** is another button, and it turns the change down.
 - **How you check it:** run the script that sent you here again, `repo_setup.py next` or `setup_status.py`. `First pull request` moves into `proven`.
 

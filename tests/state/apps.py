@@ -33,6 +33,12 @@ def fill(folder: Path, files: dict[str, str]) -> Path:
     return folder
 
 
+# How comments are asked for, and when the note on the main branch changed last.
+NEWEST_FIRST = "sort=created&direction=desc&"
+SINCE = "since=2026-12-20T00%3A00%3A00Z&"
+NOTE_CHANGED = "/repos/o/r/commits?path=docs/goblin/HANDOFF.md&per_page=1"
+
+
 def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
     """Pretend that a repo holds these planning files."""
     repo = {"full_name": "o/r", "default_branch": "main", "private": True}
@@ -46,6 +52,10 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
     put_checks_on_github(fake, "success")
     set_pages(fake, PULLS, [], query="state=open&")
     set_pages(fake, ISSUES, [], query=PAUSED)
+    for query in (NEWEST_FIRST, NEWEST_FIRST + SINCE):
+        set_pages(fake, f"{ISSUES}/comments", [], query=query)
+    dated = {"commit": {"committer": {"date": "2026-12-20T00:00:00Z"}}}
+    fake.on("GET", NOTE_CHANGED, Answer(body=[dated]))
     tree = [
         {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
     ]

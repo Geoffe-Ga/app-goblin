@@ -3,17 +3,18 @@
 import base64
 import re
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
 from goblin.gate.rules import CLOSES
 
 from tests.epic.fake_repo import REPO, FakeRepo
-from tests.gate.test_rules import ON_PULLS, check_run
+from tests.gate.answers import ON_PULLS, check_run
 from tests.github.fake import Answer, Received
-from tests.review.test_trust import comment as verdict
-from tests.review.test_trust import run
-from tests.safety.test_secrets import Repo
+from tests.review.answers import comment as verdict
+from tests.review.answers import run
+from tests.safety.git_repo import Repo
 
 MAIN = "c0" * 20
 OWNER = {"login": "o", "type": "User"}
@@ -95,8 +96,12 @@ class FakeApp(FakeRepo):
     has_checks: bool = True
     has_reviewer: bool = True
     is_duet: bool = True
+    # The folder with the plan, as the main branch has it.
+    plan: Path | None = None
     # Where the branches are, for the tests that push for real.
     origin: Repo | None = None
+    # Whether a merge moves the main branch there too.
+    has_real_branches: bool = False
     said: list[dict[str, Any]] = field(default_factory=list)
 
     def pull(self, issue: int, **changes: Any) -> Pull:
@@ -129,6 +134,20 @@ class FakeApp(FakeRepo):
         self.fake.received.append(request)
         return answer
 
+    def _git(self, *arguments: str) -> str:
+        """Run git where the branches are."""
+        assert self.origin
+        return self.origin.git(*arguments)
+
+    def follow_pushes(self) -> None:
+        """Move each open pull request to the newest commit of its branch."""
+        listed = self._git("for-each-ref", "--format=%(refname:lstrip=2) %(objectname)")
+        newest = dict(line.split() for line in listed.splitlines())
+        for pull in self.pulls:
+            commit = newest.get(pull.branch, pull.commit)
+            if pull.sent()["state"] == "open" and commit != pull.commit:
+                pull.push(commit)
+
     def _find(self, number: int) -> Pull:
         return next(pull for pull in self.pulls if pull.number == number)
 
@@ -137,6 +156,8 @@ class FakeApp(FakeRepo):
 
     def _open(self, content: dict[str, Any]) -> Answer:
         made = self._add(content["title"], content["body"], content["head"], {})
+        if self.has_real_branches:
+            made.commit = self._git("rev-parse", f"refs/heads/{made.branch}")
         return Answer(201, made.sent())
 
     def _one(self, request: Received, pull: Pull, part: str) -> Answer:
@@ -172,6 +193,10 @@ class FakeApp(FakeRepo):
             return Answer(409, {"message": "Head branch was modified."})
         merged = {"state": "closed", "merged_at": CHECKED, "merge_commit_sha": MAIN}
         pull.changes |= merged
+        if self.has_real_branches:
+            tree = self._git("merge-tree", "--write-tree", "main", commit)
+            squashed = self._git("commit-tree", tree, "-p", "main", "-m", pull.title)
+            self._git("update-ref", "refs/heads/main", squashed)
         for named in CLOSES.finditer(pull.body):
             closed = {"state": "closed", "state_reason": "completed"}
             self.issues[int(named["number"]) - 1] |= closed
@@ -185,6 +210,9 @@ class FakeApp(FakeRepo):
             return Answer(body=[each for each in pulls if each["state"] == "open"])
         if found := re.fullmatch(r"/commits/(\w+)/(check-runs|statuses)", inner):
             return self._checks(found[1], found[2], is_first)
+        if inner == "/issues/comments":
+            order = -1 if "direction=desc" in query else 1
+            return Answer(body=self.said[::order] if is_first else [])
         if found := re.fullmatch(r"/issues/(\d+)/comments", inner):
             return Answer(body=self.answer_talk(int(found[1])) if is_first else [])
         if found := re.fullmatch(r"/git/matching-refs/(.+)", inner):
@@ -195,6 +223,8 @@ class FakeApp(FakeRepo):
             runs = self._runs(inner, query)
             listed = {"total_count": len(runs), "workflow_runs": runs}
             return Answer(body=listed if is_first else listed | {"workflow_runs": []})
+        if inner.startswith("/contents/docs/goblin/"):
+            return self._read_plan(inner.rpartition("/")[2])
         if inner.startswith("/collaborators/"):
             is_owner = inner == "/collaborators/o/permission"
             return Answer(body={"permission": "admin" if is_owner else "read"})
@@ -206,6 +236,13 @@ class FakeApp(FakeRepo):
             f"/contents/{WORKFLOW}": {"content": held},
         }
         return Answer(body=fixed[inner]) if inner in fixed else None
+
+    def _read_plan(self, name: str) -> Answer:
+        """Return one file of the plan, the way GitHub packs it."""
+        path = self.plan / "docs/goblin" / name if self.plan else None
+        if not path or not path.is_file():
+            return Answer(404, {"message": "Not Found"})
+        return Answer(body={"content": base64.b64encode(path.read_bytes()).decode()})
 
     def _branches(self, start: str) -> list[dict[str, str]]:
         """List each branch whose name starts like this."""
@@ -258,6 +295,7 @@ class FakeApp(FakeRepo):
             "author_association": "OWNER",
             "created_at": at,
             "updated_at": at,
+            "issue_url": f"https://api.github.com/repos/o/r/issues/{number}",
             "html_url": f"https://github.com/o/r/issues/{number}#issuecomment-1",
         }
         self.said.append(made)

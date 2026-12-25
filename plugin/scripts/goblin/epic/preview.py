@@ -22,11 +22,15 @@ You're only asked about something that isn't on this list, or that only you can 
 
 Your yes covers this list and nothing else. If the list changes, you're asked again."""
 RISKS_INTRO = """\
-Each of these could hurt the app or the people in it if it went wrong. Your yes covers \
-these changes, and no others like them."""
+Each of these could hurt the app or the people in it if it went wrong. The words in \
+brackets say what kind of risk it is.
+
+**Your yes covers every change of that kind in that issue,** and not only the one \
+described. After a yes to a deposit, a second payment in the same issue wouldn't be \
+asked about again. A kind that isn't listed for an issue still stops and asks you."""
 GATE_INTRO = """\
-The yes to the epic covers these changes, and no others like them. The merge gate \
-holds a risky change that isn't here."""
+The yes to the epic covers these kinds of risk, each in its own issue. The merge gate \
+holds a risky change of a kind that isn't listed for the issue it closes."""
 
 
 def make_list(app: Path, epics: tuple[Epic, ...], title: str) -> dict[Path, str]:
@@ -96,12 +100,12 @@ def _write_risks(epics: tuple[Epic, ...]) -> Iterator[str]:
     """Yield one line for each risky change, in the form that the gate reads."""
     for epic in epics:
         for issue in epic.issues:
-            yield from (_write_risk(issue, risk) for risk in issue.risks)
+            yield from (write_risk(f"Issue {issue.id}", risk) for risk in issue.risks)
 
 
-def _write_risk(issue: Issue, risk: Risk) -> str:
+def write_risk(name: str, risk: Risk) -> str:
     """Say what changes, the worst that could happen, and if it can be undone."""
     return plain(
-        f"- **Issue {issue.id} ({', '.join(risk.kinds)}):** {risk.change} "
+        f"- **{name} ({', '.join(risk.kinds)}):** {risk.change} "
         f"At worst: {risk.worst} Undo: {risk.undo}"
     )

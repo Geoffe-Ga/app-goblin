@@ -148,6 +148,18 @@ class Filer:
             if name not in known and issue["state"] == "open":
                 yield Filed(name, self._numbers[name], LEFT_OVER)
 
+    def planned(self, epics: tuple[Epic, ...], number: int) -> tuple[str, str] | None:
+        """Return the title and the text that the plan has for a filed issue.
+
+        It's None when the issue isn't in the plan, or names one that isn't filed.
+        """
+        for epic in epics:
+            for issue in epic.issues:
+                named = {epic.id, *issue.waits_for}
+                if self._numbers.get(issue.id) == number and named <= {*self._numbers}:
+                    return issue.title, self._write(issue, epic)
+        return None
+
     def _file_epic(self, epic: Epic) -> Filed:
         """File an epic, or leave the one that's there as it is."""
         if epic.id in self._there:
@@ -157,15 +169,12 @@ class Filer:
 
     def _file_issue(self, issue: Issue, epic: Epic) -> Filed:
         """File an issue, or bring one that nobody has built yet up to date."""
-        scope, app = self._plan
-        # Every issue it names comes before it, so each one has its number by now.
-        text = finish_page(
-            [write_issue(issue, epic, scope, app, self._call)], *FROM
-        ).strip()
+        scope, _ = self._plan
+        text = self._write(issue, epic)
         found = self._there.get(issue.id)
         if found is None:
             labels = [READY, _own_label(epic), PRIORITY]
-            if not (issue.waits_for or scope.spec.is_in_code):
+            if not (issue.waits_for or issue.is_refactor or scope.spec.is_in_code):
                 labels.append(SKELETON)
             return self._create(issue.id, issue.title, text, labels)
         what = _compare(found, text)
@@ -174,6 +183,12 @@ class Filer:
             changes = {"title": issue.title, "body": body}
             edit_issue(*self._where, self._numbers[issue.id], changes)
         return Filed(issue.id, self._numbers[issue.id], what)
+
+    def _write(self, issue: Issue, epic: Epic) -> str:
+        """Return what an issue says on GitHub, under its hidden line."""
+        # Every issue it names comes before it, so each one has its number by now.
+        words = write_issue(issue, epic, *self._plan, self._call)
+        return finish_page([words], *FROM).strip()
 
     def _create(self, name: str, title: str, body: str, labels: list[str]) -> Filed:
         """File one, unless another run was faster, and remember its number."""
@@ -233,11 +248,16 @@ def _compare(found: Any, text: str) -> str:
     A new title alone doesn't count, because it can't be told from one that somebody
     changed on GitHub.
     """
-    lines = found["body"].splitlines()
-    held = "\n".join(line for line in lines if not MARKED.fullmatch(line)).strip()
+    held = without_marker(found["body"])
     if held == text or found["state"] == "closed":
         return THERE
     return CHANGED if is_as_made(held) else BY_HAND
+
+
+def without_marker(body: str) -> str:
+    """Return what an issue says to a reader."""
+    lines = body.splitlines()
+    return "\n".join(line for line in lines if not MARKED.fullmatch(line)).strip()
 
 
 def _labels_for(epic: Epic) -> dict[str, tuple[str, str]]:

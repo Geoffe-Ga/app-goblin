@@ -43,12 +43,14 @@ THEN = {
     "the next issue. Only their own yes in chat can merge it.",
     "merge": "Merge it through the gate.",
     "stuck": "Tell the person what each one waits for, and ask about the first.",
-    "hand over": "Check what the epic says done means, leave the handoff note and "
-    "close the epic.",
+    "hand over": 'Check what the epic says done means, and run "hand-over" with a note '
+    "for the next thread.",
 }
 
 
-def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
+def look(
+    client: Client, repo: str, epic: int | None = None, message: str | None = None
+) -> dict[str, Any]:
     """Return the lane's step, why it's that one, and what to do.
 
     An open pull request comes before anything new.
@@ -57,12 +59,14 @@ def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
         client: Sends the requests.
         repo: The repo as owner/name.
         epic: Take the next issue from this epic only.
+        message: The person's yes to the epic, which the caller read in chat. Without
+            it, every risky change waits for them.
 
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
     if builds := find_builds(client, repo):
-        return look_at_pull(client, repo, builds[0])
+        return look_at_pull(client, repo, builds[0], message)
     answer = picker.pick(client, repo, epic)
     if answer["why"] == picker.PAUSED:
         return _say("paused", answer["why"])
@@ -79,14 +83,16 @@ def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
     return _say(step, answer["why"], **found)
 
 
-def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, Any]:
+def look_at_pull(
+    client: Client, repo: str, build: dict[str, Any], message: str | None = None
+) -> dict[str, Any]:
     """Return the step that one open pull request is on.
 
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
     number = build["number"]
-    answer = decide(client, repo, number)
+    answer = decide(client, repo, number, message=message)
     pull = read_pull(client, repo, number)
     checks, review = _read_states(client, repo, answer["commit"])
     threads = list_threads(client, repo, number)
@@ -94,15 +100,22 @@ def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, 
     seen = Seen(
         {rule["rule"]: rule for rule in answer["rules"] if rule["answer"] != YES},
         checks,
+        # GitHub says null while it still counts. That's a wait, because the gate's rule
+        # on conflicts answers that it couldn't check.
         has_conflict=pull["mergeable"] is False,
         has_question=bool(waiting),
     )
-    step, why = _judge(seen)
+    step, rules = _judge(seen)
+    reasons = [seen.why(rule) for rule in rules]
+    # This asks GitHub three more things. Only a round that failed needs them.
     if step == "fix" and count_failed_rounds(client, repo, build) >= MOST_ROUNDS:
-        step, why = "park", f"{MOST_ROUNDS} rounds failed. {why}"
+        step, reasons = "park", [f"{MOST_ROUNDS} rounds failed.", *reasons]
+    why = " ".join(reasons or ["Every rule for merging it agrees."])
     return _say(
         step,
         f"Pull request #{number} is open. {why}",
+        # The same reasons one by one, to show the person as a list.
+        reasons=reasons,
         issue=build["closes"][0],
         pull_request=number,
         commit=answer["commit"],
@@ -136,31 +149,29 @@ class Seen(NamedTuple):
     has_conflict: bool
     has_question: bool
 
-    def why(self, *rules: int) -> str:
-        """Return the reasons of the rules that refused, in this order."""
-        return " ".join(
-            self.refused[rule]["reason"] for rule in rules if rule in self.refused
-        )
+    def why(self, rule: int) -> str:
+        """Return the reason that a rule refused, or nothing if it didn't."""
+        return str(self.refused[rule]["reason"]) if rule in self.refused else ""
 
 
-def _judge(seen: Seen) -> tuple[str, str]:
-    """Pick the step from what the merge rules refuse.
+def _judge(seen: Seen) -> tuple[str, list[int]]:
+    """Pick the step, and the merge rules whose refusal led to it.
 
     What needs a push comes first, and what needs the person comes last, so nobody is
     asked about a change that still fails. An issue that can't carry a merge is the
     exception, because then all the other work is for nothing.
     """
     if seen.refused.get(ISSUE, {}).get("answer") == NO:
-        return "ask", seen.why(ISSUE)
+        return "ask", [ISSUE]
     if to_fix := _find_what_to_fix(seen):
-        return "fix", seen.why(*to_fix)
+        return "fix", to_fix
     if seen.has_question:
-        return "answer", seen.why(CONFLICTS)
+        return "answer", [CONFLICTS]
     if to_wait_for := _find_what_to_wait_for(seen):
-        return "wait", seen.why(*to_wait_for)
+        return "wait", to_wait_for
     if others := {*seen.refused} - ({VERDICT} if _is_unfiled(seen) else set()):
-        return "ask", seen.why(*sorted(others))
-    return "merge", "Every rule for merging it agrees."
+        return "ask", sorted(others)
+    return "merge", []
 
 
 def _find_what_to_fix(seen: Seen) -> list[int]:

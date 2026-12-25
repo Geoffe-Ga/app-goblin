@@ -1,13 +1,20 @@
 """A new thread reads the last note as claims, and GitHub has the last word."""
 
+import re
 from pathlib import Path
 from typing import Any
 
 import handoff
 import pytest
 
-from tests.github.fake import Answer, FakeGitHub
-from tests.state.apps import put_file_on_github, put_on_github
+from tests.github.fake import Answer, FakeGitHub, set_pages
+from tests.state.apps import (
+    ISSUES,
+    NEWEST_FIRST,
+    SINCE,
+    put_file_on_github,
+    put_on_github,
+)
 
 NOTE = """\
 # Handoff note
@@ -56,6 +63,12 @@ def read(
         "\n\nWhere they differ, GitHub counts:\n"
     )
     return note, facts.splitlines()
+
+
+def numbers_asked(fake: FakeGitHub) -> list[str]:
+    """Return the address of each issue that was looked up."""
+    paths = (request.path for request in fake.received)
+    return [path for path in paths if re.fullmatch(rf"{ISSUES}/\d+", path)]
 
 
 def test_a_merge_that_never_happened_is_corrected(
@@ -142,8 +155,7 @@ def test_only_numbers_that_claim_something_are_looked_up(
 
     assert facts[0] == '- "Done" names #6. It\'s a closed issue, so that fits.'
     assert facts[1].startswith(f"- {CLAIM}")
-    asked = [each.path for each in fake.received if "/issues/" in each.path]
-    assert asked == ["/repos/o/r/issues/6"]
+    assert numbers_asked(fake) == ["/repos/o/r/issues/6"]
 
 
 def test_a_note_with_too_many_numbers_costs_only_so_much(
@@ -157,7 +169,7 @@ def test_a_note_with_too_many_numbers_costs_only_so_much(
 
     assert facts[29].startswith('- "Open" names #30.')
     assert facts[30] == "- Only the first 30 numbers were checked."
-    assert len([each for each in fake.received if "/issues/" in each.path]) == 30
+    assert len(numbers_asked(fake)) == 30
 
 
 def test_orders_in_a_note_stay_quoted(
@@ -203,6 +215,70 @@ def test_a_note_that_waits_in_a_folder_is_found(
     put_file_on_github(fake, "HANDOFF.md", "## Next\n\nLaunch.\n")
     note, _ = read(fake, capsys, "--folder", str(tmp_path))
     assert "| Launch." in note
+
+
+def put_note_under_an_epic(
+    fake: FakeGitHub, at: str, query: str = NEWEST_FIRST, **changes: Any
+) -> None:
+    """Pretend that a thread left a note under epic 4, after an older one."""
+    body = "<!-- goblin:handoff -->\n# Handoff note\n\n## Next\n\n{}\n"
+    older = {
+        "id": 1,
+        "body": body.format("Old."),
+        "created_at": "2026-12-01T00:00:00Z",
+        "issue_url": "https://api.github.com/repos/o/r/issues/1",
+        "author_association": "OWNER",
+    }
+    newer = older | {
+        "id": 2,
+        "body": body.format("Build #13."),
+        "created_at": at,
+        "issue_url": "https://api.github.com/repos/o/r/issues/4",
+    }
+    set_pages(fake, f"{ISSUES}/comments", [newer | changes, older], query=query)
+
+
+@pytest.mark.parametrize(
+    "at, place, words",
+    [
+        ("2026-12-24T00:00:00Z", "the handoff note on #4 in o/r", "| Build #13."),
+        ("2026-12-20T00:30:00+00:00", "the handoff note on #4 in o/r", "| Build #13."),
+        ("2026-12-10T00:00:00Z", "HANDOFF.md in o/r", "| - Reminders (#13)."),
+    ],
+)
+def test_the_newest_note_in_the_repo_is_read(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    at: str,
+    place: str,
+    words: str,
+) -> None:
+    """A thread that builds leaves its note under the epic."""
+    put_note_on_github(fake)
+    put_numbers_on_github(fake, {12: MERGED, 13: OPEN})
+    put_note_under_an_epic(fake, at, NEWEST_FIRST + SINCE)
+
+    note, facts = read(fake, capsys)
+
+    assert note.startswith(f"Words from outside ({place}).")
+    assert words in note
+    assert "Old." not in note
+    assert any('"Next" names #13' in fact for fact in facts)
+
+
+@pytest.mark.parametrize(
+    "changes", [{"author_association": "NONE"}, {"body": None}, {"body": "Thanks!"}]
+)
+def test_a_comment_that_isnt_a_note_is_passed_over(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], changes: dict[str, Any]
+) -> None:
+    """A stranger's isn't one, whatever it looks like."""
+    put_on_github(fake, {})
+    put_note_under_an_epic(fake, "2026-12-24T00:00:00Z", **changes)
+
+    note, _ = read(fake, capsys)
+
+    assert "| Old." in note
 
 
 def test_a_folder_alone_checks_nothing_and_says_so(

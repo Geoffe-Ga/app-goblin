@@ -19,12 +19,12 @@ from goblin.gate.rules import (
 )
 from goblin.github.client import Client, GitHubError
 
+from tests.gate.answers import ON_PULLS, check_run, line_comment
 from tests.gate.pull import COMMIT, PATH, PULL, set_pull
 from tests.github.fake import Answer as Reply
 from tests.github.fake import FakeGitHub, set_pages
 
 CONTENTS = "/repos/o/r/contents/.github/workflows"
-ON_PULLS = '"on":\n  pull_request:\n    branches: [main]\n'
 
 
 def set_issue(
@@ -42,18 +42,6 @@ def judge_issue(fake: FakeGitHub, **changes: Any) -> Answer:
     """Ask the first rule about a pull request, the way the gate finds it."""
     client = set_pull(fake, **changes)
     return closes_an_approved_issue(client, find_pull(client, "o/r", 12))
-
-
-def check_run(name: str, conclusion: str | None = "success") -> dict[str, Any]:
-    """Make up a check. One without a conclusion hasn't finished."""
-    return {
-        "id": name,
-        "name": name,
-        "status": "completed" if conclusion else "in_progress",
-        "conclusion": conclusion,
-        "html_url": "https://github.com/o/r/runs/1",
-        "app": {"slug": "github-actions"},
-    }
 
 
 def workflow_run(number: int, conclusion: str | None, **changes: Any) -> dict[str, Any]:
@@ -96,22 +84,6 @@ def set_state(
     fake.on("GET", "/repos/o/r", Reply(body={"default_branch": "main"}))
     set_pages(fake, f"{PATH}/comments", comments or [])
     return set_pull(fake, **changes)
-
-
-def line_comment(number: int, login: str, answers: int | None = None) -> dict[str, Any]:
-    """Make up a comment on a line of code by somebody who works on the repo."""
-    return {
-        "id": number,
-        "in_reply_to_id": answers,
-        "user": {"login": login, "type": "User"},
-        "author_association": "COLLABORATOR",
-        "path": "app/a.py",
-        "line": 3,
-        "original_line": 3,
-        "created_at": "2026-12-25T00:00:00Z",
-        "body": "Why?",
-        "html_url": "https://github.com/o/r/pull/12",
-    }
 
 
 def test_the_gate_asks_all_three() -> None:
