@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 API = "https://api.github.com"
 API_VERSION = "2022-11-28"
 TIMEOUT_SECONDS = 30
+RATE_LIMITS = (HTTPStatus.FORBIDDEN, HTTPStatus.TOO_MANY_REQUESTS)
 BROKEN_CONNECTION = (OSError, HTTPException)
 
 
@@ -26,10 +27,17 @@ class HelperError(Exception):
 class GitHubError(HelperError):
     """GitHub refused a request, or gave an answer that can't be used."""
 
-    def __init__(self, status: int | None, reason: str) -> None:
-        """Keep the status, which is None when no answer came at all."""
+    def __init__(
+        self, status: int | None, reason: str, *, rate_limited: bool = False
+    ) -> None:
+        """Keep the status, which is None when no answer came at all.
+
+        GitHub answers 403 to a key without access, and also to one that asked
+        too much, so the status alone doesn't tell the two apart.
+        """
         self.status = status
         self.reason = reason
+        self.rate_limited = rate_limited
         answered = f"answered {status}" if status else "gave no answer"
         super().__init__(f"GitHub {answered}: {reason}")
 
@@ -71,6 +79,16 @@ def _reason(refusal: urllib.error.HTTPError) -> str:
     listed = details if isinstance(details, list) else [details]
     explained = "; ".join(filter(None, map(_detail, listed)))
     return f"{message} ({explained})" if explained else message
+
+
+def _refused(refusal: urllib.error.HTTPError) -> GitHubError:
+    """Turn a refusal into an error that knows whether waiting would help."""
+    reason = _reason(refusal)
+    none_left = refusal.headers.get("X-RateLimit-Remaining") == "0"
+    rate_limited = refusal.code in RATE_LIMITS and (
+        none_left or "rate limit" in reason.lower()
+    )
+    return GitHubError(refusal.code, reason, rate_limited=rate_limited)
 
 
 def _detail(problem: Any) -> str:
@@ -158,7 +176,7 @@ class Client:
                 return Reply(answer.status, answer.headers, answer.read())
         except urllib.error.HTTPError as error:
             with error:
-                raise GitHubError(error.code, _reason(error)) from error
+                raise _refused(error) from error
         except BROKEN_CONNECTION as error:
             cause = getattr(error, "reason", error)
             raise GitHubError(None, str(cause)) from error

@@ -78,6 +78,52 @@ def test_losing_access_halfway_is_not_empty(
     assert capsys.readouterr().out == ""
 
 
+RATE_LIMITS = [
+    Answer(403, {"message": "No."}, {"X-RateLimit-Remaining": "0"}),
+    Answer(403, {"message": "You have exceeded a secondary rate limit."}),
+    Answer(429, {"message": "API rate limit exceeded"}),
+]
+
+
+@pytest.mark.parametrize("refusal", RATE_LIMITS)
+@pytest.mark.parametrize("command", [["repo", "o/r"], ["issue", "read", "o/r", "7"]])
+def test_a_rate_limit_is_not_blamed_on_access(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    refusal: Answer,
+    command: list[str],
+) -> None:
+    """Waiting helps here, and asking for access wouldn't."""
+    fake.on("GET", "/repos/o/r", refusal)
+    fake.on("GET", "/repos/o/r/issues/7", refusal)
+
+    assert github.main(command, api=fake.url) == 1
+
+    said = refusal.body["message"]
+    assert capsys.readouterr().err == f"GitHub answered {refusal.status}: {said}\n"
+
+
+def test_a_limit_reached_while_asking_about_the_repo_changes_nothing(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A missing issue stays a missing issue."""
+    fake.on("GET", "/repos/o/r", RATE_LIMITS[0])
+
+    assert github.main(["issue", "read", "o/r", "7"], api=fake.url) == 1
+    assert capsys.readouterr().err == "GitHub answered 404: Not Found\n"
+
+
+def test_an_unused_limit_does_not_hide_a_lack_of_access(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GitHub sends the count with every answer."""
+    left = {"X-RateLimit-Remaining": "4999"}
+    fake.on("GET", "/repos/o/r", Answer(403, {"message": "No."}, left))
+
+    assert github.main(["repo", "o/r"], api=fake.url) == 3
+    assert "Can't reach o/r" in capsys.readouterr().err
+
+
 def test_trouble_at_github_is_not_blamed_on_access(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:

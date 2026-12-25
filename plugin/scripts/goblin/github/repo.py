@@ -32,6 +32,11 @@ def repo_name(text: str) -> str:
     return text
 
 
+def is_no_access(error: GitHubError) -> bool:
+    """Say whether GitHub refused the key, and not only for now."""
+    return error.status in NO_ACCESS and not error.rate_limited
+
+
 def look_at_repo(client: Client, repo: str) -> dict[str, Any]:
     """Return what a script needs to know about a repo.
 
@@ -42,7 +47,7 @@ def look_at_repo(client: Client, repo: str) -> dict[str, Any]:
     try:
         return _facts(client, repo) | {"empty": _is_empty(client, repo)}
     except GitHubError as error:
-        if error.status in NO_ACCESS:
+        if is_no_access(error):
             raise OutOfReachError(repo, error) from error
         raise
 
@@ -52,12 +57,12 @@ def find_cause(client: Client, repo: str, error: HelperError) -> HelperError:
 
     GitHub answers both with the same 404, so ask about the repo by itself.
     """
-    if not isinstance(error, GitHubError) or error.status not in NO_ACCESS:
+    if not isinstance(error, GitHubError) or not is_no_access(error):
         return error
     try:
         _facts(client, repo)
     except GitHubError as refusal:
-        if refusal.status in NO_ACCESS:
+        if is_no_access(refusal):
             return OutOfReachError(repo, refusal)
     return error
 
