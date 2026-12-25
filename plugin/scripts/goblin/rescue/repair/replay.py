@@ -14,9 +14,10 @@ import socket
 import subprocess  # nosec B404 - starts the app that these checks belong to
 import sys
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
+from functools import partial
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from tempfile import TemporaryFile
@@ -80,6 +81,21 @@ def run_copy(app: Path, start: Start) -> Iterator[int]:
     Raises:
         CopyError: It didn't start, or something else is in its place.
     """
+    with watch_copy(app, start) as (port, _):
+        yield port
+
+
+@contextmanager
+def watch_copy(
+    app: Path, start: Start
+) -> Iterator[tuple[int, Callable[[float], bool]]]:
+    """Do the same, and return a way to ask whether the copy is still up.
+
+    That takes a number of seconds. A copy that's going down gets that long to be gone.
+
+    Raises:
+        CopyError: It didn't start, or something else is in its place.
+    """
     # Nothing else from this computer's settings reaches the copy.
     kept = {name: os.environ[name] for name in ("PATH", "HOME") if name in os.environ}
     with hold_port(start.port) as port, TemporaryFile() as output:
@@ -96,12 +112,20 @@ def run_copy(app: Path, start: Start) -> Iterator[int]:
         )
         try:
             _wait_for(copy, port, output)
-            yield port
+            yield port, partial(_is_up, copy, port)
         finally:
             # It may have stopped by itself, with nothing left to stop.
             with suppress(ProcessLookupError):
                 os.killpg(copy.pid, signal.SIGKILL)
             copy.wait()
+
+
+def _is_up(copy: "subprocess.Popen[bytes]", port: int, seconds: float) -> bool:
+    """Say whether a copy still runs and listens after this many seconds."""
+    with suppress(subprocess.TimeoutExpired):
+        copy.wait(seconds)
+        return False
+    return _is_open(port)
 
 
 def ask(port: int, request: str, headers: Mapping[str, str]) -> Answer:
@@ -161,7 +185,7 @@ def find_changes(app: Path, record: Mapping[str, Any]) -> Iterator[str]:
     with run_copy(app, start) as port:
         for who, request, gets in visits:
             now = ask(port, request, people[who])
-            if problem := _compare(request, gets, now):
+            if problem := compare(request, gets, now):
                 yield f"{who}: {request} {problem}"
 
 
@@ -171,7 +195,7 @@ def headers_of(record: Mapping[str, Any], who: str) -> dict[str, str]:
     return {**record.get("everyone", {}), **own}
 
 
-def _compare(request: str, gets: Any, now: Answer) -> str | None:
+def compare(request: str, gets: Any, now: Answer) -> str | None:
     """Say how an answer differs from the one that was written down."""
     if gets == NOTHING:
         if gets_nothing(request, now):

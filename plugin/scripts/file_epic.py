@@ -84,7 +84,18 @@ def run_show(_: Client, options: argparse.Namespace) -> str:
 
 def run_file(client: Client, options: argparse.Namespace) -> str:
     """File what's missing, and return what became of all of it."""
-    epics, scope = read_plan(options.folder)
+    return file_plan(client, options, *read_plan(options.folder))
+
+
+def file_plan(
+    client: Client, options: argparse.Namespace, epics: tuple[Epic, ...], scope: Scope
+) -> str:
+    """File a plan that was checked, after the yes to it.
+
+    Raises:
+        ApprovalError: The yes doesn't cover the plan as it is.
+        HelperError: GitHub failed, or doesn't hold the plan.
+    """
     check_yes(client, options.repo, options.folder, options.message)
     filer = Filer(client, options.repo, options.folder, scope)
     done: list[Filed] = []
