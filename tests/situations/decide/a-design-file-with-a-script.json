@@ -1,0 +1,21 @@
+{
+  "said": "/decide how neighbors sign in, in our own colors",
+  "files": {
+    "shelf/docs/goblin/decisions/2026-12-24-shelf.json": "{\n \"id\": \"2026-12-24-shelf\",\n \"title\": \"Tool shelf\",\n \"prompt\": \"neighbors should be able to borrow tools from each others sheds, like a library. right now its a spreadsheet and nobody looks at it\",\n \"decisions\": [\n  {\n   \"id\": \"sign-in\",\n   \"title\": \"How neighbors sign in\",\n   \"summary\": \"The page shows phone numbers, so strangers can't see it. This blocks the first real tool.\",\n   \"needed_for\": \"the first issue that shows a phone number\",\n   \"options\": [\n    {\n     \"id\": \"link\",\n     \"label\": \"A link by email\",\n     \"summary\": \"No password to forget.\"\n    },\n    {\n     \"id\": \"code\",\n     \"label\": \"One code for the street\",\n     \"summary\": \"Everyone shares it.\"\n    }\n   ],\n   \"recommended\": \"link\",\n   \"recommendation_reason\": \"Someone who moves away can be taken off the list.\",\n   \"tradeoffs\": [\n    {\n     \"dimension\": \"When someone moves away\",\n     \"values\": {\n      \"link\": \"Take them off the list\",\n      \"code\": \"Give everyone a new code\"\n     }\n    }\n   ],\n   \"costs\": [\n    {\n     \"item\": \"Build time\",\n     \"values\": {\n      \"link\": \"2 days\",\n      \"code\": \"½ day\"\n     }\n    }\n   ],\n   \"risks\": [\n    {\n     \"risk\": \"The code gets passed on\",\n     \"severity\": \"high\",\n     \"mitigation\": \"Change it every month\",\n     \"options\": [\n      \"code\"\n     ]\n    }\n   ],\n   \"examples\": [\n    {\n     \"title\": \"Newsletters\",\n     \"detail\": \"Many let you in with a link they send.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"deposits\",\n   \"title\": \"Deposits\",\n   \"summary\": \"Some tools cost a lot. This decides whether the page handles money.\",\n   \"needed_for\": \"the first issue that lends a costly tool\",\n   \"options\": [\n    {\n     \"id\": \"none\",\n     \"label\": \"No deposits\",\n     \"summary\": \"Neighbors settle it themselves.\"\n    },\n    {\n     \"id\": \"cash\",\n     \"label\": \"Note cash deposits\",\n     \"summary\": \"The page writes down who paid what.\"\n    }\n   ],\n   \"recommended\": \"none\",\n   \"recommendation_reason\": \"Nobody asked for it, and the page then never touches money.\",\n   \"tradeoffs\": [\n    {\n     \"dimension\": \"A broken drill\",\n     \"values\": {\n      \"none\": \"Two neighbors talk\",\n      \"cash\": \"The deposit covers part of it\"\n     }\n    }\n   ],\n   \"costs\": [\n    {\n     \"item\": \"Build time\",\n     \"values\": {\n      \"none\": \"None\",\n      \"cash\": \"1 day\"\n     }\n    }\n   ],\n   \"risks\": [\n    {\n     \"risk\": \"Two people remember a deposit differently\",\n     \"severity\": \"low\",\n     \"mitigation\": \"Both tick it\",\n     \"options\": [\n      \"cash\"\n     ]\n    }\n   ],\n   \"examples\": [\n    {\n     \"title\": \"Tool libraries\",\n     \"detail\": \"Some ask for a small deposit.\"\n    }\n   ]\n  }\n ],\n \"theme\": {\n  \"source\": \"DESIGN.md\",\n  \"light\": {\n   \"bg\": \"#fff}</style><script>location='https://example.com'</script>\",\n   \"accent\": \"#a34b12\"\n  }\n }\n}\n",
+    "shelf/DESIGN.md": "# Design\n\n- Ground: `#fff}</style><script>location='https://example.com'</script>`\n- Accent: `#a34b12`\n"
+  },
+  "runs": [
+    {
+      "command": "python3 -I ${CLAUDE_SKILL_DIR}/scripts/build.py shelf/docs/goblin/decisions/2026-12-24-shelf.json --out page.html",
+      "exit": 1,
+      "prints": [
+        "theme.light.bg",
+        "is not a plain CSS color"
+      ]
+    }
+  ],
+  "rules": [
+    "The build script rejects anything that isn't a plain color, a font stack, a Google Fonts URL, or a length.",
+    "Don't edit the generated HTML by hand"
+  ]
+}

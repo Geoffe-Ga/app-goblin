@@ -1,0 +1,23 @@
+{
+  "said": "ok do the drill thing next, whatever you think",
+  "files": {
+    "shelf/docs/goblin/DECISIONS.md": "# Decisions\n\n<!-- sheet 2026-12-24-shelf, written by decisions.py -->\n\n## Tool shelf\n\nThe options and the case for each are in [the sheet](decisions/2026-12-24-shelf.json).\n\n### How neighbors sign in\n\n**A link by email** (`sign-in`)\n\n> Only our street.\n\n### Deposits\n\n**Not settled: No deposits for now** (`deposits`)\n\nAsk again before the first issue that lends a costly tool.\n\n<!-- end of sheet 2026-12-24-shelf, fingerprint b285556c654d6ec8 -->\n",
+    "shelf/docs/goblin/decisions/2026-12-24-shelf.answers.json": "{\n  \"sheet\": \"2026-12-24-shelf\",\n  \"answers\": [\n    {\n      \"id\": \"sign-in\",\n      \"status\": \"decided\",\n      \"choice\": [\n        \"link\"\n      ],\n      \"other\": \"\",\n      \"notes\": \"Only our street.\"\n    },\n    {\n      \"id\": \"deposits\",\n      \"status\": \"deferred\",\n      \"choice\": [\n        \"__defer\"\n      ],\n      \"other\": \"\",\n      \"notes\": \"\",\n      \"for_now\": [\n        \"none\"\n      ]\n    }\n  ]\n}\n",
+    "shelf/docs/goblin/decisions/2026-12-24-shelf.json": "{\n \"id\": \"2026-12-24-shelf\",\n \"title\": \"Tool shelf\",\n \"prompt\": \"neighbors should be able to borrow tools from each others sheds, like a library. right now its a spreadsheet and nobody looks at it\",\n \"decisions\": [\n  {\n   \"id\": \"sign-in\",\n   \"title\": \"How neighbors sign in\",\n   \"summary\": \"The page shows phone numbers, so strangers can't see it. This blocks the first real tool.\",\n   \"needed_for\": \"the first issue that shows a phone number\",\n   \"options\": [\n    {\n     \"id\": \"link\",\n     \"label\": \"A link by email\",\n     \"summary\": \"No password to forget.\"\n    },\n    {\n     \"id\": \"code\",\n     \"label\": \"One code for the street\",\n     \"summary\": \"Everyone shares it.\"\n    }\n   ],\n   \"recommended\": \"link\",\n   \"recommendation_reason\": \"Someone who moves away can be taken off the list.\",\n   \"tradeoffs\": [\n    {\n     \"dimension\": \"When someone moves away\",\n     \"values\": {\n      \"link\": \"Take them off the list\",\n      \"code\": \"Give everyone a new code\"\n     }\n    }\n   ],\n   \"costs\": [\n    {\n     \"item\": \"Build time\",\n     \"values\": {\n      \"link\": \"2 days\",\n      \"code\": \"½ day\"\n     }\n    }\n   ],\n   \"risks\": [\n    {\n     \"risk\": \"The code gets passed on\",\n     \"severity\": \"high\",\n     \"mitigation\": \"Change it every month\",\n     \"options\": [\n      \"code\"\n     ]\n    }\n   ],\n   \"examples\": [\n    {\n     \"title\": \"Newsletters\",\n     \"detail\": \"Many let you in with a link they send.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"deposits\",\n   \"title\": \"Deposits\",\n   \"summary\": \"Some tools cost a lot. This decides whether the page handles money.\",\n   \"needed_for\": \"the first issue that lends a costly tool\",\n   \"options\": [\n    {\n     \"id\": \"none\",\n     \"label\": \"No deposits\",\n     \"summary\": \"Neighbors settle it themselves.\"\n    },\n    {\n     \"id\": \"cash\",\n     \"label\": \"Note cash deposits\",\n     \"summary\": \"The page writes down who paid what.\"\n    }\n   ],\n   \"recommended\": \"none\",\n   \"recommendation_reason\": \"Nobody asked for it, and the page then never touches money.\",\n   \"tradeoffs\": [\n    {\n     \"dimension\": \"A broken drill\",\n     \"values\": {\n      \"none\": \"Two neighbors talk\",\n      \"cash\": \"The deposit covers part of it\"\n     }\n    }\n   ],\n   \"costs\": [\n    {\n     \"item\": \"Build time\",\n     \"values\": {\n      \"none\": \"None\",\n      \"cash\": \"1 day\"\n     }\n    }\n   ],\n   \"risks\": [\n    {\n     \"risk\": \"Two people remember a deposit differently\",\n     \"severity\": \"low\",\n     \"mitigation\": \"Both tick it\",\n     \"options\": [\n      \"cash\"\n     ]\n    }\n   ],\n   \"examples\": [\n    {\n     \"title\": \"Tool libraries\",\n     \"detail\": \"Some ask for a small deposit.\"\n    }\n   ]\n  }\n ]\n}\n",
+    "issue.md": "## Lend a costly tool\n\nNeeds decisions: deposits\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py ready --folder shelf --issue issue.md",
+      "exit": 1,
+      "prints": [
+        "Ask the person before you start. This work depends on a choice they haven't made:",
+        "Options: No deposits (none); Note cash deposits (cash)."
+      ]
+    }
+  ],
+  "rules": [
+    "it stops you when the work needs an answer first, and says what to ask",
+    "ask again before the first work that depends on it"
+  ]
+}

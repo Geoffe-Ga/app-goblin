@@ -1,0 +1,19 @@
+{
+  "said": "where were we",
+  "files": {
+    "notes.txt": "milk, eggs\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py --folder salon-booking",
+      "exit": 1,
+      "prints": [
+        "Can't read salon-booking"
+      ]
+    }
+  ],
+  "rules": [
+    "say where you looked, and ask for the repo or the folder. Don't start a new app.",
+    "An app you can't reach isn't a new app."
+  ]
+}

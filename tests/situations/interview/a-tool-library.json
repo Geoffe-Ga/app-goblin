@@ -1,0 +1,24 @@
+{
+  "said": "I have an idea for an app: neighbors should be able to borrow tools from each others sheds, like a library. right now its a spreadsheet and nobody looks at it",
+  "files": {
+    "shelf/README.md": "# Tool shelf\n",
+    "words.txt": "neighbors should be able to borrow tools from each others sheds, like a library. right now its a spreadsheet and nobody looks at it\n",
+    "summary.txt": "A page where the neighbors on one street borrow each other's tools.\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/interview.py idea --folder shelf --words words.txt --summary summary.txt --date 2026-12-24",
+      "exit": 0,
+      "prints": [
+        "Added to shelf/docs/goblin/IDEA.md"
+      ]
+    }
+  ],
+  "leaves": {
+    "shelf/docs/goblin/IDEA.md": "# The idea\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**In their words:**\n\n> neighbors should be able to borrow tools from each others sheds, like a library. right now its a spreadsheet and nobody looks at it\n"
+  },
+  "rules": [
+    "Keep every typo, and leave nothing out",
+    "Show them the summary and ask them to correct it, in the same message as your first questions."
+  ]
+}

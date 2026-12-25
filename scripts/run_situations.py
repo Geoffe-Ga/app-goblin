@@ -56,7 +56,7 @@ class Situation(NamedTuple):
     said: str
     files: dict[str, str]
     runs: list[Run]
-    leaves: dict[str, str]
+    leaves: dict[str, str | list[str]]
     rules: list[str]
 
 
@@ -88,6 +88,22 @@ def read_files(record: dict[str, Any], name: str) -> dict[str, str]:
         if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts:
             raise RecordingError(f"{path} is outside the folder.")
     return value
+
+
+def read_leaves(record: dict[str, Any]) -> dict[str, str | list[str]]:
+    """Return what each file holds afterwards: all of it, or a list of its parts."""
+    value = record.get("leaves", {})
+    parts = {}
+    if isinstance(value, dict):
+        parts = {path: each for path, each in value.items() if isinstance(each, list)}
+        value = {path: each for path, each in value.items() if path not in parts}
+    whole = read_files({"leaves": value}, "leaves")
+    read_files({"leaves": dict.fromkeys(parts, "")}, "leaves")
+    for path, each in parts.items():
+        if not each:
+            raise RecordingError(f"{path} has an empty list, which checks nothing.")
+        read_sentences(parts, path)
+    return whole | parts
 
 
 def read_command(command: object) -> list[str]:
@@ -144,7 +160,7 @@ def read_situation(path: Path) -> Situation:
         said,
         read_files(record, "files"),
         [read_run(run) for run in runs],
-        read_files(record, "leaves"),
+        read_leaves(record),
         read_sentences(record, "rules"),
     )
     if not (situation.runs or situation.rules):
@@ -214,16 +230,20 @@ def write_files(folder: Path, files: dict[str, str]) -> None:
         path.write_bytes(text.encode("utf-8"))
 
 
-def find_changes(folder: Path, wanted: dict[str, str]) -> Iterator[str]:
+def find_changes(folder: Path, situation: Situation) -> Iterator[str]:
     """Name every file that isn't what the recording says."""
     found = {
-        path.relative_to(folder).as_posix(): path.read_bytes()
+        path.relative_to(folder).as_posix(): path.read_bytes().decode(errors="replace")
         for path in folder.rglob("*")
         if path.is_file()
     }
-    recorded = {name: text.encode("utf-8") for name, text in wanted.items()}
-    for name in sorted({*found, *recorded}):
-        if found.get(name) != recorded.get(name):
+    for name in sorted({*found, *situation.files, *situation.leaves}):
+        recorded = situation.leaves.get(name, situation.files.get(name))
+        if name in found and isinstance(recorded, list):
+            for part in recorded:
+                if part not in found[name]:
+                    yield f'{name} doesn\'t hold "{part}".'
+        elif found.get(name) != recorded:
             yield f"{name} isn't as recorded."
 
 
@@ -238,7 +258,7 @@ def replay(situation: Situation, plugin: Path, skill: Path) -> Iterator[str]:
         write_files(folder, situation.files)
         for run in situation.runs:
             yield from run_again(run, plugin, skill, folder)
-        yield from find_changes(folder, situation.files | situation.leaves)
+        yield from find_changes(folder, situation)
 
 
 def check(path: Path, plugin: Path) -> bool:
