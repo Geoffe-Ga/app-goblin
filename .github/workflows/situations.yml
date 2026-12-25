@@ -1,0 +1,51 @@
+name: Try situations
+
+# This runs an AI model on the owner's plan, so it starts only by hand and never
+# on a push, a pull request or a timer. See docs/releasing.md for the cost.
+"on":
+  workflow_dispatch:
+    inputs:
+      spend:
+        description: "The most to spend, in US dollars. Blank lists the situations for free."
+        default: ""
+      skills:
+        description: "Skills to try. Blank means every skill changed since the last release."
+        default: ""
+
+concurrency:
+  group: situations
+
+permissions: {}
+
+jobs:
+  try:
+    name: Try situations
+    # Only main's own skills and scripts run beside the key.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install Claude Code
+        if: inputs.spend != ''
+        run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - name: Try them
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SKILLS: ${{ inputs.skills }}
+          SPEND: ${{ inputs.spend }}
+        run: |
+          read -ra which <<< "$SKILLS"
+          if [ -z "$SKILLS" ]; then
+            manifest=plugin/.claude-plugin/plugin.json
+            which=(--since "$(git log -1 --format=%H -G'^  "version":' -- "$manifest")")
+          fi
+          python3 scripts/try_situations.py "${which[@]}" ${SPEND:+--spend "$SPEND"}

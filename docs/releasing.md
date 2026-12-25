@@ -22,6 +22,16 @@ It also refuses while a skill that changed fails one of its [recorded situations
 
 Read the entry and fix any line a newcomer wouldn't follow. Then commit, and open a pull request titled `chore(release): 0.2.0`. It passes the same gates as any other. The release is out when it merges.
 
+## Try the skills with a real model
+
+This part is optional, and it isn't free. It shows whether Claude follows the skills that changed. Start **Try situations** on the repo's Actions page. Leave the sum blank first, and it lists what it would try without running a model. Then start it again with the most you'd spend, in US dollars. On your own computer, `python3 scripts/try_situations.py --help` shows the same two steps.
+
+**What it costs:** nobody has run it yet, so there's no measured price. Each situation takes two model runs: one follows the skill, and one checks what the first one did. The run stops near the sum you gave and prints what each situation cost. It can go a little over, because Claude Code counts after each answer. With a Claude plan, the runs use up the plan's limits, and the dollars are Claude Code's own estimate and not a bill. With an API key, you pay for them.
+
+Start with one skill and a dollar, then write the printed cost here.
+
+A model's answer varies from run to run. So a failure is something to read, not proof that the skill broke, and it doesn't stop a release.
+
 ## Undo a bad release
 
 There's no button that takes a release back, and going back to a lower number reaches nobody. So undo the change, then release a higher number.

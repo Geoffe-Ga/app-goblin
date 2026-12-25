@@ -10,6 +10,8 @@ python3 scripts/run_situations.py --since COMMIT    # only what changed since th
 
 It's free and needs no network. No AI model takes part, so a pass means that the skill's scripts and sentences still fit the situation. It doesn't mean that Claude would follow them.
 
+To see whether Claude follows them, `python3 scripts/try_situations.py SKILL --spend DOLLARS` tries the same files with a real model. That [costs money or uses up a plan](../../docs/releasing.md#try-the-skills-with-a-real-model).
+
 ## Write one
 
 Add `tests/situations/SKILL/NAME.json`. [which-version.json](version/which-version.json) is a small example.
