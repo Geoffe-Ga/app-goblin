@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from goblin.gate.parts import NOT_CHECKED, YES, Answer, PullRequest, Rule
+from goblin.gate.risk import leaves_the_gate_alone, no_risky_change
 from goblin.github.client import Client, HelperError, pick
 
 NOT_BUILT = "App Goblin can't check this rule yet."
@@ -22,8 +23,8 @@ RULES: tuple[tuple[str, Rule], ...] = (
     ("Every check passed on this commit.", not_built),
     ("The newest review of this commit agrees.", not_built),
     ("It has no conflict, and every comment on the code has an answer.", not_built),
-    ("It makes no risky change that nobody agreed to.", not_built),
-    ("It leaves the rules, the workflows and the gate alone.", not_built),
+    ("It makes no risky change that nobody agreed to.", no_risky_change),
+    ("It leaves the rules, the workflows and the gate alone.", leaves_the_gate_alone),
 )
 
 
