@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "app-goblin": {
+      "type": "http",
+      "url": "https://app-goblin-staging.up.railway.app/mcp"
+    }
+  }
+}
