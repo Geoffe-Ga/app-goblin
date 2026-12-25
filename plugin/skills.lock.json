@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "423f9c5aab962b7f7511f77400ae416263074f95",
+  "commit": "da70bbc443e94453da4c10ddfe8653951dbccad7",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -22,7 +22,7 @@
       "SKILL.md": "3f4a7d947c2f18c38f5f88262236e70114070001ed14ee45f856a422da25457a"
     },
     "decide": {
-      "SKILL.md": "660221202da49f5c5bf2fbc93a94eff896b725ae1c98141c621872abc2528058",
+      "SKILL.md": "79b72c6730853429f159a50a85305e4664a4440792204f392223fbc262375144",
       "assets/template.html": "d9ce9c280e73b42a25f721703f2cca99407b88a36ecbc06042c2e886d124301b",
       "references/schema.md": "32a2570e8b04968844e68e73cf49405c4fcfb2ea7ee56ef4e2230ede56b8ffb4",
       "scripts/build.py": "ff5c385a22ee66067827217915a948ab64790c9694e9f7cbc8df5462e0ddb8be"
@@ -61,7 +61,7 @@
       "scripts/verify_scan_citations.py": "cebdf6d9eb245b2f32ae7bc756600ff94750d5b84416be22c7386dfe419563b2"
     },
     "scope-slider": {
-      "SKILL.md": "ea0eeb78b82a70d0fa6df7207b198d56c87e64a216b286d3709e4cd358302dce",
+      "SKILL.md": "ffc152c6d9cf70e4d38b8dc408451cf711360d6aee0584d9fe22d8c1fe19820a",
       "assets/template.html": "baaee9b6d49ce28e14d7b06e4c508a2dfec336198d4b4d47f2890ab359b240c1",
       "references/example-sheet.json": "79a0b54024a75b4521d1d493c1c6639e3074d98b54e27dd87cdd398fb1f7eccb",
       "references/schema.md": "704be989d3816e81c7526430407bd7a1598f67dc4d5518f03cfc25a1bc8d6b0b",
