@@ -1,0 +1,42 @@
+{
+  "name": "Web app",
+  "covers": "Anything people open in a browser, on a phone or a computer: a booking page, a shop, a members' area, a tool for a team.",
+  "languages": [
+    {
+      "name": "Python",
+      "job": "The server: it holds the rules, talks to the database and answers the pages.",
+      "checks": {
+        "Tidy": "isort, black, ruff, pylint, vulture",
+        "Types": "mypy",
+        "Tests": "pytest, with 90% of the code covered",
+        "Safety": "bandit, pip-audit",
+        "Complexity": "radon, xenon",
+        "Weekly": "mutmut, which breaks the code on purpose to test the tests"
+      }
+    },
+    {
+      "name": "TypeScript",
+      "job": "The pages: what people see and press.",
+      "checks": {
+        "Tidy": "prettier, eslint",
+        "Types": "tsc",
+        "Tests": "jest",
+        "Safety": "npm audit",
+        "Weekly": "stryker, which breaks the code on purpose to test the tests"
+      }
+    }
+  ],
+  "hosting": [
+    "It runs on Railway. The person opens the account and approves any cost.",
+    "Railway's free tier lets an app sleep. Keeping one awake costs from $5 a month (price read December 24, 2026).",
+    "Its address is one that Railway gives it."
+  ],
+  "skeleton": "skeleton.md",
+  "limits": [
+    "It opens in a browser. It isn't in the App Store or on Google Play.",
+    "There's one live copy. A change can't be tried at an address of its own before it goes live.",
+    "A web address of the person's own isn't part of the steps yet.",
+    "Nobody has measured how it does with thousands of people at once.",
+    "Data about health, children, identity or money needs a professional before any design."
+  ]
+}
