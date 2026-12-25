@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 import spec
-from goblin.scope.words import EITHER, FILLER, TECHNOLOGY, names_only_technology
+from goblin.scope.words import SOMEONE, TECHNOLOGY, names_only_technology
 
 from tests.scope.conftest import data, page
 
@@ -18,6 +18,8 @@ from tests.scope.conftest import data, page
         "A webhook worker and 2 queues",
         "CI/CD pipeline",
         "A new Next.js frontend, and TypeScript models",
+        "Redis and a job queue for emails",
+        "next js on the front",
     ],
 )
 def test_a_line_that_only_names_technology_is_caught(line: str) -> None:
@@ -31,6 +33,8 @@ def test_a_line_that_only_names_technology_is_caught(line: str) -> None:
         "A singer opens a song from a phone.",
         "People sign in with GitHub.",
         "The bookings survive a crash, because Postgres keeps them.",
+        "An API key that each member can take back.",
+        "Songs open from an XML file.",
         # Everyday words that are also technology.
         "Tables for two.",
         "New jobs.",
@@ -53,11 +57,9 @@ def test_the_full_spec_counts_in_the_same_words(app: Path) -> None:
     )
 
 
-def test_no_word_is_on_two_lists() -> None:
-    """One that is would count both ways."""
-    assert len(TECHNOLOGY | EITHER | FILLER) == sum(
-        map(len, (TECHNOLOGY, EITHER, FILLER))
-    )
+def test_no_word_is_on_both_lists() -> None:
+    """One that is could never catch a line."""
+    assert not TECHNOLOGY & SOMEONE
 
 
 def test_a_spec_with_such_a_size_is_refused(

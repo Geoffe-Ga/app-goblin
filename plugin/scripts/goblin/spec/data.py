@@ -5,7 +5,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -74,8 +74,10 @@ class Spec:
     def version(self) -> str:
         """Return a short name for the sizes there are to choose from.
 
-        The choices are tied to it. A fact, a reason or the page's own words can
-        change without it, because each size still means the same.
+        The choices are tied to it, so it covers what a choice is about: what each size
+        adds, how much work that is, what it leaves open and which other feature it
+        needs. A fact, a reason, a "done means" or the page's own words can change
+        without it.
         """
         held = json.dumps(
             [
@@ -84,8 +86,12 @@ class Spec:
                     "name": each.name,
                     "pick": each.pick,
                     "now": self.now(each),
-                    "needs": [asdict(need) for need in each.needs],
-                    "sizes": [asdict(size) for size in each.sizes],
+                    "needs": [
+                        [need.feature, need.since, need.at_least] for need in each.needs
+                    ],
+                    "sizes": [
+                        [size.adds, size.issues, size.risk] for size in each.sizes
+                    ],
                 }
                 for each in self.features
             ]
