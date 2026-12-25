@@ -1,4 +1,4 @@
-"""Put the scheduled scan in an app's repo, once the person knows what it costs.
+"""Put the scheduled scans in an app's repo, once the person knows what it costs.
 
     install_scans.py PATH_TO_REPO            say what it costs, and write nothing
     install_scans.py PATH_TO_REPO --agreed   write the files, after their yes
@@ -20,18 +20,25 @@ SCRIPTS = Path(__file__).resolve().parent
 TEMPLATES = SCRIPTS.parent / "templates" / "scans"
 WORKFLOW = ".github/workflows/claude-scan.yml"
 HOME = ".github/scans"
-TARGETS = {"scan.yml.tmpl": WORKFLOW, "rules.md.tmpl": f"{HOME}/rules.md"}
+TARGETS = {
+    "scan.yml.tmpl": WORKFLOW,
+    "bugs.md.tmpl": f"{HOME}/bugs.md",
+    "rules.md.tmpl": f"{HOME}/rules.md",
+    "security.md.tmpl": f"{HOME}/security.md",
+}
 SCRIPT = Path("scan_intake.py")
 EACH_RUN = """\
-A scan runs once a week, on GitHub. Each run uses some of the Claude plan below, \
-and some of the month's checks if the project is private.
+Three scans run once a week, on GitHub: for security, for packages and for bugs. The \
+first and the last use some of the Claude plan below each time. The one for packages \
+doesn't use it. All three use some of the month's checks if the project is private.
 """
 ASK = """
 Nothing was written. Show the person this, and wait. After their yes, run it again \
 with --agreed."""
 NEXT = f"""\
-Open a pull request with these files, and leave the merge to the person. The first \
-scan comes on the Monday after that. To stop it, delete {WORKFLOW} and {HOME}."""
+Open a pull request with these files, and leave the merge to the person. Ask them to \
+turn on Dependabot alerts in the repo's settings, under Advanced Security. The first \
+scans come on the Monday after that. To stop them, delete {WORKFLOW} and {HOME}."""
 
 
 def imported(script: Path) -> Iterator[Path]:
@@ -66,7 +73,7 @@ def files() -> dict[str, bytes]:
 
 
 def costs(page: Path, today: date) -> str:
-    """Say what the scan uses, in the words of the cost notes.
+    """Say what the scans use, in the words of the cost notes.
 
     Raises:
         CostError: A price can't be trusted.
@@ -81,9 +88,9 @@ def costs(page: Path, today: date) -> str:
 def main(
     argv: list[str] | None = None, page: Path = COSTS, today: date | None = None
 ) -> int:
-    """Say what the scan costs, or install it and say what comes next."""
+    """Say what the scans cost, or install them and say what comes next."""
     parser = argparse.ArgumentParser(
-        description="Put the scheduled scan in an app's repo."
+        description="Put the scheduled scans in an app's repo."
     )
     parser.add_argument("repo", type=Path)
     parser.add_argument(
@@ -104,7 +111,7 @@ def main(
         print(f"Nothing was installed: {error}", file=sys.stderr)
         return 1
     if not written:
-        print("The scan is already installed.")
+        print("The scans are already installed.")
         return 0
     print(*(f"Wrote {name}" for name in written), NEXT, sep="\n")
     return 0

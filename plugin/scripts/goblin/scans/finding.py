@@ -19,6 +19,9 @@ LONGEST_TEXT = 4000
 # A shorter line, like "else:", is in nearly every file and shows nothing.
 SHORTEST_CODE = 6
 
+# The worst comes first.
+SEVERITIES = ("critical", "high", "medium", "low")
+
 NO_ANSWER = "The scan left no answer that can be read, so nothing was filed."
 
 
@@ -36,6 +39,9 @@ class Finding:
     code: str
     problem: str
     fix: str
+    severity: str
+    # Someone could use it to get in, to see other people's data or to run up a bill.
+    hole: bool
 
     @property
     def fingerprint(self) -> str:
@@ -58,13 +64,18 @@ def read_answer(path: Path) -> list[Finding]:
         raise BadAnswerError(NO_ANSWER) from error
     if not all(getattr(each, name).strip() for each in findings for name in TEXTS):
         raise BadAnswerError(NO_ANSWER)
+    if not all(each.severity in SEVERITIES for each in findings):
+        raise BadAnswerError(NO_ANSWER)
     return findings
 
 
 def _read_finding(found: Any) -> Finding:
     """Read one finding, with each part as the kind it has to be."""
     texts = {name: str(found[name]) for name in TEXTS}
-    return Finding(line=int(found["line"]), **texts)
+    # Anything but a clear no counts as a hole, so a doubt never goes public.
+    hole = found["hole"] is not False
+    severity = str(found["severity"])
+    return Finding(line=int(found["line"]), severity=severity, hole=hole, **texts)
 
 
 def find_line(repo: Path, finding: Finding) -> int | None:
