@@ -51,7 +51,8 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
     ]
     fake.on("GET", TREE, Answer(body={"tree": tree}))
     fake.on("GET", TOP, Answer(body={"tree": []}))
-    put_file_on_github(fake, "IDEA.md", files.get("IDEA.md", ""))
+    for name in ("IDEA.md", "DECISIONS.md"):
+        put_file_on_github(fake, name, files.get(name, ""))
 
 
 def put_file_on_github(fake: FakeGitHub, name: str, text: str) -> None:

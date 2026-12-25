@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from goblin.approvals.store import mend
-from goblin.state.steps import Found, Step, name_the_step
+from goblin.state.steps import Found, Step, has_picks, name_the_step
 
 
 def _has(name: str) -> Callable[[Found], bool]:
@@ -21,8 +21,8 @@ def _has(name: str) -> Callable[[Found], bool]:
 # What shows that an app got past each yes. Nothing on GitHub shows that a
 # half-built app got its own two, for leaks and for the refactor.
 _PASSED: tuple[tuple[str, Callable[[Found], bool]], ...] = (
-    ("interview", lambda found: found.interview_done or "DECISIONS.md" in found.files),
-    ("decisions", _has("DECISIONS.md")),
+    ("interview", lambda found: found.interview_done or has_picks(found)),
+    ("decisions", has_picks),
     ("scope", _has("SCOPE.md")),
     ("setup", lambda found: found.has_repo and "SCOPE.md" in found.files),
     ("epic", lambda found: found.issues in ("open", "closed")),
