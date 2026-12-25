@@ -1,0 +1,37 @@
+name: Skill updates
+
+# Offers new versions of the shared skills to the repos on the owner's list, in one
+# pull request each. docs/skill-updates.md says how to make the key and replace it.
+"on":
+  schedule:
+    - cron: "11 10 * * 1"
+  workflow_dispatch:
+
+# Two runs at once could open two pull requests in the same repo.
+concurrency:
+  group: skill-updates
+
+permissions: {}
+
+jobs:
+  update:
+    name: Offer new skills to the listed repos
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The key lives here, and only the main branch may use it.
+    environment: skill-updates
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Offer them
+        env:
+          GH_TOKEN: ${{ secrets.SKILL_UPDATES_TOKEN }}
+          PYTHONPATH: plugin/scripts:scripts
+        run: python3 -m skill_updates.open_updates --send
