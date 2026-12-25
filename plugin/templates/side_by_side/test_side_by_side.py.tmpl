@@ -1,0 +1,229 @@
+"""Half of the people get a new version, and only totals are kept."""
+
+import asyncio
+import re
+from collections.abc import Callable
+
+import pytest
+from starlette.datastructures import Headers
+from starlette.responses import HTMLResponse, Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from __PACKAGE__.side_by_side import GOAL, PAGE, TEST, SideBySide
+
+OPENS = {"sec-fetch-dest": "document"}
+LINE = re.compile(r"side-by-side \S+ [0-9a-f]{8} (.*)\n")
+
+Pick = Callable[[str], None]
+
+
+def answer(
+    app: ASGIApp, asked: tuple[str, str], headers: dict[str, str]
+) -> tuple[Message, bytes]:
+    """Send one request, with no network, and return the start and the body."""
+    sent: list[Message] = []
+    method, path = asked
+    scope: Scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.4"},
+        "method": method,
+        "path": path,
+        "raw_path": path.encode(),
+        "root_path": "",
+        "query_string": b"",
+        "headers": [(name.encode(), it.encode()) for name, it in headers.items()],
+    }
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    async def talk() -> None:
+        await app(scope, receive, send)
+
+    asyncio.run(talk())
+    return sent[0], b"".join(message.get("body", b"") for message in sent)
+
+
+def page(text: str = '<html lang="en"><p>Hi</p></html>') -> HTMLResponse:
+    """Return a page that a browser could keep a copy of."""
+    return HTMLResponse(text, headers={"etag": "old"})
+
+
+def in_test(app: ASGIApp) -> SideBySide:
+    """Put an app in the test."""
+    return SideBySide(app, launched=True)
+
+
+def cookie_of(start: Message) -> str:
+    """Return the cookie that an answer sets, without its settings."""
+    return Headers(scope=start).get("set-cookie", "").partition(";")[0]
+
+
+def counted(capsys: pytest.CaptureFixture[str]) -> list[str]:
+    """Return the totals in the log, one line for each change."""
+    return LINE.findall(capsys.readouterr().out)
+
+
+@pytest.fixture(name="pick")
+def choose_version(monkeypatch: pytest.MonkeyPatch) -> Pick:
+    """Return a way to say which version comes up next."""
+
+    def pick(version: str) -> None:
+        monkeypatch.setattr("secrets.choice", lambda _: version)
+
+    return pick
+
+
+@pytest.mark.parametrize("version", ["a", "b"])
+def test_a_new_person_gets_one_version_and_is_counted(
+    version: str, pick: Pick, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The cookie holds the version, and nothing that tells who they are."""
+    pick(version)
+
+    start, body = answer(in_test(page()), ("GET", PAGE), OPENS)
+
+    mark = f'data-side-by-side="{version}"'
+    assert body.decode() == f'<html {mark} lang="en"><p>Hi</p></html>'
+    headers = Headers(scope=start)
+    assert headers["content-length"] == str(len(body))
+    assert headers["cache-control"] == "no-store"
+    assert "etag" not in headers
+    assert headers["set-cookie"] == (
+        f"side-by-side={TEST}.{version}; Max-Age=2419200; Path=/; HttpOnly; "
+        "SameSite=Lax; Secure"
+    )
+    (totals,) = counted(capsys)
+    assert f"saw-{version}=1" in totals
+    assert totals.count("=0") == 3
+
+
+@pytest.mark.parametrize("ending", ["", ".done"])
+def test_someone_who_comes_back_gets_the_same_version(
+    ending: str, pick: Pick, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """They aren't counted a second time."""
+    pick("a")
+    headers = {**OPENS, "cookie": f"x=1; side-by-side={TEST}.b{ending}"}
+
+    start, body = answer(in_test(page()), ("GET", PAGE), headers)
+
+    assert b'data-side-by-side="b"' in body
+    assert not cookie_of(start)
+    assert not counted(capsys)
+
+
+def test_doing_it_counts_once(pick: Pick, capsys: pytest.CaptureFixture[str]) -> None:
+    """The second booking of the same person says nothing about the design."""
+    pick("b")
+    app = in_test(page())
+    seen, _ = answer(app, ("GET", PAGE), OPENS)
+
+    done, _ = answer(app, GOAL, {"cookie": cookie_of(seen)})
+    again, _ = answer(app, GOAL, {"cookie": cookie_of(done)})
+
+    assert cookie_of(done) == f"side-by-side={TEST}.b.done"
+    assert not cookie_of(again)
+    assert counted(capsys) == [
+        "saw-a=0 did-a=0 saw-b=1 did-b=0",
+        "saw-a=0 did-a=0 saw-b=1 did-b=1",
+    ]
+
+
+def test_only_what_worked_counts(capsys: pytest.CaptureFixture[str]) -> None:
+    """Someone who got an error can still try again."""
+    mark = {"cookie": f"side-by-side={TEST}.a"}
+
+    failed, _ = answer(in_test(Response(status_code=400)), GOAL, mark)
+    moved, _ = answer(in_test(Response(status_code=303)), GOAL, mark)
+
+    assert not cookie_of(failed)
+    assert cookie_of(moved).endswith("a.done")
+    assert len(counted(capsys)) == 1
+
+
+@pytest.mark.parametrize("cookie", ["", "side-by-side=older.a", "side-by-side=b"])
+def test_someone_who_never_saw_the_page_doesnt_count(
+    cookie: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Neither does a cookie from another test, or one that somebody made up."""
+    assert not cookie_of(answer(in_test(page()), GOAL, {"cookie": cookie})[0])
+    assert not counted(capsys)
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"sec-fetch-dest": "empty"},
+        {**OPENS, "sec-purpose": "prefetch"},
+        {**OPENS, "sec-gpc": "1"},
+        {**OPENS, "dnt": "1", "cookie": f"side-by-side={TEST}.b"},
+    ],
+)
+def test_programs_and_private_browsers_get_the_page_as_it_was(
+    headers: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nobody is counted who isn't there, or who asked not to be."""
+    start, body = answer(in_test(page()), ("GET", PAGE), headers)
+
+    assert body == page().body
+    assert Headers(scope=start)["etag"] == "old"
+    assert not cookie_of(start)
+    assert not counted(capsys)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        page("<p>a piece of a page</p>"),
+        HTMLResponse("<html>Not found</html>", status_code=404),
+        Response("<html>", media_type="application/json"),
+    ],
+)
+def test_only_a_whole_page_is_part_of_the_test(
+    reply: Response, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Someone who saw an error didn't see either version."""
+    start, body = answer(in_test(reply), ("GET", PAGE), OPENS)
+
+    assert body == reply.body
+    assert not cookie_of(start)
+    assert not counted(capsys)
+
+
+def test_a_page_that_comes_in_pieces_still_gets_its_version(pick: Pick) -> None:
+    """The browser asks for a zipped one, and the server hears nothing of that."""
+    pick("b")
+    asked: list[bytes] = []
+
+    async def slow(scope: Scope, receive: Receive, send: Send) -> None:
+        del receive
+        asked.extend(name for name, _ in scope["headers"])
+        kind = [(b"content-type", b"text/html")]
+        await send({"type": "http.response.start", "status": 200, "headers": kind})
+        for piece, more in ((b"<ht", True), (b"ml>Hi", False)):
+            body = {"type": "http.response.body", "body": piece, "more_body": more}
+            await send(body)
+
+    headers = {**OPENS, "accept-encoding": "gzip", "if-none-match": "old"}
+    _, body = answer(in_test(slow), ("GET", PAGE), headers)
+
+    assert body == b'<html data-side-by-side="b">Hi'
+    assert asked == [b"sec-fetch-dest"]
+
+
+def test_nothing_happens_before_the_launch(capsys: pytest.CaptureFixture[str]) -> None:
+    """A test version has no real people to ask."""
+    app = SideBySide(page(), launched=False)
+
+    assert answer(app, ("GET", PAGE), OPENS)[1] == page().body
+    assert not counted(capsys)
+
+
+def test_two_starts_of_the_server_have_names_of_their_own() -> None:
+    """Without that, their totals couldn't be added up."""
+    assert in_test(page()).counts.start != in_test(page()).counts.start

@@ -15,8 +15,9 @@ from goblin.approvals.source import MESSAGE, ApprovalError, Yes, confirm
 from goblin.state.github_state import STATE_FILE
 from goblin.state.look import PLANNING_FOLDER
 
-# Every step that waits for a yes, and the files that yes always covers. The last
-# two belong to a half-built app. A step with no file here needs one named.
+# Every step that waits for a yes, and the files that yes always covers. The one
+# for a test with real people comes after the launch, and the last two belong to a
+# half-built app. A step with no file here needs one named.
 COVERS: dict[str, tuple[str, ...]] = {
     "interview": ("IDEA.md",),
     "decisions": ("DECISIONS.md",),
@@ -25,6 +26,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "epic": (),
     "design": ("DESIGN.md",),
     "launch": (),
+    "side-by-side": ("SIDE_BY_SIDE.md",),
     "leaks": (),
     "refactor": (),
 }
@@ -119,6 +121,33 @@ def check(
         )
     confirm(message, held)
     return sorted(shown)
+
+
+def was_shown(app: Path, step: str) -> bool:
+    """Say whether the person was shown a step's files as they are now."""
+    return _fits_now(app, step, WAITING, APPROVALS)
+
+
+def has_yes(app: Path, step: str) -> bool:
+    """Say whether a yes is on record for a step's files as they are now.
+
+    Only check() can tell that the person wrote it.
+    """
+    return _fits_now(app, step, APPROVALS)
+
+
+def _fits_now(app: Path, step: str, *kinds: str) -> bool:
+    """Say whether an entry of these kinds is about the files as they are now.
+
+    Raises:
+        ApprovalError: The app has no folder for its plan, or the state file is
+            damaged.
+        OSError: A file can't be read.
+    """
+    folder = _planning_folder(app)
+    state = _read_state(folder)
+    held = [state[kind][step] for kind in kinds if step in state[kind]]
+    return any(not _changed(folder, _shown(entry)) for entry in held)
 
 
 def mend(app: Path) -> frozenset[str] | None:

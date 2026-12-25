@@ -67,6 +67,8 @@ A number in square brackets, like `[fifteen or fifty?]`, sounds like another one
 > Every line they wrote, with this mark in front.
 ```
 
+Each later message about the idea gets a dated part of its own, below the last one. When it answers your questions, put `**App Goblin asked:**` above their words, with the questions under it in the same marks.
+
 ## 2. Ask about it
 
 If IDEA.md already has answers that wait for a yes, don't ask again. Go to part 3 with those.
@@ -129,4 +131,12 @@ That opens the next step. `--from` is where you read the yes, and only the chat 
 
 Then tell them in a sentence what comes next, the choices about how to build it, and that they can stop for today.
 
-**If you can't run code here,** write the lines yourself at the end of IDEA.md, under the heading `## Interview answers`, and only after their yes. That heading opens the next step.
+**If you can't run code here,** write the lines yourself at the end of IDEA.md, under the heading `## Interview answers`, and only after their yes. That heading opens the next step. Give each line an ID in this form, because the spec points to it:
+
+```markdown
+## Interview answers
+
+- **A1. Who it's for:** The salon's customers and staff.
+- **A2. What it must do first:** Book and cancel a time.
+- **A3. Where it runs:** A page that works on a phone. *(App Goblin's guess)*
+```

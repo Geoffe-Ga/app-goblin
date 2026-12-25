@@ -10,7 +10,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.5.2
+  version: 1.6.0
 ---
 
 # Scope Slider
@@ -53,6 +53,8 @@ Where one feature can't work or isn't safe without another, say so in its `needs
 Pick the unit that measures this work, measure what exists, and estimate the rest from it. Say in `basis` which numbers are measured. [references/schema.md](references/schema.md#choosing-the-unit) covers the units and the method.
 
 ### Step 5: Write and Build the Sheet
+
+**If you can't run code here,** let the user choose the sizes in the chat, as [sizing without code](references/without-code.md) says. It takes the place of steps 5 to 7.
 
 Write `<date>-<slug>.json` into the session's scratchpad directory if one is listed, otherwise into `${TMPDIR:-/tmp}/scope-slider/`. Follow [references/schema.md](references/schema.md) and copy the shape of [references/example-sheet.json](references/example-sheet.json).
 

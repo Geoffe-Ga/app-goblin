@@ -15,6 +15,14 @@ Not sure which step this is? Use the `start` skill first.
 
 Read `docs/goblin/IDEA.md` with the interview's answers in it, and `docs/goblin/DECISIONS.md`. The spec builds on both, and changes neither. If two of them disagree, ask the person which one holds.
 
+First see whether the decisions are theirs. Name the message that they answered in, which you can read yourself:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check decisions --folder path/to/the/app --message ID
+```
+
+If it exits with anything but 0, tell them why, show them `DECISIONS.md` and get their yes the way the `start` skill says.
+
 If `docs/goblin/spec.json` is there already, change that one. Never start over. One from an older version of this skill can lack parts that the script now asks for: fill in the ones it names, and leave the rest as it is.
 
 ## 2. Look up what you don't know
@@ -82,7 +90,7 @@ It names each answer and decision that no feature carries out. Give it a real pl
 
 Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
 
-**If you can't run code here,** give them `spec.json` as a file to keep, and list the features and their sizes in your reply. The page gets made from it later.
+**If you can't run code here,** give them `spec.json` as a file to keep, and no `SPEC.md`. [The page on that](references/without-code.md) says what to check yourself, and how they choose the scope. It takes the place of parts 7 and 8.
 
 ## 6. Attack the draft
 

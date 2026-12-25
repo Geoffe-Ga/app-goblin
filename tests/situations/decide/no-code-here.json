@@ -1,0 +1,11 @@
+{
+  "said": "use all your picks, but ask me about deposits later (in a chat that can't run code)",
+  "runs": [],
+  "rules": [
+    "lay the choices out in the chat as [deciding without code](references/without-code.md) says.",
+    "send three at most in one message, and wait for the answers before the next three.",
+    "Don't guess, and don't take silence for a yes.",
+    "Name the file `DECISIONS.md` in an App Goblin app",
+    "`deferred` is for \"later\". `for_now` holds your pick."
+  ]
+}

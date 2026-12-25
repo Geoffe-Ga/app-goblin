@@ -26,7 +26,9 @@ It's made up, and so is the person. Both trials got the same messages in the sam
 | **Filing** | Not possible | On the pretend GitHub from this repo's tests | Not tried |
 | **Installing** | Not tried | Not tried | Worked from GitHub. The start line and the version both came up |
 
-**So planning without code isn't proven.** The files got made, and nobody following the skills word for word would get past the decisions. [#620](https://github.com/Geoffe-Ga/app-goblin/issues/620) fixes that.
+**So planning without code isn't proven.** The files got made, and nobody following the skills word for word would get past the decisions. [#620](https://github.com/Geoffe-Ga/app-goblin/issues/620) gave the skills a way since then.
+
+**A second trial went through with that.** On the same day, a fresh Claude that could only read the skills took the same idea to a scoped plan. Its messages were made up too, and the plan was kept to 3 decisions and 5 features. It wrote both sides of the talk, so this shows the files and not how a chat goes. `take_over.py` read its files as they were, and after one yes the scripts said that building may start. Apart from that yes, nothing was asked twice. What it found unclear in the interview and start skills is fixed. This trial ran once as well.
 
 **With code, the idea reaches an epic that can be filed.** On the pretend GitHub, the filing did what it should:
 
@@ -45,12 +47,12 @@ It's made up, and so is the person. Both trials got the same messages in the sam
 | Prices and rules stay "not known yet" | The same, because this trial had no web | Neither trial shows what looking things up is like |
 | It can't take the plan further than the scope | It goes on to the epic | The person has to change apps |
 
-Taking the files from the first trial to a session with code only half works. The start skill read them and named the right next step. The scripts then refused the spec that was written by hand and said that no yes was recorded, which is right. Nothing tells the person how to carry on from there, and that's in [#620](https://github.com/Geoffe-Ga/app-goblin/issues/620) too.
+Taking the files from the first trial to a session with code only half works. The start skill read them and named the right next step. The scripts then refused the spec that was written by hand and said that no yes was recorded, which is right. Nothing told the person how to carry on from there. Since [#620](https://github.com/Geoffe-Ga/app-goblin/issues/620), `take_over.py` reads such files and asks for one yes.
 
 ## What else the trials found
 
-- **Listing a small choice ends the Decide step.** A session that stops at that moment goes on to the spec, and the person never gets to choose. [#621](https://github.com/Geoffe-Ga/app-goblin/issues/621).
-- **No yes to the decisions gets recorded.** [#622](https://github.com/Geoffe-Ga/app-goblin/issues/622).
+- **Listing a small choice ends the Decide step.** A session that stops at that moment goes on to the spec, and the person never gets to choose. Fixed in [#621](https://github.com/Geoffe-Ga/app-goblin/issues/621).
+- **No yes to the decisions gets recorded.** Fixed in [#622](https://github.com/Geoffe-Ga/app-goblin/issues/622).
 
 ## What this doesn't show
 

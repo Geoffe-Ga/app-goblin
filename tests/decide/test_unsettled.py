@@ -5,6 +5,7 @@ from pathlib import Path
 
 import decisions
 import pytest
+from goblin.decide.agreed import NOT_NAMED
 
 from tests.decide.salon import NOTE, SHEET, apply, block, page_of, saved
 
@@ -124,7 +125,7 @@ def test_an_answer_in_chat_settles_it(
     """Once they've chosen, the work starts and the page says so."""
     options = ["--decision", "payments", "--choice", "card", "--note", "From May"]
     assert settle(answered, *options) == 0
-    assert capsys.readouterr().out == "Settled. Payments: Card online\n"
+    assert capsys.readouterr().out == (f"Settled. Payments: Card online\n{NOT_NAMED}\n")
     page = page_of(answered).read_text(encoding="utf-8")
     assert "**Card online** (`payments`)\n\n> From May\n" in page
     assert "Not settled" not in page

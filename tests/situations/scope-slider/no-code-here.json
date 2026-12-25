@@ -1,0 +1,10 @@
+{
+  "said": "1 Lean, 2 Skeletal, the rest your picks (in a chat that can't run code)",
+  "runs": [],
+  "rules": [
+    "let the user choose the sizes in the chat, as [sizing without code](references/without-code.md) says.",
+    "send five at most in one message, and wait for the answers before the next five.",
+    "\"The rest your picks\" is a choice.",
+    "wait for their yes before anything gets built, cut or changed."
+  ]
+}
