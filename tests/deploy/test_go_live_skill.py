@@ -12,6 +12,7 @@ from goblin.deploy.prepare import Settings
 from goblin.state.steps import Found, name_the_step
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "go-live" / "SKILL.md"
+PAGES = SKILL.parent / "references"
 A_COMMIT = re.compile(r"\b[A-Z_]+_COMMIT\b")
 COMMAND = re.compile(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/(\w+)\.py" (.*)')
 
@@ -48,7 +49,8 @@ def test_every_command_is_one_the_scripts_take(text: str) -> None:
         "deploy": deploy.build_parser(),
         "cost_note": cost_note.build_parser(["railway"]),
     }
-    commands = COMMAND.findall(text)
+    pages = [page.read_text(encoding="utf-8") for page in PAGES.glob("*.md")]
+    commands = COMMAND.findall("\n".join([text, *pages]))
 
     assert {script for script, _ in commands} == {*parsers}
     for script, words in commands:
@@ -60,6 +62,13 @@ def test_the_example_of_a_server_is_one_the_script_takes(text: str) -> None:
     (example,) = re.findall(r"like `(\w+\.\w+:\w+)`", text)
 
     assert Settings("Salon", "example/salon", example)
+
+
+def test_every_page_the_skill_points_to_exists(text: str) -> None:
+    """A link that leads nowhere would leave out a rule."""
+    links = re.findall(r"\]\((references/[^)]+)\)", text)
+
+    assert {SKILL.parent / link for link in links} == {*PAGES.glob("*.md")}
 
 
 def test_the_cost_and_the_yes_come_before_railway(text: str) -> None:
