@@ -1,0 +1,100 @@
+"""The one way App Goblin sends a request to GitHub."""
+
+import json
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from http.client import HTTPException
+from typing import Any
+from urllib.parse import urlsplit
+
+API = "https://api.github.com"
+API_VERSION = "2022-11-28"
+TIMEOUT_SECONDS = 30
+BROKEN_CONNECTION = (OSError, HTTPException)
+
+
+class GitHubError(Exception):
+    """GitHub refused a request, or gave an answer that can't be used."""
+
+    def __init__(self, status: int | None, reason: str) -> None:
+        """Keep the status, which is None when no answer came at all."""
+        self.status = status
+        self.reason = reason
+        answered = f"answered {status}" if status else "gave no answer"
+        super().__init__(f"GitHub {answered}: {reason}")
+
+
+class _KeepKeyAtHome(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect, but never show the key to another server."""
+
+    def redirect_request(
+        self, req: urllib.request.Request, *details: Any, **named: Any
+    ) -> urllib.request.Request | None:
+        """Drop the key when the new address is on another server."""
+        following = super().redirect_request(req, *details, **named)
+        if following and _server(following) != _server(req):
+            following.remove_header("Authorization")
+        return following
+
+
+def _server(request: urllib.request.Request) -> tuple[str, str]:
+    """Return the part of an address that decides who receives a request."""
+    address = urlsplit(request.full_url)
+    return address.scheme, address.netloc
+
+
+def _reason(refusal: urllib.error.HTTPError) -> str:
+    """Find GitHub's own explanation in a refusal."""
+    try:
+        message = json.loads(refusal.read())["message"]
+    except (ValueError, KeyError, TypeError, *BROKEN_CONNECTION):
+        message = None
+    return message if isinstance(message, str) else "no reason given"
+
+
+@dataclass(frozen=True)
+class Client:
+    """Sends requests to GitHub with one key, which never shows when printed."""
+
+    key: str = field(repr=False)
+    api: str = API
+
+    def request(self, method: str, path: str, body: object = None) -> Any:
+        """Send one request and return the JSON in the answer.
+
+        Raises:
+            GitHubError: GitHub refused, didn't answer or didn't send JSON.
+        """
+        request = urllib.request.Request(
+            self.api + path,
+            data=None if body is None else json.dumps(body).encode(),
+            method=method,
+            headers={
+                "Authorization": f"Bearer {self.key}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "app-goblin",
+                "X-GitHub-Api-Version": API_VERSION,
+            },
+        )
+        status, raw = self._send(request)
+        if not raw:
+            return None
+        try:
+            return json.loads(raw)
+        except ValueError as error:
+            raise GitHubError(status, "not valid JSON") from error
+
+    def _send(self, request: urllib.request.Request) -> tuple[int, bytes]:
+        """Return the status and the bytes of a successful answer."""
+        opener = urllib.request.build_opener(_KeepKeyAtHome)
+        try:
+            with opener.open(request, timeout=TIMEOUT_SECONDS) as answer:
+                return answer.status, answer.read()
+        except urllib.error.HTTPError as error:
+            with error:
+                raise GitHubError(error.code, _reason(error)) from error
+        except BROKEN_CONNECTION as error:
+            cause = getattr(error, "reason", error)
+            raise GitHubError(None, str(cause)) from error
