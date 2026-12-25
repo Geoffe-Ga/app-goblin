@@ -152,7 +152,7 @@ def record(app: Path, text: str) -> Found:
     start, wanted = _read_start(json.loads(text)), _read_visits(json.loads(text), plan)
     code = read_app(app)
     _refuse_real_settings(code, start)
-    old = _read_old(app)
+    old = read_record(app)
     if old and (changes := _repeat(app, code, old)):
         raise BehaviorError("\n- ".join([CHANGED, *changes]))
     new: dict[str, Any] = {
@@ -167,7 +167,7 @@ def record(app: Path, text: str) -> Found:
     _refuse_real_keys(code, new)
     if changes := list(find_changes(app, new)):
         raise BehaviorError(NOT_FRESH.format(changes[0]))
-    _save(app, new)
+    write_record(app, new)
     return found
 
 
@@ -178,7 +178,7 @@ def check(app: Path) -> list[str]:
         BehaviorError: Nothing was written down yet, or real settings are in reach.
         CopyError: The copy didn't start, or the record is damaged.
     """
-    old = _read_old(app)
+    old = read_record(app)
     if not old:
         raise BehaviorError(NOTHING_YET)
     return _repeat(app, read_app(app), old)
@@ -400,13 +400,17 @@ def _by_turn(
     return named
 
 
-def _read_old(app: Path) -> dict[str, Any]:
+def read_record(app: Path) -> dict[str, Any]:
     """Return what was written down before, or nothing.
 
     Raises:
         BehaviorError: Files of the app's own are in that place.
     """
     folder = app / HOME
+    for name in (RECORD, CHECK):
+        # Writing to a link would write wherever it leads.
+        if (folder / name).is_symlink():
+            raise BehaviorError(IN_THE_WAY.format(HOME / name))
     there = [folder / name for name in (RECORD, CHECK) if (folder / name).exists()]
     if not there:
         return {}
@@ -414,21 +418,22 @@ def _read_old(app: Path) -> dict[str, Any]:
         old = json.loads((folder / RECORD).read_bytes())
         _read_start(old)
         _by_turn(old["visits"])
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         path = there[0].relative_to(app).as_posix()
         raise BehaviorError(IN_THE_WAY.format(path)) from error
     return dict(old)
 
 
-def _save(app: Path, new: Mapping[str, Any]) -> None:
-    """Write the visits, and the script that repeats them, into the app's tests."""
+def write_record(app: Path, new: Mapping[str, Any]) -> None:
+    """Write the visits, and the script that repeats them, into the app's tests.
+
+    Raises:
+        BehaviorError: Something else is in that place.
+        OSError: It can't be written.
+    """
     folder = app / HOME
     if not folder.resolve().is_relative_to(app.resolve()):
         raise BehaviorError(IN_THE_WAY.format(HOME))
-    for name in (RECORD, CHECK):
-        # Writing to a link would write wherever it leads.
-        if (folder / name).is_symlink():
-            raise BehaviorError(IN_THE_WAY.format(HOME / name))
     folder.mkdir(parents=True, exist_ok=True)
     text = json.dumps(new, indent=2, ensure_ascii=False)
     (folder / RECORD).write_text(f"{text}\n", encoding="utf-8")

@@ -82,7 +82,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" add-checks --app path/t
 
 - **`--install`** is what a fresh computer needs before a copy can start. Give it once for each command.
 - **`--also`** is a check that the app has already. Run it here first, and leave it out while it fails: write down that it does, and fix it after the leaks.
-- **`--main-branch`** names the branch that people use, when it isn't `main`.
+- **`--main-branch`** names the branch that people use, when the script asks for it.
 
 **Nothing that's there is replaced.** The checks get a file of their own, with a number in its name when that one is taken. If the app has a reviewer already, it stays and the script says so.
 
@@ -101,8 +101,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" plant --app path/to/the
 4. Ask GitHub, with the whole commit of each branch:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" prove-checks OWNER/REPO --planted COMMIT --clean COMMIT
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" prove-checks OWNER/REPO --title "Goblin checks" --planted COMMIT --clean COMMIT
 ```
+
+`--title` is the name that `add-checks` printed. It can have a number at the end.
 
 5. Once it says that the gate runs, close the draft without merging it, and delete its branch.
 

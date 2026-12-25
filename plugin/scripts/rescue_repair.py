@@ -49,9 +49,11 @@ from goblin.rescue.checks.result import Leak
 from goblin.rescue.files import read_app
 from goblin.rescue.repair import behavior, closing, ledger
 from goblin.rescue.repair.add_checks import (
+    NAME,
     Checks,
     ChecksError,
     add_checks,
+    find_main,
     plant,
     prove_checks,
 )
@@ -70,6 +72,7 @@ INSIDE = (
 )
 SAME = "The app does what it did before."
 DIFFERENT = "The app does something else than before:"
+ADDED = 'The checks are in {}. GitHub calls them "{}".'
 REVIEWER = "The reviewer's files, which work once they're on the main branch:"
 NO_REVIEWER = "The reviewer wasn't added, and nothing of it was written: {}."
 NEEDS_BOTH = (
@@ -145,7 +148,7 @@ def run_add_checks(options: argparse.Namespace) -> str:
     """Put the checks and the reviewer next to what the app has."""
     checks = Checks(
         app_name=options.app_name,
-        main_branch=options.main_branch,
+        main_branch=options.main_branch or find_main(options.app),
         python=options.python,
         install=tuple(options.install),
         run=tuple(options.also),
@@ -153,16 +156,18 @@ def run_add_checks(options: argparse.Namespace) -> str:
     prove_backup(options.backup)
     name, title = add_checks(options.app, checks)
     try:
-        review = Settings(options.app_name, title, options.main_branch)
+        review = Settings(options.app_name, title, checks.main_branch)
         written = install(options.app, review)
     except CannotInstallError as error:
-        return f"The checks are in {name}.\n{NO_REVIEWER.format(error)}"
-    return "\n".join([f"The checks are in {name}.", REVIEWER, *written])
+        written = [NO_REVIEWER.format(error)]
+    else:
+        written.insert(0, REVIEWER)
+    return "\n".join([ADDED.format(name, title), *written])
 
 
 def run_plant(options: argparse.Namespace) -> str:
     """Plant a check that has to fail."""
-    return plant(options.app, options.main_branch)
+    return plant(options.app, options.main_branch or find_main(options.app))
 
 
 def run_prove_checks(options: argparse.Namespace) -> str:
@@ -171,7 +176,9 @@ def run_prove_checks(options: argparse.Namespace) -> str:
     if not key:
         raise NotReadyError(NO_KEY)
     client = Client(key, options.api)
-    return prove_checks(client, options.repo, options.planted, options.clean)
+    return prove_checks(
+        client, options.repo, options.title, options.planted, options.clean
+    )
 
 
 def run_agree(options: argparse.Namespace) -> str:
@@ -225,7 +232,7 @@ def run_begin(options: argparse.Namespace) -> str:
     leak = ledger.find_agreed(options.folder, options.number, options.yes)
     prove_backup(options.backup)
     job = Job(options.app, options.folder, options.number)
-    return closing.begin(job, leak, options.main_branch)
+    return closing.begin(job, leak, options.main_branch or find_main(options.app))
 
 
 def run_finish(options: argparse.Namespace) -> str:
@@ -253,7 +260,7 @@ OPTIONS: dict[str, dict[str, Any]] = {
         "metavar": "ID",
         "help": "the message that said yes to the list, which you read in chat",
     },
-    "--main-branch": {"default": "main", "help": "the branch that people use"},
+    "--main-branch": {"help": "the branch that people use, if git doesn't know it"},
 }
 
 
@@ -277,6 +284,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_command(commands, "plant", run_plant, ("--app",), ("--main-branch",))
     proving = add_command(commands, "prove-checks", run_prove_checks)
     proving.add_argument("repo", type=repo_name, help="owner/name")
+    proving.add_argument("--title", default=NAME, help="what add-checks called them")
     for name in ("--planted", "--clean"):
         proving.add_argument(name, type=full_commit, required=True, help="a commit")
     agreeing = add_command(commands, "agree", run_agree, ("--folder", "--yes"))
