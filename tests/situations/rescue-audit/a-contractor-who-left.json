@@ -16,7 +16,7 @@
     }
   ],
   "leaves": {
-    "waiting/docs/goblin/MAP.md": "# What this app is made of\n\nThis comes from reading the code. Nothing in the app was changed, and nothing was\ntried on a live site. Keys are listed by name and place, never with their value.\n\n## Repos\n\nNo repo. This folder isn't tied to one.\n\n## Live sites\n\nNo address of its own in the code.\n\n## Databases\n\n- salon1234.supabase.co: src/client.js, line 1\n\n## Keys\n\n- SUPABASE_KEY: src/client.js, line 2\n\n## Packages\n\n- JavaScript: @supabase/supabase-js\n\n## Outside services\n\n- Supabase: src/client.js, line 2; package.json; src/client.js, line 1\n\n## Not looked at\n\n- The history. This folder came without one\n"
+    "waiting/docs/goblin/MAP.md": "# What this app is made of\n\nThis comes from reading the code. Nothing in the app was changed, and nothing was\ntried on a live site. Keys are listed by name and place, never with their value.\n\nIt doesn't say which keys or tables are exposed. That takes a check of its own.\n\n## Repos\n\nNo repo. This folder isn't tied to one.\n\n## Live sites\n\nNo address of its own in the code.\n\n## Databases\n\n- salon1234.supabase.co: src/client.js, line 1\n\n## Keys\n\n- SUPABASE_KEY: src/client.js, line 2\n\n## Packages\n\n- JavaScript: @supabase/supabase-js\n\n## Outside services\n\n- Supabase: src/client.js, line 2; package.json; src/client.js, line 1\n\n## Not looked at\n\n- The history. This folder came without one\n"
   },
   "rules": [
     "Leave out what they've already told you.",

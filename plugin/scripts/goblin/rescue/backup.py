@@ -29,6 +29,7 @@ from goblin.rescue.backup_report import (
     Counted,
     Held,
     Report,
+    read_contents,
     write_report,
 )
 from goblin.rescue.files import Place, read_app
@@ -79,7 +80,9 @@ class Wanted:
 
 def name_file(text: str) -> tuple[str, Path]:
     """Read a file's place, with its table in front or not, like members=export.csv."""
-    if match := NAMED.fullmatch(text):
+    match = NAMED.fullmatch(text)
+    # A file can have that sign in its own name.
+    if match and not Path(text).exists():
         table, path = match[1], Path(match[2])
         return f"{table}{path.suffix}", path
     return Path(text).name, Path(text)
@@ -145,7 +148,7 @@ def restore(backup: Path, empty: Path) -> Contents:
         raise BackupError(f"{empty} isn't empty. Restore into a new folder.")
     try:
         with zipfile.ZipFile(backup) as packed:
-            contents = Contents(**json.loads(packed.read(CONTENTS)))
+            contents = read_contents(packed.read(CONTENTS))
             for path, (kind, holds) in contents.held.items():
                 _put_back(packed, empty, path, kind, holds)
     except DAMAGE as error:

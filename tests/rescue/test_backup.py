@@ -79,6 +79,13 @@ def change(kept: Path, name: str, text: bytes | None) -> None:
                 packed.writestr(each, content)
 
 
+def reword(kept: Path, **parts: object) -> None:
+    """Rewrite some parts of what a backup says about itself."""
+    with zipfile.ZipFile(kept) as packed:
+        contents = json.loads(packed.read("backup.json"))
+    change(kept, "backup.json", json.dumps(contents | parts).encode())
+
+
 def test_the_whole_app_comes_back(app: Path, kept: Path, tmp_path: Path) -> None:
     """Every byte, and a history that git can read."""
     empty = tmp_path / "empty"
@@ -171,6 +178,17 @@ def test_a_table_can_be_named_in_front_of_its_file(tmp_path: Path) -> None:
     assert name_file(str(export)) == (export.name, export)
 
 
+def test_a_file_with_the_sign_in_its_own_name_is_used_as_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It's there, so nobody meant a table."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "export=2026.csv").write_text("id\n", encoding="utf-8")
+
+    assert name_file("export=2026.csv") == ("export=2026.csv", Path("export=2026.csv"))
+    assert name_file("export=2027.csv") == ("export.csv", Path("2027.csv"))
+
+
 def test_a_name_that_nothing_has_cant_be_left_out(app: Path, tmp_path: Path) -> None:
     """A slip there would leave out nothing, and look settled."""
     refused = refusal(Wanted(app, without=("paymets",)), tmp_path / "x.zip")
@@ -207,10 +225,7 @@ def test_the_fingerprint_covers_the_whole_file(tmp_path: Path) -> None:
 
 def test_other_rows_than_before_arent_proof(kept: Path) -> None:
     """The count is checked again from what came back."""
-    with zipfile.ZipFile(kept) as packed:
-        contents = json.loads(packed.read("backup.json"))
-    contents["rows"]["data/members.csv"] = {"members": 4}
-    change(kept, "backup.json", json.dumps(contents).encode())
+    reword(kept, rows={"data/members.csv": {"members": 4}})
 
     report = prove(kept)
 
@@ -228,8 +243,20 @@ def test_other_rows_than_before_arent_proof(kept: Path) -> None:
         lambda path: change(path, "backup.json", b"{"),
         lambda path: change(path, "backup.json", b"[]"),
         lambda path: change(path, "backup.json", b'{"held": {}}'),
+        lambda path: reword(path, held=[]),
+        lambda path: reword(path, held={"app": ["folder"]}),
+        lambda path: reword(path, held={"app": ["folder", 1]}),
+        lambda path: reword(path, rows=[]),
+        lambda path: reword(path, rows={"data/members.csv": 3}),
+        lambda path: reword(path, rows={"data/members.csv": {"members": "3"}}),
+        lambda path: reword(path, missing="members"),
+        lambda path: reword(path, without=[1]),
     ],
-    ids=["cut", "empty", "gone", "no list", "bad list", "wrong list", "short list"],
+    ids=[
+        *("cut", "empty", "gone", "no list", "bad list", "wrong list", "short list"),
+        *("held", "short pair", "wrong pair", "rows", "count", "word for a count"),
+        *("missing", "without"),
+    ],
 )
 def test_a_damaged_backup_says_so(
     kept: Path, damage: Callable[[Path], None], capsys: Printed
@@ -249,8 +276,9 @@ def test_a_flipped_bit_is_noticed(kept: Path) -> None:
     with zipfile.ZipFile(kept) as packed:
         entry = packed.getinfo("app/src/App.tsx")
     held = bytearray(kept.read_bytes())
-    # Past the entry's own heading and name, and well inside its words.
-    held[entry.header_offset + 100] ^= 0xFF
+    # The heading is 30 bytes and the name, and this is halfway through the rest.
+    start = entry.header_offset + 30 + len(entry.filename)
+    held[start + entry.compress_size // 2] ^= 0xFF
     kept.write_bytes(held)
 
     with pytest.raises(BackupError, match="is damaged"):
