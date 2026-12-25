@@ -127,8 +127,9 @@ def test_the_kit_comes_first_on_the_page() -> None:
     assert held["keep"][-1] == "The app sounds calm, dry."
     assert '.w[data-font=brand]{--fh:"Rubik", system-ui' in page
     assert ".w[data-shape=brand] .pad{gap:16px;padding-inline:16px}" in page
-    assert page.count('<link rel="stylesheet"') == 2
+    assert page.count('<link rel="stylesheet"') == 3
     assert 'css2?family=Rubik">' in page
+    assert 'css2?family=Rubik:wght@700">' in page
     (dark,) = (
         look["colors"]
         for look in looks(page)["looks"]
@@ -168,6 +169,43 @@ def test_a_kit_reads_back_as_it_was_written(tmp_path: Path) -> None:
     (tmp_path / "kit.json").write_text(write_kit(kit), encoding="utf-8")
 
     assert read_kit(tmp_path / "kit.json") == kit
+
+
+@pytest.mark.parametrize("kind", kinds())
+def test_the_brand_comes_first_wherever_the_kit_has_a_say(kind: str) -> None:
+    """A starting point without one of these questions would drop part of it."""
+    page = build_page(kind, "Our app", kit=make_kit(YELLOW, headings="Rubik"))
+    held = re.search(r'id="questions">(.*?)</script>', page, re.DOTALL)
+    assert held
+    first = {
+        question["id"]: question["options"][0]["name"]
+        for question in json.loads(held[1])["questions"]
+    }
+
+    assert first["color"] == "Your brand"
+    assert first["font"] == "Your letters"
+    assert first["shape"] == "Your buttons"
+
+
+def test_letters_for_the_words_alone_ask_for_no_weight() -> None:
+    """The weight in the kit is about the headings."""
+    page = build_page("shop", "Our app", kit=make_kit(YELLOW, words="Karla"))
+
+    assert 'css2?family=Karla">' in page
+    assert ":wght@700" not in page
+
+
+def test_a_folder_that_is_not_there_is_named(
+    tmp_path: Path, app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Python's own words for it help nobody."""
+    assert start(tmp_path / "elsewhere") == 1
+    assert "docs/goblin isn't there. Check the path" in capsys.readouterr().err
+
+    start(app)
+    given = ["tokens", "--folder", str(app), "--css", str(app / "static/tokens.css")]
+    assert design.main(given) == 1
+    assert "static isn't there. Check the path" in capsys.readouterr().err
 
 
 def test_a_second_start_keeps_what_was_changed(app: Path) -> None:
