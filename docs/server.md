@@ -41,6 +41,7 @@ Railway builds the `Dockerfile` it finds in the repo. The rest is set on the ser
 |---|---|---|
 | Healthcheck path | `/health` | A broken build never replaces a working one |
 | Watch paths | `/app_goblin/**`, `/requirements.txt`, `/Dockerfile` | A change to the plugin doesn't restart the server |
+| `APP_GOBLIN_BEHIND_EDGE` variable | `1` | Callers are told apart by the address that Railway's edge writes. Leave it out anywhere without such an edge, because callers could then make addresses up |
 | Replicas | 1 | The limit on calls is counted in one process's memory |
 
 There's no settings file in the repo. Railway has retired `railway.toml`: new services can't use it, and it stops being read on January 1, 2027.

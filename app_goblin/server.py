@@ -5,6 +5,7 @@ stored questions and no log of what a caller sent.
 """
 
 import logging
+import os
 import time
 import types
 from collections.abc import Callable
@@ -31,6 +32,9 @@ logging.getLogger("mcp").setLevel(logging.ERROR)
 
 # Questions are a few hundred bytes. The library would accept 4 MB.
 MAX_REQUEST_BYTES = 64 * 1024
+
+# Set to 1 where an edge like Railway's writes the caller's address itself.
+BEHIND_EDGE = "APP_GOBLIN_BEHIND_EDGE"
 
 READ_ONLY = ToolAnnotations(
     read_only_hint=True,
@@ -76,20 +80,23 @@ def make_tool(answer: Callable[..., Any], title: str) -> Tool:
     return tool
 
 
-def caller_of(request: Request[State] | None) -> str:
+def caller_of(request: Request[State] | None, *, behind_edge: bool) -> str:
     """Tell callers apart by their network address.
 
-    Railway's edge puts the address in X-Real-IP. Everyone who asks through
-    claude.ai may share a few of Anthropic's addresses, so a busy minute there
-    can slow somebody else down. The plugin works without an answer.
+    Railway's edge puts the address in X-Real-IP. Without an edge, anyone can
+    write that header, so the connection's own address counts instead.
+
+    Everyone who asks through claude.ai may share a few of Anthropic's
+    addresses, so a busy minute there can slow somebody else down. The plugin
+    works without an answer.
     """
     if request is None:
         return "unknown"
     direct = request.client.host if request.client else "unknown"
-    return request.headers.get("x-real-ip", direct)
+    return request.headers.get("x-real-ip", direct) if behind_edge else direct
 
 
-def slow_down(limit: RateLimit) -> ServerMiddleware[Any]:
+def slow_down(limit: RateLimit, *, behind_edge: bool) -> ServerMiddleware[Any]:
     """Answer a flood of tool calls with a wait, before any work is done."""
 
     async def check(
@@ -97,7 +104,7 @@ def slow_down(limit: RateLimit) -> ServerMiddleware[Any]:
     ) -> HandlerResult:
         if ctx.method != "tools/call":
             return await call_next(ctx)
-        wait = limit.seconds_to_wait(caller_of(ctx.request))
+        wait = limit.seconds_to_wait(caller_of(ctx.request, behind_edge=behind_edge))
         if not wait:
             return await call_next(ctx)
         text = f"Slow down: too many calls in a minute. Free in {wait} seconds."
@@ -110,6 +117,7 @@ def slow_down(limit: RateLimit) -> ServerMiddleware[Any]:
 
 def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
     """Build the web app: the tools at /mcp and a health check at /health."""
+    behind_edge = os.environ.get(BEHIND_EDGE) == "1"
     server = MCPServer(
         "App Goblin",
         version=__version__,
@@ -118,7 +126,7 @@ def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
             make_tool(current_version, "Current version"),
             make_tool(next_step, "Next step"),
         ],
-        middleware=[slow_down(RateLimit(clock=clock))],
+        middleware=[slow_down(RateLimit(clock=clock), behind_edge=behind_edge)],
     )
     server.custom_route("/health", methods=["GET"])(health)
     # Stateless, so any copy of the server can answer and none remembers a caller.
