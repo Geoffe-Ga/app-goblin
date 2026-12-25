@@ -16,7 +16,7 @@ description: >-
   record it as an ADR).
 metadata:
   author: Geoff
-  version: 1.0.5
+  version: 1.1.0
 ---
 
 # Decide
@@ -45,7 +45,15 @@ The build script rejects anything that isn't a plain color, a font stack, a Goog
 
 ### Step 3: Write the Sheet JSON
 
-Write `<date>-<slug>.json` into the session's scratchpad directory if one is listed, otherwise into `${TMPDIR:-/tmp}/decide/`. Follow [references/schema.md](references/schema.md). The bar for each decision:
+Give the sheet the `id` `<date>-<slug>` and save it as `<id>.json`. Save it where it lasts, because the answers only make sense beside it and the user may want to reopen it. Use the first of these that fits:
+
+1. `docs/goblin/decisions/`, when the project has a `docs/goblin/` folder.
+2. `docs/decisions/` in the project's repo.
+3. With no project folder, the session's scratchpad directory if one is listed, otherwise `${TMPDIR:-/tmp}/decide/`. Tell the user that this copy won't last, and give them the file if you can.
+
+A sheet in a repo can be read by everyone who can read the repo, so keep secrets and private names out of it.
+
+Follow [references/schema.md](references/schema.md). The bar for each decision:
 
 - **Summary:** what's being decided, why now, and what it unblocks.
 - **Options:** 2–4 real alternatives, each labeled in a few words with a one-line summary and up to three pros and cons. Don't add "Other" or "Later", because the page provides both.
@@ -60,12 +68,12 @@ Keep the same sheet `id` when you revise a sheet the user has already started, s
 ### Step 4: Build
 
 ```bash
-python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <sheet>.json
+python3 -I "${CLAUDE_SKILL_DIR}/scripts/build.py" <id>.json --out <scratchpad>/<id>.html
 ```
 
 (`CLAUDE_SKILL_DIR` is this skill's own folder. If it wasn't filled in for you, use the folder that holds this file. The script is standard-library only and resolves its template relative to itself.)
 
-It prints the output path, or lists every problem and exits 1. Fix them all and rebuild. Don't edit the generated HTML by hand: change the JSON (or the template, for a real template bug) and rebuild.
+The page can always be built again, so keep it out of the repo. The script prints the output path, or lists every problem and exits 1. Fix them all and rebuild. Don't edit the generated HTML by hand: change the JSON (or the template, for a real template bug) and rebuild.
 
 ### Step 5: Publish and Hand Off
 
@@ -78,13 +86,19 @@ Then tell the user in a sentence or two: work through the sheet, press **Copy fo
 
 A pasted block starts with `<!-- decide-answers sheet=<id> -->` and ends with a fenced `json` block. **The JSON is authoritative.** The numbered list above it is for humans.
 
+If `${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py` exists (App Goblin ships it), save the pasted block to a file exactly as it came and run this first. It records every answer in `docs/goblin/DECISIONS.md`, so in step 4 only the ADRs are left. It refuses a damaged block and names the line. Read what it prints, because some of it may need you to ask:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.py" apply --folder <project> --block <file>
+```
+
 1. Re-read the sheet JSON with that `id` (Step 3's location) so you have the full options and analysis. If you can't find it, work from the block's labels and say so.
 2. Read each answer:
    - `decided`: the chosen option id(s). `__other` means the user's own approach, given in `other`. If it's ambiguous, ask one focused question about it rather than guessing.
    - `deferred` (`__defer`) or `open`: not decided. Don't build anything that depends on it, and list it as still open.
    - `notes`: constraints and conditions. They bind as firmly as the choice itself.
 3. Play the result back as a compact table: decision, choice, and the notes that matter.
-4. Record it. Architectural choices become ADRs (use `architectural-decisions`). Product choices update the relevant project doc or its open-questions list. Then continue the work the user originally asked for, now unblocked. State any assumption in one line instead of asking.
+4. Record it, and commit the sheet with the record. Architectural choices become ADRs (use `architectural-decisions`). Product choices update the relevant project doc or its open-questions list. Then continue the work the user originally asked for, now unblocked. State any assumption in one line instead of asking.
 
 ## Examples
 
@@ -94,7 +108,7 @@ User: "/decide how should we ship offline support?"
 
 1. Context sweep finds an ADR that already settled the storage engine, so that fork is dropped. Three real decisions remain: sync strategy, conflict policy (only matters if sync is two-way), and which screens work offline first.
 2. `DESIGN.md` exists at the root: its accent, ink, and paper colors map onto `theme.light`; it has no dark palette, so a dark one is derived from the same accent.
-3. The JSON goes to the scratchpad as `2026-11-18-offline-support.json` with `id` `2026-11-18-offline-support`; `build.py` reports one problem (a trade-off row missing a cell for one option), which is fixed and rebuilt.
+3. The JSON goes to `docs/decisions/2026-11-18-offline-support.json` with `id` `2026-11-18-offline-support`; `build.py` reports one problem (a trade-off row missing a cell for one option), which is fixed and rebuilt.
 4. The HTML is published as an artifact; the reply is two sentences telling the user to work through it and paste **Copy for Claude** back.
 
 ### Example 2: Applying pasted answers
@@ -108,6 +122,10 @@ Play back a three-row table, record the sync choice as an ADR via `architectural
 User: "/decide should this helper be called `parse_row` or `parse_line`?" There is no fork worth a sheet: answer in a sentence and don't build one.
 
 ## Troubleshooting
+
+### The user wants to reopen an old sheet
+
+Build the page again from the saved JSON, and change nothing in it. In the browser they used before, their answers are still there. Anywhere else, they paste the block they copied, or the saved answers if the project keeps them, into **Restore answers**.
 
 ### The build rejects a theme value
 
