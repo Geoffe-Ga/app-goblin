@@ -71,7 +71,7 @@ class SideBySide:
             version = mark[1] if mark else secrets.choice("ab")
             answer = _Page(send, self.counts, version, is_new=mark is None)
             await self.app(_ask_for_all(scope), receive, answer)
-        elif mark and not mark[2] and (scope["method"], scope["path"]) == GOAL:
+        elif mark and not mark[2] and does_the_job(scope):
             await self.app(scope, receive, _Goal(send, self.counts, mark[1]))
         else:
             await self.app(scope, receive, send)
@@ -94,6 +94,7 @@ class _Page:
     async def __call__(self, message: Message) -> None:
         """Hold a page until it's whole, and let everything else through."""
         if message["type"] == "http.response.start":
+            message.setdefault("headers", [])
             kind = Headers(scope=message).get("content-type", "")
             if message["status"] == 200 and kind.startswith("text/html"):
                 self.start = message
@@ -135,6 +136,7 @@ class _Goal:
     async def __call__(self, message: Message) -> None:
         """Look at how the answer starts, and pass everything on."""
         if message["type"] == "http.response.start" and message["status"] < 400:
+            message.setdefault("headers", [])
             cookie = write_cookie(self.version + DONE)
             MutableHeaders(scope=message).append("set-cookie", cookie)
             self.counts.add(f"did-{self.version}")
@@ -153,6 +155,13 @@ def opens_the_page(scope: Scope) -> bool:
         and headers.get("sec-fetch-dest") == "document"
         and "sec-purpose" not in headers
     )
+
+
+def does_the_job(scope: Scope) -> bool:
+    """Say whether a request is what the test is about. A slash at the end is fine."""
+    method, path = GOAL
+    asked = str(scope["method"]), str(scope["path"]).rstrip("/")
+    return asked == (method, path.rstrip("/"))
 
 
 def asks_for_privacy(scope: Scope) -> bool:
