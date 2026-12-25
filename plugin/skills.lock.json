@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "da70bbc443e94453da4c10ddfe8653951dbccad7",
+  "commit": "295857c748453a030084c873be73486fcce39c38",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -28,9 +28,9 @@
       "scripts/build.py": "ff5c385a22ee66067827217915a948ab64790c9694e9f7cbc8df5462e0ddb8be"
     },
     "decide-design": {
-      "SKILL.md": "164ff9b7895303885b96cce7bf3115842485eae22bab6319f7787b9937966d29",
-      "assets/example-sample-book.html": "376669bccff67ca589d7f9cc6ca9c996c0bdc44f645dace660626c7b96c52d40",
-      "references/page-architecture.md": "976d74bfe1add7ff0c634e937790dd90afaa40133de83c9d5d91e706faabf665"
+      "SKILL.md": "bf9b852639d47ef368551278db6b4c7052f8bd7d31f7c19f36378ed038ca6522",
+      "assets/example-sample-book.html": "1b8b84b68be6f206d1c6d969059ea712331692e73bd7e8d077c81246e0e63fa7",
+      "references/page-architecture.md": "9dae9133b4b9cc3ccb66e6259e53d178a875c12bb6e936078acc355ce2281a10"
     },
     "file-naming-conventions": {
       "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
