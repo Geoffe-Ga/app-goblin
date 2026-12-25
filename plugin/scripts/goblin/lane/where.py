@@ -48,7 +48,9 @@ THEN = {
 }
 
 
-def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
+def look(
+    client: Client, repo: str, epic: int | None = None, message: str | None = None
+) -> dict[str, Any]:
     """Return the lane's step, why it's that one, and what to do.
 
     An open pull request comes before anything new.
@@ -57,12 +59,14 @@ def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
         client: Sends the requests.
         repo: The repo as owner/name.
         epic: Take the next issue from this epic only.
+        message: The person's yes to the epic, which the caller read in chat. Without
+            it, every risky change waits for them.
 
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
     if builds := find_builds(client, repo):
-        return look_at_pull(client, repo, builds[0])
+        return look_at_pull(client, repo, builds[0], message)
     answer = picker.pick(client, repo, epic)
     if answer["why"] == picker.PAUSED:
         return _say("paused", answer["why"])
@@ -79,14 +83,16 @@ def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
     return _say(step, answer["why"], **found)
 
 
-def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, Any]:
+def look_at_pull(
+    client: Client, repo: str, build: dict[str, Any], message: str | None = None
+) -> dict[str, Any]:
     """Return the step that one open pull request is on.
 
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
     number = build["number"]
-    answer = decide(client, repo, number)
+    answer = decide(client, repo, number, message=message)
     pull = read_pull(client, repo, number)
     checks, review = _read_states(client, repo, answer["commit"])
     threads = list_threads(client, repo, number)
