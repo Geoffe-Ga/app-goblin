@@ -70,17 +70,14 @@ def _read_default(held: dict[str, Any]) -> Default:
     Raises:
         TypeError: A part is missing, or isn't made of words.
     """
-    whole: dict[str, Any] = held | {"matters_for": tuple(held["matters_for"])}
-    default = Default(**whole)
-    parts = {each.name: getattr(default, each.name) for each in fields(default)}
-    names = [*parts.pop("matters_for")]
-    again = parts.pop("ask_again")
-    if not isinstance(again, dict):
-        raise TypeError(again)
+    parts = {**held}
+    names, again = parts.pop("matters_for"), parts.pop("ask_again")
+    if not (isinstance(names, list) and isinstance(again, dict)):
+        raise TypeError(names, again)
     words = [*names, *again, *again.values(), *parts.values()]
     if not all(isinstance(each, str) for each in words):
         raise TypeError(words)
-    return default
+    return Default(**parts, matters_for=tuple(names), ask_again=again)
 
 
 def check_whole(default: Default) -> None:

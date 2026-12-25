@@ -16,6 +16,10 @@ NOT_KNOWN = "an anchor, a tag or another rare mark"
 NOT_CLOSED = "a quote or a bracket that never closes"
 ODD_QUOTE = "a quoted text that can't be read"
 
+# In a folded text, a line break reads as a space. This is a kind of space that no
+# YAML file may hold, so each line can still be counted.
+FOLD = "\v"
+
 DOUBLE = r'"(?:[^"\\]|\\.)*"'
 SINGLE = r"'(?:[^']|'')*'"
 KEY = re.compile(
@@ -44,6 +48,11 @@ class Scalar:
 
     text: str
     line: int
+
+    def line_at(self, place: int) -> int:
+        """Return the line that holds one character of the text."""
+        before = self.text[:place]
+        return self.line + before.count("\n") + before.count(FOLD)
 
 
 @dataclass(frozen=True)
@@ -263,7 +272,7 @@ class Reader:
         ):
             self.at += 1
         taken = self.lines[start : self.at]
-        text = (" " if folded else "\n").join(line.strip() for line in taken)
+        text = (FOLD if folded else "\n").join(line.strip() for line in taken)
         return Scalar(text.rstrip(), start + 1)
 
     def gather(self, rest: str, ends: re.Pattern[str]) -> tuple[str, int]:

@@ -16,62 +16,50 @@ TIE = "Tie it to their app"
 MOST_WORDS = 70
 
 
-@pytest.fixture(name="app")
-def make_app(tmp_path: Path) -> Path:
-    """Make an app that has a planning folder and nothing in it."""
-    (tmp_path / "docs" / "goblin").mkdir(parents=True)
-    return tmp_path
-
-
-@pytest.fixture(name="record")
-def record_path(app: Path) -> Path:
-    """Return where the app's record goes."""
-    return app / "docs" / "goblin" / RECORD_FILE
-
-
 def title(told: str) -> str:
-    """Return the title of the idea that was printed."""
-    return told.partition("\n")[0].removeprefix("# ")
+    """Return the title of the only idea that was printed."""
+    (found,) = re.findall(r"^# (.*)$", told, re.MULTILINE)
+    return str(found)
 
 
 def test_a_stop_gets_its_first_idea(app: Path) -> None:
     """It says what the idea is and how to make it theirs."""
     first = read_ideas("scope")[0]
 
-    told = next_idea.next_idea(app, "scope")
+    told = next_idea.write_stop(app, "scope")
 
     assert title(told) == first.title
-    assert told.count("\n# ") == 0
     assert first.words in told
     assert told.endswith("with their app in them.")
 
 
 def test_a_corrected_stop_gets_no_second_idea(app: Path) -> None:
     """A correction shows the same stop again, and one idea is enough for it."""
-    next_idea.next_idea(app, "scope")
+    next_idea.write_stop(app, "scope")
 
-    assert next_idea.next_idea(app, "scope") == next_idea.NOTHING
-    assert next_idea.next_idea(app, "scope") == next_idea.NOTHING
+    again = [next_idea.write_stop(app, "scope") for _ in range(2)]
+
+    assert all(told.endswith(next_idea.NOTHING) for told in again)
 
 
 def test_the_same_idea_is_never_taught_twice(app: Path) -> None:
     """Coming back to a stop brings a new idea, until there's none left."""
-    told = [next_idea.next_idea(app, stop) for stop in ("scope", "epic") * 3]
-    ideas = [title(each) for each in told if each != next_idea.NOTHING]
+    told = [next_idea.write_stop(app, stop) for stop in ("scope", "epic") * 3]
+    ideas = [title(each) for each in told if not each.endswith(next_idea.NOTHING)]
 
     assert ideas == [
         each.title
         for pair in zip(read_ideas("scope"), read_ideas("epic"), strict=True)
         for each in pair
     ]
-    assert told[-2:] == [next_idea.NOTHING] * 2
+    assert all(each.endswith(next_idea.NOTHING) for each in told[-2:])
 
 
 def test_the_record_holds_the_ideas_and_nothing_about_the_person(
     app: Path, record: Path
 ) -> None:
     """Nobody is scored, so there's no date, count or grade to find."""
-    next_idea.next_idea(app, "design")
+    next_idea.write_stop(app, "design")
 
     (idea,) = read_ideas("design")
     assert json.loads(record.read_bytes()) == {
@@ -84,7 +72,7 @@ def test_what_else_the_record_holds_stays(app: Path, record: Path) -> None:
     """A newer version of App Goblin can keep more in it."""
     record.write_text('{"later": 1}', encoding="utf-8")
 
-    next_idea.next_idea(app, "design")
+    next_idea.write_stop(app, "design")
 
     assert json.loads(record.read_bytes())["later"] == 1
 
