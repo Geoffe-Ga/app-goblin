@@ -139,6 +139,30 @@ def test_no_pick_is_left_out_of_a_new_look(
     )
 
 
+def test_says_when_a_pick_lost_its_words(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nobody could build it, and "nobody asked for it" would be wrong."""
+    pick(app, PASTED)
+    page = planning(app, "DESIGN.md")
+    text = page.read_text(encoding="utf-8")
+    page.write_text(
+        text.replace("   #6b2d5c for links.\n", "5. Paper: Today (unchanged)\n"),
+        encoding="utf-8",
+    )
+    assert write(app) == 0
+    plan_look(app, ["design:typeface", "design:home-layout", "design:second-color"])
+
+    assert write(app) == 1
+    assert capsys.readouterr().err.endswith(
+        "\n- The pick for Second color has no words under it in DESIGN.md. Put them "
+        "back from the block that the person pasted.\n"
+    )
+
+    pick(app, PASTED, "2027-03-01")
+    assert write(app) == 0
+
+
 def test_a_second_round_leaves_the_first_ones_issues_alone(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
