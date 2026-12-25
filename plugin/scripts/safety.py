@@ -156,7 +156,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="PLACE",
         help="a place that the person says is no secret, or is replaced: commit, "
-        "file and line, like 1a2b3c4:app.py:3, or 1a2b3c4^:app.py:3 for a removed one",
+        "file and line, like 1a2b3c4:app.py:3, or 1a2b3c4^:app.py:3 for a removed one. "
+        "Add #2 for number 2 on that line. Put it in single quotes",
     )
     secrets.set_defaults(run=run_secrets)
 
