@@ -5,6 +5,7 @@
     brand   say what a logo or a site tells about a brand, and what to ask
     kit     start the brand's kit from its main color
     tokens  write the kit out as the style sheet that the app uses
+    raw     find colors that a reskin writes out where a token belongs
     check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
 
@@ -34,9 +35,11 @@ from goblin.design.kit import (
 from goblin.design.page import PageError, read_page
 from goblin.design.partners import WHITE, find_uses
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
+from goblin.design.raw import RawError, explain, read_change, read_issue
 from goblin.design.starters import StarterError, build_page, kinds
 from goblin.design.suggest import SuggestError, describe_fits, suggest
 from goblin.safety.quote import quote
+from goblin.safety.secrets import GitError
 from goblin.state.look import PLANNING_FOLDER
 
 PASSED = (
@@ -51,6 +54,11 @@ STARTED = (
 KIT_NEXT = (
     "Fill in the voice with the person: how it sounds, what it says and what it never "
     "says. Then write the tokens."
+)
+ONLY_TOKENS = "Every color in it comes from the kit."
+USE_TOKENS = (
+    "A color that's written out stays behind when the kit changes. Use the token, or "
+    "add the color to the kit first."
 )
 NOT_OURS = "{} holds something else. Pick another file for the tokens."
 SHARED = "the files they shared"
@@ -90,6 +98,14 @@ def build_parser() -> argparse.ArgumentParser:
     tokens.add_argument("--folder", type=Path, required=True, help="the app's folder")
     tokens.add_argument("--css", type=Path, required=True, help="the file to write")
     tokens.set_defaults(run=save_tokens)
+    raw = commands.add_parser("raw", help="find colors that should be tokens")
+    raw.add_argument("--folder", type=Path, required=True, help="the app's folder")
+    what = raw.add_mutually_exclusive_group()
+    what.add_argument(
+        "--base", default="origin/main", help="check what this branch adds to it"
+    )
+    what.add_argument("--issue", type=Path, help="check the text of an issue instead")
+    raw.set_defaults(run=find_raw_colors)
     check = commands.add_parser("check", help="measure every sample on a page")
     check.add_argument("page", type=Path, help="the page, as an HTML file")
     check.set_defaults(run=check_samples)
@@ -180,6 +196,21 @@ def save_tokens(options: argparse.Namespace) -> int:
     return 0
 
 
+def find_raw_colors(options: argparse.Namespace) -> int:
+    """Name each color that a reskin writes out, and the token to use."""
+    kit = read_kit(kit_file(options.folder))
+    found = (
+        read_issue(options.issue.read_text(encoding="utf-8"))
+        if options.issue
+        else read_change(options.folder, options.base)
+    )
+    if problems := [explain(raw, kit) for raw in found]:
+        print(*problems, USE_TOKENS, sep="\n", file=sys.stderr)
+        return 1
+    print(ONLY_TOKENS)
+    return 0
+
+
 def check_samples(options: argparse.Namespace) -> int:
     """Name every sample that can't be read or pressed."""
     problems = find_problems(read_page(options.page.read_text(encoding="utf-8")))
@@ -207,9 +238,11 @@ def main(argv: list[str] | None = None) -> int:
         code: int = options.run(options)
     except (
         BrandError,
+        GitError,
         KitError,
         PageError,
         PicksError,
+        RawError,
         StarterError,
         SuggestError,
         OSError,

@@ -46,6 +46,7 @@ COLORS = (
 TINTS = {"paper": 0.04, "surface": 0.0, "wash": 0.2, "panel": 0.11, "brand-soft": 0.45}
 DARK_TINTS = TINTS | {"paper": 0.06, "surface": 0.12, "panel": 0.17}
 NIGHT = "#101010"
+NO_KIT = "{} isn't there. Start a kit first, with the kit command."
 FONT = re.compile(r"[A-Za-z0-9][A-Za-z0-9 -]{0,39}")
 FALLBACK = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 MADE = "/* Made from docs/goblin/kit.json. Change that file, then make this again. */"
@@ -101,6 +102,8 @@ def read_kit(path: Path) -> Kit:
     """
     try:
         return check_kit(Kit(**json.loads(path.read_text(encoding="utf-8"))))
+    except FileNotFoundError as error:
+        raise KitError(NO_KIT.format(path)) from error
     except (ValueError, TypeError, KeyError, AttributeError) as error:
         raise KitError(f"{path} is damaged: {error!r}") from error
 
