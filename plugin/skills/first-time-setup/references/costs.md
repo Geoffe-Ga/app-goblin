@@ -12,6 +12,7 @@ Get the prices from the script. It knows the day each one was read, and refuses 
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show claude
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show github-checks
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show railway
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show database
 ```
 
 Say each in a line or two, with its price and the day it was read:
@@ -19,6 +20,7 @@ Say each in a line or two, with its price and the day it was read:
 - **To build:** the Claude plan. If you could run the script, they have one already, so don't present it as something to buy.
 - **To check a private project:** GitHub runs the app's tests on every change, and calls that checks. Say how much it gives them each month, and that checks stop when it's used up unless they've added a card. On a public project they're free.
 - **To keep the app awake for real people:** Railway, and only once the app goes live. On its free plan the app sleeps.
+- **To remember what people save:** a database, on the same Railway bill. Most apps need one.
 
 Then say that nothing is bought here. Show the whole note, with how to stop paying, just before a step that costs something. For `github-checks` that's when they choose a private repo.
 

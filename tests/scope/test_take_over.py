@@ -229,7 +229,12 @@ def test_an_answer_later_on_keeps_the_yes(
     ("name", "old", "new", "problem"),
     [
         ("DECISIONS.md", "): Postgres", "): SQLite file", "Ask which one they mean."),
-        ("spec.json", '"database"', '"A5"', "No feature carries out 2026-12-24-salon"),
+        (
+            "spec.json",
+            '"A5", "database"',
+            '"A5"',
+            "No feature carries out 2026-12-24-salon",
+        ),
         ("spec.json", '"newcomer": []', '"newcomer": 1', "newcomer"),
         ("spec.json", ',\n    "newcomer": []', "", "Nobody has looked yet for: "),
         (

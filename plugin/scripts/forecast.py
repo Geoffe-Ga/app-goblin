@@ -1,7 +1,7 @@
 """Learn from finished epics what the next one is likely to take.
 
     record OWNER/REPO EPIC   save what a finished epic took, as numbers only
-    show --folder APP        say how long each size of an app's features may take
+    show --folder APP        say what each size of an app's features may take and cost
 
 The numbers go in the person's private repo with the list of their apps. Saving the
 same epic again changes nothing. APP is the app's repo, or the folder where its
@@ -14,15 +14,19 @@ import argparse
 import json
 import os
 import sys
+from datetime import UTC, date, datetime
 from pathlib import Path
 
+from cost_note import COSTS, CostError, Note, find_old, read_notes
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_command, number
 from goblin.github.repo import find_cause
+from goblin.scope.costs import ADDS, Price, Prices, read_price
 from goblin.scope.forecast import find_pace
-from goblin.scope.forecast_page import write_forecast
+from goblin.scope.forecast_page import Basis, write_forecast
 from goblin.scope.history import read_history, record
 from goblin.spec.data import SpecError, read_spec
+from goblin.spec.uses import HOSTING, USES
 from goblin.status.registry import ListOutOfReachError
 
 
@@ -35,7 +39,7 @@ def run_record(client: Client, options: argparse.Namespace) -> str:
 
 
 def run_show(client: Client, options: argparse.Namespace) -> str:
-    """Say how long each size may take."""
+    """Say how long each size may take, and what it adds to the bill."""
     spec = read_spec(options.folder)
     unread = ""
     try:
@@ -43,8 +47,30 @@ def run_show(client: Client, options: argparse.Namespace) -> str:
     except ListOutOfReachError as error:
         # Someone's first app has no list yet, and that's no mistake.
         history, unread = (), str(error)
-    page = write_forecast(options.folder, spec, find_pace(history), len(history))
-    return "\n\n".join(filter(None, [page, unread]))
+    prices, no_prices = find_prices(datetime.now(UTC).date())
+    basis = Basis(find_pace(history), len(history), prices, no_prices)
+    return "\n\n".join(
+        filter(None, [write_forecast(options.folder, spec, basis), unread])
+    )
+
+
+def find_prices(today: date, costs: Path = COSTS) -> tuple[Prices | None, str]:
+    """Return the price of each thing an app runs on, or None and the reason."""
+    notes = read_notes(costs.read_text(encoding="utf-8"))
+    try:
+        needed = {step: notes[step] for step in (HOSTING, *USES)}
+    except KeyError as error:
+        raise CostError(f"costs.md has no note about {error}.") from error
+    if old := [each for note in needed.values() for each in find_old(note, today)]:
+        return None, "\n".join(["There's no forecast of the costs.", *old])
+    return {step: _read_price(note) for step, note in needed.items()}, ""
+
+
+def _read_price(note: Note) -> Price:
+    """Return what a note says about each month."""
+    # costs.md puts the page with the price itself first.
+    source = f"{note.sources[0].address} ({note.sources[0].day})"
+    return read_price(note.name, note.parts.get(ADDS, ""), source)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -57,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
         commands, "record", run_record, "save what a finished epic took"
     )
     recording.add_argument("epic", type=number, help="the epic's number on GitHub")
-    showing = commands.add_parser("show", help="say how long each size may take")
+    showing = commands.add_parser("show", help="say what each size may take")
     showing.add_argument(
         "--folder", type=Path, required=True, help="the app's repo or folder"
     )
@@ -77,7 +103,7 @@ def main(arguments: list[str] | None = None, api: str = API) -> int:
     except HelperError as error:
         print(error, file=sys.stderr)
         return error.exit_code
-    except (SpecError, OSError) as error:
+    except (SpecError, CostError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
