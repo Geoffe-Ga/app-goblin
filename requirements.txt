@@ -1,2 +1,3 @@
 # Runtime dependencies
-# Add your production dependencies here
+# The MCP server. The plugin's own scripts use only the standard library.
+mcp>=2.3.0,<3.0.0
