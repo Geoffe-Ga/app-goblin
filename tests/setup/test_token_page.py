@@ -94,6 +94,16 @@ def test_the_reviewer_skill_leads_here_and_has_no_second_way() -> None:
     assert "--try-again" in skill
 
 
+def test_a_token_that_has_to_be_replaced_leads_to_the_skill() -> None:
+    """Claude picks a skill by its description alone."""
+    skill = (SKILLS / "connect-reviewer" / "SKILL.md").read_text(encoding="utf-8")
+    [_, head, _] = skill.split("---\n", 2)
+
+    assert re.search(
+        r"^description: .*review token .* saved or replaced", head, re.MULTILINE
+    )
+
+
 def test_a_renewed_token_is_judged_by_its_own_review() -> None:
     """Last year's review passed with last year's token."""
     skill = (SKILLS / "connect-reviewer" / "SKILL.md").read_text(encoding="utf-8")
