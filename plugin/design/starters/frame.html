@@ -170,7 +170,7 @@ function spec(){
   if(note)text+=`   My note: ${note}\n`;
  });
  if(state.overall.trim())text+=`\nAlso: ${state.overall.trim()}\n`;
- return text+`\nKeep while building:\n${[...PAGE.keep,`Smallest height of what people press: ${list(picks,'sizes','px')}.`].map(k=>`- ${k}\n`).join('')}`;
+ return text+`\nKeep while building:\n${[...PAGE.keep,`Smallest height of what people press: ${list(picks,'sizes','px')}.`].map(k=>`- ${k}\n`).join('')}\nEnd of my picks.\n`;
 }
 
 function render(){
