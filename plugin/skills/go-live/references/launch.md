@@ -68,6 +68,12 @@ It looks at the app, the backup, the privacy page and the advice once more, and 
 
 Then give them the link, and say what happens next: they use it, and what's wrong becomes issues.
 
+End that message with one line about App Goblin itself:
+
+> Was anything about building this confusing? You can [tell App Goblin's makers](https://github.com/Geoffe-Ga/app-goblin/issues/new). Everybody can read it there, so leave out anything private.
+
+They write it themselves. Never file it for them, and never send anything about their app.
+
 ## 6. Mark the day
 
 A first live app is worth showing. Offer a page they can share, with the link, what the app does and what they decided:

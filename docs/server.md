@@ -13,7 +13,15 @@ Its address is in [`plugin/.mcp.json`](../plugin/.mcp.json) and nowhere else, so
 
 ## What it keeps
 
-Nothing. There's no sign-in, no database and no access log. To limit how fast one caller can ask, it holds network addresses in memory. It drops each one at the next call after a quiet minute, and all of them when it stops.
+By default, nothing. There's no sign-in and no access log. To limit how fast one caller can ask, it holds network addresses in memory. It drops each one at the next call after a quiet minute, and all of them when it stops.
+
+If the owner turns counting on, it also keeps how often each tool was called: a tool, a version, a day and a number. [The privacy page](privacy.md) says what that means for people. `APP_GOBLIN_COUNTS` names the file, and without it nothing is counted. A line goes away at the first call after 365 days.
+
+To read the counts, run this where the server runs:
+
+```bash
+python -m app_goblin.counts
+```
 
 ## Run it on your computer
 
@@ -45,6 +53,14 @@ Railway builds the `Dockerfile` it finds in the repo. The rest is set on the ser
 | Watch paths | `/app_goblin/**`, `/requirements.txt`, `/Dockerfile` | A change to the plugin doesn't restart the server |
 | `APP_GOBLIN_BEHIND_EDGE` variable | `1` | Callers are told apart by the address that Railway's edge writes. Leave it out anywhere without such an edge, because callers could then make addresses up |
 | Replicas | 1 | The limit on calls is counted in one process's memory |
+
+To count calls there, the service also needs these three. Leave out all of them to keep nothing:
+
+| Setting | Value | Why |
+|---|---|---|
+| A volume | Mounted at `/data` | Without one, the counts go away with each new version |
+| `APP_GOBLIN_COUNTS` variable | `/data/calls.db` | Turns counting on |
+| `RAILWAY_RUN_UID` variable | `0` | Railway gives a volume to the root user, so the server has to run as root to write to it |
 
 There's no settings file in the repo. Railway has retired `railway.toml`: new services can't use it, and it stops being read on January 1, 2027.
 

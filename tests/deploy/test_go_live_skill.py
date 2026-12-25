@@ -100,3 +100,16 @@ def test_the_cost_and_the_yes_come_before_railway(text: str) -> None:
     ]
 
     assert places == sorted(places)
+
+
+def test_a_build_ends_with_one_link_for_feedback() -> None:
+    """It comes once, after the launch, and warns that everybody can read it."""
+    text = (PAGES / "launch.md").read_text(encoding="utf-8")
+    link = "https://github.com/Geoffe-Ga/app-goblin/issues/new"
+    _, opening, after = text.partition(". Open it\n")
+    closing, _, rest = after.partition("\n## ")
+
+    assert opening
+    assert closing.count(link) == 1
+    assert "Everybody can read it there" in closing
+    assert link not in rest
