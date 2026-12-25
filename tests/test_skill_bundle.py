@@ -1,7 +1,9 @@
 """The plugin's skills are copied from one pinned commit of their source."""
 
+import errno
 import hashlib
 import json
+import os
 import subprocess  # nosec B404 - runs git on repos made here
 from pathlib import Path
 from typing import Any
@@ -253,6 +255,72 @@ def test_refuses_a_link(
 
     assert sync_skills.main(["--add", "beta", "--commit", linked], root=app) == 1
     assert "beta/link is a link" in capsys.readouterr().err
+    assert snapshot(app) == first
+
+
+def test_refuses_a_submodule_by_its_name(
+    app: Path, source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A submodule holds no files of its own, so there's nothing to copy."""
+    entry = f"160000,{git(source, 'rev-parse', 'HEAD')},.claude/skills/beta/kit"
+    git(source, "update-index", "--add", "--cacheinfo", entry)
+    git(source, "commit", "--quiet", "--message", "x")
+    linked = git(source, "rev-parse", "HEAD")
+
+    assert sync_skills.main(["--add", "beta", "--commit", linked], root=app) == 1
+    assert "beta/kit is a submodule" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("address", ["ssh://git@example.invalid/x", "ext::true"])
+def test_fetches_only_over_https_or_from_here(
+    app: Path, capsys: pytest.CaptureFixture[str], address: str
+) -> None:
+    """An address in a changed lock can't make git start another program."""
+    lock = read_lock(app) | {"source": address}
+    write(app / "plugin" / "skills.lock.json", json.dumps(lock).encode())
+
+    assert sync_skills.main([], root=app) == 1
+    assert "not allowed" in capsys.readouterr().err
+
+
+def test_explains_a_computer_without_git(
+    app: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The person reads one line, never a traceback."""
+    monkeypatch.setenv("PATH", "")
+
+    assert sync_skills.main([], root=app) == 1
+    assert capsys.readouterr().err.startswith("Can't run git: ")
+
+
+def test_explains_a_read_that_fails(tmp_path: Path) -> None:
+    """Any git step that fails says which one it was."""
+    with pytest.raises(sync_skills.SyncError, match=r"^git ls-tree failed: "):
+        sync_skills.read_skill(tmp_path, "HEAD", "alpha")
+
+
+def test_a_failed_write_keeps_the_old_copy(
+    app: Path,
+    source: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A full disk halfway through leaves the skill as it was, with no litter."""
+    sync_skills.main(["--add", "alpha"], root=app)
+    write(source / ".claude" / "skills" / "alpha" / "SKILL.md", b"newer")
+    newer = commit(source)
+    first = snapshot(app)
+    write_bytes = Path.write_bytes
+
+    def fill_the_disk(path: Path, content: bytes) -> int:
+        if path.name == "run.sh":
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        return write_bytes(path, content)
+
+    monkeypatch.setattr(Path, "write_bytes", fill_the_disk)
+
+    assert sync_skills.main(["--commit", newer], root=app) == 1
+    assert os.strerror(errno.ENOSPC) in capsys.readouterr().err
     assert snapshot(app) == first
 
 
