@@ -34,6 +34,7 @@ NO_START = (
 SETUP = f"How a copy of the app starts, or who the made-up people are, in {VISITS}"
 GONE = "{}, which was taken out or moved behind a later one"
 OTHER_ANSWER = "{}, which has another answer now"
+TAKEN_OUT = "{}, which was taken out"
 LOST = "{}, which lost lines that were there before"
 TOUCHED = "This changes tests of what the app does today, so it waits for the person:"
 ASK = (
@@ -76,9 +77,12 @@ def look(app: Path, main_branch: str) -> Kept:
     except (GitError, ValueError) as error:
         raise BehaviorError(NO_START.format(HOME, main_branch)) from error
     now = read_record(app) or {"visits": []}
+    touched = [*_compare_visits(before, now), *_find_touched(app, base)]
+    # Without a visit there's nothing to repeat, and what was taken out says it all.
+    changes = check(app) if now["visits"] or not touched else []
     return Kept(
-        [*_compare_visits(before, now), *_find_touched(app, base)],
-        check(app),
+        touched,
+        changes,
         len(now["visits"]) - len(before["visits"]),
     )
 
@@ -132,10 +136,16 @@ def _name(visit: Mapping[str, Any]) -> str:
 
 def _find_touched(app: Path, base: str) -> Iterator[str]:
     """Name each test file that lost a line, committed or not."""
-    listed = git(app, "diff", "--numstat", "--no-renames", "--relative", "-z", base)
-    for entry in filter(None, listed.split("\0")):
+    compare = ("diff", "--no-renames", "--relative", "-z")
+    gone = git(app, *compare, "--name-only", "--diff-filter=D", base).split("\0")
+    for entry in filter(None, git(app, *compare, "--numstat", base).split("\0")):
         _, lost, name = entry.split("\t", 2)
-        if name == VISITS or not TESTS.fullmatch(name) or lost == "0":
+        if name == VISITS or not TESTS.fullmatch(name):
+            continue
+        if name in gone:
+            yield TAKEN_OUT.format(Place(name))
+            continue
+        if lost == "0":
             continue
         # A newer App Goblin brings a newer script for the visits.
         if name != SCRIPT or not _is_ours(app / name):

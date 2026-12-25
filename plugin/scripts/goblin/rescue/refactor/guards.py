@@ -95,6 +95,11 @@ def _find_guards(copy: Path, spot: Spot, record: Mapping[str, Any]) -> list[str]
         path.write_bytes(whole)
 
 
+def can_break(spot: Spot, text: str) -> bool:
+    """Say whether a function can be broken on purpose, so that trying means a lot."""
+    return _break(spot, text) is not None
+
+
 def _break(spot: Spot, text: str) -> str | None:
     """Return a file's text with one function broken, or None if that can't be done."""
     ending = PurePosixPath(spot.path).suffix.lower()
@@ -105,10 +110,14 @@ def _break(spot: Spot, text: str) -> str | None:
     if ending != PYTHON:
         return f"{before} {BREAKS[ending]} {after}"
     line = before.rpartition("\n")[2]
+    if line.strip():
+        # Its code is on the line of its "def". A second copy of that would mend it.
+        return None
     broken = f"{before}{BREAKS[ending]}\n{line}{after}"
     try:
         ast.parse(broken)
     except SyntaxError:
+        # Its first line belongs to what's above, like a function with a decorator.
         return None
     return broken
 

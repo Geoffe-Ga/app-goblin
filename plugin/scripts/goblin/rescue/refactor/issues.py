@@ -10,7 +10,7 @@ from goblin.gate.change import ChangedFile
 from goblin.gate.risk import find_risks
 from goblin.rescue.files import Place
 from goblin.rescue.refactor.guards import Spot
-from goblin.rescue.refactor.measure import EASY, Function
+from goblin.rescue.refactor.measure import EASY, OUTSIDE, Function
 from goblin.rescue.repair.behavior import HOME
 from goblin.rescue.repair.replay import RECORD
 
@@ -73,6 +73,20 @@ TEST_LIMITS = f"""\
 stop and tell the person.
 - Nothing in `{VISITS}` is changed or taken out."""
 
+TRIED = f"""\
+A copy of the app had it broken on purpose, and no visit in `{VISITS}` pointed at it: \
+each one went as before, or the copy didn't even start."""
+NOT_TRIED = f"""\
+Nothing here could break it on purpose, so nobody knows whether a visit in `{VISITS}` \
+goes through it. Break it by hand first, and make the visits. If one fails already, \
+say which one, and this issue is done."""
+FAILS = """\
+Put an error in the first line of the function, and the new test fails. Take it out \
+again, and it passes."""
+OUTSIDE_FAILS = """\
+Change what one part of that code does, and the new test fails. Change it back, and it \
+passes."""
+
 
 @dataclass(frozen=True)
 class Step:
@@ -84,8 +98,14 @@ class Step:
     of: int
 
 
-def write_test(name: str, spot: Spot) -> dict[str, Any]:
-    """Return the issue that has a function watched before it's touched."""
+def write_test(name: str, spot: Spot, was_tried: bool) -> dict[str, Any]:
+    """Return the issue that has a function watched before it's touched.
+
+    Args:
+        name: The issue's ID.
+        spot: The function.
+        was_tried: Whether a copy of the app had it broken on purpose.
+    """
     function, path = spot.function, _quote(spot.path)
     return {
         "id": name,
@@ -99,14 +119,12 @@ def write_test(name: str, spot: Spot) -> dict[str, Any]:
         "role": ROLE,
         "goal": f"A test fails when {_call(function)} in {path} breaks.",
         "context": f"It starts at line {function.line} and has {function.ways} ways "
-        f"through it. It was broken on purpose in a copy of the app, and every visit "
-        f"in `{VISITS}` went as before.\n\nIf a request can reach it, add a visit "
-        "there, with the `rescue-repair` skill. If it only runs on the page or on a "
-        "phone, write a test with the tool that the app has for that. Cover what "
-        "people do with it most, and what it says when something is wrong.",
+        f"through it. {TRIED if was_tried else NOT_TRIED}\n\nIf a request can reach "
+        "it, add a visit there, with the `rescue-repair` skill. If it only runs on the "
+        "page or on a phone, write a test with the tool that the app has for that. "
+        "Cover what people do with it most, and what it says when something is wrong.",
         "format": TEST_FORMAT,
-        "examples": "Put an error in the first line of the function, and the new test "
-        "fails. Take it out again, and it passes.",
+        "examples": OUTSIDE_FAILS if function.name == OUTSIDE else FAILS,
         "limits": TEST_LIMITS,
     }
 

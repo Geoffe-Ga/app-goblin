@@ -32,6 +32,15 @@ def test_each_choice_adds_a_way(body: str, ways: int) -> None:
     assert ways_of("app.py", f"def go(a, b):\n    {body}\n") == {"go": ways, OUTSIDE: 1}
 
 
+def test_the_first_line_of_code_is_found_after_any_letter() -> None:
+    """Python counts the bytes before it, and an é takes two of them."""
+    text = 'NAME = "é"\ndef go(a="éé"): return a\n'
+
+    go = measure({"app.py": text}).files["app.py"][0]
+
+    assert go.body == text.index("return")
+
+
 def test_a_function_inside_another_counts_by_itself() -> None:
     """Otherwise its choices would count twice."""
     text = (

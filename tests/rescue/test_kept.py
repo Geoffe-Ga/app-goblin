@@ -160,6 +160,7 @@ def test_any_other_test_that_loses_a_line_waits_too(
     (club / name).unlink()
     if name == UNIT:
         assert check(club) == 4
+        assert f"- {name}, which was taken out\n" in capsys.readouterr().err
 
 
 def test_a_newer_script_for_the_visits_is_no_change_of_a_test(club: Path) -> None:
@@ -246,5 +247,22 @@ def test_a_record_that_was_deleted_waits_for_the_person(
     (club / RECORD).unlink()
     (club / "tests/behavior/check_behavior.py").unlink()
 
-    assert check(club) == 1
-    assert "Nothing was written down yet" in capsys.readouterr().err
+    assert check(club) == 4
+    said = capsys.readouterr().err
+    assert "- a stranger: GET /one, which was taken out or moved behind" in said
+    assert "- tests/behavior/check_behavior.py, which was taken out\n" in said
+
+
+def test_an_empty_test_that_was_deleted_waits_too(
+    club: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It lost no line, and somebody put it there."""
+    git(club, "switch", "--quiet", "main")
+    (club / "tests/unit/__init__.py").write_text("", encoding="utf-8")
+    commit(club, "Add an empty one")
+    git(club, "switch", "--quiet", "--create", "lane/9")
+    (club / "tests/unit/__init__.py").unlink()
+
+    assert check(club) == 4
+    said = f"{WAITS}- tests/unit/__init__.py, which was taken out\n"
+    assert capsys.readouterr().err.startswith(said)

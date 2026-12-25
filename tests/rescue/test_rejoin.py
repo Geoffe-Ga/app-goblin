@@ -277,6 +277,25 @@ def test_a_clean_up_goes_on_at_its_next_issue(
     assert where(fake, capsys)["step"] == "Open pull request"
 
 
+def test_a_clean_up_whose_epic_is_still_open_goes_back_to_the_drain(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every issue in it is closed, and somebody still has to hand it over."""
+    put_on_github(fake, {})
+    fake.on("GET", TREE, Answer(body=CODE))
+    epic = {"labels": [*CLEANING["labels"], {"name": "epic"}], "state": "open"}
+    child = CLEANING | {"state": "closed", "number": 2}
+    put_issues_on_github(
+        fake, [CLEANING | epic | {"sub_issues_summary": {"total": 1}}, child]
+    )
+    set_pages(fake, "/repos/o/r/issues/1/sub_issues", [child])
+
+    step = where(fake, capsys)
+
+    assert step["where"] == "https://github.com/o/r/issues/1"
+    assert step["skill"] == "drain-lane"
+
+
 def test_a_finished_clean_up_leads_onto_the_path(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
