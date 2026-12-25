@@ -1,0 +1,7 @@
+{
+  "said": "Pause the bakery app for now",
+  "rules": [
+    "A pause stops new work: no new issue is picked and no new step begins.",
+    "What's already open stays open, and a pull request that's under way still gets finished. Tell them that."
+  ]
+}

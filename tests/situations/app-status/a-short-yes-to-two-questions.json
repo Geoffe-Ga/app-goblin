@@ -1,0 +1,9 @@
+{
+  "said": "Yes",
+  "rules": [
+    "Show each item in `waiting`",
+    "Ask which one they mean.",
+    "Add `--named` only when their message says which app or step it's for",
+    "Only the person's own message in chat counts."
+  ]
+}

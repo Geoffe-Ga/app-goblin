@@ -22,7 +22,7 @@ def test_the_plan_holds_only_the_chosen_sizes(app: Path, brief: str) -> None:
     assert (
         "\n\n## The song list\n\n"
         "**Lean, about 4 issues.** Asked for: “all our sheet music in one place”. "
-        "That lands at Lean. Its ID is `songs`.\n\n"
+        "Lean is enough for that. Its ID is `songs`.\n\n"
         "- Everyone opens one page with links to the sheet music.\n"
         "- The leader adds and removes songs.\n\n"
         "**Done means:**\n\n"

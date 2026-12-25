@@ -9,6 +9,12 @@ def one_line(words: str) -> str:
     return " ".join(words.split())
 
 
+def check_lines(lines: Any, part: str, spot: str) -> Iterator[str]:
+    """Say whether a part is anything but a list of words."""
+    if not isinstance(lines, list) or not all(map(has_words, lines)):
+        yield f'{spot} needs "{part}" to be a list of sentences.'
+
+
 def check_parts(
     held: Any,
     where: str,

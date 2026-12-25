@@ -11,6 +11,7 @@ from pathlib import Path
 
 from goblin.spec.data import STOPS, Feature, Size, Spec, SpecError, spec_path
 from goblin.spec.facts import Fact
+from goblin.spec.gaps import Gaps, not_attacked
 
 LAST_LINE = "<!-- made from {} by {}, fingerprint {} -->"
 MADE = re.compile(
@@ -86,7 +87,7 @@ def write_page(spec: Spec) -> str:
             picked=spec.picked,
         ),
     ]
-    parts += write_facts(spec.facts)
+    parts += write_findings(spec)
     for feature in spec.features:
         parts += _write_feature(feature)
     return finish_page(parts, "spec.json", "spec.py")
@@ -119,15 +120,21 @@ def say_origin(feature: Feature) -> str:
     """Say where a feature came from, and which size was asked for."""
     origin = ORIGIN_WORDS[feature.origin].format(plain(feature.quote))
     if feature.origin != "added":
-        origin += f" That lands at {feature.asks_for}."
+        origin += f" {feature.asks_for} is enough for that."
     return f"{origin} Its ID is `{feature.id}`."
 
 
-def write_facts(facts: tuple[Fact, ...]) -> Iterator[str]:
+def write_findings(spec: Spec) -> Iterator[str]:
+    """Yield what was looked up for a spec, and what's still open."""
+    yield from _write_facts(spec.facts)
+    yield from _write_gaps(spec.gaps)
+
+
+def _write_facts(facts: tuple[Fact, ...]) -> Iterator[str]:
     """Yield what was read somewhere, and what nobody knows yet."""
     known = [
         f"- {plain(fact.question)} {plain(fact.answer)} "
-        f"*(read in {plain(fact.source)}, {fact.read})*"
+        f"*(source: {plain(fact.source)}, read {fact.read})*"
         for fact in facts
         if fact.is_known
     ]
@@ -136,6 +143,16 @@ def write_facts(facts: tuple[Fact, ...]) -> Iterator[str]:
     if unknown := [say_unknown(fact) for fact in facts if not fact.is_known]:
         yield "## Not known yet"
         yield "\n".join(f"- {plain(line)}" for line in unknown)
+
+
+def _write_gaps(gaps: Gaps) -> Iterator[str]:
+    """Yield what an attack found and nobody fixed, and which attack never ran."""
+    lines = [plain(gap) for side in gaps.values() for gap in side]
+    if missing := not_attacked(gaps):
+        lines.append(f"Nobody has looked yet for: {', '.join(missing)}.")
+    if lines:
+        yield "## Known gaps"
+        yield "\n".join(f"- {line}" for line in lines)
 
 
 def say_unknown(fact: Fact) -> str:

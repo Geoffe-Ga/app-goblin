@@ -2,19 +2,40 @@
 
 People should be able to explain each choice a week later, even one they made against your advice. A pick alone doesn't give them that.
 
+## When it's hard to undo, ask first
+
+A choice is hard to undo when changing it next month would mean moving people's data, breaking something they rely on, paying twice or starting over.
+
+| Choice | Ask first? | Why |
+|---|---|---|
+| Which database holds the bookings | Yes | Moving real people's data later is slow, and some can get lost |
+| How people sign in | Yes | Everyone who has joined would have to start again |
+| What the app stores about people | Yes | It can't be left out after it's collected |
+| The web address people will share | Yes | Old links stop working |
+| The color of a button | No | One line changes it |
+| The order of a menu | No | It can change any day |
+
+Before you name your pick, and with no hint of it, say which choice it is and ask:
+
+> Which way are you leaning, and why? You can skip this one.
+
+- **They lean one way:** start from their reason. If you agree, give the case against it all the same. If you don't, their reason belongs in the case against yours. Don't call an answer right or wrong.
+- **They skip it:** "skip", "you choose", "I don't know" and an answer about something else all count. Take it the first time, go on to the four parts, and don't ask about that choice again. It isn't a yes to your pick, because they haven't seen it yet.
+- **There are several at once,** as on a decision sheet: name them all in one question, before you send the sheet.
+
 ## The four parts
 
 Use this form when more than one answer is sensible and the choice changes what gets built:
 
 ```markdown
 **My pick:** Keep the bookings in Postgres.
-**Why:** Two people can book at the same moment, and it won't give both of them the same chair.
-**The best case against it:** It's one more thing to run and pay for. One file on the server would hold a small salon's bookings for years.
-**What would change my mind:** You're the only one who ever adds a booking.
+**Why:** It lives apart from the app, so an update or a crash of the app can't wipe out a booking.
+**The best case against it:** It's one more thing to run and pay for. One file on a disk of its own would hold a small salon's bookings for years.
+**What would change my mind:** You'd rather look after that file's backups yourself than pay a few dollars a month.
 ```
 
 - **My pick:** one option, in words they'd use.
-- **Why:** the one reason that matters most for their app. "Most people use it" isn't about their app.
+- **Why:** the one reason that matters most for their app. "Most people use it" isn't about their app. If it's just as true of the next best option, it isn't the reason.
 - **The best case against it:** what someone who'd choose differently would say, at its strongest. Name what this app would lose. If you can't think of anything, look at the other options again.
 - **What would change my mind:** a fact about their app that would flip the pick, and that they can tell you.
 
@@ -32,10 +53,27 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_recommendation.py" draft.md
 
 If it exits with anything but 0, add what it names. It can tell that a part is missing, and not whether it's any good. That's yours to judge.
 
-A decision sheet has its own places for this, so it needs no draft. The reason, and what would tip it, go in `recommendation_reason`. The case against goes in the `cons` of the option you recommend, which can't be empty.
+A decision sheet has its own places for this, so it needs no draft. The reason, and what would tip it, go in `recommendation_reason`. The case against goes in the `cons` of the option you recommend. Give it at least one, because the sheet's builder doesn't check for it.
+
+## One idea at each stop
+
+A stop is a step that waits for their yes. At each one, explain one idea that will still help them on their next app:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
+```
+
+The stops have the same names as in `approvals.py`. The script picks an idea they haven't had while building this app and remembers it, so run it once at each stop, just before you write the message that asks for their yes. A question you ask before that, like which way they lean, gets no idea.
+
+- **Tie it to their app.** An idea with nothing of theirs in it is a lecture.
+- **Put it after what they need for their yes,** and before the question.
+- **Never more than one.** If the script gives none, or can't run, go on without one.
+- **Don't quiz them on it,** and don't ask whether they understood. If they ask for more, tell them more.
 
 ## When they choose something else
 
 It's their app. If their choice has a cost you haven't named, name it once. Then build it as well as you'd have built yours, and don't bring it up again unless you learn something new.
 
-Write down what they chose and why, in their words, wherever the choice is recorded.
+Turning your pick down isn't a yes to the rest of what you showed. Change that part, show it again, and ask about whatever is still open.
+
+Write down what they chose and why, in their words, in the file that holds the choice, like DECISIONS.md or SCOPE.md. If they gave no reason, leave it out. Don't ask for one, and don't make one up.

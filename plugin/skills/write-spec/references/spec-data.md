@@ -18,6 +18,11 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
       "answer": "About 30."
     }
   ],
+  "gaps": {
+    "facts": [],
+    "security": ["Anyone can fill the calendar with made-up visits."],
+    "newcomer": []
+  },
   "features": [
     {
       "id": "booking",
@@ -94,6 +99,7 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 ```
 
 - **`facts`** are what was looked up, as [research](research.md) says. One without a `source` and the day it was `read` is listed as not known yet, with its answer as a guess. The list may be empty.
+- **`gaps`** are what each of the three [attacks](attack.md) found and you didn't fix. An empty list means that side found nothing that's still open. Leave a side out until its attack has run.
 - **`id`** is small letters, digits and hyphens. Keep it when the name changes, because choices are saved under it.
 - **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words.
 - **`asks_for`** is the size where their ask lands, or the smallest one that works for a `needed` feature. Leave it out when the origin is `added`.

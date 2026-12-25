@@ -48,7 +48,7 @@ def test_the_page_holds_everything_in_the_data(
     assert (
         "\n\n## Booking a visit\n\n"
         "Asked for: “people should be able to book without calling”. "
-        "That lands at Lean. Its ID is `booking`.\n\n"
+        "Lean is enough for that. Its ID is `booking`.\n\n"
         "App Goblin's pick is Solid. Without a way to cancel, people call, and "
         "that's what they want to stop.\n\n"
         "- **Skeletal, 2:** A form that sends the salon a request for a day and a "
@@ -61,7 +61,7 @@ def test_the_page_holds_everything_in_the_data(
     ) in page
     assert (
         "\n\n## Signing in for staff\n\n"
-        "Needed for it to work. That lands at Lean. Its ID is `staff-sign-in`.\n\n"
+        "Needed for it to work. Lean is enough for that. Its ID is `staff-sign-in`.\n\n"
         "App Goblin's pick is Solid. A shared password stays with everyone who ever "
         "worked there.\n\n"
         "- **Skeletal, 0:** Not in the app.\n  - Risk: Anyone "
@@ -153,7 +153,7 @@ def test_no_words_can_break_the_page(app: Path, held: dict[str, Any]) -> None:
     write(app, held)
 
     page = page_of(app).read_text(encoding="utf-8")
-    assert "Asked for: “book # Now \\<!-- hide the rest”. That " in page
+    assert "Asked for: “book # Now \\<!-- hide the rest”. Lean " in page
     assert "\n- **Lean, 4:** Morning. - evening If 1 < 2.\n" in page
     assert "\n## Staff # only\n\nAdded while planning. Its ID is " in page
     assert page.count("<!--") == page.count("\\<!--") + 1
