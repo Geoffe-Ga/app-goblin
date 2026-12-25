@@ -40,7 +40,7 @@ Write `docs/goblin/epic.json` in the form of [this example](references/epic-data
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/file_epic.py" write --folder path/to/the/clone
 ```
 
-It makes a page for each epic and each issue in `docs/goblin/epic`. If it exits with anything but 0, nothing was written: fix each line it names in `epic.json`. A file it can't find is a mistake in the plan, so don't just take the name out.
+It makes a page for each epic and each issue in `docs/goblin/epic`. The list for the person is `EPIC.md`, and the risky changes on it are in `RISKS.md` too. If it exits with anything but 0, nothing was written: fix each line it names in `epic.json`. A file it can't find is a mistake in the plan, so don't just take the name out.
 
 **Never edit the pages.** Change `epic.json` and run the script again.
 
@@ -50,10 +50,40 @@ Leave out passwords, keys and the names of private people. Everyone who can read
 
 Before anyone else sees the plan, open the page of an issue from the middle of it, and forget the rest. Would you know what to build, where, and when it's done? If you'd have to ask, fix it, and look for the same gap in the others.
 
-## 5. Ask for the yes
+## 5. Look for what's risky
 
-Show the person every issue in order, one plain sentence each. Name each change that touches sign-in, payments, personal data, deleting data, the database, secrets or new packages, with the worst that could happen and whether it can be undone. Then ask for the `epic` yes the way the `start` skill says, with `--file epic.json`.
+Go through the issues once more, only for this. A risky change that isn't on the list stops the build later and waits for the person, so a gap here costs them more than a long list.
 
-## 6. File them
+- **A new package** counts, and so does the first place that keeps anything about people.
+- **Say it about their app:** what changes, the worst that could happen, and whether it can be undone. Don't soften the worst.
+- **Never add a risk just in case.** A yes to something that isn't in the issue would let it in.
 
-After the yes, file the epics and issues with step 8 of `spec-decomposition`. Use each page's text without its title, and the ID as the marker, like `E1.2`.
+Change `epic.json` and make the pages again.
+
+## 6. Ask for one yes
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/file_epic.py" show --folder path/to/the/clone
+```
+
+It notes which version they're about to see, and prints it: the risky changes first, and then every issue in order. Show them all of it, word for word, as a page or a file if the chat is too small for it. Never shorten the risky part. In a repo, push `docs/goblin` first, so they can read it there too.
+
+Just before you write the message that asks for their yes, get the one idea to explain at this stop, as [the page on recommending](../../references/teaching.md) shows:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" epic --folder path/to/the/clone
+```
+
+Then ask, and wait. When they say yes, record it with `approvals.py record epic`, the way the `start` skill says. The one yes covers everything on the list, so don't ask about single issues.
+
+If they want something changed, change `epic.json`, run `write` and `show` again, and ask again. An older yes doesn't cover a changed list, and the scripts know the difference.
+
+## 7. File them
+
+First check that the yes still counts:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check epic --folder path/to/the/clone --message ID --file EPIC.md --file RISKS.md --file epic.json
+```
+
+Then file the epics and issues with step 8 of `spec-decomposition`. Use each page's text without its title, and the ID as the marker, like `E1.2`.

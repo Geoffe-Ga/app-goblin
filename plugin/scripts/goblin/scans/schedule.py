@@ -1,7 +1,9 @@
 """Remember how often the person wants fixes, and say when one may start.
 
 The answer is a file in the app's repo, so every later chat finds it and none has to
-ask again.
+ask again. It's a preference and never an approval: anyone who can change the repo can
+change the file, and all that does is make a fix come sooner or later. Nothing gets
+built without a yes.
 """
 
 import json
@@ -108,7 +110,9 @@ def _read(saved: dict[str, Any]) -> Schedule:
         weeks=saved["weeks"],
         serious_at_once=saved["serious_at_once"],
     )
-    if schedule.weeks not in RHYTHMS or not isinstance(schedule.serious_at_once, bool):
+    # To Python, true and 2.0 are numbers of weeks as well.
+    kinds = type(schedule.weeks), type(schedule.serious_at_once)
+    if kinds != (int, bool) or schedule.weeks not in RHYTHMS:
         raise ValueError(FILE)
     return schedule
 

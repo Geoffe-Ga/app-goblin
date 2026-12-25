@@ -31,6 +31,8 @@ jobs:
       # syntax lists it under "permissions".
       vulnerability-alerts: read
     steps:
+      # In a paused app the script stops by itself. Each job asks, because either one
+      # can run alone.
       - name: Check out the main branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,6 +92,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          # It can open the app's own files, and nothing else on this machine.
+          settings: '{"permissions":{"blockReadsOutsideWorkingDirectories":true}}'
           prompt: |
             Look through this repo. Read .github/scans/rules.md and
             .github/scans/${{ matrix.scan }}.md first and follow both. Answer

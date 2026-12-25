@@ -1,6 +1,12 @@
 {
   "name": "Content",
   "covers": "Things people read, watch or learn from.",
+  "look": "A book serif, a wide margin and drawings like cut paper.",
+  "fits": [
+    "read", "article", "story", "stories", "recipe", "podcast", "episode", "video",
+    "watch", "listen", "newsletter", "blog", "publish", "guide", "course", "essay",
+    "writen"
+  ],
   "intro": "A starting point for an app with something to read: the front page, one story, and what people kept. Pick one sample for each question. The phone puts your picks together as you go.",
   "fonts": "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Schibsted+Grotesk:wght@700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap",
   "screens": [

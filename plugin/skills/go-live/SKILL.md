@@ -59,7 +59,19 @@ Touch nothing else in their account.
 3. If there's a **Wait for CI** switch, turn it on. A version that fails its checks then never goes live.
 4. Under **Networking**, press **Generate Domain**, and send you the address.
 
-An app that needs a key or a password doesn't start without it. The person types those into the service's **Variables** on Railway. Never ask for one in chat.
+### Keys and passwords
+
+They live in Railway's settings and nowhere else. Never ask for one in chat, never put one in code, and never print the value of one that you can read.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" secrets PATH_TO_REPO --on-railway NAME NAME
+```
+
+Give it the names that the service already has. It says which ones are missing and what each is for, from the comments in `.env.example`. When the code reads one that has no comment there, add the comment. Then ask the person to type each missing one in on Railway: open the service, then **Variables**, then **New Variable**. Tell them that they can seal it from the same page, so that nobody can read it again, not even them. Run it again until nothing is missing.
+
+- **It found one in the code:** stop, even for a test version. The person replaces it where it came from and turns the old one off first, because git remembers it. Then take it out of the code. If they looked and it's no secret, add `--settled` with the place that the script named.
+- **Someone pastes one in chat:** don't use it or repeat it. Say that it's now in the chat's history, and that the safe thing is to replace it.
+- **A name that starts with `VITE_`** ends up in the page, where anyone can read it. Never keep a secret under one.
 
 ## 4. Check it before you share it
 

@@ -148,6 +148,8 @@ def test_an_app_without_a_plan_is_refused(
         '{"first": "soon", "weeks": 2, "serious_at_once": true}',
         '{"first": "2027-01-12", "weeks": 0, "serious_at_once": true}',
         '{"first": "2027-01-12", "weeks": 2, "serious_at_once": "no"}',
+        '{"first": "2027-01-12", "weeks": true, "serious_at_once": true}',
+        '{"first": "2027-01-12", "weeks": 2.0, "serious_at_once": true}',
         '{"first": "2027-01-12", "weeks": [2], "serious_at_once": true}',
     ],
 )

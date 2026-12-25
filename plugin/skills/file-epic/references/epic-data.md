@@ -13,6 +13,8 @@ This is a whole `epic.json`, for the salon app in the spec's example. It's cut s
         {
           "id": "E1.1",
           "title": "feat(booking): send a made-up visit from the page to the server",
+          "plain": "A button on the page saves one made-up visit, and shows it.",
+          "risks": [],
           "builds": ["booking"],
           "files": ["server/main.py", "page/index.html"],
           "makes": ["server/bookings.py", "tests/test_bookings.py"],
@@ -26,6 +28,15 @@ This is a whole `epic.json`, for the salon app in the spec's example. It's cut s
         {
           "id": "E1.2",
           "title": "feat(booking): offer only the times that are free",
+          "plain": "A customer sees the free times of a day and takes one.",
+          "risks": [
+            {
+              "kinds": ["personal data", "database changes"],
+              "change": "Starts to keep the name and phone number of everyone who books.",
+              "worst": "a stranger reads who visits the salon and when.",
+              "undo": "the list can be emptied, but what was read stays read."
+            }
+          ],
           "builds": ["booking"],
           "files": ["server/bookings.py", "page/index.html", "tests/test_bookings.py"],
           "role": "You're a senior Python engineer who also writes plain web pages.",
@@ -45,6 +56,15 @@ This is a whole `epic.json`, for the salon app in the spec's example. It's cut s
         {
           "id": "E2.1",
           "title": "feat(sign-in): keep the list of visits behind a sign-in",
+          "plain": "Only someone who signed in as staff sees who booked.",
+          "risks": [
+            {
+              "kinds": ["sign-in"],
+              "change": "Decides who gets to see the visits.",
+              "worst": "a mistake lets anyone in.",
+              "undo": "yes, by going back to the version before it."
+            }
+          ],
           "builds": ["staff-sign-in"],
           "after": ["E1.2"],
           "files": ["server/main.py"],
@@ -71,6 +91,8 @@ This is a whole `epic.json`, for the salon app in the spec's example. It's cut s
 ## An issue
 
 - **`id`** starts with its epic's: `E1.1`, `E1.2`. It stays with the issue for good, because it's how a second run knows what was filed. Give a new issue a number nobody has used, wherever it goes in the order. Never number the others again.
+- **`plain`** is one sentence for the person: what they or their users could see or do afterwards. No code, no file names, nothing they'd have to look up.
+- **`risks`** lists each risky change in it. It's empty when there's none. The kinds are `sign-in`, `permissions`, `payments`, `personal data`, `deleting data`, `database changes`, `secrets` and `new packages`. `change`, `worst` and `undo` are about their app, and not about code. "Deletes old bookings" works, and "runs a migration" doesn't.
 - **`builds`** names the features it's for, by their IDs in `scope.json`.
 - **`after`** names other issues that have to be merged first, if there are any. When one gets stuck, only what waits for it stops.
 - **`files`** are the ones it reads or changes. Each has to be in the repo, or be made by an issue that this one waits for.

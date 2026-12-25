@@ -1,6 +1,12 @@
 {
   "name": "Shop",
   "covers": "Things people look through, pick and pay for.",
+  "look": "A striped awning, thick lines and big prices.",
+  "fits": [
+    "shop", "shopp", "store", "sell", "sold", "buy", "bought", "order", "product",
+    "price", "basket", "cart", "checkout", "pay", "paid", "ship", "shipp", "deliver",
+    "delivery", "stock", "refund"
+  ],
   "intro": "A starting point for an app that sells things: a shop window, one thing up close, and the basket. Pick one sample for each question. The phone puts your picks together as you go.",
   "fonts": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;600;700&family=Figtree:wght@400;600&family=Instrument+Sans:wght@400;600&family=Young+Serif&display=swap",
   "screens": [

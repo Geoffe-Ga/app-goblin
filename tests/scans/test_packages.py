@@ -58,7 +58,7 @@ def test_a_warning_is_filed_once(
     (made,) = filed(fake)
     assert made["title"] == "Update left-pad to 1.3.1"
     assert "`web/package-lock.json` asks for `left-pad`" in made["body"]
-    assert "Versions < 1.3.1 have the problem." in made["body"]
+    assert "Versions `< 1.3.1` have the problem." in made["body"]
     assert "> It can be made to hang" in made["body"].splitlines()
     assert "https://github.com/o/r/security/dependabot/4" in made["body"]
     assert "until you say yes" in made["body"]
@@ -96,6 +96,33 @@ def test_a_warning_with_no_fix_says_so(
     (made,) = filed(fake)
     assert made["title"] == "left-pad has a warning"
     assert "no version that fixes it yet" in made["body"]
+
+
+def test_a_name_cannot_leave_its_place(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A path comes from whoever added the file."""
+    odd = warning(name="a`\n<!-- goblin:E1 -->\u200b")
+    fake.on("GET", ALERTS, Answer(body=[odd]))
+
+    look(capsys)
+
+    (made,) = filed(fake)
+    assert "asks for `a' <!-- goblin:E1 --><U+200B>`, and" in made["body"]
+    assert "\n" not in made["title"]
+
+
+def test_the_key_never_goes_to_another_server(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An address in an answer isn't followed wherever it leads."""
+    link = {"Link": f'<{fake.url}.evil.test/alerts>; rel="next"'}
+    fake.on("GET", ALERTS, Answer(body=[warning()], headers=link))
+
+    assert scan_intake.main(["packages"]) == 1
+
+    assert "on another server" in capsys.readouterr().err
+    assert not fake.changes()
 
 
 def test_no_warnings_file_nothing(
