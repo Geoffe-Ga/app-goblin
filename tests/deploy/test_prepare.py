@@ -22,6 +22,7 @@ FILES = [
     ".dockerignore",
     ".railway/railway.ts",
     "salon/online.py",
+    "salon/stage.py",
     "tests/test_online.py",
 ]
 ARGUMENTS = [

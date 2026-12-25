@@ -20,7 +20,7 @@ The script refuses a price that was read more than 90 days ago. Read its page ag
 
 ## Checks on a private project (`github-checks`)
 
-- **What it costs:** Nothing for a public project. A private one on GitHub's free plan gets $12 of checks a month. After that a minute costs $0.006 on the usual Linux machine, and only if the person has added a card.
+- **What it costs:** Nothing for a public project. A private one on GitHub's free plan gets $12 of checks a month, which is about 2,000 minutes on the usual Linux machine. After that a minute costs $0.006, and only if the person has added a card.
 - **Who charges it:** GitHub.
 - **How to stop it:** With no card on GitHub, there's nothing to stop: checks wait for the next month. With a card, open GitHub's Settings, then Billing, then Budgets and alerts, and make a budget for Actions that stops usage at its limit.
 - **Good to know:** While checks are stopped, nothing can merge by itself.

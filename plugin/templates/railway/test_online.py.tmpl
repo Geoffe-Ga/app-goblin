@@ -1,18 +1,22 @@
-"""What runs online answers with the pages and the server behind one address."""
+"""What runs online: one address for the pages and the server, and a test mark."""
 
 import asyncio
 from pathlib import Path
 
 import pytest
+from starlette.datastructures import Headers
+from starlette.responses import HTMLResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from __PACKAGE__ import stage
 from __PACKAGE__.online import Online, app
+from __PACKAGE__.stage import MARK, UntilLaunch, is_launched
 
-Answer = tuple[int, bytes]
+SIGN_UPS = ("/sign-up", "/api/register", "/Users/", "/create_account")
 
 
-def ask(behind: ASGIApp, path: str, method: str = "GET") -> Answer:
-    """Send one request, with no network, and return the status and the body."""
+def answer(behind: ASGIApp, path: str, method: str = "GET") -> tuple[Message, bytes]:
+    """Send one request, with no network, and return the start and the body."""
     sent: list[Message] = []
     scope: Scope = {
         "type": "http",
@@ -22,7 +26,7 @@ def ask(behind: ASGIApp, path: str, method: str = "GET") -> Answer:
         "raw_path": path.encode(),
         "root_path": "",
         "query_string": b"",
-        "headers": [],
+        "headers": [(b"accept-encoding", b"gzip")],
     }
 
     async def receive() -> Message:
@@ -35,8 +39,13 @@ def ask(behind: ASGIApp, path: str, method: str = "GET") -> Answer:
         await behind(scope, receive, send)
 
     asyncio.run(talk())
-    body = b"".join(message.get("body", b"") for message in sent)
-    return int(sent[0]["status"]), body
+    return sent[0], b"".join(message.get("body", b"") for message in sent)
+
+
+def ask(behind: ASGIApp, path: str, method: str = "GET") -> tuple[int, bytes]:
+    """Send one request, and return only the status and the body."""
+    start, body = answer(behind, path, method)
+    return int(start["status"]), body
 
 
 async def server(scope: Scope, receive: Receive, send: Send) -> None:
@@ -112,3 +121,98 @@ def test_the_server_hears_that_the_app_starts(online: Online) -> None:
     asyncio.run(online({"type": "lifespan"}, unused, ignore))
 
     assert heard == ["lifespan"]
+
+
+def before_launch(app_behind: ASGIApp) -> UntilLaunch:
+    """Return an app that hasn't launched."""
+    return UntilLaunch(app_behind, launched=False)
+
+
+def test_a_page_says_that_its_a_test_version() -> None:
+    """The length has to match, or a browser cuts the page off."""
+    page = HTMLResponse('<html><body class="x"><h1>Hi</h1></body></html>')
+    page.headers["etag"] = "old"
+
+    start, body = answer(before_launch(page), "/")
+
+    assert body == b'<html><body class="x">' + MARK + b"<h1>Hi</h1></body></html>"
+    headers = Headers(scope=start)
+    assert headers["content-length"] == str(len(body))
+    assert headers["cache-control"] == "no-store"
+    assert headers["x-robots-tag"] == "noindex"
+    assert "etag" not in headers
+
+
+def test_a_page_with_no_body_tag_still_gets_the_mark() -> None:
+    """HTML lets a page leave that tag out."""
+    page = "<!DOCTYPE html><title>Hi</title>"
+
+    assert ask(before_launch(HTMLResponse(page)), "/")[1] == page.encode() + MARK
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        HTMLResponse("<li>a piece of a page</li>"),
+        HTMLResponse("<html><bo", status_code=206),
+        HTMLResponse("<html>", media_type="application/json"),
+    ],
+)
+def test_everything_else_stays_as_it_is(reply: HTMLResponse) -> None:
+    """The mark would break data, a part of a file or a piece of a page."""
+    assert ask(before_launch(reply), "/")[1] == reply.body
+
+
+def test_a_page_that_comes_in_pieces_gets_one_mark(online: Online) -> None:
+    """Some servers send the top of a page first."""
+
+    async def slow(scope: Scope, receive: Receive, send: Send) -> None:
+        del scope, receive
+        kind = [(b"content-type", b"text/html")]
+        await send({"type": "http.response.start", "status": 200, "headers": kind})
+        for piece, more in ((b"<html><bo", True), (b"dy>Hi", False)):
+            body = {"type": "http.response.body", "body": piece, "more_body": more}
+            await send(body)
+
+    online.behind = slow
+
+    assert ask(before_launch(online), "/slow")[1] == b"<html><body>" + MARK + b"Hi"
+
+
+def test_asking_only_for_the_headers_gets_no_page() -> None:
+    """A body there would break the answer."""
+    assert ask(before_launch(HTMLResponse("")), "/", "HEAD") == (200, b"")
+
+
+@pytest.mark.parametrize("path", SIGN_UPS)
+def test_nobody_can_sign_up_before_the_launch(path: str) -> None:
+    """Real people and their details wait for the owner's yes."""
+    assert ask(before_launch(server), path, "POST") == (403, stage.CLOSED.encode())
+
+
+@pytest.mark.parametrize(
+    ("path", "method"), [("/sign-up", "GET"), ("/openings", "POST")]
+)
+def test_the_rest_of_the_test_version_works(path: str, method: str) -> None:
+    """People can see the sign-up page and try the main job."""
+    assert ask(before_launch(server), path, method) == (200, b"the server")
+
+
+def test_the_launch_takes_the_mark_away_and_opens_sign_ups() -> None:
+    """Nothing about the app has to change for it."""
+    page = HTMLResponse("<html><body>Hi</body></html>")
+
+    assert ask(UntilLaunch(page, launched=True), "/")[1] == page.body
+    launched = UntilLaunch(server, launched=True)
+    assert ask(launched, "/sign-up", "POST") == (200, b"the server")
+
+
+def test_only_the_launch_file_launches_the_app(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without it, the app stays a test version."""
+    monkeypatch.setattr(stage, "LAUNCHED", tmp_path / "launched.txt")
+
+    assert not is_launched()
+    (tmp_path / "launched.txt").write_text("Launched.", encoding="utf-8")
+    assert is_launched()

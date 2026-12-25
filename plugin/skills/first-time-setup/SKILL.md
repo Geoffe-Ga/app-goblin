@@ -7,6 +7,10 @@ description: Use when someone has no GitHub account, repo or Claude GitHub App y
 
 Take someone from an email address to an app's repo that's ready to build in. One step at a time: prove a step, then name the next. Don't list the steps ahead. Seven at once is where newcomers stop.
 
+## Before step one
+
+Show what it costs and what a public repo lets people see, as [the page for that](references/costs.md) says. Then ask whether they want to go on, and wait. Do this even when the first steps are done already. If they ask what they need, that's the whole answer: a Claude plan, a free GitHub account and Claude's app on it, one at a time and with your help.
+
 ## Find the step
 
 ```bash
@@ -25,8 +29,8 @@ Say the step in a sentence, with why it's needed. Then:
 | Step | Whose it is | What to do |
 |---|---|---|
 | `Claude plan` | Theirs | Building needs Claude Pro or a higher plan. They choose it and pay for it. |
-| `GitHub account` | Theirs | They make the account, then connect it to Claude at https://claude.ai/connect-github. |
-| `Claude GitHub App` | Theirs | They install it at the address in the answer. It lets you work in the repos they pick, and no others. |
+| `GitHub account` | Theirs | They make the account, then connect it to Claude. Use the first two sections of [the GitHub steps](references/github.md). |
+| `Claude GitHub App` | Theirs | They install it and choose the repos. Use the section on the app in [the GitHub steps](references/github.md). |
 | `Repo` | Yours, after a yes | See "Ask before you make the repo" below. |
 | `First pull request` | You open it, they merge it | Go by `next`. |
 | `Review token` | Shared | Use the `connect-reviewer` skill. |
@@ -42,7 +46,15 @@ In Duet, a session sees only the repos it was given. If you have a tool that add
 
 ## Ask before you make the repo
 
-This is the setup stop, so it takes a yes in their own message. Show them the repo's name and whether it's private. Recommend one the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them. Just before you write that message, get the one idea to explain with it:
+The accounts can come at any time. A new app's repo comes after its plan, so check that first. The message is the one where they said yes to the scope:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app --message ID
+```
+
+If it exits with anything but 0, make no repo. Say what it says, and go back to planning. An app that already has a repo skips this check.
+
+This is the setup stop, so it takes a yes in their own message. They've seen both notes from "Before step one". If you're not sure, show them now. Then show the repo's name and whether it's private. Recommend one the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them. Just before you write that message, get the one idea to explain with it:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" setup --folder path/to/the/app
