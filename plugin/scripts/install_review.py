@@ -49,13 +49,18 @@ def render(settings: Settings) -> dict[str, str]:
     ):
         if not pattern.fullmatch(value):
             raise CannotInstallError(problem)
-    files = {}
-    for template, target in TARGETS.items():
-        text = (TEMPLATES / template).read_text(encoding="utf-8")
-        for field, value in settings._asdict().items():
-            text = text.replace(f"__{field.upper()}__", value)
-        files[target] = text
-    return files
+    values = {
+        f"__{field.upper()}__": value for field, value in settings._asdict().items()
+    }
+    # One pass, so a value that looks like a blank is never filled in itself.
+    blank = re.compile("|".join(values))
+    return {
+        target: blank.sub(
+            lambda found: values[found[0]],
+            (TEMPLATES / template).read_text(encoding="utf-8"),
+        )
+        for template, target in TARGETS.items()
+    }
 
 
 def has_checks(repo: Path, name: str) -> bool:
