@@ -43,8 +43,10 @@ def find_pull(client: Client, repo: str, number: int) -> PullRequest:
         GitHubError: It couldn't be read.
     """
     found = client.request("GET", f"/repos/{repo}/pulls/{number}")
-    head = pick(found, "head")["head"]
-    return PullRequest(repo, number, pick(head, "sha")["sha"])
+    parts = pick(found, "head", "title", "body")
+    # The title becomes the commit's first line, where GitHub reads it too.
+    text = f"{parts['title']}\n{parts['body'] or ''}"
+    return PullRequest(repo, number, pick(parts["head"], "sha")["sha"], text)
 
 
 def decide(

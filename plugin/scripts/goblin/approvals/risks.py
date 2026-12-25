@@ -2,11 +2,11 @@
 
 They read each one before their yes to the epic. RISKS.md holds the same lines, and
 the gate reads it from the main branch, where no pull request can edit it. So the
-yes covers those changes in those issues, and never a whole kind of change.
+yes covers those kinds of change, each in its own issue and nowhere else.
 """
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterator
 from http import HTTPStatus
 
 from goblin.approvals.source import ApprovalError
@@ -14,7 +14,7 @@ from goblin.approvals.store import Reader, check_from, steps_with_a_yes
 from goblin.epic.data import ISSUE_ID, KINDS
 from goblin.epic.preview import NOTHING, RISKS_FILE
 from goblin.github.client import Client, GitHubError
-from goblin.github.issues import MARKER, read_issue
+from goblin.github.issues import MARKER, is_trusted, list_issues
 from goblin.state.look import PLANNING_FOLDER, bytes_on_github
 
 EPIC = "epic"
@@ -33,7 +33,7 @@ DAMAGED = f"{RISKS_FILE} isn't the way the goblin writes it, so nothing on it co
 
 
 def agreed_kinds(
-    client: Client, repo: str, issues: Iterable[int], held: str | None
+    client: Client, repo: str, issues: Collection[int], held: str | None
 ) -> frozenset[str]:
     """Return the kinds of risk that the yes to the epic covers in these issues.
 
@@ -53,7 +53,9 @@ def agreed_kinds(
     read = read_main(client, repo)
     page = check_from(read, EPIC, held, (RISKS_FILE,))[RISKS_FILE]
     listed = list(read_list(page.decode(errors="replace")))
-    names = {name for number in issues for name in _names(client, repo, number)}
+    names = {
+        name for name, number in _numbers(client, repo).items() if number in issues
+    }
     kinds = {kind for issue, found in listed if issue in names for kind in found}
     if IN_USE & steps_with_a_yes(read) or read(LAUNCHED) is not None:
         kinds.discard(DELETING)
@@ -79,7 +81,12 @@ def read_list(page: str) -> Iterator[tuple[str, list[str]]]:
 
 
 def read_main(client: Client, repo: str) -> Reader:
-    """Return a way to read the plan's files on the main branch."""
+    """Return a way to read the plan's files on the main branch.
+
+    Each file is read as main has it at that moment. If main moves halfway, the
+    fingerprints don't fit together and the change waits. If main moves after the
+    answer, that answer still goes by the plan as it was when the gate read it.
+    """
 
     def read(name: str) -> bytes | None:
         address = f"/repos/{repo}/contents/{PLANNING_FOLDER}/{name}"
@@ -93,7 +100,17 @@ def read_main(client: Client, repo: str) -> Reader:
     return read
 
 
-def _names(client: Client, repo: str, number: int) -> list[str]:
-    """Return the ID that an issue has in the plan, from its hidden line."""
-    lines = (read_issue(client, repo, number).get("body") or "").splitlines()
-    return [found["issue"] for line in lines if (found := MARKED.fullmatch(line))][:1]
+def _numbers(client: Client, repo: str) -> dict[str, int]:
+    """Return the number of the one issue that stands for each ID in the plan.
+
+    That's the first one that carries its hidden line, as when they were filed. So a
+    copy of the line in another issue lends it nothing, and once the real issue is
+    done, its yes is used up.
+    """
+    first: dict[str, int] = {}
+    for issue in filter(is_trusted, list_issues(client, repo)):
+        lines = (issue.get("body") or "").splitlines()
+        marks = [found["issue"] for found in map(MARKED.fullmatch, lines) if found]
+        for name in marks[:1]:
+            first.setdefault(name, int(issue["number"]))
+    return first
