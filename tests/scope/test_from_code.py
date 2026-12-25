@@ -138,8 +138,8 @@ def test_an_untouched_size_is_no_choice_there_either(
         "The app does this today, and it would go. Name each one when you ask for "
         "the yes:\n"
         "- Canceling a class: A canceled class can be opened again.\n"
-        "They wrote this beside the sizes. Where it asks for something else, change "
-        "spec.json and make the slider again:\n"
+        "They wrote this, and nobody settled it yet. Where it asks for something "
+        "else, change spec.json. Then say what you did with the settle command:\n"
         "- Canceling a class: Only me\n"
     )
 

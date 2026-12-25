@@ -4,18 +4,16 @@ An answer has an ID in IDEA.md, like A3. A decision goes by its ID on the sheet,
 with the sheet's in front when two sheets ask about the same thing.
 """
 
-import re
 from pathlib import Path
 
 from goblin.decide.sheet import DecisionsError
 from goblin.decide.unsettled import Asked, find_one, list_decisions
 from goblin.interview.answers import DROPPED, LINE, NEXT_PART, OURS
-from goblin.spec.data import Spec, SpecError, spec_path
+from goblin.spec.data import ANSWER_ID, Spec, SpecError, spec_path
 
 # A dropped topic only keeps its place in the list.
 NO_LONGER = f": {DROPPED}"
 NO_SUCH_ANSWER = "IDEA.md has no such answer, or it was dropped."
-ANSWER_ID = re.compile(r"A[1-9]\d*")
 
 
 def trace(app: Path, spec: Spec) -> str:

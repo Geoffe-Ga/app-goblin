@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
-from goblin.deploy.first_look import HEALTH
+from goblin.deploy.first_look import HEALTH, MARK
 from goblin.deploy.site import Ask
 
 SECONDS_BETWEEN = 10
@@ -34,6 +34,7 @@ class Look:
 
     version: str
     problem: str | None
+    is_test: bool = False
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,8 @@ def look(ask: Ask) -> Look:
     front = ask("GET", "/")
     # While two versions take turns, it's neither of them.
     version = front.version if front.version == health.version else ""
-    return Look(version, None if front.is_up else f"the front page {front}")
+    problem = None if front.is_up else f"the front page {front}"
+    return Look(version, problem, is_test=MARK in front.text)
 
 
 def follow(ask: Ask, commit: str, minutes: int, clock: Clock) -> Report:
@@ -116,7 +118,8 @@ def explain(report: Report, commit: str, before: str) -> str:
     """Say what happened, and what the goblin does next."""
     new, old = commit[:7], before[:7]
     if report.outcome is Outcome.LIVE:
-        return f"{new} is live and healthy."
+        stage = "a test version" if report.last.is_test else "open to real people"
+        return f"{new} is live and healthy, and it's {stage}."
     if report.outcome is Outcome.SILENT:
         return (
             "The app is up and doesn't say which version it is. Run "

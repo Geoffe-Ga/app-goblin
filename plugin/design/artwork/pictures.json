@@ -1,0 +1,42 @@
+{
+  "nothing-yet": {
+    "text": "An open box with a small plant growing out of it",
+    "layers": [
+      {"fill": "wash", "path": "M20 96a100 72 0 1 0 200 0a100 72 0 1 0-200 0z"},
+      {"fill": "surface", "path": "M72 102h96v52H72z"},
+      {"fill": "brand-soft", "path": "M120 62c-2-20-16-28-34-27c1 18 14 28 34 27z M120 50c2-18 14-26 32-25c-1 17-13 26-32 25z"},
+      {"line": "ink", "path": "M72 102h96v52H72z M72 102 54 86 M168 102l18-16"},
+      {"line": "act", "path": "M120 102V46 M120 62c-2-20-16-28-34-27c1 18 14 28 34 27z M120 50c2-18 14-26 32-25c-1 17-13 26-32 25z"}
+    ]
+  },
+  "no-results": {
+    "text": "A magnifying glass over an empty page",
+    "layers": [
+      {"fill": "wash", "path": "M20 90a100 72 0 1 0 200 0a100 72 0 1 0-200 0z"},
+      {"fill": "surface", "path": "M66 34h84v112H66z M102 98a30 30 0 1 0 60 0a30 30 0 1 0-60 0z"},
+      {"fill": "brand-soft", "path": "M112 98a20 20 0 1 0 40 0a20 20 0 1 0-40 0z"},
+      {"line": "ink", "path": "M150 62V34H66v112h84v-14 M82 54h52 M82 72h26 M82 90h12"},
+      {"line": "act", "path": "M102 98a30 30 0 1 0 60 0a30 30 0 1 0-60 0z M154 120l28 28"}
+    ]
+  },
+  "all-done": {
+    "text": "The sun coming up behind a finished list",
+    "layers": [
+      {"fill": "wash", "path": "M20 96a100 72 0 1 0 200 0a100 72 0 1 0-200 0z"},
+      {"fill": "brand-soft", "path": "M118 64a34 34 0 1 0 68 0a34 34 0 1 0-68 0z"},
+      {"fill": "surface", "path": "M62 58h84v96H62z"},
+      {"line": "ink", "path": "M62 58h84v96H62z M104 80h26 M104 106h26 M104 132h26"},
+      {"line": "act", "path": "M76 80l6 6 10-12 M76 106l6 6 10-12 M76 132l6 6 10-12 M152 16v-8 M188 30l6-6 M202 64h8"}
+    ]
+  },
+  "went-wrong": {
+    "text": "A plug that has come out of its socket",
+    "layers": [
+      {"fill": "wash", "path": "M20 90a100 72 0 1 0 200 0a100 72 0 1 0-200 0z"},
+      {"fill": "surface", "path": "M58 68h42v44H58z"},
+      {"fill": "brand-soft", "path": "M146 62h34v56h-34z"},
+      {"line": "ink", "path": "M58 68h42v44H58z M100 80h16 M100 100h16 M58 90H40c-14 0-14 34-28 34"},
+      {"line": "act", "path": "M146 62h34v56h-34z M156 80h6 M156 100h6 M180 90h20c14 0 14-34 28-34 M126 58l-6-10 M130 122l-6 10"}
+    ]
+  }
+}

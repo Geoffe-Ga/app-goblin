@@ -10,7 +10,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.5.1
+  version: 1.5.2
 ---
 
 # Scope Slider

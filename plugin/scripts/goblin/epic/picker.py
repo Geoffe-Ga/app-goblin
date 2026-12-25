@@ -54,11 +54,9 @@ def pick(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
 
 def _walk(backlog: Backlog, epic: int | None) -> Iterator[tuple[int | None, int]]:
     """Go through every open issue in order, or only the ones in one epic."""
-    if epic is None:
-        return backlog.in_order()
-    if epic not in backlog.issues or not backlog.is_epic(epic):
+    if epic and (epic not in backlog.issues or not backlog.is_epic(epic)):
         raise NotAnEpicError(epic)
-    return backlog.under(epic)
+    return backlog.in_order(epic)
 
 
 def _find_not_agreed(issues: list[Any]) -> list[int]:

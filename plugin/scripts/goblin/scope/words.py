@@ -18,48 +18,41 @@ _TECHNOLOGY = """
     ajax ansible api apis async auth authentication aws azure backend cd cdn celery
     ci cloudflare cors crud csrf css database databases db deployment deployments
     django docker dynamodb elasticsearch endpoint endpoints fastapi frontend gcp git
-    github graphql grpc html http https java javascript json jwt kafka kubernetes
+    github graphql grpc html http https java javascript js json jwt kafka kubernetes
     microservice microservices middleware migration migrations mongo mongodb mysql
     next.js node.js nosql oauth oauth2 orm postgres postgresql pwa python react
     redis redux s3 schema schemas sdk serializer serializers server serverless
     servers smtp sql sqlite ssl ssr svelte tailwind terraform tls typescript vue
     webhook webhooks websocket websockets xml yaml
 """
-# These belong to other lives too: a table for two, a job board, a bus route. They only
-# count beside a word that's surely technology.
-_EITHER = """
-    bucket cache caching cloud component components config configuration container
-    containers controller cron environment express flask framework handler handlers
-    hook hooks index indexes infrastructure integration job jobs lambda layer
-    library logging model models module modules node persistence pipeline pipelines
-    protocol queue queues railway replica replicas repository rest retries route
-    router routes rust service services session sessions socket sockets stack state
-    swift table tables token tokens worker workers
+# Someone who does it, or what they do. One of these beside the technology is enough.
+# Words that a list of setup work uses too, like "start", "show" and "for you", aren't.
+_SOMEONE = """
+    admin admins anybody anyone child children client clients colleague colleagues
+    customer customers everybody everyone family friend friends guest guests he her
+    him his leader leaders manager managers member members nobody owner owners
+    parent parents people person player players she somebody someone staff student
+    students teacher teachers team teams their them they user users visitor visitors
+    volunteer volunteers who
+    ask asks book books buy buys cancel cancels choose chooses click clicks copies
+    copy delete deletes download downloads edit edits export exports hear hears
+    import imports join joins listen listens lose loses open opens pay pays pick
+    picks print prints read reads remove removes reply replies search searches see
+    sees send sends share shares sign signs survive survives tap taps tell tells
+    undo upload uploads watch watches write writes
 """
-# Words that say nothing about a person either way.
-_FILLER = """
-    a add added adding adds advanced all an and as at available based basic better
-    build built by complete configure configured connect connected create custom
-    different each every extra fast for from full implement implemented improved in
-    including integrate integrated into introduce is its layered main modern more
-    multiple new of on one or other over own plain proper robust scalable secure
-    separate set setup several simple single small some standard support supported
-    that the three to two up use used uses using via with
-"""
-TECHNOLOGY, EITHER, FILLER = (
-    frozenset(text.split()) for text in (_TECHNOLOGY, _EITHER, _FILLER)
-)
+TECHNOLOGY, SOMEONE = (frozenset(text.split()) for text in (_TECHNOLOGY, _SOMEONE))
 WORD = re.compile(r"[a-z0-9]+(?:\.[a-z]+)*")
 
 
 def names_only_technology(line: str) -> bool:
-    """Say whether a line says what something is made of, and nothing else.
+    """Say whether a line names technology, and nobody who uses it or what they do.
 
-    It misses a line that hides behind one more word. The skill's own text asks for
-    better than that, and this catches the plain cases.
+    A line without a word that's surely technology always passes, so "A table for
+    two" does too.
     """
-    words = {word for word in WORD.findall(line.lower()) if not word.isdigit()} - FILLER
-    return bool(words & TECHNOLOGY) and words <= TECHNOLOGY | EITHER
+    words = set(WORD.findall(line.lower()))
+    return bool(words & TECHNOLOGY) and not words & SOMEONE
 
 
 def count(pieces: int) -> str:

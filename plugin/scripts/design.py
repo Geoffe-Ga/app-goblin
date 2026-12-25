@@ -5,6 +5,7 @@
     brand   say what a logo or a site tells about a brand, and what to ask
     kit     start the brand's kit from its main color
     tokens  write the kit out as the style sheet that the app uses
+    draw    draw the app's icons, its empty screens and a header from the kit
     raw     find colors that a reskin writes out where a token belongs
     check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
@@ -23,6 +24,7 @@ from pathlib import Path
 
 from goblin.design.brand import Brand, BrandError, read_brand
 from goblin.design.checks import find_problems
+from goblin.design.drawings import ArtworkError, draw_all, write_all
 from goblin.design.kit import (
     MADE,
     KitError,
@@ -56,6 +58,12 @@ KIT_NEXT = (
     "says. Then write the tokens."
 )
 NO_FOLDER = "{} isn't there. Check the path, or make that folder first."
+DRAWN = (
+    "Keep them on the app's own address, or the icons won't show. Put the words in the "
+    "app's language.\n"
+    'If an icon has a word beside it, put aria-hidden="true" in place of its role and '
+    'its label. If a picture only repeats the words next to it, use alt="".'
+)
 ONLY_TOKENS = "Every color in it comes from the kit."
 USE_TOKENS = (
     "A color that's written out stays behind when the kit changes. Use the token, or "
@@ -99,6 +107,13 @@ def build_parser() -> argparse.ArgumentParser:
     tokens.add_argument("--folder", type=Path, required=True, help="the app's folder")
     tokens.add_argument("--css", type=Path, required=True, help="the file to write")
     tokens.set_defaults(run=save_tokens)
+    draw = commands.add_parser("draw", help="draw the app's own pictures")
+    draw.add_argument("--folder", type=Path, required=True, help="the app's folder")
+    draw.add_argument("--app", required=True, help="the app's name")
+    draw.add_argument(
+        "--to", type=Path, required=True, help="the folder for the pictures"
+    )
+    draw.set_defaults(run=draw_pictures)
     raw = commands.add_parser("raw", help="find colors that should be tokens")
     raw.add_argument("--folder", type=Path, required=True, help="the app's folder")
     what = raw.add_mutually_exclusive_group()
@@ -205,6 +220,15 @@ def save_tokens(options: argparse.Namespace) -> int:
     return 0
 
 
+def draw_pictures(options: argparse.Namespace) -> int:
+    """Draw every picture, and say how a page uses each."""
+    drawings = draw_all(read_kit(kit_file(options.folder)), options.app)
+    for path, drawing in zip(write_all(drawings, options.to), drawings, strict=True):
+        print(f"Wrote {path}", drawing.use, "", sep="\n")
+    print(DRAWN)
+    return 0
+
+
 def find_raw_colors(options: argparse.Namespace) -> int:
     """Name each color that a reskin writes out, and the token to use."""
     kit = read_kit(kit_file(options.folder))
@@ -246,6 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         code: int = options.run(options)
     except (
+        ArtworkError,
         BrandError,
         GitError,
         KitError,

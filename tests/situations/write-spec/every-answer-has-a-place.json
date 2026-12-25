@@ -1,0 +1,45 @@
+{
+  "said": "Write the full spec for the choir's songbook",
+  "files": {
+    "choir/docs/goblin/IDEA.md": "# The idea\n\n## December 24, 2026\n\n**In short:** One place for a choir's sheet music.\n\n**In their words:**\n\n> all our sheet music in one place, not in ten email threads\n\n## Interview answers\n\n- **A1. Who it's for:** The singers of one choir. *(from chat)*\n- **A2. What it must do first:** Open a song on a phone. *(from chat)*\n- **A3. What it must never do:** Show the music to strangers. *(from chat)*\n",
+    "choir/docs/goblin/DECISIONS.md": "# Decisions\n",
+    "choir/docs/goblin/spec.json": "{\n \"title\": \"Choir Songbook\",\n \"summary\": \"One place for a choir's sheet music, so nobody sings from an old copy.\",\n \"facts\": [\n  {\n   \"question\": \"May a choir share scans of sheet music?\",\n   \"answer\": \"Only inside the choir.\"\n  }\n ],\n \"features\": [\n  {\n   \"id\": \"songs\",\n   \"name\": \"The song list\",\n   \"origin\": \"asked\",\n   \"quote\": \"all our sheet music in one place\",\n   \"asks_for\": \"Lean\",\n   \"pick\": \"Solid\",\n   \"why\": \"People look for a song by its first line, not its title.\",\n   \"sizes\": [\n    {\n     \"adds\": [\n      \"Everyone opens one page with links to the sheet music.\"\n     ],\n     \"done\": [\n      \"A singer opens a song from a phone.\"\n     ],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"The leader adds and removes songs.\"\n     ],\n     \"done\": [\n      \"A removed song is gone for everyone.\"\n     ],\n     \"issues\": 4,\n     \"risk\": \"Two songs with one title look the same.\"\n    },\n    {\n     \"adds\": [\n      \"People search by title, composer or first line.\"\n     ],\n     \"done\": [\n      \"A first line finds its song.\"\n     ],\n     \"issues\": 7\n    },\n    {\n     \"adds\": [\n      \"Old versions of a song stay, marked as old.\"\n     ],\n     \"done\": [],\n     \"issues\": 10\n    },\n    {\n     \"adds\": [\n      \"Songs sort themselves into programs for each concert.\"\n     ],\n     \"done\": [],\n     \"issues\": 15\n    }\n   ],\n   \"carries_out\": [\n    \"A1\",\n    \"A2\"\n   ]\n  },\n  {\n   \"id\": \"sign-in\",\n   \"name\": \"Signing in\",\n   \"origin\": \"needed\",\n   \"asks_for\": \"Lean\",\n   \"pick\": \"Lean\",\n   \"why\": \"Publishers don't let sheet music be public.\",\n   \"sizes\": [\n    {\n     \"adds\": [],\n     \"done\": [],\n     \"issues\": 0,\n     \"risk\": \"Anyone with the address can copy the music.\"\n    },\n    {\n     \"adds\": [\n      \"One password that the whole choir shares.\"\n     ],\n     \"done\": [\n      \"Without it, nobody sees a song.\"\n     ],\n     \"issues\": 1\n    },\n    {\n     \"adds\": [\n      \"Each singer signs in as themselves.\"\n     ],\n     \"done\": [],\n     \"issues\": 4\n    },\n    {\n     \"adds\": [\n      \"The leader sees who's in and removes people.\"\n     ],\n     \"done\": [],\n     \"issues\": 6\n    },\n    {\n     \"adds\": [\n      \"Section leaders manage their own section.\"\n     ],\n     \"done\": [],\n     \"issues\": 9\n    }\n   ],\n   \"carries_out\": [\n    \"A3\"\n   ]\n  },\n  {\n   \"id\": \"practice\",\n   \"name\": \"Practice recordings: one for each voice\",\n   \"origin\": \"added\",\n   \"pick\": \"Skeletal\",\n   \"why\": \"Nobody asked, and recording takes someone's time.\",\n   \"needs\": [\n    {\n     \"feature\": \"sign-in\",\n     \"from\": \"Solid\",\n     \"at_least\": \"Solid\",\n     \"why\": \"A recording has a singer's voice on it, and a shared password spreads.\"\n    }\n   ],\n   \"sizes\": [\n    {\n     \"adds\": [],\n     \"done\": [],\n     \"issues\": 0\n    },\n    {\n     \"adds\": [\n      \"A song can have one recording.\"\n     ],\n     \"done\": [\n      \"It plays on a phone.\"\n     ],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"A song can have a recording for each voice.\"\n     ],\n     \"done\": [],\n     \"issues\": 3\n    },\n    {\n     \"adds\": [\n      \"A singer slows a recording down.\"\n     ],\n     \"done\": [],\n     \"issues\": 5\n    },\n    {\n     \"adds\": [\n      \"A singer mutes their own voice in the mix.\"\n     ],\n     \"done\": [],\n     \"issues\": 12\n    }\n   ]\n  },\n  {\n   \"id\": \"print\",\n   \"name\": \"Printing\",\n   \"origin\": \"added\",\n   \"pick\": \"Bloated\",\n   \"why\": \"It's small at every size.\",\n   \"sizes\": [\n    {\n     \"adds\": [\n      \"A song prints on plain paper.\"\n     ],\n     \"done\": [\n      \"Nothing is cut off at the edge.\"\n     ],\n     \"issues\": 1\n    },\n    {\n     \"adds\": [\n      \"A whole program prints in one go.\"\n     ],\n     \"done\": [],\n     \"issues\": 1\n    },\n    {\n     \"adds\": [\n      \"Two pages fit on one sheet.\"\n     ],\n     \"done\": [],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"Large print.\"\n     ],\n     \"done\": [],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"A booklet that folds in the right order.\"\n     ],\n     \"done\": [],\n     \"issues\": 3\n    }\n   ]\n  }\n ],\n \"gaps\": {\n  \"facts\": [],\n  \"security\": [\n   \"Someone who leaves the choir still knows the password.\"\n  ],\n  \"newcomer\": []\n }\n}\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/spec.py write --folder choir",
+      "exit": 0,
+      "prints": [
+        "Features: 4."
+      ]
+    },
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/spec.py trace --folder choir",
+      "exit": 0,
+      "prints": [
+        "Every answer (3) and decision (0) has a feature that carries it out."
+      ]
+    },
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/spec.py slider --folder choir --out sheet.json",
+      "exit": 0,
+      "prints": [
+        "sheet.json"
+      ]
+    }
+  ],
+  "leaves": {
+    "choir/docs/goblin/SPEC.md": [
+      "**This isn't the plan yet.**",
+      "- Someone who leaves the choir still knows the password.",
+      "It carries out `A3`."
+    ],
+    "sheet.json": [
+      "\"stage\": \"planned\""
+    ]
+  },
+  "rules": [
+    "This step needs no yes, because nothing gets built from it yet.",
+    "Never edit SPEC.md."
+  ]
+}

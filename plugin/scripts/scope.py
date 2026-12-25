@@ -2,10 +2,14 @@
 
     apply --folder APP --brief FILE              save the choices they pasted back
     change --folder APP --feature ID --size Lean  set one feature after that
+    settle --folder APP --feature ID --how TEXT   say what was done about their note
 
 APP is the app's repo, or the folder where its planning files wait. SPEC.md then
 holds only the chosen sizes, SCOPE.md lists the choices, and the rest goes to "Not
 in this version". spec.json keeps every size, so the scope can be chosen again.
+
+Settling a note can take a change in spec.json. The choices then stay, as long as only
+the sizes of that feature changed, and of each one named with --changed.
 
 Exit codes: 0 saved, 1 nothing was saved, and why, 2 wrong command.
 """
@@ -15,11 +19,11 @@ import sys
 from pathlib import Path
 
 from goblin.scope.brief import read_brief
-from goblin.scope.choices import Scope, change, read_scope
+from goblin.scope.choices import Scope, change, read_scope, settle
 from goblin.scope.pages import (
     list_breaks,
     list_leaving,
-    list_notes,
+    list_open_notes,
     list_risks,
     list_short,
     list_untouched,
@@ -29,6 +33,7 @@ from goblin.scope.pages import (
 from goblin.scope.words import count
 from goblin.spec.data import SpecError, read_spec
 from goblin.spec.stops import STOPS
+from goblin.spec.words import one_line
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -39,7 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(required=True)
     applying = commands.add_parser("apply", help="save the choices, and cut the rest")
     changing = commands.add_parser("change", help="set one feature to another size")
-    for command in (applying, changing):
+    settling = commands.add_parser("settle", help="say what was done about a note")
+    for command in (applying, changing, settling):
         command.add_argument(
             "--folder", type=Path, required=True, help="the app's repo or folder"
         )
@@ -53,6 +59,18 @@ def build_parser() -> argparse.ArgumentParser:
     changing.add_argument("--feature", required=True, help="its ID in SPEC.md")
     changing.add_argument("--size", required=True, choices=STOPS)
     changing.set_defaults(run=run_change)
+    settling.add_argument(
+        "--feature", help="its ID, or leave it out for the note below the sliders"
+    )
+    settling.add_argument("--how", required=True, help="what was done, in a sentence")
+    settling.add_argument(
+        "--changed",
+        action="append",
+        default=[],
+        metavar="ID",
+        help="another feature whose sizes changed for it",
+    )
+    settling.set_defaults(run=run_settle)
     return parser
 
 
@@ -68,6 +86,15 @@ def run_change(options: argparse.Namespace) -> str:
     """Set one feature to the size the person asked for in the chat."""
     before = read_scope(options.folder, read_spec(options.folder))
     scope = change(before, options.feature, options.size)
+    save_plan(options.folder, scope)
+    return report(scope)
+
+
+def run_settle(options: argparse.Namespace) -> str:
+    """Keep the choices, and say beside a note what was done about it."""
+    changed = (*options.changed, *filter(None, [options.feature]))
+    before = read_scope(options.folder, read_spec(options.folder), changed)
+    scope = settle(before, options.feature, one_line(options.how))
     save_plan(options.folder, scope)
     return report(scope)
 
@@ -88,11 +115,10 @@ def report(scope: Scope, rest: tuple[str, ...] = ()) -> str:
         "These sizes break something they keep. Ask which way out they want, and set "
         "it with the change command:": list_breaks(scope),
         "Tell them what these sizes leave open:": list_risks(scope),
-        "They wrote this beside the sizes. Where it asks for something else, change "
-        "spec.json and make the slider again:": [
-            *list_notes(scope),
-            *filter(None, scope.note.splitlines()),
-        ],
+        "They wrote this, and nobody settled it yet. Where it asks for something else, "
+        "change spec.json. Then say what you did with the settle command:": (
+            list_open_notes(scope)
+        ),
         "This was in the paste too, and it isn't saved anywhere:": rest,
     }
     lines = [

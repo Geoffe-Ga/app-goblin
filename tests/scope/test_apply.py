@@ -84,7 +84,6 @@ def test_the_choices_are_kept_as_data(app: Path, brief: str) -> None:
     apply(app, brief)
 
     held = data(app, "scope.json")
-    assert held["spec"] == read_spec(app).version
     assert [(e["id"], e["size"], e["chosen"]) for e in held["features"]] == [
         ("songs", "Lean", True),
         ("sign-in", "Lean", True),
@@ -117,8 +116,8 @@ def test_it_says_what_to_tell_the_person(
         "- Printing (print): Bloated\n"
         "Tell them what these sizes leave open:\n"
         "- The song list at Lean: Two songs with one title look the same.\n"
-        "They wrote this beside the sizes. Where it asks for something else, change "
-        "spec.json and make the slider again:\n"
+        "They wrote this, and nobody settled it yet. Where it asks for something "
+        "else, change spec.json. Then say what you did with the settle command:\n"
         "- The song list: Only the leader, please. Reviewer note: not me\n"
         "- Printing: My favorite | really\n"
         "- We sing on Tuesdays.\n"
@@ -214,29 +213,31 @@ def test_a_brief_that_does_not_fit_changes_nothing(
     assert not (app / "docs/goblin/SCOPE.md").exists()
 
 
-def test_a_brief_for_an_older_spec_is_refused(
-    app: Path, brief: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """A size can mean something else once the spec has changed."""
-    held = data(app, "spec.json")
-    held["features"][0]["sizes"][1]["adds"] = ["The leader adds songs."]
-    (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
-
-    assert apply(app, brief) == 1
-    assert "so make the slider again and ask them" in capsys.readouterr().err
-
-
-@pytest.mark.parametrize("part", ["why", "quote"])
-def test_other_words_in_the_spec_keep_the_choices(
-    app: Path, brief: str, part: str
-) -> None:
+def test_other_words_in_the_spec_keep_the_choices(app: Path, brief: str) -> None:
     """A better reason doesn't change what any size means."""
     held = data(app, "spec.json")
-    held["features"][0][part] = "Other words."
+    songs, _, practice, _ = held["features"]
+    songs |= {"why": "Other words.", "quote": "our sheet music"}
+    songs["sizes"][0]["done"] = ["A singer opens a song from a computer."]
+    practice["needs"][0]["why"] = "Other words."
     held["facts"] = []
     (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
 
     assert apply(app, brief) == 0
+
+
+@pytest.mark.parametrize("part", ["risk", "issues", "adds"])
+def test_what_a_size_means_needs_a_new_choice(
+    app: Path, brief: str, part: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """They'd say yes to something they never saw."""
+    held = data(app, "spec.json")
+    other = {"risk": "It's slow.", "issues": 3, "adds": ["The leader adds songs."]}
+    held["features"][0]["sizes"][1][part] = other[part]
+    (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
+
+    assert apply(app, brief) == 1
+    assert "so make the slider again" in capsys.readouterr().err
 
 
 def test_a_brief_with_no_end_or_two_starts_is_refused(
@@ -299,12 +300,12 @@ def test_words_from_the_spec_stay_words(app: Path, brief: str) -> None:
     apply(app, brief.replace(note, f"<!-- {note}"))
     assert "- The song list: \\<!-- Only" in page(app, "SCOPE.md")
 
+    old = read_spec(app).version
     held = data(app, "spec.json")
     held["features"][0]["name"] = "Songs | more"
     (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
     assert spec.main(["write", "--folder", str(app)]) == 0
     version = read_spec(app).version
-    old = data(app, "scope.json")["spec"]
     renamed = brief.replace("The song list", "Songs | more").replace(old, version)
     assert apply(app, renamed) == 0
     assert "| Songs \\| more | Lean | 4 |" in page(app, "SCOPE.md")

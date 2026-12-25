@@ -97,6 +97,6 @@ This is a whole `epic.json`, for the salon app in the spec's example. It's cut s
 - **`after`** names other issues that have to be merged first, if there are any. When one gets stuck, only what waits for it stops.
 - **`files`** are the ones it reads or changes. Each has to be in the repo, or be made by an issue that this one waits for.
 - **`makes`** are the new ones.
-- **`role`, `goal`, `context`, `format`, `examples` and `limits`** are Markdown. Every file you name there as `code` is checked too, scripts included.
+- **`role`, `goal`, `context`, `format`, `examples` and `limits`** are Markdown. Every file you name there as `code` is checked too, scripts included. So is every file in a block of commands, which is one marked `bash` or `sh`, or not marked at all. A file that a command writes goes in `makes`. Mark a sample with its own language, like `ts` or `text`, and nothing in it is looked up.
 
 The script adds what it can look up: the epic, what has to be merged first, what the plan says about each feature and what was left out of this version, and the limits that every issue has. Don't write those yourself.

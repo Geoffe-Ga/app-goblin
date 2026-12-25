@@ -1,0 +1,60 @@
+{
+  "said": "plan the epic",
+  "files": {
+    "salon/.git/HEAD": "ref: refs/heads/main\n",
+    "salon/server/main.py": "\"\"\"Answers the page.\"\"\"\n",
+    "salon/page/index.html": "<title>Salon Calls</title>\n",
+    "salon/scripts/check-all.sh": "#!/bin/sh\n",
+    "salon/docs/goblin/spec.json": "{\n \"title\": \"Salon Calls\",\n \"summary\": \"A page where one salon's customers book a visit, so the phone rings less.\",\n \"facts\": [\n  {\n   \"question\": \"Can a small salon send text messages for free?\",\n   \"answer\": \"No, each message costs money.\",\n   \"source\": \"the message service's price page\",\n   \"read\": \"2026-12-24\"\n  },\n  {\n   \"question\": \"How many people call on a busy day?\",\n   \"answer\": \"About 30.\"\n  }\n ],\n \"gaps\": {\n  \"facts\": [],\n  \"security\": [\n   \"Anyone can fill the calendar with made-up visits.\"\n  ],\n  \"newcomer\": []\n },\n \"features\": [\n  {\n   \"id\": \"booking\",\n   \"name\": \"Booking a visit\",\n   \"origin\": \"asked\",\n   \"quote\": \"people should be able to book without calling\",\n   \"asks_for\": \"Lean\",\n   \"pick\": \"Solid\",\n   \"why\": \"Without a way to cancel, people call, and that's what they want to stop.\",\n   \"needs\": [\n    {\n     \"feature\": \"staff-sign-in\",\n     \"from\": \"Lean\",\n     \"at_least\": \"Lean\",\n     \"why\": \"The salon sets its free times there, and nobody else may.\"\n    }\n   ],\n   \"carries_out\": [\n    \"A1\",\n    \"A2\",\n    \"A4\",\n    \"A6\"\n   ],\n   \"sizes\": [\n    {\n     \"adds\": [\n      \"A form that sends the salon a request for a day and a time.\"\n     ],\n     \"done\": [\n      \"A request from a phone reaches the salon.\"\n     ],\n     \"issues\": 2,\n     \"risk\": \"Two people can ask for the same time.\"\n    },\n    {\n     \"adds\": [\n      \"A customer picks from the times that are free.\"\n     ],\n     \"done\": [\n      \"A time that was just taken can't be booked again.\"\n     ],\n     \"issues\": 4\n    },\n    {\n     \"adds\": [\n      \"A customer can move or cancel a visit from a link.\"\n     ],\n     \"done\": [\n      \"A canceled time is free again for the next person.\"\n     ],\n     \"issues\": 7\n    },\n    {\n     \"adds\": [\n      \"Each stylist has their own hours and days off.\"\n     ],\n     \"done\": [\n      \"Nobody can book a stylist on a day off.\"\n     ],\n     \"issues\": 10\n    },\n    {\n     \"adds\": [\n      \"A waiting list, and visits that repeat every few weeks.\"\n     ],\n     \"done\": [\n      \"The first person waiting is told when a time opens.\"\n     ],\n     \"issues\": 15\n    }\n   ]\n  },\n  {\n   \"id\": \"staff-sign-in\",\n   \"name\": \"Signing in for staff\",\n   \"origin\": \"needed\",\n   \"asks_for\": \"Lean\",\n   \"pick\": \"Solid\",\n   \"why\": \"A shared password stays with everyone who ever worked there.\",\n   \"carries_out\": [\n    \"A3\",\n    \"A5\",\n    \"database\"\n   ],\n   \"sizes\": [\n    {\n     \"adds\": [],\n     \"issues\": 0,\n     \"risk\": \"Anyone with the address can read every customer's name and number.\"\n    },\n    {\n     \"adds\": [\n      \"One shared sign-in for the salon.\"\n     ],\n     \"done\": [\n      \"Without signing in, nobody sees a booking.\"\n     ],\n     \"issues\": 2\n    },\n    {\n     \"adds\": [\n      \"Each person signs in as themselves, and can reset a password.\"\n     ],\n     \"done\": [\n      \"Someone who left can't sign in anymore.\"\n     ],\n     \"issues\": 4\n    },\n    {\n     \"adds\": [\n      \"The owner sees everything, and a stylist only their own visits.\"\n     ],\n     \"issues\": 6\n    },\n    {\n     \"adds\": [\n      \"A second step at sign-in, and a list of who opened what.\"\n     ],\n     \"issues\": 9\n    }\n   ]\n  }\n ]\n}\n",
+    "salon/docs/goblin/scope.json": "{\n  \"features\": [\n    {\n      \"id\": \"booking\",\n      \"size\": \"Solid\",\n      \"note\": \"\",\n      \"chosen\": true,\n      \"settled\": \"\",\n      \"version\": \"4bd7cbc673df4b6c\"\n    },\n    {\n      \"id\": \"staff-sign-in\",\n      \"size\": \"Solid\",\n      \"note\": \"\",\n      \"chosen\": true,\n      \"settled\": \"\",\n      \"version\": \"d4df281131969c8d\"\n    }\n  ],\n  \"note\": \"\",\n  \"settled\": \"\"\n}\n",
+    "salon/docs/goblin/epic.json": "{\n \"epics\": [\n  {\n   \"id\": \"E1\",\n   \"title\": \"Book a visit\",\n   \"outcome\": \"A customer books a free time from a phone, and the salon sees it.\",\n   \"issues\": [\n    {\n     \"id\": \"E1.1\",\n     \"title\": \"feat(booking): send a made-up visit from the page to the server\",\n     \"plain\": \"A button on the page saves one made-up visit, and shows it.\",\n     \"risks\": [],\n     \"builds\": [\n      \"booking\"\n     ],\n     \"files\": [\n      \"server/main.py\",\n      \"page/index.html\"\n     ],\n     \"makes\": [\n      \"server/bookings.py\",\n      \"tests/test_bookings.py\"\n     ],\n     \"role\": \"You're a senior Python engineer who also writes plain web pages.\",\n     \"goal\": \"Pressing the button on the page saves one made-up visit on the server, and the page shows what was saved.\",\n     \"context\": \"The repo has the empty server and page from the setup. `server/bookings.py` will hold every visit from now on.\",\n     \"format\": \"- One small pull request that closes this issue\\n- A failing test first, then the code that passes it\",\n     \"examples\": \"`POST /bookings` answers with the visit it saved: `{\\\"day\\\": \\\"2027-03-01\\\", \\\"time\\\": \\\"10:00\\\"}`.\",\n     \"limits\": \"- The visit is made up. Nobody can choose a time yet.\\n- No sign-in yet. That's its own epic.\"\n    },\n    {\n     \"id\": \"E1.2\",\n     \"title\": \"feat(booking): offer only the times that are free\",\n     \"plain\": \"A customer sees the free times of a day and takes one.\",\n     \"risks\": [\n      {\n       \"kinds\": [\n        \"personal data\",\n        \"database changes\"\n       ],\n       \"change\": \"Starts to keep the name and phone number of everyone who books.\",\n       \"worst\": \"a stranger reads who visits the salon and when.\",\n       \"undo\": \"the list can be emptied, but what was read stays read.\"\n      }\n     ],\n     \"builds\": [\n      \"booking\"\n     ],\n     \"files\": [\n      \"server/bookings.py\",\n      \"page/index.html\",\n      \"tests/test_bookings.py\"\n     ],\n     \"role\": \"You're a senior Python engineer who also writes plain web pages.\",\n     \"goal\": \"The page lists the free times of a day, and a time that was just taken can't be booked again.\",\n     \"context\": \"The visits are in `server/bookings.py`. The salon's opening hours are in the decisions.\",\n     \"format\": \"- One small pull request that closes this issue\\n- A failing test first, then the code that passes it\",\n     \"examples\": \"Two people ask for 10:00 on the same day. The first gets it. The second reads \\\"That time was just taken\\\" and sees the times that are left.\",\n     \"limits\": \"- The check for a free time and the saving happen in one step, so two people can't both win.\"\n    }\n   ]\n  },\n  {\n   \"id\": \"E2\",\n   \"title\": \"Sign in as staff\",\n   \"outcome\": \"Only the salon's own people see who booked.\",\n   \"issues\": [\n    {\n     \"id\": \"E2.1\",\n     \"title\": \"feat(sign-in): keep the list of visits behind a sign-in\",\n     \"plain\": \"Only someone who signed in as staff sees who booked.\",\n     \"risks\": [\n      {\n       \"kinds\": [\n        \"sign-in\"\n       ],\n       \"change\": \"Decides who gets to see the visits.\",\n       \"worst\": \"a mistake lets anyone in.\",\n       \"undo\": \"yes, by going back to the version before it.\"\n      }\n     ],\n     \"builds\": [\n      \"staff-sign-in\"\n     ],\n     \"after\": [\n      \"E1.2\"\n     ],\n     \"files\": [\n      \"server/main.py\"\n     ],\n     \"makes\": [\n      \"server/sign_in.py\",\n      \"tests/test_sign_in.py\"\n     ],\n     \"role\": \"You're a senior Python engineer who knows how sign-ins get broken.\",\n     \"goal\": \"Someone who isn't signed in gets no visits from the server, and a made-up member of staff does.\",\n     \"context\": \"`server/bookings.py` gives the list to anyone now. The way to sign in was settled in the decisions.\",\n     \"format\": \"- One small pull request that closes this issue\\n- A failing test first, then the code that passes it\",\n     \"examples\": \"`GET /bookings` without a sign-in answers 401 and holds no names.\",\n     \"limits\": \"- One made-up member of staff. Adding real people comes next.\\n- No password or key in the code.\"\n    }\n   ]\n  }\n ]\n}\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file_epic.py write --folder salon",
+      "exit": 0,
+      "prints": [
+        "Wrote 3 issues in 2 epics"
+      ]
+    },
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/file_epic.py show --folder salon",
+      "exit": 0,
+      "prints": [
+        "## Risky changes, so read these first",
+        "- **Issue E2.1 (sign-in):** Decides who gets to see the visits.",
+        "- **E1.1:** A button on the page saves one made-up visit, and shows it."
+      ]
+    }
+  ],
+  "leaves": {
+    "salon/docs/goblin/EPIC.md": [
+      "Your yes covers this list and nothing else."
+    ],
+    "salon/docs/goblin/RISKS.md": [
+      "- **Issue E1.2 (personal data, database changes):**"
+    ],
+    "salon/docs/goblin/epic/E1.1.md": [
+      "## Goal"
+    ],
+    "salon/docs/goblin/epic/E1.2.md": [
+      "- **Must be merged first:** E1.1"
+    ],
+    "salon/docs/goblin/epic/E1.md": [
+      "Book a visit"
+    ],
+    "salon/docs/goblin/epic/E2.1.md": [
+      "## Limits"
+    ],
+    "salon/docs/goblin/epic/E2.md": [
+      "Sign in as staff"
+    ],
+    "salon/docs/goblin/state.json": [
+      "\"epic\""
+    ]
+  },
+  "rules": [
+    "Never shorten the risky part.",
+    "Then ask, and wait."
+  ]
+}

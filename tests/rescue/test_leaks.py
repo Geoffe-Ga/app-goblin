@@ -86,7 +86,7 @@ def test_every_planted_leak_is_listed_with_the_worst_first(
 
     page = read(waiting)
     assert json.loads(read(waiting, "audit.json"))["checked"][-1] == (
-        "Who can open 5 tables, 1 records and 1 admin requests, on a copy with made-up "
+        "Who can open 5 tables, 1 record and 1 admin request, on a copy with made-up "
         "data."
     )
     assert capsys.readouterr().out == page
@@ -191,10 +191,10 @@ def test_the_same_facts_are_kept_as_data(app: Path, waiting: Path) -> None:
     assert list(held) == ["checked", "leaks", "fine", "unsure"]
     assert held["checked"] == [
         "Keys, in 9 files, in their history and in what visitors download.",
-        "4 packages from npm: whether they exist, their names, their licenses and "
-        "their published holes.",
-        "2 packages from PyPI: whether they exist, their names, their licenses and "
-        "their published holes.",
+        "4 packages from npm: whether each one exists, its name, its license "
+        "and its published holes.",
+        "2 packages from PyPI: whether each one exists, its name, its license "
+        "and its published holes.",
     ]
     assert [leak["what"].split()[0] for leak in held["leaks"]] == [
         "PAYMENTS_SECRET_KEY",
