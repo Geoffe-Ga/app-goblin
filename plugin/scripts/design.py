@@ -55,6 +55,7 @@ KIT_NEXT = (
     "Fill in the voice with the person: how it sounds, what it says and what it never "
     "says. Then write the tokens."
 )
+NO_FOLDER = "{} isn't there. Check the path, or make that folder first."
 ONLY_TOKENS = "Every color in it comes from the kit."
 USE_TOKENS = (
     "A color that's written out stays behind when the kit changes. Use the token, or "
@@ -180,10 +181,17 @@ def start_kit(options: argparse.Namespace) -> int:
         words=options.words,
     )
     path = kit_file(options.folder)
+    need_folder(path)
     with path.open("x", encoding="utf-8") as file:
         file.write(write_kit(kit))
     print(f"Wrote {path}", KIT_NEXT, sep="\n")
     return 0
+
+
+def need_folder(path: Path) -> None:
+    """Say in plain words that the folder of a new file is missing."""
+    if not path.parent.is_dir():
+        raise KitError(NO_FOLDER.format(path.parent))
 
 
 def save_tokens(options: argparse.Namespace) -> int:
@@ -191,6 +199,7 @@ def save_tokens(options: argparse.Namespace) -> int:
     sheet = write_tokens(read_kit(kit_file(options.folder)))
     if options.css.exists() and not options.css.read_text("utf-8").startswith(MADE):
         raise KitError(NOT_OURS.format(options.css))
+    need_folder(options.css)
     options.css.write_text(sheet, encoding="utf-8")
     print(f"Wrote {options.css}")
     return 0

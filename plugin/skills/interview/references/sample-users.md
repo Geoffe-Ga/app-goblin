@@ -16,7 +16,7 @@ Don't make anyone a joke or a type. The need is what matters, so leave out what 
 
 ## Walk each one through
 
-Take each from opening the app to done, one step at a time, using only what the idea and the answers say. Stop at the first step where they don't say what happens. That's the finding.
+Start one of them on the very first day, when the app is empty: who puts in the people, the things and the bookings that they have today? Then take each from opening the app to done, one step at a time, using only what the idea and the answers say. Stop at the first step where they don't say what happens. That's the finding.
 
 A finding is concrete when you can say who was stuck, at which step, and what the app would have to do. "The form could be simpler" isn't one. "Ines cancels at 9 for a 10 o'clock visit, and nothing says whether she may" is.
 

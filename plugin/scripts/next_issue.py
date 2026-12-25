@@ -3,7 +3,8 @@
     next_issue.py OWNER/REPO [--epic NUMBER]
 
 "next" is the first open issue that somebody here agreed to and that waits for
-nothing, or null, and "why" says why. "skipped" names each one before it that has to
+nothing, or null, and "why" says why. "epic" is the one right around it, which can sit
+inside the one that was asked for. "skipped" names each one before it that has to
 wait. "not_agreed" lists open issues that nobody here agreed to, like a stranger's.
 
 Exit codes: 0 answered, 1 GitHub failed or no key, 2 wrong command, 3 repo out of

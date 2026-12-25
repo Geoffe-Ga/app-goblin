@@ -39,23 +39,32 @@ Say each kind once. If a new kind comes up in a later answer, say that one then.
 
 - **The app holds only the person's own information, and nobody else uses it.** Say who could read it if they lost the phone or shared the link. That changes when a second person uses the app.
 - **It takes payments through a payment company's own page.** Say that the app will never see a card number.
-- **A few people who know each other keep track of who owes what,** and no money or bank number goes through the app. Say that everyone in the group will see it, and ask if that's fine.
+- **A few people who know each other use it, and it keeps almost nothing about them.** A family or some flatmates: a first name and a score, who owes what, or one setting like "no nuts" for everybody. Say that the whole group will see it, and ask if that's fine.
+- **A small business ticks off who has paid,** with no card or bank number and no amount owed. Say who can see the tick.
 
 Say that line at the top of your questions, and go on. If they didn't say how it works, say what you're assuming.
+
+It stops being small when strangers can join, when someone runs it for other people's children, or when it keeps a photo, a school, an illness by name or where a child is. Then give the whole message.
 
 ## Then it's their choice
 
 End that message by asking which way they want to go, with your pick and the reason. They can pick more than one.
 
-- **Need less:** change the idea so the app doesn't hold it.
+- **Need less:** change the idea so the app doesn't hold it. If nothing in the table above is left, no advice is needed. If some of it is left, tell them now that no real person's information goes in until they've had the advice, or choose to go on without it. Nobody should find that out at the end.
 - **Ask first:** go through the questions now, and get the advice before the next step.
 - **Try it with made-up people:** build it to see if it works, with no real person's information in it until they have the advice. Bring the advice up again when they want real people to use it.
 
 Going on with real people's information and no advice is theirs to decide too. Say the risk once, write down what they chose, and don't argue. Never call the app safe, legal or compliant.
 
-This doesn't count as one of the two rounds. When they've answered, save the answer like any other and ask round one.
+**When the answer isn't one of these,** take the part they were clear about, and ask one short question: should the plan wait for the advice, or go on with made-up people until then?
 
-Put what you noticed in the summary, like "It would hold children's health information". In the play-back, add a topic with the kinds, what they chose, and whether they've had the advice. The next steps read it there, and the app doesn't take a real person's data while the advice is "not yet". If they chose to ask first, stop after the play-back: their yes comes once they've had the advice.
+- **Less of one thing and all of another:** write down both, and go by the part that keeps the most.
+- **"The smaller one, and I know someone to ask":** go on with the smaller version.
+- **Something else first,** like a file: save it, and ask the first question once more in a sentence.
+
+This doesn't count as one of the two rounds, whenever it comes up. When they've answered, save the answer like any other, and go on where you were.
+
+Put what you noticed in the summary, like "It would hold children's health information". In the play-back, add a topic with the kinds, what they chose, and how far the advice is: `not needed` if nothing sensitive is left, `not yet` if some is, or `declined` if they'd rather go on without it. The next steps read it there, and the app doesn't take a real person's data while the advice is "not yet". If they chose to ask first, stop after the play-back: their yes comes once they've had the advice.
 
 ## An example
 

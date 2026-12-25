@@ -56,6 +56,19 @@ def make_app(tmp_path: Path) -> Path:
     return app
 
 
+def has_today(app: Path, size: str) -> None:
+    """Turn the salon's app into one that signs its staff in already."""
+    path = planning(app, "spec.json")
+    held = json.loads(path.read_text(encoding="utf-8"))
+    seen_in = ["server/main.py"]
+    held["features"][0]["today"] = {"size": "Skeletal", "seen_in": seen_in}
+    held["features"][1]["today"] = {"size": size, "seen_in": seen_in}
+    path.write_text(json.dumps(held), encoding="utf-8")
+    planning(app, "SPEC.md").unlink()
+    planning(app, "SCOPE.md").unlink()
+    set_scope(app)
+
+
 def set_scope(app: Path, **sizes: str) -> None:
     """Choose a size for each feature. One that isn't named gets the pick."""
     spec = read_spec(app)

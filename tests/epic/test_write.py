@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from tests.epic.conftest import change, issue, planning, set_scope, write
+from tests.epic.conftest import change, has_today, issue, planning, set_scope, write
 
 PARTS = ("role", "goal", "context", "format", "examples", "limits")
 
@@ -371,3 +371,55 @@ def test_the_data_stays_as_it_was(app: Path) -> None:
     write(app)
 
     assert json.loads(planning(app, "epic.json").read_text(encoding="utf-8")) == before
+
+
+def test_what_a_half_built_app_has_needs_no_issue(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """At a bigger size than today's, something is missing again."""
+    has_today(app, "Solid")
+    change(app, lambda held: held["epics"].pop())
+    assert write(app) == 0
+
+    set_scope(app, **{"staff-sign-in": "Thorough"})
+    capsys.readouterr()
+    assert write(app) == 1
+    assert (
+        "- No issue builds Signing in for staff (`staff-sign-in`).\n"
+        in capsys.readouterr().err
+    )
+
+
+def test_an_issue_says_what_the_app_does_today(app: Path) -> None:
+    """A thread would build it a second time otherwise."""
+    has_today(app, "Lean")
+    write(app)
+
+    assert (
+        "**In this version, Solid:**\n\n"
+        "- One shared sign-in for the salon. *(in the app today)*\n"
+        "- Each person signs in as themselves, and can reset a password.\n"
+    ) in read(app, "E2.1")
+    assert "skeleton" not in read(app, "E1.1")
+    assert "- This one opens its epic" in read(app, "E1.1")
+
+
+def test_what_has_to_leave_the_app_needs_an_issue(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Somebody may use it, so it never just stays behind."""
+    has_today(app, "Solid")
+    set_scope(app, **{"staff-sign-in": "Skeletal"})
+    assert write(app) == 0
+    assert (
+        "**In the app today, and it has to go:**\n\n"
+        "- One shared sign-in for the salon.\n"
+        "- Each person signs in as themselves, and can reset a password.\n\n"
+        "**Not in this version, so don't build it:**\n\n"
+        "- The owner sees everything"
+    ) in read(app, "E2.1")
+
+    change(app, lambda held: held["epics"].pop())
+    capsys.readouterr()
+    assert write(app) == 1
+    assert "- No issue takes out Signing in for staff" in capsys.readouterr().err
