@@ -77,12 +77,10 @@ def read_sentences(record: dict[str, Any], name: str) -> list[str]:
     return value
 
 
-def read_files(record: dict[str, Any], name: str) -> dict[str, str]:
-    """Return texts by their path, all of them inside the folder."""
+def read_paths(record: dict[str, Any], name: str) -> dict[str, Any]:
+    """Return what was recorded for each path, all of them inside the folder."""
     value = record.get(name, {})
-    if not isinstance(value, dict) or not all(
-        isinstance(text, str) for text in value.values()
-    ):
+    if not isinstance(value, dict):
         raise FieldError(name, "a text for each path")
     for path in value:
         if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts:
@@ -90,20 +88,26 @@ def read_files(record: dict[str, Any], name: str) -> dict[str, str]:
     return value
 
 
+def read_files(record: dict[str, Any], name: str) -> dict[str, str]:
+    """Return the whole text of each file."""
+    value = read_paths(record, name)
+    if not all(isinstance(text, str) for text in value.values()):
+        raise FieldError(name, "a text for each path")
+    return value
+
+
 def read_leaves(record: dict[str, Any]) -> dict[str, str | list[str]]:
     """Return what each file holds afterwards: all of it, or a list of its parts."""
-    value = record.get("leaves", {})
-    parts = {}
-    if isinstance(value, dict):
-        parts = {path: each for path, each in value.items() if isinstance(each, list)}
-        value = {path: each for path, each in value.items() if path not in parts}
-    whole = read_files({"leaves": value}, "leaves")
-    read_files({"leaves": dict.fromkeys(parts, "")}, "leaves")
-    for path, each in parts.items():
-        if not each:
-            raise RecordingError(f"{path} has an empty list, which checks nothing.")
-        read_sentences(parts, path)
-    return whole | parts
+    value = read_paths(record, "leaves")
+    parts = {
+        path: read_sentences(value, path)
+        for path in value
+        if isinstance(value[path], list)
+    }
+    if [] in parts.values():
+        raise FieldError("leaves", "a text, or some parts of it, for each path")
+    whole = {path: text for path, text in value.items() if path not in parts}
+    return read_files({"leaves": whole}, "leaves") | parts
 
 
 def read_command(command: object) -> list[str]:
@@ -233,7 +237,7 @@ def write_files(folder: Path, files: dict[str, str]) -> None:
 def find_changes(folder: Path, situation: Situation) -> Iterator[str]:
     """Name every file that isn't what the recording says."""
     found = {
-        path.relative_to(folder).as_posix(): path.read_bytes().decode(errors="replace")
+        path.relative_to(folder).as_posix(): path.read_bytes()
         for path in folder.rglob("*")
         if path.is_file()
     }
@@ -241,9 +245,9 @@ def find_changes(folder: Path, situation: Situation) -> Iterator[str]:
         recorded = situation.leaves.get(name, situation.files.get(name))
         if name in found and isinstance(recorded, list):
             for part in recorded:
-                if part not in found[name]:
+                if part.encode() not in found[name]:
                     yield f'{name} doesn\'t hold "{part}".'
-        elif found.get(name) != recorded:
+        elif not isinstance(recorded, str) or found.get(name) != recorded.encode():
             yield f"{name} isn't as recorded."
 
 

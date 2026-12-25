@@ -187,6 +187,21 @@ def test_a_file_that_the_skill_leaves_behind_can_be_recorded(app: Path) -> None:
     assert run_situations.main([], app) == 0
 
 
+def test_broken_bytes_never_pass_for_the_recorded_text(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Read as text, a stray byte turns into the sign for a character it can't read."""
+    write(
+        app / SCRIPT,
+        "import pathlib\npathlib.Path('new.md').write_bytes(b'\\xff')\n"
+        "print('Hello Ada')\n",
+    )
+    record(app, GREET_ADA | {"leaves": {"new.md": "\ufffd"}})
+
+    assert run_situations.main([], app) == 1
+    assert "  new.md isn't as recorded.\n" in capsys.readouterr().err
+
+
 def test_a_few_parts_can_stand_for_a_whole_file(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -308,7 +323,7 @@ def test_a_situation_for_a_skill_that_is_gone_fails(
         ),
         (
             GREET_ADA | {"leaves": {"plan.md": []}},
-            "plan.md has an empty list, which checks nothing.",
+            '"leaves" must be a text, or some parts of it, for each path.',
         ),
         (
             GREET_ADA | {"leaves": {"plan.md": ["x", ""]}},
