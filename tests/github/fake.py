@@ -133,3 +133,18 @@ def set_pages(fake: FakeGitHub, path: str, items: list[Any], **how: Any) -> None
         )
         address = f"{path}?{listing.query}per_page={size}&page={number}"
         fake.on("GET", address, Answer(body=body, headers=headers))
+
+
+def issue(number: int, **changes: Any) -> dict[str, Any]:
+    """Make up an issue as GitHub sends it."""
+    return {
+        "id": 9000 + number,
+        "number": number,
+        "title": f"Issue {number}",
+        "state": "open",
+        "body": "Words",
+        "labels": [{"name": "Bug", "color": "ff0000"}],
+        "html_url": f"https://github.com/o/r/issues/{number}",
+        "user": {"login": "someone", "type": "User"},
+        "author_association": "OWNER",
+    } | changes
