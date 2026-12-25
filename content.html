@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Ground design choices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Schibsted+Grotesk:wght@700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap">
+<style>
+/* The page around the samples: a plain gallery wall, so only the samples have a look. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f1ee,#171816);--fg:light-dark(#1d1e1b,#f0f1ea);--dim:light-dark(#565850,#b6b8ad);
+--card:light-dark(#fff,#22241f);--edge:light-dark(#7d8075,#85897b);--hair:light-dark(#d9dad3,#393c34);
+--key:light-dark(#1d1e1b,#f6d84c);--onkey:light-dark(#fff,#1d1e1b);--glow:light-dark(#fbeeae,#3f3a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+.main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "aside" "qs" "out";gap:36px;max-width:1360px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 96px}
+.intro{grid-area:intro}.aside{grid-area:aside}.qs{grid-area:qs;display:grid;gap:60px}.out{grid-area:out}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"intro aside" "qs aside" "out aside";column-gap:56px}.aside{position:sticky;top:20px;align-self:start}}
+h1{margin:0 0 12px;font-size:clamp(2rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;max-width:38em;font-size:1.125rem}
+.small{margin:10px 0 0;color:var(--dim);font-size:1rem}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.idx a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-size:1rem}
+.idx b{font-weight:600}.idx span{color:var(--dim)}
+.idx a.done{background:var(--glow)}.idx a.done span{color:var(--fg)}
+.idx a:focus-visible,.key:focus-visible,.opt:has(input:focus-visible),.note input:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;float:left;width:100%}
+.qn{margin:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.01em}
+.why{clear:both;margin:6px 0 18px;color:var(--dim);max-width:44em}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{border-color:var(--edge)}
+.opt:has(input:checked){border-color:var(--fg);box-shadow:0 0 0 1.5px var(--fg);background:var(--glow)}
+.ol{display:flex;align-items:center;gap:10px;min-height:28px;font-weight:600;font-size:1.05rem}
+.ol input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--key)}
+.tag{margin-left:auto;padding:1px 8px;border:1.5px solid var(--edge);border-radius:6px;color:var(--dim);font-size:.8rem;white-space:nowrap}
+.opt:has(input:checked) .tag{color:var(--fg)}
+.od{color:var(--dim);font-size:.95rem;line-height:1.45}
+.opt:has(input:checked) .od{color:var(--fg)}
+.pv{display:block;height:296px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
+.pv>.w{min-height:100%;zoom:.76}
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.note label{color:var(--dim);font-size:1rem}
+.note input{flex:1 1 260px;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card)}
+.key{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1.5px solid var(--key);border-radius:8px;background:var(--key);color:var(--onkey);font-weight:600;text-decoration:none;cursor:pointer}
+.key.plain{background:var(--card);color:var(--fg);border-color:var(--edge)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.tabs .key{padding:6px 14px}
+.phone{width:min(100%,384px);margin:0 auto;padding:10px;border-radius:46px;background:#1d1e1b;box-shadow:0 0 0 1.5px var(--edge)}
+.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px;scrollbar-width:none}
+.cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:16px;color:var(--dim)}
+.out h2{margin:0 0 6px;font-size:1.6rem}
+.out label{display:block;margin-top:16px;color:var(--dim);font-size:1rem}
+textarea{width:100%;min-height:96px;margin-top:8px;padding:14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:16px}
+#spec{min-height:320px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.msg{min-height:1.6em;color:var(--dim)}
+</style>
+<style id="samples">
+/* What every starting point shares. Colors and control sizes come from the "looks" data, and from nowhere else. */
+.w{--r:12px;--rb:12px;--fh:system-ui,sans-serif;--fb:system-ui,sans-serif;--hw:700;
+position:relative;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--fb);text-align:start;overflow-wrap:break-word}
+.w p,.w ul{margin:0;padding:0;list-style:none}
+.w .bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.w .brand{margin-right:auto;font:var(--hw) 1.15em/1.2 var(--fh)}
+.w .pad{display:grid;gap:14px;padding:6px 16px 22px}
+.w .h{font:var(--hw) 1.7em/1.12 var(--fh);text-wrap:balance}
+.w .h3{font:var(--hw) 1.05em/1.3 var(--fh)}
+.w .quiet{color:var(--muted);font-size:.9em;line-height:1.4}
+.w .num{font-variant-numeric:tabular-nums}
+.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--button);padding:8px 20px;border:1.5px solid var(--act);border-radius:var(--rb);background:var(--act);color:var(--on);font:600 1em/1.2 var(--fb);text-align:center}
+.w .btn.second{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.w .btn.wide{width:100%}
+.w .round{display:inline-grid;place-items:center;flex:none;min-width:44px;min-height:var(--tap);border-radius:var(--rb);color:var(--ink)}
+.w .chips{display:flex;flex-wrap:wrap;gap:8px}
+.w .chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:4px 14px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-size:.92em}
+.w .chip.on{border-color:var(--act);background:var(--wash);color:var(--ink);font-weight:600}
+.w .link{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--act);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.w .field{display:grid;gap:4px}
+.w .box{display:flex;align-items:center;gap:8px;min-height:var(--button);padding:8px 14px;border:1.5px solid var(--line);border-radius:min(var(--rb),20px);background:var(--surface);color:var(--ink)}
+.w .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+/* Something to read: a wide margin, a big serif and drawings like cut paper. */
+.w[data-font=bookish]{--fh:"Newsreader",Georgia,serif;--fb:"Newsreader",Georgia,serif;--hw:500}
+.w[data-font=modern]{--fh:"Schibsted Grotesk",system-ui,sans-serif;--fb:"Source Serif 4",Georgia,serif;--hw:700}
+.w[data-font=clear]{--fh:"Atkinson Hyperlegible",system-ui,sans-serif;--fb:"Atkinson Hyperlegible",system-ui,sans-serif;--hw:700}
+.w[data-shape=corner]{--r:0;--rb:0}
+.w[data-shape=soft]{--r:8px;--rb:8px}
+.w[data-shape=pill]{--r:18px;--rb:99px}
+.w{font-size:16px}
+.w .bar{border-bottom:1.5px solid var(--ink);margin:0 20px;padding:14px 0 8px}
+.w .brand{font-size:1.25em}
+.w .pad{gap:16px;padding:16px 20px 26px}
+.w .h{font-size:2.1em;line-height:1.05;letter-spacing:-.015em}
+.w .h3{font-size:1.2em;line-height:1.2}
+.w .kind{color:var(--act);font-weight:600;font-size:.88em}
+.w .art{display:block;overflow:hidden;border-radius:var(--r);background:var(--panel);color:var(--ink);aspect-ratio:3/2}
+.w .art svg{display:block;width:100%}
+.w[data-pictures=wide] .lead .art,.w[data-pictures=wide] .art.open{margin:0 -20px;border-radius:0}
+.w[data-pictures=none] .art{display:none}
+.w[data-pictures=framed] .art{border:7px solid var(--surface);box-shadow:0 0 0 1.5px var(--line)}
+.sky1{fill:var(--panel)}.far{fill:var(--pic1)}.near{fill:var(--pic2)}.glow{fill:var(--pic3)}
+.puff{fill:var(--surface)}
+.w .lead{display:grid;gap:10px}
+.w .more{display:grid}
+.w .story{display:grid;grid-template-columns:1fr 92px;gap:4px 14px;align-content:center;min-height:var(--row);padding:12px 0;border-top:1px solid var(--line)}
+.w .story .art{grid-area:1/2/4;align-self:center;aspect-ratio:1}
+.w .story .art svg{width:150%;margin-left:-25%}
+.w[data-pictures=none] .story{grid-template-columns:minmax(0,1fr)}
+.w[data-front=even] .lead{display:none}
+.w[data-front=even] .story.first{display:grid}
+.w .story.first{display:none}
+.w[data-front=tiles] .more{grid-template-columns:1fr 1fr;gap:18px 14px}
+.w[data-front=tiles] .story{grid-template-columns:minmax(0,1fr);align-content:start;padding:0;border-top:0}
+.w[data-front=tiles] .story .art{grid-area:auto;order:-1;aspect-ratio:4/3}
+.w[data-front=tiles] .story .art svg{width:100%;margin:0}
+.w .text{display:grid;gap:12px;font-size:1.12em;line-height:1.6}
+.w[data-text=large] .text{font-size:1.32em;line-height:1.55}
+.w[data-start=dropcap] .text .first::first-letter{float:left;margin:.06em .1em 0 0;font:var(--hw) 3.5em/.76 var(--fh);color:var(--act)}
+.w[data-start=lines] .text .first{font-size:1.18em;line-height:1.45;font-style:italic}
+.w .place{display:flex;align-items:center;gap:10px}
+.w .place .track{flex:1;overflow:hidden;border-radius:2px;background:var(--panel);color:var(--ink)}
+.w .place .track::before{content:"";display:block;width:38%;padding:2px;background:var(--act)}
+.w[data-progress=line] .place .left{display:none}
+.w[data-progress=words] .place .track{display:none}
+.w .keep{display:flex;gap:10px;flex-wrap:wrap}
+.w .kept{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--row);padding:10px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 9.5h17l-1.8 9.3a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9.5l3-5.5M16 9.5l-3-5.5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="a-cloud" viewBox="0 0 300 200"><path class="sky1" d="M0 0h300v200H0z"/><circle class="glow" cx="222" cy="66" r="30"/><path class="puff" d="M66 118a30 30 0 0 1 28-41 42 42 0 0 1 80-6 34 34 0 0 1 44 47z"/><path class="far" d="M0 152c60-34 120-22 170-8s90 4 130-16v72H0z"/><path class="near" d="M0 176c70-20 130-8 190 0s80 0 110-10v34H0z"/></symbol>
+<symbol id="a-loaf" viewBox="0 0 300 200"><path class="sky1" d="M0 0h300v200H0z"/><path class="far" d="M0 146h300v54H0z"/><path class="near" d="M62 146c-14-46 26-82 88-82s102 36 88 82z"/><path class="glow" d="M104 86l20 34 12-4-18-34zM146 78l14 40 13-2-13-40zM190 82l8 36 12 0-6-34z"/></symbol>
+<symbol id="a-street" viewBox="0 0 300 200"><path class="sky1" d="M0 0h300v200H0z"/><path class="far" d="M24 70l38-30 38 30v130H24zM190 58l44-34 44 34v142h-88z"/><path class="near" d="M100 92l46-34 46 34v108h-92z"/><path class="glow" d="M130 110h32v36h-32zM46 90h24v28H46zM220 80h28v32h-28z"/></symbol>
+</svg>
+<template id="screen-front">
+<div class="bar"><span class="brand">Common Ground</span><span class="round"><svg class="ic"><use href="#i-search"/></svg></span></div>
+<div class="pad">
+<div class="lead"><span class="art"><svg viewBox="0 0 300 200"><use href="#a-cloud"/></svg></span><span class="kind">Outside</span><p class="h">How to read a cloud</p><p>Four shapes tell you most of what tomorrow will do.</p><p class="quiet">Noor Adeyemi, 6 min</p></div>
+<div class="more">
+<div class="story first"><span class="kind">Outside</span><span class="h3">How to read a cloud</span><span class="quiet">6 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-cloud"/></svg></span></div>
+<div class="story"><span class="kind">Kitchen</span><span class="h3">Bread without a clock</span><span class="quiet">9 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-loaf"/></svg></span></div>
+<div class="story"><span class="kind">Town</span><span class="h3">The quietest street we know</span><span class="quiet">4 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-street"/></svg></span></div>
+</div>
+</div>
+</template>
+<template id="screen-story">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Outside</span></div>
+<div class="pad">
+<span class="art open"><svg viewBox="0 0 300 200"><use href="#a-cloud"/></svg></span>
+<p class="h">How to read a cloud</p>
+<p class="quiet">Noor Adeyemi, 6 min</p>
+<div class="place quiet"><span class="track"></span><span class="left">About 4 minutes left</span></div>
+<div class="text"><p class="first">Stand outside at noon and look for the flattest edge in the sky. A cloud with a level floor is a cloud that has made up its mind.</p><p>It means the air below is dry and the air above is not, and the line between them is steady. You can hang the washing out.</p></div>
+<div class="keep"><span class="btn">Keep for later</span><span class="btn second">Send it on</span></div>
+</div>
+</template>
+<template id="screen-kept">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Kept for later</span></div>
+<div class="pad">
+<p class="h">Two for tonight</p>
+<div><div class="kept"><span><span class="h3">Bread without a clock</span><br><span class="quiet">9 min, not started</span></span><svg class="ic"><use href="#i-next"/></svg></div><div class="kept"><span><span class="h3">How to read a cloud</span><br><span class="quiet">4 min left</span></span><svg class="ic"><use href="#i-next"/></svg></div></div>
+<p class="h3">Show me more about</p>
+<div class="chips"><span class="chip on">Outside</span><span class="chip">Kitchen</span><span class="chip">Town</span><span class="chip">Repairs</span></div>
+<span class="btn wide">Start with the bread</span>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">Common Ground</span></div>
+<div class="pad">
+<p class="h">How to read a cloud</p>
+<p>Four shapes tell you most of what tomorrow will do.</p>
+<p class="quiet">Noor Adeyemi, 6 min</p>
+<span class="btn">Start reading</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:18px">
+<div class="story"><span class="kind">Kitchen</span><span class="h3">Bread without a clock</span><span class="quiet">9 min</span><span class="art"><svg viewBox="0 0 300 200"><use href="#a-loaf"/></svg></span></div>
+<div class="chips"><span class="chip on">Kitchen</span><span class="chip">Town</span></div>
+<span class="btn wide">Start reading</span>
+<span class="btn second wide">Keep for later</span>
+</div>
+</template>
+<template id="screen-text">
+<div class="pad" style="padding-top:18px">
+<div class="place quiet"><span class="track"></span><span class="left">About 4 minutes left</span></div>
+<div class="text"><p class="first">Stand outside at noon and look for the flattest edge in the sky. A cloud with a level floor is a cloud that has made up its mind.</p><p>It means the air below is dry and the air above is not.</p></div>
+</div>
+</template>
+<template id="screen-picture">
+<div class="pad" style="padding-top:18px">
+<span class="art open"><svg viewBox="0 0 300 200"><use href="#a-street"/></svg></span>
+<p class="h">The quietest street we know</p>
+<p class="quiet">4 min</p>
+</div>
+</template>
+
+<main class="main">
+  <header class="intro">
+    <h1>How should Common Ground look?</h1>
+    <p class="lede" id="lede"></p>
+    <p class="small">The words, prices and pictures in the samples are made up. Every color pair and button size in them was measured, in light and in dark.</p>
+    <ul class="idx" id="idx"></ul>
+  </header>
+  <aside class="aside" aria-label="Preview of your picks">
+    <div class="tabs" id="tabs" role="group" aria-label="Screen to preview"></div>
+    <div class="phone"><div class="w" id="phone" aria-hidden="true"></div></div>
+    <div class="cap"><span id="count" aria-live="polite"></span><a class="key" href="#out">Copy for Claude</a></div>
+  </aside>
+  <div class="qs" id="qs"></div>
+  <section class="out" id="out" aria-labelledby="out-h">
+    <h2 id="out-h">Your picks, ready for Claude</h2>
+    <p class="small">Copy this and paste it to Claude. Where you didn't pick, the suggested look counts.</p>
+    <label for="overall">Anything else Claude should know?</label>
+    <textarea id="overall" placeholder="For example: our customers are often in a hurry"></textarea>
+    <div class="row"><button class="key" id="copy" type="button">Copy for Claude</button><button class="key plain" id="reset" type="button">Start over</button><span class="msg" id="msg" role="status"></span></div>
+    <label for="spec">What will be copied</label>
+    <textarea id="spec" readonly></textarea>
+  </section>
+</main>
+<script type="application/json" id="looks">
+{
+ "looks": [
+  {
+   "when": {},
+   "colors": {
+    "paper": "#f5f6ec",
+    "surface": "#ffffff",
+    "wash": "#dde6c4",
+    "panel": "#e6ebd6",
+    "ink": "#1d2416",
+    "muted": "#565e49",
+    "line": "#777f69",
+    "act": "#3f6212",
+    "on": "#ffffff",
+    "pic1": "#b5c98c",
+    "pic2": "#6b8a3a",
+    "pic3": "#f1cf6b"
+   },
+   "sizes": {
+    "button": 46,
+    "tap": 44,
+    "row": 88
+   }
+  },
+  {
+   "when": {
+    "color": "mulberry"
+   },
+   "colors": {
+    "paper": "#fcf8f5",
+    "surface": "#ffffff",
+    "wash": "#f4d9e1",
+    "panel": "#f5e8e4",
+    "ink": "#2b171e",
+    "muted": "#6a5059",
+    "line": "#8d7179",
+    "act": "#8e1f4c",
+    "on": "#ffffff",
+    "pic1": "#e2b0b8",
+    "pic2": "#a85a72",
+    "pic3": "#f3a48f"
+   }
+  },
+  {
+   "when": {
+    "color": "slate"
+   },
+   "colors": {
+    "paper": "#f0f3f6",
+    "surface": "#ffffff",
+    "wash": "#d3dfea",
+    "panel": "#e0e7ee",
+    "ink": "#18212b",
+    "muted": "#505d6a",
+    "line": "#73808d",
+    "act": "#2d5578",
+    "on": "#ffffff",
+    "pic1": "#a9bccd",
+    "pic2": "#5f7f9b",
+    "pic3": "#f0b04c"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark"
+   },
+   "colors": {
+    "paper": "#14180f",
+    "surface": "#1f2518",
+    "wash": "#3a4a20",
+    "panel": "#28301e",
+    "ink": "#f0f3e4",
+    "muted": "#b8c1a6",
+    "line": "#7e896b",
+    "act": "#b9da7a",
+    "on": "#1a2604",
+    "pic1": "#4f6330",
+    "pic2": "#7e9e48",
+    "pic3": "#e7c664"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "mulberry"
+   },
+   "colors": {
+    "paper": "#1c1216",
+    "surface": "#2a1c22",
+    "wash": "#552538",
+    "panel": "#38242c",
+    "ink": "#f9ecee",
+    "muted": "#cdb3bb",
+    "line": "#957983",
+    "act": "#f59ab6",
+    "on": "#3a0519",
+    "pic1": "#6f3b4d",
+    "pic2": "#b5657f",
+    "pic3": "#f0a893"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "slate"
+   },
+   "colors": {
+    "paper": "#11161c",
+    "surface": "#1c242d",
+    "wash": "#2c4459",
+    "panel": "#26313d",
+    "ink": "#ebf0f5",
+    "muted": "#aebbc8",
+    "line": "#748494",
+    "act": "#9cc7ea",
+    "on": "#07243b",
+    "pic1": "#3f566b",
+    "pic2": "#6c8ca8",
+    "pic3": "#efb85e"
+   }
+  }
+ ],
+ "text": [
+  [
+   "ink",
+   "paper"
+  ],
+  [
+   "ink",
+   "surface"
+  ],
+  [
+   "ink",
+   "wash"
+  ],
+  [
+   "ink",
+   "panel"
+  ],
+  [
+   "muted",
+   "paper"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "on",
+   "act"
+  ]
+ ],
+ "shapes": [
+  [
+   "line",
+   "paper"
+  ],
+  [
+   "line",
+   "surface"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "act",
+   "panel"
+  ],
+  [
+   "act",
+   "wash"
+  ]
+ ],
+ "controls": {
+  "btn": "button",
+  "box": "button",
+  "round": "tap",
+  "chip": "tap",
+  "story": "row",
+  "kept": "row"
+ }
+}
+</script>
+<script type="application/json" id="questions">
+{
+ "app": "Common Ground",
+ "kind": "content",
+ "intro": "A starting point for an app with something to read: the front page, one story, and what people kept. Pick one sample for each question. The phone puts your picks together as you go.",
+ "screens": [
+  {
+   "id": "front",
+   "name": "Front page"
+  },
+  {
+   "id": "story",
+   "name": "Story"
+  },
+  {
+   "id": "kept",
+   "name": "Kept"
+  }
+ ],
+ "questions": [
+  {
+   "id": "font",
+   "name": "Letters",
+   "ask": "What should its voice look like?",
+   "why": "People will spend minutes with these letters, not seconds. All of these are free to use.",
+   "sample": "words",
+   "screen": "front",
+   "options": [
+    {
+     "id": "bookish",
+     "name": "A good book",
+     "about": "One quiet serif for everything, made for reading.",
+     "spec": "Newsreader for everything: headings 500, words 400, buttons 600."
+    },
+    {
+     "id": "modern",
+     "name": "A new magazine",
+     "about": "Bold plain headings over a serif text.",
+     "spec": "Headings in Schibsted Grotesk 700, the rest in Source Serif 4 400 and 600."
+    },
+    {
+     "id": "clear",
+     "name": "Clear for everyone",
+     "about": "Drawn so that no two letters look alike. Good for tired eyes.",
+     "spec": "Atkinson Hyperlegible for everything: headings 700, words 400."
+    },
+    {
+     "id": "device",
+     "name": "The device's own",
+     "about": "No fonts to load. It looks at home on every phone.",
+     "spec": "The system-ui font stack for everything, headings at 700. No font files."
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "name": "Colors",
+   "ask": "Which colors should it wear?",
+   "why": "Quiet ones, so the words and pictures are what people remember.",
+   "sample": "piece",
+   "screen": "front",
+   "options": [
+    {
+     "id": "fern",
+     "name": "Fern",
+     "about": "Pale moss and fern green, with a straw sun.",
+     "spec": "A pale moss page, with fern green for links, buttons and the kind of story."
+    },
+    {
+     "id": "mulberry",
+     "name": "Mulberry",
+     "about": "Warm white and mulberry, with a rose sun.",
+     "spec": "A warm white page, with mulberry for links, buttons and the kind of story."
+    },
+    {
+     "id": "slate",
+     "name": "Slate",
+     "about": "Cool gray and slate blue, with an amber sun.",
+     "spec": "A cool gray page, with slate blue for links, buttons and the kind of story."
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "name": "Front page",
+   "ask": "How should stories be laid out?",
+   "why": "One big story says what matters today. An even list lets people decide.",
+   "sample": "front",
+   "screen": "front",
+   "options": [
+    {
+     "id": "lead",
+     "name": "One story leads",
+     "about": "A big picture and headline, then the rest in a list.",
+     "spec": "The newest story with a wide picture and a large headline. The others in a list, with a small picture on the right."
+    },
+    {
+     "id": "even",
+     "name": "All alike",
+     "about": "A list, with a small picture for each.",
+     "spec": "One list of stories, with the kind, the headline and the time on the left and a small picture on the right."
+    },
+    {
+     "id": "tiles",
+     "name": "Two by two",
+     "about": "The lead story, then the others in pairs.",
+     "spec": "The newest story with a wide picture and a large headline. The others two in a row, with the picture on top."
+    }
+   ]
+  },
+  {
+   "id": "pictures",
+   "name": "Pictures",
+   "ask": "How should pictures sit on the page?",
+   "why": "It has to work for photos and for drawings.",
+   "sample": "picture",
+   "screen": "story",
+   "options": [
+    {
+     "id": "wide",
+     "name": "Edge to edge",
+     "about": "The big picture fills the width of the screen.",
+     "spec": "The big picture of a page runs from edge to edge. Small ones have the corners of the cards."
+    },
+    {
+     "id": "framed",
+     "name": "In a mount",
+     "about": "A pale border and a thin line, like a print on a wall.",
+     "spec": "Every picture has a 7px border in the surface color and a thin line around it."
+    },
+    {
+     "id": "none",
+     "name": "Words only",
+     "about": "No pictures. It loads fast, and nobody has to find them.",
+     "spec": "No pictures with the stories."
+    }
+   ]
+  },
+  {
+   "id": "text",
+   "name": "Reading size",
+   "ask": "How big should the text of a story be?",
+   "why": "People can still make it bigger in their device's settings.",
+   "sample": "text",
+   "screen": "story",
+   "options": [
+    {
+     "id": "easy",
+     "name": "Easy",
+     "about": "A little bigger than in most apps.",
+     "spec": "The text of a story at 18px, with a line height of 1.6."
+    },
+    {
+     "id": "large",
+     "name": "Large",
+     "about": "Fewer words on a line. Good for older readers.",
+     "spec": "The text of a story at 21px, with a line height of 1.55."
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "name": "How a story starts",
+   "ask": "Should the first words stand out?",
+   "why": "It tells people that this is where to slow down.",
+   "sample": "text",
+   "screen": "story",
+   "options": [
+    {
+     "id": "dropcap",
+     "name": "A big first letter",
+     "about": "Like the first page of a chapter.",
+     "spec": "The first letter over three lines, in the heading font and in act."
+    },
+    {
+     "id": "lines",
+     "name": "An opening in italics",
+     "about": "The first paragraph, slightly larger.",
+     "spec": "The first paragraph in italics, 1.18 times the size of the rest."
+    },
+    {
+     "id": "plain",
+     "name": "Straight in",
+     "about": "The first words look like the others.",
+     "spec": "The first paragraph looks like the rest."
+    }
+   ]
+  },
+  {
+   "id": "progress",
+   "name": "How far along",
+   "ask": "How do people see how much is left?",
+   "why": "Knowing it's short is a reason to start.",
+   "sample": "text",
+   "screen": "story",
+   "options": [
+    {
+     "id": "words",
+     "name": "In words",
+     "about": "\"About 4 minutes left\", under the title.",
+     "spec": "The minutes that are left, in words under the title. It changes as people read."
+    },
+    {
+     "id": "line",
+     "name": "A line",
+     "about": "A thin line that fills up.",
+     "spec": "A 4px line under the title that fills with act as people read. Screen readers hear the minutes that are left."
+    }
+   ]
+  },
+  {
+   "id": "shape",
+   "name": "Buttons and corners",
+   "ask": "How should the things people press look?",
+   "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+   "sample": "piece",
+   "screen": "kept",
+   "options": [
+    {
+     "id": "corner",
+     "name": "Square corners",
+     "about": "Barely rounded. Plain and sure of itself.",
+     "spec": "No rounding."
+    },
+    {
+     "id": "soft",
+     "name": "Soft corners",
+     "about": "Rounded a little, like most apps people know.",
+     "spec": "Radius 8px on everything."
+    },
+    {
+     "id": "pill",
+     "name": "Round ends",
+     "about": "Buttons and chips like pebbles.",
+     "spec": "Radius 99px on buttons and chips, 18px on pictures."
+    }
+   ]
+  },
+  {
+   "id": "theme",
+   "name": "Light and dark",
+   "ask": "Should it have a dark look too?",
+   "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+   "sample": "piece",
+   "screen": "front",
+   "options": [
+    {
+     "id": "light",
+     "name": "Light only",
+     "about": "One look, day and night.",
+     "spec": "One light theme, whatever the device is set to."
+    },
+    {
+     "id": "dark",
+     "name": "Follow the device",
+     "about": "Light by day, and this one when the device is set to dark.",
+     "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+    }
+   ]
+  }
+ ],
+ "keep": [
+  "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+  "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+  "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+  "The app serves its own font files, and works without them.",
+  "A line of text holds 45 to 75 characters on a wide screen, however wide the window is.",
+  "Every picture has a description in words, unless it's only decoration."
+ ]
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DATA=JSON.parse($('looks').textContent),PAGE=JSON.parse($('questions').textContent),Q=PAGE.questions;
+// The first option of each question is the suggested one.
+const START=Object.fromEntries(Q.map(q=>[q.id,q.options[0].id]));
+const KEY='design-'+PAGE.kind+'-'+PAGE.app;
+const EMPTY=()=>({picks:{},notes:{},overall:''});
+let state=EMPTY(),screen=PAGE.screens[0].id;
+try{state=Object.assign(state,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const current=()=>({...START,...state.picks});
+const chosen=(q,picks)=>q.options.find(o=>o.id===picks[q.id])||q.options[0];
+
+// A look holds when every option in its "when" is picked. A later look wins.
+const merged=(picks,part)=>Object.assign({},...DATA.looks.filter(l=>Object.entries(l.when||{}).every(([k,v])=>picks[k]===v)).map(l=>l[part]));
+const dress=(el,picks,shown)=>{
+ Object.entries(picks).forEach(([k,v])=>el.setAttribute('data-'+k,v));
+ Object.entries(merged(picks,'colors')).forEach(([k,v])=>el.style.setProperty('--'+k,v));
+ Object.entries(merged(picks,'sizes')).forEach(([k,v])=>el.style.setProperty('--'+k,v+'px'));
+ el.innerHTML=$('screen-'+shown).innerHTML;
+};
+const make=(tag,values={},...inside)=>{const el=Object.assign(document.createElement(tag),values);el.append(...inside);return el};
+
+const list=(picks,part,unit='')=>Object.entries(merged(picks,part)).map(([k,v])=>`${k} ${v}${unit}`).join(', ');
+// The exact values come from the data that was measured, so nobody types them again.
+const values=(q,picks)=>{
+ if(q.id==='color')return `   Colors in light: ${list({...picks,theme:'light'},'colors')}\n`;
+ if(q.id==='theme'&&picks.theme==='dark')return `   Colors in dark: ${list(picks,'colors')}\n`;
+ return '';
+};
+function spec(){
+ const picks=current(),day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+ let text=`# ${PAGE.app} design overhaul: my picks\n\nPicked on ${day} in the ${PAGE.app} design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
+ Q.forEach((q,i)=>{
+  const o=chosen(q,picks),note=(state.notes[q.id]||'').trim();
+  text+=`${i+1}. ${q.name}: ${o.name}${q.id in state.picks?'':' (not picked, use the suggested one)'}\n   ${o.spec}\n${values(q,picks)}`;
+  if(note)text+=`   My note: ${note}\n`;
+ });
+ if(state.overall.trim())text+=`\nAlso: ${state.overall.trim()}\n`;
+ return text+`\nKeep while building:\n${[...PAGE.keep,`Smallest height of what people press: ${list(picks,'sizes','px')}.`].map(k=>`- ${k}\n`).join('')}`;
+}
+
+function render(){
+ const picks=current();
+ dress($('phone'),picks,screen);
+ $('tabs').querySelectorAll('button').forEach(b=>{const on=b.value===screen;b.setAttribute('aria-pressed',on);b.classList.toggle('plain',!on)});
+ Q.forEach(q=>{
+  q.options.forEach(o=>{
+   dress($(`sample-${q.id}-${o.id}`),{...picks,[q.id]:o.id},q.sample);
+   $(`${q.id}-${o.id}`).checked=state.picks[q.id]===o.id;
+  });
+  const note=$('note-'+q.id);if(document.activeElement!==note)note.value=state.notes[q.id]||'';
+ });
+ $('count').textContent=`${Object.keys(state.picks).length} of ${Q.length} picked`;
+ $('idx').replaceChildren(...Q.map(q=>{
+  const done=q.id in state.picks;
+  return make('li',{},make('a',{href:'#q-'+q.id,className:done?'done':''},make('b',{textContent:q.name}),make('span',{textContent:done?chosen(q,picks).name:'Not picked'})));
+ }));
+ if(document.activeElement!==$('overall'))$('overall').value=state.overall;
+ $('spec').value=spec();
+}
+
+$('lede').textContent=PAGE.intro;
+$('tabs').append(...PAGE.screens.map(s=>make('button',{type:'button',className:'key',value:s.id,textContent:s.name,onclick(){screen=s.id;render()}})));
+$('qs').append(...Q.map(q=>{
+ const cards=q.options.map((o,i)=>{
+  const radio=make('input',{type:'radio',name:q.id,id:`${q.id}-${o.id}`,value:o.id,onchange(){state.picks[q.id]=o.id;screen=q.screen;save();render()}});
+  const sample=make('span',{className:'w',id:`sample-${q.id}-${o.id}`});sample.setAttribute('aria-hidden','true');
+  const top=make('span',{className:'ol'},radio,o.name);if(!i)top.append(make('span',{className:'tag',textContent:'Suggested'}));
+  return make('label',{className:'opt',htmlFor:radio.id},top,make('span',{className:'od',textContent:o.about}),make('span',{className:'pv'},sample));
+ });
+ const note=make('input',{type:'text',id:'note-'+q.id,autocomplete:'off',oninput(){state.notes[q.id]=note.value;save();$('spec').value=spec()}});
+ return make('section',{id:'q-'+q.id},
+  make('fieldset',{},make('legend',{},make('h2',{className:'qn',textContent:q.ask})),make('p',{className:'why',textContent:q.why}),make('div',{className:'opts'},...cards)),
+  make('div',{className:'note'},make('label',{htmlFor:note.id,textContent:`Note on ${q.name.toLowerCase()} (optional)`}),note));
+}));
+$('overall').oninput=()=>{state.overall=$('overall').value;save();$('spec').value=spec()};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(spec());$('msg').textContent='Copied. Paste it to Claude.'}
+ catch(e){$('spec').focus();$('spec').select();$('msg').textContent='The text below is selected: press Ctrl+C or ⌘C, or hold it and choose Copy.'}
+};
+$('reset').onclick=()=>{state=EMPTY();save();render();$('msg').textContent='Cleared. Every sample is back to the suggested look.'};
+render();
+}
+</script>
+</body>
+</html>

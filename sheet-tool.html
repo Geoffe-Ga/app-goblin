@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Ground design choices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&amp;family=Barlow+Condensed:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;600&amp;family=Public+Sans:wght@400;600&amp;family=Zilla+Slab:wght@500;600&amp;display=swap">
+<style>
+/* The page around the samples: a plain gallery wall, so only the samples have a look. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f1ee,#171816);--fg:light-dark(#1d1e1b,#f0f1ea);--dim:light-dark(#565850,#b6b8ad);
+--card:light-dark(#fff,#22241f);--edge:light-dark(#7d8075,#85897b);--hair:light-dark(#d9dad3,#393c34);
+--key:light-dark(#1d1e1b,#f6d84c);--onkey:light-dark(#fff,#1d1e1b);--glow:light-dark(#fbeeae,#3f3a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+.main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "aside" "qs" "out";gap:36px;max-width:1360px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 96px}
+.intro{grid-area:intro}.aside{grid-area:aside}.qs{grid-area:qs;display:grid;gap:60px}.out{grid-area:out}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"intro aside" "qs aside" "out aside";column-gap:56px}.aside{position:sticky;top:20px;align-self:start}}
+h1{margin:0 0 12px;font-size:clamp(2rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;max-width:38em;font-size:1.125rem}
+.small{margin:10px 0 0;color:var(--dim);font-size:1rem}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.idx a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-size:1rem}
+.idx b{font-weight:600}.idx span{color:var(--dim)}
+.idx a.done{background:var(--glow)}.idx a.done span{color:var(--fg)}
+.idx a:focus-visible,.key:focus-visible,.opt:has(input:focus-visible),.note input:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;float:left;width:100%}
+.qn{margin:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.01em}
+.why{clear:both;margin:6px 0 18px;color:var(--dim);max-width:44em}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{border-color:var(--edge)}
+.opt:has(input:checked){border-color:var(--fg);box-shadow:0 0 0 1.5px var(--fg);background:var(--glow)}
+.ol{display:flex;align-items:center;gap:10px;min-height:28px;font-weight:600;font-size:1.05rem}
+.ol input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--key)}
+.tag{margin-left:auto;padding:1px 8px;border:1.5px solid var(--edge);border-radius:6px;color:var(--dim);font-size:.8rem;white-space:nowrap}
+.opt:has(input:checked) .tag{color:var(--fg)}
+.od{color:var(--dim);font-size:.95rem;line-height:1.45}
+.opt:has(input:checked) .od{color:var(--fg)}
+.pv{display:block;height:296px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
+.pv>.w{min-height:100%;zoom:.76}
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.note label{color:var(--dim);font-size:1rem}
+.note input{flex:1 1 260px;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card)}
+.key{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1.5px solid var(--key);border-radius:8px;background:var(--key);color:var(--onkey);font-weight:600;text-decoration:none;cursor:pointer}
+.key.plain{background:var(--card);color:var(--fg);border-color:var(--edge)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.tabs .key{padding:6px 14px}
+.phone{width:min(100%,384px);margin:0 auto;padding:10px;border-radius:46px;background:#1d1e1b;box-shadow:0 0 0 1.5px var(--edge)}
+.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px;scrollbar-width:none}
+.cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:16px;color:var(--dim)}
+.out h2{margin:0 0 6px;font-size:1.6rem}
+.out label{display:block;margin-top:16px;color:var(--dim);font-size:1rem}
+textarea{width:100%;min-height:96px;margin-top:8px;padding:14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:16px}
+#spec{min-height:320px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.msg{min-height:1.6em;color:var(--dim)}
+</style>
+<style id="samples">
+/* What every starting point shares. Colors and control sizes come from the "looks" data, and from nowhere else. */
+.w{--r:12px;--rb:12px;--fh:system-ui,sans-serif;--fb:system-ui,sans-serif;--hw:700;
+position:relative;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--fb);text-align:start;overflow-wrap:break-word}
+.w p,.w ul{margin:0;padding:0;list-style:none}
+.w .bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.w .brand{margin-right:auto;font:var(--hw) 1.15em/1.2 var(--fh)}
+.w .pad{display:grid;gap:14px;padding:6px 16px 22px}
+.w .h{font:var(--hw) 1.7em/1.12 var(--fh);text-wrap:balance}
+.w .h3{font:var(--hw) 1.05em/1.3 var(--fh)}
+.w .quiet{color:var(--muted);font-size:.9em;line-height:1.4}
+.w .num{font-variant-numeric:tabular-nums}
+.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--button);padding:8px 20px;border:1.5px solid var(--act);border-radius:var(--rb);background:var(--act);color:var(--on);font:600 1em/1.2 var(--fb);text-align:center}
+.w .btn.second{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.w .btn.wide{width:100%}
+.w .round{display:inline-grid;place-items:center;flex:none;min-width:44px;min-height:var(--tap);border-radius:var(--rb);color:var(--ink)}
+.w .chips{display:flex;flex-wrap:wrap;gap:8px}
+.w .chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:4px 14px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-size:.92em}
+.w .chip.on{border-color:var(--act);background:var(--wash);color:var(--ink);font-weight:600}
+.w .link{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--act);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.w .field{display:grid;gap:4px}
+.w .box{display:flex;align-items:center;gap:8px;min-height:var(--button);padding:8px 14px;border:1.5px solid var(--line);border-radius:min(var(--rb),20px);background:var(--surface);color:var(--ink)}
+.w .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+/* A tool: black and white with one loud mark, ruler ticks and big numbers. */
+.w[data-font=instrument]{--fh:"IBM Plex Sans",system-ui,sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fn:"IBM Plex Mono",ui-monospace,monospace;--hw:600}
+.w[data-font=workshop]{--fh:"Barlow Condensed",system-ui,sans-serif;--fb:"Barlow",system-ui,sans-serif;--fn:"Barlow Condensed",system-ui,sans-serif;--hw:600}
+.w[data-font=ledger]{--fh:"Zilla Slab",Georgia,serif;--fb:"Public Sans",system-ui,sans-serif;--fn:"Zilla Slab",Georgia,serif;--hw:600}
+.w[data-font=device]{--fn:ui-monospace,monospace}
+.w[data-shape=corner]{--r:0;--rb:2px}
+.w[data-shape=soft]{--r:10px;--rb:10px}
+.w[data-shape=pill]{--r:18px;--rb:99px}
+.w .h{font-size:1.35em}
+.w .pad{gap:12px;padding-top:0}
+.w .n{font-family:var(--fn);font-variant-numeric:tabular-nums}
+.w .ticks{flex:none;height:12px;margin:0 16px 10px;border-bottom:1.5px solid var(--ink);opacity:.9}
+.w .ticks::before{content:"";display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 10%)}
+.w .read{display:grid;gap:4px;padding:14px;border-radius:var(--r);background:var(--wash);color:var(--ink)}
+.w .read .n{font-size:3.2em;font-weight:500;line-height:1;letter-spacing:-.04em}
+.w .read .btn{margin-top:8px}
+.w[data-number=calm] .read{border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.w[data-number=calm] .read .n{font-size:2em;letter-spacing:0}
+.w[data-number=dial] .read{grid-template-columns:112px 1fr;align-items:center;column-gap:14px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.w[data-number=dial] .read .n{font-size:1.9em}
+.w[data-number=dial] .read .btn{grid-column:1/-1}
+.w .dial{display:none}
+.w[data-number=dial] .dial{display:block;grid-row:1/3;width:112px}
+.dialback{fill:none;stroke:var(--panel);stroke-width:12}
+.dialon{fill:none;stroke:var(--act);stroke-width:12}
+.w .rows{display:grid}
+.w .entry{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:12px;min-height:var(--row);border-bottom:1px solid var(--line)}
+.w .entry i{align-self:center;padding:5px;border-radius:2px;background:var(--act);color:var(--on)}
+.w .entry:nth-child(2) i{background:var(--wash);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.w .entry:nth-child(3) i{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.w .entry b{display:block;font-weight:600;line-height:1.25}
+.w[data-rows=tight] .entry .quiet{display:none}
+.w[data-rows=boxed] .rows{gap:8px}
+.w[data-rows=boxed] .entry{padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink)}
+.w .places{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);color:var(--ink)}
+.w .place{display:grid;place-items:center;align-content:center;gap:2px;min-height:var(--button);font-size:.86em}
+.w .place.on{color:var(--act);font-weight:600}
+.w[data-places=bottom] .places{position:sticky;bottom:0;order:9;margin-top:auto;border-top:1.5px solid var(--ink)}
+.w[data-places=bottom] .place.on{box-shadow:inset 0 4px 0 var(--act)}
+.w[data-places=top] .places{margin:0 16px 14px;border:1.5px solid var(--ink);border-radius:var(--rb);overflow:hidden}
+.w[data-places=top] .place .ic{display:none}
+.w[data-places=top] .place.on{background:var(--act);color:var(--on)}
+.w .plot{display:block;width:100%}
+.w .plot g{display:none}
+.w[data-plot=bars] .plot .bars,.w[data-plot=dots] .plot .dots,.w[data-plot=line] .plot .curve{display:block}
+.w .plot .rule{fill:none;stroke:var(--line);stroke-width:1}
+.w .plot .main{fill:var(--act)}
+.w .plot .rest{fill:var(--pic1)}
+.w .plot .path{fill:none;stroke:var(--act);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.w .plot .under{fill:var(--wash)}
+.w .names{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.w .sums{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r)}
+.w .sums p{display:grid;gap:2px;padding:10px 12px}
+.w .sums p+p{border-left:1px solid var(--line)}
+.w .sums .n{font-size:1.5em;font-weight:500}
+.w .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.w .chip,.w .box{border-width:1px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 9.5h17l-1.8 9.3a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9.5l3-5.5M16 9.5l-3-5.5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="t-bars" viewBox="0 0 24 24"><path d="M5 19.500V12M12 19.500V5M19 19.500V9"/></symbol>
+<symbol id="t-list" viewBox="0 0 24 24"><path d="M9 6.500h11M9 12h11M9 17.500h11M4.5 6.500h.01M4.5 12h.01M4.5 17.500h.01"/></symbol>
+<symbol id="dial" viewBox="0 0 112 112"><circle class="dialback" cx="56" cy="56" r="46"/><path class="dialon" d="M56 10a46 46 0 1 1-43.7 60.2"/></symbol>
+</svg>
+<template id="screen-today">
+<div class="bar"><span class="brand">Common Ground</span><span class="quiet n">Tue 14 Oct</span></div>
+<div class="ticks"></div>
+<div class="places"><span class="place on"><svg class="ic"><use href="#i-clock"/></svg>Today</span><span class="place"><svg class="ic"><use href="#t-list"/></svg>Jobs</span><span class="place"><svg class="ic"><use href="#t-bars"/></svg>Report</span></div>
+<div class="pad">
+<div class="read"><svg class="dial" viewBox="0 0 112 112"><use href="#dial"/></svg><span>Mill Lane, tiling</span><span class="n">2:47:05</span><span class="btn">Stop the clock</span></div>
+<div class="rows">
+<div class="entry"><i></i><span><b>Mill Lane</b><span class="quiet">Tiling, 8:10 to 10:25</span></span><span class="n">2:15</span></div>
+<div class="entry"><i></i><span><b>Quarry Road</b><span class="quiet">Measuring up, 10:50 to 11:40</span></span><span class="n">0:50</span></div>
+<div class="entry"><i></i><span><b>Driving</b><span class="quiet">31 miles</span></span><span class="n">0:35</span></div>
+</div>
+<span class="btn second wide"><svg class="ic"><use href="#i-plus"/></svg>Add time by hand</span>
+</div>
+</template>
+<template id="screen-entry">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Add time</span></div>
+<div class="ticks"></div>
+<div class="pad">
+<div class="field"><span class="h3">Job</span><span class="box">Mill Lane</span></div>
+<div class="field"><span class="h3">What you did</span><div class="chips"><span class="chip on">Tiling</span><span class="chip">Measuring</span><span class="chip">Driving</span></div></div>
+<div class="pair"><div class="field"><span class="h3">From</span><span class="box n">13:00</span></div><div class="field"><span class="h3">To</span><span class="box n">15:30</span></div></div>
+<div class="sums"><p><span class="quiet">Time</span><span class="n">2:30</span></p><p><span class="quiet">At $48 an hour</span><span class="n">$120</span></p></div>
+<div class="field"><span class="h3">Note</span><span class="box">Second coat tomorrow</span></div>
+<span class="btn wide">Add 2:30</span>
+</div>
+</template>
+<template id="screen-report">
+<div class="bar"><span class="brand">Common Ground</span><span class="quiet n">Week 42</span></div>
+<div class="ticks"></div>
+<div class="places"><span class="place"><svg class="ic"><use href="#i-clock"/></svg>Today</span><span class="place"><svg class="ic"><use href="#t-list"/></svg>Jobs</span><span class="place on"><svg class="ic"><use href="#t-bars"/></svg>Report</span></div>
+<div class="pad">
+<p class="h">31 hours this week</p>
+<div><svg class="plot" viewBox="0 0 308 130"><path class="rule" d="M0 129h308M0 86h308M0 43h308"/><g class="bars"><path class="rest" d="M8 49h28v80H8zM52 29h28v100H52zM140 39h28v90h-28zM184 59h28v70h-28zM228 109h28v20h-28z"/><path class="main" d="M96 9h28v120H96z"/></g><g class="dots"><path class="rule" d="M22 129V49M66 129V29M110 129V9M154 129V39M198 129V59M242 129v-20"/><circle class="main" cx="22" cy="49" r="7"/><circle class="main" cx="66" cy="29" r="7"/><circle class="main" cx="110" cy="13" r="7"/><circle class="main" cx="154" cy="39" r="7"/><circle class="main" cx="198" cy="59" r="7"/><circle class="main" cx="242" cy="109" r="7"/></g><g class="curve"><path class="under" d="M22 129V49L66 29 110 9 154 39 198 59 242 109 286 129z"/><path class="path" d="M22 49L66 29 110 9 154 39 198 59 242 109 286 127"/></g></svg><div class="names quiet n"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+<div class="sums"><p><span class="quiet">To bill</span><span class="n">$1,394</span></p><p><span class="quiet">Miles</span><span class="n">118</span></p></div>
+<div class="rows"><div class="entry"><i></i><span><b>Mill Lane</b><span class="quiet">Four days</span></span><span class="n">19:30</span></div><div class="entry"><i></i><span><b>Quarry Road</b><span class="quiet">Two days</span></span><span class="n">9:33</span></div></div>
+<span class="btn wide">Send the week</span>
+</div>
+</template>
+<template id="screen-words">
+<div class="bar"><span class="brand">Common Ground</span></div>
+<div class="ticks"></div>
+<div class="pad">
+<p class="h">31 hours this week</p>
+<p>Four days at Mill Lane, two at Quarry Road.</p>
+<div class="sums"><p><span class="quiet">To bill</span><span class="n">$1,394</span></p><p><span class="quiet">Miles</span><span class="n">118</span></p></div>
+<span class="btn">Send the week</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="read"><svg class="dial" viewBox="0 0 112 112"><use href="#dial"/></svg><span>Mill Lane, tiling</span><span class="n">2:47:05</span><span class="btn">Stop the clock</span></div>
+<div class="chips"><span class="chip on">Tiling</span><span class="chip">Driving</span></div>
+<span class="btn second wide">Add time by hand</span>
+</div>
+</template>
+<template id="screen-lines">
+<div class="pad" style="padding-top:16px">
+<p class="h3">Today</p>
+<div class="rows">
+<div class="entry"><i></i><span><b>Mill Lane</b><span class="quiet">Tiling, 8:10 to 10:25</span></span><span class="n">2:15</span></div>
+<div class="entry"><i></i><span><b>Quarry Road</b><span class="quiet">Measuring up, 10:50 to 11:40</span></span><span class="n">0:50</span></div>
+<div class="entry"><i></i><span><b>Driving</b><span class="quiet">31 miles</span></span><span class="n">0:35</span></div>
+</div>
+</div>
+</template>
+<template id="screen-chart">
+<div class="pad" style="padding-top:16px">
+<p class="h">31 hours this week</p>
+<div><svg class="plot" viewBox="0 0 308 130"><path class="rule" d="M0 129h308M0 86h308M0 43h308"/><g class="bars"><path class="rest" d="M8 49h28v80H8zM52 29h28v100H52zM140 39h28v90h-28zM184 59h28v70h-28zM228 109h28v20h-28z"/><path class="main" d="M96 9h28v120H96z"/></g><g class="dots"><path class="rule" d="M22 129V49M66 129V29M110 129V9M154 129V39M198 129V59M242 129v-20"/><circle class="main" cx="22" cy="49" r="7"/><circle class="main" cx="66" cy="29" r="7"/><circle class="main" cx="110" cy="13" r="7"/><circle class="main" cx="154" cy="39" r="7"/><circle class="main" cx="198" cy="59" r="7"/><circle class="main" cx="242" cy="109" r="7"/></g><g class="curve"><path class="under" d="M22 129V49L66 29 110 9 154 39 198 59 242 109 286 129z"/><path class="path" d="M22 49L66 29 110 9 154 39 198 59 242 109 286 127"/></g></svg><div class="names quiet n"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+</div>
+</template>
+<template id="screen-moving">
+<div class="bar"><span class="brand">Common Ground</span></div>
+<div class="places"><span class="place on"><svg class="ic"><use href="#i-clock"/></svg>Today</span><span class="place"><svg class="ic"><use href="#t-list"/></svg>Jobs</span><span class="place"><svg class="ic"><use href="#t-bars"/></svg>Report</span></div>
+<div class="pad">
+<p class="h">Three jobs today</p>
+<p>Mill Lane, Quarry Road and the drive between them.</p>
+</div>
+</template>
+
+<main class="main">
+  <header class="intro">
+    <h1>How should Common Ground look?</h1>
+    <p class="lede" id="lede"></p>
+    <p class="small">The words, prices and pictures in the samples are made up. Every color pair and button size in them was measured, in light and in dark.</p>
+    <ul class="idx" id="idx"></ul>
+  </header>
+  <aside class="aside" aria-label="Preview of your picks">
+    <div class="tabs" id="tabs" role="group" aria-label="Screen to preview"></div>
+    <div class="phone"><div class="w" id="phone" aria-hidden="true"></div></div>
+    <div class="cap"><span id="count" aria-live="polite"></span><a class="key" href="#out">Copy for Claude</a></div>
+  </aside>
+  <div class="qs" id="qs"></div>
+  <section class="out" id="out" aria-labelledby="out-h">
+    <h2 id="out-h">Your picks, ready for Claude</h2>
+    <p class="small">Copy this and paste it to Claude. Where you didn't pick, the suggested look counts.</p>
+    <label for="overall">Anything else Claude should know?</label>
+    <textarea id="overall" placeholder="For example: our customers are often in a hurry"></textarea>
+    <div class="row"><button class="key" id="copy" type="button">Copy for Claude</button><button class="key plain" id="reset" type="button">Start over</button><span class="msg" id="msg" role="status"></span></div>
+    <label for="spec">What will be copied</label>
+    <textarea id="spec" readonly></textarea>
+  </section>
+</main>
+<script type="application/json" id="looks">
+{
+ "looks": [
+  {
+   "when": {},
+   "colors": {
+    "paper": "#ffffff",
+    "surface": "#ffffff",
+    "wash": "#d4f04a",
+    "panel": "#ededea",
+    "ink": "#111210",
+    "muted": "#55574f",
+    "line": "#7b7d74",
+    "act": "#111210",
+    "on": "#ffffff",
+    "pic1": "#c9cbc2",
+    "pic2": "#7b7d74",
+    "pic3": "#d4f04a"
+   },
+   "sizes": {
+    "button": 48,
+    "tap": 44,
+    "row": 54
+   }
+  },
+  {
+   "when": {
+    "color": "blueprint"
+   },
+   "colors": {
+    "paper": "#eef4fb",
+    "surface": "#ffffff",
+    "wash": "#bcd7f7",
+    "panel": "#d9e6f5",
+    "ink": "#0c2340",
+    "muted": "#48607c",
+    "line": "#6b829d",
+    "act": "#0b4fa8",
+    "on": "#ffffff",
+    "pic1": "#a4c6ee",
+    "pic2": "#5d93d3",
+    "pic3": "#ffb52e"
+   }
+  },
+  {
+   "when": {
+    "color": "signal"
+   },
+   "colors": {
+    "paper": "#f1f1f0",
+    "surface": "#ffffff",
+    "wash": "#ffd2b5",
+    "panel": "#e2e2df",
+    "ink": "#1d1d1c",
+    "muted": "#595956",
+    "line": "#7c7c78",
+    "act": "#b03a00",
+    "on": "#ffffff",
+    "pic1": "#d2cfca",
+    "pic2": "#8c8883",
+    "pic3": "#ffb27a"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark"
+   },
+   "colors": {
+    "paper": "#121310",
+    "surface": "#1c1e19",
+    "wash": "#3f4a10",
+    "panel": "#2c2f27",
+    "ink": "#f2f4ea",
+    "muted": "#b4b8a8",
+    "line": "#7f8375",
+    "act": "#d4f04a",
+    "on": "#191d04",
+    "pic1": "#4c5043",
+    "pic2": "#7f8375",
+    "pic3": "#d4f04a"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "blueprint"
+   },
+   "colors": {
+    "paper": "#0a1a30",
+    "surface": "#12263f",
+    "wash": "#1f4a7d",
+    "panel": "#1b3352",
+    "ink": "#e8f1fc",
+    "muted": "#a7bdd8",
+    "line": "#6585ab",
+    "act": "#8fc0ff",
+    "on": "#03214a",
+    "pic1": "#34608f",
+    "pic2": "#5d93d3",
+    "pic3": "#ffc258"
+   }
+  },
+  {
+   "when": {
+    "theme": "dark",
+    "color": "signal"
+   },
+   "colors": {
+    "paper": "#171716",
+    "surface": "#232322",
+    "wash": "#5a2b10",
+    "panel": "#30302e",
+    "ink": "#f3f2ef",
+    "muted": "#b9b7b1",
+    "line": "#82807b",
+    "act": "#ff9a5c",
+    "on": "#2e0f00",
+    "pic1": "#4f4d49",
+    "pic2": "#8c8883",
+    "pic3": "#ffb27a"
+   }
+  }
+ ],
+ "text": [
+  [
+   "ink",
+   "paper"
+  ],
+  [
+   "ink",
+   "surface"
+  ],
+  [
+   "ink",
+   "wash"
+  ],
+  [
+   "ink",
+   "panel"
+  ],
+  [
+   "muted",
+   "paper"
+  ],
+  [
+   "muted",
+   "surface"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "act",
+   "surface"
+  ],
+  [
+   "on",
+   "act"
+  ]
+ ],
+ "shapes": [
+  [
+   "line",
+   "paper"
+  ],
+  [
+   "line",
+   "surface"
+  ],
+  [
+   "act",
+   "paper"
+  ],
+  [
+   "act",
+   "surface"
+  ],
+  [
+   "act",
+   "pic1"
+  ]
+ ],
+ "controls": {
+  "btn": "button",
+  "box": "button",
+  "place": "button",
+  "round": "tap",
+  "chip": "tap",
+  "entry": "row"
+ }
+}
+</script>
+<script type="application/json" id="questions">
+{
+ "app": "Common Ground",
+ "kind": "tool",
+ "intro": "A starting point for an app that people use to get a job done: what's running, adding something, and what it adds up to. The samples track working hours. Pick one for each question. The phone puts your picks together as you go.",
+ "screens": [
+  {
+   "id": "today",
+   "name": "Today"
+  },
+  {
+   "id": "entry",
+   "name": "Add"
+  },
+  {
+   "id": "report",
+   "name": "Report"
+  }
+ ],
+ "questions": [
+  {
+   "id": "font",
+   "name": "Letters",
+   "ask": "What should its voice look like?",
+   "why": "Numbers do most of the talking here, so they need to line up and be easy to tell apart. All of these are free to use.",
+   "sample": "words",
+   "screen": "today",
+   "options": [
+    {
+     "id": "instrument",
+     "name": "Instrument panel",
+     "about": "Exact and neutral, with numbers like a meter.",
+     "spec": "Headings and words in IBM Plex Sans 400 and 600, numbers in IBM Plex Mono 400 and 500."
+    },
+    {
+     "id": "workshop",
+     "name": "Workshop label",
+     "about": "Tall, narrow letters. More fits on a line.",
+     "spec": "Headings and numbers in Barlow Condensed 500 and 600, words in Barlow 400 and 600."
+    },
+    {
+     "id": "ledger",
+     "name": "Account book",
+     "about": "Letters with square feet, like an old ledger.",
+     "spec": "Headings and numbers in Zilla Slab 500 and 600, words in Public Sans 400 and 600."
+    },
+    {
+     "id": "device",
+     "name": "The device's own",
+     "about": "No fonts to load. It looks at home on every phone.",
+     "spec": "The system-ui font stack for everything, headings at 700. No font files."
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "name": "Colors",
+   "ask": "Which colors should it wear?",
+   "why": "People look at a tool all day. One mark is enough to show what's running.",
+   "sample": "piece",
+   "screen": "today",
+   "options": [
+    {
+     "id": "graphite",
+     "name": "Black and lime",
+     "about": "White, black and one loud lime for what's running.",
+     "spec": "A white page, with black for what people press and lime behind what's running."
+    },
+    {
+     "id": "blueprint",
+     "name": "Blueprint",
+     "about": "Pale blue paper and drafting blue.",
+     "spec": "A pale blue page, with drafting blue for what people press and a lighter blue behind what's running."
+    },
+    {
+     "id": "signal",
+     "name": "Signal orange",
+     "about": "Light gray and the orange of a safety vest.",
+     "spec": "A light gray page, with burnt orange for what people press and pale orange behind what's running."
+    }
+   ]
+  },
+  {
+   "id": "number",
+   "name": "The main number",
+   "ask": "How loud should the main number be?",
+   "why": "It's what people open the app for.",
+   "sample": "piece",
+   "screen": "today",
+   "options": [
+    {
+     "id": "loud",
+     "name": "As big as it gets",
+     "about": "You can read it from the other side of the room.",
+     "spec": "The number at 3.2 times the text size, on wash."
+    },
+    {
+     "id": "dial",
+     "name": "With a dial",
+     "about": "A ring shows how much of the day is gone.",
+     "spec": "The number at 1.9 times the text size, beside a 112px ring that fills as the day goes."
+    },
+    {
+     "id": "calm",
+     "name": "One of many",
+     "about": "A little bigger than the rest.",
+     "spec": "The number at twice the text size, in a box with a thin line."
+    }
+   ]
+  },
+  {
+   "id": "rows",
+   "name": "The list",
+   "ask": "How full should the list be?",
+   "why": "Someone with three things a day wants detail. Someone with forty wants less.",
+   "sample": "lines",
+   "screen": "today",
+   "options": [
+    {
+     "id": "detail",
+     "name": "With details",
+     "about": "Two lines for each: what, and when.",
+     "spec": "Rows with the name over a line of details, and a thin line between rows."
+    },
+    {
+     "id": "tight",
+     "name": "One line each",
+     "about": "Only the name and the number.",
+     "spec": "Rows with only the name and the number. The details show when a row is opened."
+    },
+    {
+     "id": "boxed",
+     "name": "In boxes",
+     "about": "Each stands alone. Easier to press on the move.",
+     "spec": "Each row in its own box in the surface color, with a thin line around it, 8px apart."
+    }
+   ]
+  },
+  {
+   "id": "plot",
+   "name": "The chart",
+   "ask": "How should a week look?",
+   "why": "Each shows the same seven days.",
+   "sample": "chart",
+   "screen": "report",
+   "options": [
+    {
+     "id": "bars",
+     "name": "Bars",
+     "about": "The easiest to compare. The longest day stands out.",
+     "spec": "One bar for each day in pic1, with the longest in act."
+    },
+    {
+     "id": "dots",
+     "name": "Dots on stems",
+     "about": "Lighter than bars, just as exact.",
+     "spec": "A 14px dot for each day on a thin stem, in act."
+    },
+    {
+     "id": "line",
+     "name": "A line",
+     "about": "Shows the week going up or down.",
+     "spec": "A 3px line in act, with wash below it."
+    }
+   ]
+  },
+  {
+   "id": "places",
+   "name": "Getting around",
+   "ask": "Where do people switch between parts?",
+   "why": "The bottom is closest to a thumb. The top leaves more room when typing.",
+   "sample": "moving",
+   "screen": "today",
+   "options": [
+    {
+     "id": "bottom",
+     "name": "At the bottom",
+     "about": "Three places with a picture and a word.",
+     "spec": "A bar that sticks to the bottom, with an icon and a word for each place, and a 4px mark in act over the open one."
+    },
+    {
+     "id": "top",
+     "name": "At the top",
+     "about": "One switch with three parts.",
+     "spec": "A row of three below the title, with only words, and the open one filled with act."
+    }
+   ]
+  },
+  {
+   "id": "shape",
+   "name": "Buttons and corners",
+   "ask": "How should the things people press look?",
+   "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+   "sample": "piece",
+   "screen": "entry",
+   "options": [
+    {
+     "id": "corner",
+     "name": "Square corners",
+     "about": "Barely rounded. Plain and sure of itself.",
+     "spec": "Radius 2px on buttons and chips, and none on boxes."
+    },
+    {
+     "id": "soft",
+     "name": "Soft corners",
+     "about": "Rounded a little, like most apps people know.",
+     "spec": "Radius 10px on everything."
+    },
+    {
+     "id": "pill",
+     "name": "Round ends",
+     "about": "Buttons and chips like pebbles.",
+     "spec": "Radius 99px on buttons and chips, 18px on boxes."
+    }
+   ]
+  },
+  {
+   "id": "theme",
+   "name": "Light and dark",
+   "ask": "Should it have a dark look too?",
+   "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+   "sample": "piece",
+   "screen": "today",
+   "options": [
+    {
+     "id": "light",
+     "name": "Light only",
+     "about": "One look, day and night.",
+     "spec": "One light theme, whatever the device is set to."
+    },
+    {
+     "id": "dark",
+     "name": "Follow the device",
+     "about": "Light by day, and this one when the device is set to dark.",
+     "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+    }
+   ]
+  }
+ ],
+ "keep": [
+  "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+  "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+  "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+  "The app serves its own font files, and works without them.",
+  "Numbers use tabular figures, so that they line up and don't jump while they change.",
+  "It works without a connection, and says when something isn't saved yet."
+ ]
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DATA=JSON.parse($('looks').textContent),PAGE=JSON.parse($('questions').textContent),Q=PAGE.questions;
+// The first option of each question is the suggested one.
+const START=Object.fromEntries(Q.map(q=>[q.id,q.options[0].id]));
+const KEY='design-'+PAGE.kind+'-'+PAGE.app;
+const EMPTY=()=>({picks:{},notes:{},overall:''});
+let state=EMPTY(),screen=PAGE.screens[0].id;
+try{state=Object.assign(state,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const current=()=>({...START,...state.picks});
+const chosen=(q,picks)=>q.options.find(o=>o.id===picks[q.id])||q.options[0];
+
+// A look holds when every option in its "when" is picked. A later look wins.
+const merged=(picks,part)=>Object.assign({},...DATA.looks.filter(l=>Object.entries(l.when||{}).every(([k,v])=>picks[k]===v)).map(l=>l[part]));
+const dress=(el,picks,shown)=>{
+ Object.entries(picks).forEach(([k,v])=>el.setAttribute('data-'+k,v));
+ Object.entries(merged(picks,'colors')).forEach(([k,v])=>el.style.setProperty('--'+k,v));
+ Object.entries(merged(picks,'sizes')).forEach(([k,v])=>el.style.setProperty('--'+k,v+'px'));
+ el.innerHTML=$('screen-'+shown).innerHTML;
+};
+const make=(tag,values={},...inside)=>{const el=Object.assign(document.createElement(tag),values);el.append(...inside);return el};
+
+const list=(picks,part,unit='')=>Object.entries(merged(picks,part)).map(([k,v])=>`${k} ${v}${unit}`).join(', ');
+// The exact values come from the data that was measured, so nobody types them again.
+const values=(q,picks)=>{
+ if(q.id==='color')return `   Colors in light: ${list({...picks,theme:'light'},'colors')}\n`;
+ if(q.id==='theme'&&picks.theme==='dark')return `   Colors in dark: ${list(picks,'colors')}\n`;
+ return '';
+};
+function spec(){
+ const picks=current(),day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+ let text=`# ${PAGE.app} design overhaul: my picks\n\nPicked on ${day} in the ${PAGE.app} design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
+ Q.forEach((q,i)=>{
+  const o=chosen(q,picks),note=(state.notes[q.id]||'').trim();
+  text+=`${i+1}. ${q.name}: ${o.name}${q.id in state.picks?'':' (not picked, use the suggested one)'}\n   ${o.spec}\n${values(q,picks)}`;
+  if(note)text+=`   My note: ${note}\n`;
+ });
+ if(state.overall.trim())text+=`\nAlso: ${state.overall.trim()}\n`;
+ return text+`\nKeep while building:\n${[...PAGE.keep,`Smallest height of what people press: ${list(picks,'sizes','px')}.`].map(k=>`- ${k}\n`).join('')}`;
+}
+
+function render(){
+ const picks=current();
+ dress($('phone'),picks,screen);
+ $('tabs').querySelectorAll('button').forEach(b=>{const on=b.value===screen;b.setAttribute('aria-pressed',on);b.classList.toggle('plain',!on)});
+ Q.forEach(q=>{
+  q.options.forEach(o=>{
+   dress($(`sample-${q.id}-${o.id}`),{...picks,[q.id]:o.id},q.sample);
+   $(`${q.id}-${o.id}`).checked=state.picks[q.id]===o.id;
+  });
+  const note=$('note-'+q.id);if(document.activeElement!==note)note.value=state.notes[q.id]||'';
+ });
+ $('count').textContent=`${Object.keys(state.picks).length} of ${Q.length} picked`;
+ $('idx').replaceChildren(...Q.map(q=>{
+  const done=q.id in state.picks;
+  return make('li',{},make('a',{href:'#q-'+q.id,className:done?'done':''},make('b',{textContent:q.name}),make('span',{textContent:done?chosen(q,picks).name:'Not picked'})));
+ }));
+ if(document.activeElement!==$('overall'))$('overall').value=state.overall;
+ $('spec').value=spec();
+}
+
+$('lede').textContent=PAGE.intro;
+$('tabs').append(...PAGE.screens.map(s=>make('button',{type:'button',className:'key',value:s.id,textContent:s.name,onclick(){screen=s.id;render()}})));
+$('qs').append(...Q.map(q=>{
+ const cards=q.options.map((o,i)=>{
+  const radio=make('input',{type:'radio',name:q.id,id:`${q.id}-${o.id}`,value:o.id,onchange(){state.picks[q.id]=o.id;screen=q.screen;save();render()}});
+  const sample=make('span',{className:'w',id:`sample-${q.id}-${o.id}`});sample.setAttribute('aria-hidden','true');
+  const top=make('span',{className:'ol'},radio,o.name);if(!i)top.append(make('span',{className:'tag',textContent:'Suggested'}));
+  return make('label',{className:'opt',htmlFor:radio.id},top,make('span',{className:'od',textContent:o.about}),make('span',{className:'pv'},sample));
+ });
+ const note=make('input',{type:'text',id:'note-'+q.id,autocomplete:'off',oninput(){state.notes[q.id]=note.value;save();$('spec').value=spec()}});
+ return make('section',{id:'q-'+q.id},
+  make('fieldset',{},make('legend',{},make('h2',{className:'qn',textContent:q.ask})),make('p',{className:'why',textContent:q.why}),make('div',{className:'opts'},...cards)),
+  make('div',{className:'note'},make('label',{htmlFor:note.id,textContent:`Note on ${q.name.toLowerCase()} (optional)`}),note));
+}));
+$('overall').oninput=()=>{state.overall=$('overall').value;save();$('spec').value=spec()};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(spec());$('msg').textContent='Copied. Paste it to Claude.'}
+ catch(e){$('spec').focus();$('spec').select();$('msg').textContent='The text below is selected: press Ctrl+C or ⌘C, or hold it and choose Copy.'}
+};
+$('reset').onclick=()=>{state=EMPTY();save();render();$('msg').textContent='Cleared. Every sample is back to the suggested look.'};
+render();
+}
+</script>
+<script>{const D=JSON.parse(document.getElementById('questions').textContent),L=JSON.parse(document.getElementById('looks').textContent);
+const base=Object.fromEntries(D.questions.map(q=>[q.id,q.options[0].id]));
+const rows=[['suggested',{}]];const n=Math.max(...D.questions.map(q=>q.options.length));
+for(let i=1;i<n;i++)rows.push(['option '+(i+1)+(i%2?' dark':''),Object.fromEntries(D.questions.map(q=>[q.id,q.id==='theme'?(i%2?'dark':'light'):q.options[i%q.options.length].id]))]);
+const w=document.createElement('div');w.setAttribute('aria-hidden','true');w.style.cssText='display:grid;grid-template-columns:repeat('+D.screens.length+',340px);gap:16px;padding:16px';
+for(const[t,p]of rows)for(const s of D.screens){const el=document.createElement('div');el.className='w';el.style.minHeight='640px';el.style.width='340px';const k={...base,...p};
+Object.entries(k).forEach(([a,b])=>el.setAttribute('data-'+a,b));L.looks.filter(l=>Object.entries(l.when||{}).every(([a,b])=>k[a]===b)).forEach(l=>{Object.entries(l.colors||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b));Object.entries(l.sizes||{}).forEach(([a,b])=>el.style.setProperty('--'+a,b+'px'))});
+el.innerHTML=document.getElementById('screen-'+s.id).innerHTML;w.append(el)}
+document.querySelector('main').replaceWith(w)}</script></body>
+</html>
