@@ -9,13 +9,21 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Callable
+from typing import Any
 
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.github.client import API, Client, HelperError
-from goblin.github.commands import add_command
+from goblin.github.commands import Run, add_command
 from goblin.status.act import approve, list_waiting
+from goblin.status.pause import pause, start
 from goblin.status.registry import add_app, read_apps
 from goblin.status.report import report
+
+
+def _on_repo(job: Callable[[Client, str], Any]) -> Run:
+    """Turn a job on one repo into a command."""
+    return lambda client, options: job(client, options.repo)
 
 
 def take_yes(client: Client, options: argparse.Namespace) -> dict[str, str]:
@@ -58,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
         lambda client, options: add_app(client, options.repo),
         "put an app on the person's private list, and make the list if it's missing",
     )
+    for name, run, about in (
+        ("pause", pause, "start nothing new in an app, and keep what's open"),
+        ("start", start, "carry on with an app that was paused"),
+    ):
+        add_command(commands, name, _on_repo(run), about)
     return parser
 
 
