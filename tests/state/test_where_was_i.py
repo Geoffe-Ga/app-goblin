@@ -4,6 +4,7 @@ import base64
 import json
 import subprocess  # nosec B404 - runs this repo's own script
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,8 @@ STEPS = [
     pytest.param(DECIDED | {"SPEC.md": "x"}, 5, "Scope", id="a spec"),
 ]
 FOLDER = "/repos/o/r/contents/docs/goblin"
-TREE = "/repos/o/r/git/trees/HEAD?recursive=1"
+TOP = "/repos/o/r/git/trees/HEAD"
+TREE = f"{TOP}?recursive=1"
 
 # Files in an app that no goblin planned, and whether they give it away.
 UNPLANNED = [
@@ -68,6 +70,7 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
         {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
     ]
     fake.on("GET", TREE, Answer(body={"tree": tree}))
+    fake.on("GET", TOP, Answer(body={"tree": []}))
     # GitHub breaks long text into lines, as this does.
     content = base64.encodebytes(files.get("IDEA.md", "").encode()).decode()
     fake.on("GET", f"{FOLDER}/IDEA.md", Answer(body={"content": content}))
@@ -151,6 +154,41 @@ def test_a_half_built_app_on_github_goes_there_too(
     fake.on("GET", TREE, Answer(body={"tree": [*tree, folder], "truncated": True}))
 
     assert ask(capsys, "--repo", "o/r", api=fake.url)["step"] == step
+
+
+def test_a_list_cut_short_does_not_hide_the_app(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """In a huge repo, GitHub can stop before it gets to the code at the top."""
+    put_on_github(fake, {})
+    top = [{"path": "zoo.py", "type": "blob", "sha": "ab"}]
+    cut = [{"path": "assets/a.png", "type": "blob", "sha": "ab"}]
+    fake.on("GET", TOP, Answer(body={"tree": top}))
+    fake.on("GET", TREE, Answer(body={"tree": cut, "truncated": True}))
+
+    assert ask(capsys, "--repo", "o/r", api=fake.url)["step"] == "Rescue"
+
+
+def test_hidden_folders_are_never_opened(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A repo's own .git can hold thousands of files."""
+    fill(tmp_path / ".git", {"run.py": "x"})
+    fill(tmp_path / "notes", {"plan.md": "x"})
+    opened = []
+    list_folder = Path.iterdir
+
+    def listen(folder: Path) -> Iterator[Path]:
+        opened.append(folder.name)
+        return list_folder(folder)
+
+    monkeypatch.setattr(Path, "iterdir", listen)
+
+    assert ask(capsys, "--folder", str(tmp_path))["step"] == "Idea"
+    assert "notes" in opened
+    assert ".git" not in opened
 
 
 def test_a_skill_is_named_only_when_the_plugin_has_it(
