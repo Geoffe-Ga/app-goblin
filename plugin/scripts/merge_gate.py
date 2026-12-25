@@ -12,6 +12,7 @@ import os
 import sys
 
 from goblin.gate.decide import decide, find_pull
+from goblin.gate.protection import look_at_protection
 from goblin.gate.verdict_rule import file_suggestions
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import number
@@ -42,6 +43,7 @@ def main(argv: list[str] | None = None, api: str = API) -> int:
             for filed in file_suggestions(client, pull):
                 print(f"Filed #{filed}.", file=sys.stderr)
         answer = decide(client, options.repo, options.number)
+        answer["github"] = look_at_protection(client, options.repo)
     except HelperError as error:
         cause = find_cause(client, options.repo, error)
         print(cause, file=sys.stderr)

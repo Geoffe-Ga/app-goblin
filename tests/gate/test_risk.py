@@ -103,6 +103,8 @@ def test_the_reason_names_each_kind_once(fake: FakeGitHub) -> None:
         ".github/workflows/ci.yml",
         ".github/review-rules.md",
         ".github/CODEOWNERS",
+        "CODEOWNERS",
+        "docs/CODEOWNERS",
         ".GitHub/workflows/odd\nname.yml",
         "CLAUDE.md",
         "web/AGENTS.md",
