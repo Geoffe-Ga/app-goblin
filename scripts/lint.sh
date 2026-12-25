@@ -81,7 +81,7 @@ fi
 
 if ! $FIX; then
     echo "=== Linting (Pylint) ==="
-    pylint app_goblin/ plugin/scripts/ scripts/sync_skills.py scripts/check_skill_bundle.py scripts/review/ tests/ || EXIT_CODE=1
+    pylint app_goblin/ plugin/scripts/ scripts/sync_skills.py scripts/check_skill_bundle.py scripts/run_situations.py scripts/review/ tests/ || EXIT_CODE=1
     echo "=== Dead code (Vulture) ==="
     vulture || EXIT_CODE=1
 fi
