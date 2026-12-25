@@ -1,6 +1,5 @@
 """Every check on one commit is seen, and no checks is never a pass."""
 
-import json
 from itertools import starmap
 from typing import Any
 
@@ -8,6 +7,7 @@ import github
 import pytest
 
 from tests.github.fake import Answer, FakeGitHub, set_pages
+from tests.github.script import run
 
 COMMIT = "ab" * 20
 RUNS = f"/repos/o/r/commits/{COMMIT}/check-runs"
@@ -17,12 +17,6 @@ JOB = "/repos/o/r/actions/jobs/7"
 BEGIN, END = (f"-----{word} RSA PRIVATE KEY-----" for word in ("BEGIN", "END"))
 INSIDE = "MIIE" + "c3D4" * 10
 TOKEN = "ghp_" + "a1B2" * 9
-
-
-@pytest.fixture(name="_key", autouse=True)
-def key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give the script a key that opens nothing."""
-    monkeypatch.setenv("GH_TOKEN", "not-a-real-key")
 
 
 def check_run(number: int, conclusion: str | None, **changes: Any) -> dict[str, Any]:
@@ -56,21 +50,13 @@ def set_checks(
     set_pages(fake, STATUSES, statuses)
 
 
-def run(fake: FakeGitHub, capsys: pytest.CaptureFixture[str], *command: str) -> Any:
-    """Run a command that should work, and return its answer."""
-    code = github.main(["check", *command], api=fake.url)
-    captured = capsys.readouterr()
-    assert (code, captured.err) == (0, "")
-    return json.loads(captured.out)
-
-
 def test_list_shows_each_check_and_who_reported_it(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Check runs and statuses are one list to the person who reads them."""
     set_checks(fake, [check_run(7, "timed_out")], [status(8, "success")])
 
-    assert run(fake, capsys, "list", "o/r", COMMIT) == {
+    assert run(fake, capsys, "check", "list", "o/r", COMMIT) == {
         "commit": COMMIT,
         "state": "failed",
         "checks": [
@@ -100,7 +86,7 @@ def test_a_commit_with_no_checks_yet_is_none(
     """Nothing has failed, and nothing has passed either."""
     set_checks(fake, [], [])
 
-    answer = run(fake, capsys, "list", "o/r", COMMIT)
+    answer = run(fake, capsys, "check", "list", "o/r", COMMIT)
 
     assert answer == {"commit": COMMIT, "state": "none", "checks": []}
 
@@ -129,7 +115,7 @@ def test_the_commit_passes_only_when_something_passed_and_nothing_is_left(
     runs = list(starmap(check_run, enumerate(results, 1)))
     set_checks(fake, runs, [])
 
-    assert run(fake, capsys, "list", "o/r", COMMIT)["state"] == state
+    assert run(fake, capsys, "check", "list", "o/r", COMMIT)["state"] == state
 
 
 @pytest.mark.parametrize("word", ["queued", "waiting", "requested", "pending"])
@@ -139,7 +125,7 @@ def test_a_check_that_has_not_finished_is_pending(
     """GitHub has many words for not yet."""
     set_checks(fake, [check_run(1, None, status=word)], [])
 
-    answer = run(fake, capsys, "list", "o/r", COMMIT)
+    answer = run(fake, capsys, "check", "list", "o/r", COMMIT)
 
     assert answer["state"] == "pending"
     assert answer["checks"][0]["result"] == word
@@ -164,7 +150,7 @@ def test_the_newest_status_of_a_name_counts(
     statuses = [status(90 - place, word) for place, word in enumerate(words)]
     set_checks(fake, [], statuses)
 
-    answer = run(fake, capsys, "list", "o/r", COMMIT)
+    answer = run(fake, capsys, "check", "list", "o/r", COMMIT)
 
     assert answer["state"] == state
     assert [check["id"] for check in answer["checks"]] == [90]
@@ -177,7 +163,7 @@ def test_checks_past_the_first_page_count(
     runs = [check_run(number, "success") for number in range(1, 120)]
     set_checks(fake, [*runs, check_run(120, "failure")], [])
 
-    answer = run(fake, capsys, "list", "o/r", COMMIT)
+    answer = run(fake, capsys, "check", "list", "o/r", COMMIT)
 
     assert answer["state"] == "failed"
     assert len(answer["checks"]) == 120
@@ -207,7 +193,7 @@ def test_a_check_by_nobody_is_still_listed(
     """An app that's gone leaves its checks behind."""
     set_checks(fake, [check_run(1, "success", **reporter)], [])
 
-    assert run(fake, capsys, "list", "o/r", COMMIT)["checks"][0]["by"] is None
+    assert run(fake, capsys, "check", "list", "o/r", COMMIT)["checks"][0]["by"] is None
 
 
 @pytest.mark.parametrize("commit", ["main", "abababa", COMMIT.upper(), COMMIT + "a"])
@@ -235,7 +221,7 @@ def test_log_returns_the_last_200_lines(
     lines = [f"{stamp}\x1b[31mline {number}\x1b[0m" for number in range(1, 251)]
     set_log(fake, "\ufeff" + "\r\n".join(lines) + "\r\n")
 
-    answer = run(fake, capsys, "log", "o/r", "7")
+    answer = run(fake, capsys, "check", "log", "o/r", "7")
 
     expected = [f"line {number}" for number in range(51, 251)]
     assert answer == {
@@ -254,7 +240,7 @@ def test_a_short_log_comes_back_whole(
     """Nothing is left out, and the script says so."""
     set_log(fake, "one\n\ntwo\n")
 
-    answer = run(fake, capsys, "log", "o/r", "7")
+    answer = run(fake, capsys, "check", "log", "o/r", "7")
 
     assert (answer["lines"], answer["left_out"]) == (["one", "", "two"], 0)
 
@@ -265,7 +251,7 @@ def test_more_lines_can_be_asked_for(
     """Cleaning up can push the failure further from the end."""
     set_log(fake, "\n".join(str(number) for number in range(300)))
 
-    answer = run(fake, capsys, "log", "o/r", "7", "--lines", "299")
+    answer = run(fake, capsys, "check", "log", "o/r", "7", "--lines", "299")
 
     assert (len(answer["lines"]), answer["left_out"]) == (299, 1)
 
@@ -278,7 +264,7 @@ def test_secrets_in_a_log_are_hidden(
     log = [f"using {TOKEN}", BEGIN, INSIDE, END, "after", f"again {TOKEN}"]
     set_log(fake, "\n".join(stamp + line for line in log))
 
-    answer = run(fake, capsys, "log", "o/r", "7")
+    answer = run(fake, capsys, "check", "log", "o/r", "7")
 
     assert answer["lines"] == ["using (hidden)", "(hidden)", "after", "again (hidden)"]
 
@@ -289,7 +275,7 @@ def test_a_private_key_cut_off_by_the_end_is_hidden(
     """A job that dies while it prints a key never prints the last line of it."""
     set_log(fake, f"{BEGIN}\n{INSIDE}")
 
-    assert run(fake, capsys, "log", "o/r", "7")["lines"] == ["(hidden)"]
+    assert run(fake, capsys, "check", "log", "o/r", "7")["lines"] == ["(hidden)"]
 
 
 def test_a_key_that_starts_before_the_last_lines_is_hidden(
@@ -298,7 +284,7 @@ def test_a_key_that_starts_before_the_last_lines_is_hidden(
     """Hiding comes before cutting, or half a key would look like any words."""
     set_log(fake, "\n".join([BEGIN, *[INSIDE] * 5, END, "after"]))
 
-    answer = run(fake, capsys, "log", "o/r", "7", "--lines", "4")
+    answer = run(fake, capsys, "check", "log", "o/r", "7", "--lines", "4")
 
     assert answer["lines"] == ["(hidden)", "after"]
 

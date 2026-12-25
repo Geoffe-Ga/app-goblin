@@ -1,7 +1,6 @@
 """Issues and labels are made once, changed on purpose, and read whole."""
 
 import io
-import json
 from pathlib import Path
 from typing import Any
 
@@ -9,15 +8,10 @@ import github
 import pytest
 
 from tests.github.fake import Answer, FakeGitHub, set_pages
+from tests.github.script import run
 
 ISSUES = "/repos/o/r/issues"
 OLDEST_FIRST = "state=all&sort=created&direction=asc&"
-
-
-@pytest.fixture(name="_key", autouse=True)
-def key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give the script a key that opens nothing."""
-    monkeypatch.setenv("GH_TOKEN", "not-a-real-key")
 
 
 @pytest.fixture(name="text")
@@ -59,23 +53,6 @@ def short(number: int, **changes: Any) -> dict[str, Any]:
     } | changes
 
 
-def run(fake: FakeGitHub, capsys: pytest.CaptureFixture[str], *command: str) -> Any:
-    """Run a command that should work, and return its answer."""
-    code = github.main(list(command), api=fake.url)
-    captured = capsys.readouterr()
-    assert (code, captured.err) == (0, "")
-    return json.loads(captured.out)
-
-
-def sent(fake: FakeGitHub) -> list[tuple[str, str, Any]]:
-    """Return every request that changes something."""
-    return [
-        (request.method, request.path, request.body)
-        for request in fake.received
-        if request.method != "GET"
-    ]
-
-
 def test_create_files_an_issue(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str], text: str
 ) -> None:
@@ -93,7 +70,7 @@ def test_create_files_an_issue(
         "body": "Do `this`.\nThen thät.\n",
         "labels": ["bug", "p1"],
     }
-    assert sent(fake) == [("POST", ISSUES, content)]
+    assert fake.changes() == [("POST", ISSUES, content)]
 
 
 def test_the_same_marker_files_one_issue(
@@ -106,7 +83,7 @@ def test_the_same_marker_files_one_issue(
     fake.on("POST", ISSUES, Answer(201, issue(7)))
 
     first = run(fake, capsys, *command)
-    ((_, _, content),) = sent(fake)
+    ((_, _, content),) = fake.changes()
     # Someone edits it on GitHub, which changes the line endings, and closes it.
     body = content["body"].replace("\n", "\r\n")
     set_issues(fake, [issue(7, title="New", body=body, state="closed"), issue(8)])
@@ -115,7 +92,7 @@ def test_the_same_marker_files_one_issue(
     assert first == short(7, created=True)
     assert second == short(7, title="New", state="closed", created=False)
     assert content["body"].startswith("<!-- goblin:E04.3 -->\nDo `this`.")
-    assert len(sent(fake)) == 1
+    assert len(fake.changes()) == 1
 
 
 @pytest.mark.parametrize(
@@ -167,7 +144,7 @@ def test_a_marker_left_by_a_bot_counts(
     )  # fmt: skip
 
     assert answer == short(7, created=False)
-    assert not sent(fake)
+    assert not fake.changes()
 
 
 def test_nothing_is_filed_when_the_search_fails(
@@ -181,7 +158,7 @@ def test_nothing_is_filed_when_the_search_fails(
 
     assert github.main([*command, "--marker", "E04.3"], api=fake.url) == 1
 
-    assert not sent(fake)
+    assert not fake.changes()
     assert capsys.readouterr().out == ""
 
 
@@ -268,7 +245,7 @@ def test_edit_changes_only_what_was_named(
     answer = run(fake, capsys, "issue", "edit", "o/r", "7", *options)
 
     assert answer == short(7, title="New")
-    assert sent(fake) == [("PATCH", f"{ISSUES}/7", changes)]
+    assert fake.changes() == [("PATCH", f"{ISSUES}/7", changes)]
 
 
 def test_edit_can_empty_the_text(
@@ -282,7 +259,7 @@ def test_edit_can_empty_the_text(
 
     run(fake, capsys, "issue", "edit", "o/r", "7", "--body-file", str(empty))
 
-    assert sent(fake) == [("PATCH", f"{ISSUES}/7", {"body": ""})]
+    assert fake.changes() == [("PATCH", f"{ISSUES}/7", {"body": ""})]
 
 
 @pytest.mark.parametrize(
@@ -297,7 +274,7 @@ def test_a_pull_request_is_left_alone(
     assert github.main(["issue", *command], api=fake.url) == 1
 
     assert capsys.readouterr().err == "#7 is a pull request, not an issue.\n"
-    assert not sent(fake)
+    assert not fake.changes()
 
 
 @pytest.mark.parametrize(
@@ -318,7 +295,7 @@ def test_close_gives_a_reason(
 
     assert answer == short(7, state="closed")
     changes = {"state": "closed", "state_reason": reason}
-    assert sent(fake) == [("PATCH", f"{ISSUES}/7", changes)]
+    assert fake.changes() == [("PATCH", f"{ISSUES}/7", changes)]
 
 
 def test_comment_reads_standard_input(
@@ -336,7 +313,7 @@ def test_comment_reads_standard_input(
     answer = run(fake, capsys, "issue", "comment", "o/r", "7", "--body-file", "-")
 
     assert answer == {"id": 5, "url": url}
-    assert sent(fake) == [("POST", f"{ISSUES}/7/comments", {"body": "Dönë.\n"})]
+    assert fake.changes() == [("POST", f"{ISSUES}/7/comments", {"body": "Dönë.\n"})]
 
 
 def test_a_missing_label_is_created_with_its_color(
@@ -352,7 +329,7 @@ def test_a_missing_label_is_created_with_its_color(
     )  # fmt: skip
 
     assert answer == {"name": "good first", "color": "0e8a16", "created": True}
-    assert sent(fake) == [("POST", "/repos/o/r/labels", label)]
+    assert fake.changes() == [("POST", "/repos/o/r/labels", label)]
 
 
 def test_a_label_that_exists_keeps_its_color(
@@ -367,7 +344,7 @@ def test_a_label_that_exists_keeps_its_color(
     )
 
     assert answer == {"name": "area/a b", "color": "ffffff", "created": False}
-    assert not sent(fake)
+    assert not fake.changes()
 
 
 def test_trouble_reading_a_label_never_creates_it(
@@ -380,7 +357,7 @@ def test_trouble_reading_a_label_never_creates_it(
     assert github.main(command, api=fake.url) == 1
 
     assert capsys.readouterr().err == "GitHub answered 500: Oops\n"
-    assert not sent(fake)
+    assert not fake.changes()
 
 
 @pytest.mark.parametrize(
