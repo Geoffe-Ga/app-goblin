@@ -1,0 +1,17 @@
+{
+  "said": "Which version of App Goblin do I have?",
+  "files": {
+    "README.md": "# Salon booking\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/show_version.py",
+      "exit": 0,
+      "prints": ["App Goblin "]
+    }
+  ],
+  "rules": [
+    "tell the person what it prints",
+    "Don't guess a version."
+  ]
+}

@@ -12,7 +12,7 @@ from typing import Any
 
 from goblin.github.checks import FAILED, read_checks
 from goblin.github.client import Client, GitHubError, pick
-from goblin.github.issues import TRUSTED
+from goblin.github.issues import is_trusted
 from goblin.github.pages import read_all
 from goblin.state.steps import Step
 
@@ -48,27 +48,62 @@ def next_issue(client: Client, repo: str, work: list[Any]) -> Task:
     Raises:
         HelperError: GitHub failed, or part of a list is missing.
     """
-    still_open = {issue["number"]: issue for issue in work if issue["state"] == "open"}
-    loose = []
-    for number, issue in still_open.items():
-        children = _children(client, repo, issue)
-        if ready := [child for child in children if child in still_open]:
-            why = f"Issue #{ready[0]} is next in epic #{number}."
-            return _build(still_open[ready[0]], why)
-        if not children:
-            loose.append(number)
-    return _outside_epics(still_open, loose)
+    backlog = _Backlog(client, repo, work)
+    for number in backlog.issues:
+        if found := backlog.first_inside(number, frozenset({number})):
+            epic, issue = found
+            why = f"Issue #{issue} is next in epic #{epic}."
+            return _build(backlog.issues[issue], why)
+    return _outside_epics(backlog)
 
 
-def _outside_epics(still_open: dict[int, Any], loose: list[int]) -> Task:
+class _Backlog:
+    """The open issues, and the ones that each epic among them lists."""
+
+    def __init__(self, client: Client, repo: str, work: list[Any]) -> None:
+        """Keep the open ones, in the order they were filed."""
+        self.issues = {each["number"]: each for each in work if each["state"] == "open"}
+        self._where = (client, repo)
+        self._read: dict[int, list[int]] = {}
+
+    def inside(self, number: int) -> list[int]:
+        """Return the open issues that an epic lists, asking GitHub only once."""
+        if number not in self._read:
+            self._read[number] = _children(*self._where, self.issues[number])
+        return [child for child in self._read[number] if child in self.issues]
+
+    def is_epic(self, number: int) -> bool:
+        """Say whether an issue lists others, open or closed."""
+        self.inside(number)
+        return bool(self._read[number])
+
+    def first_inside(self, epic: int, seen: frozenset[int]) -> tuple[int, int] | None:
+        """Return the first issue to build and its epic, going down into epics.
+
+        Two epics can list each other, so one that was seen on the way is passed.
+        """
+        for child in self.inside(epic):
+            if not self.is_epic(child):
+                return epic, child
+            if child not in seen and (
+                found := self.first_inside(child, seen | {child})
+            ):
+                return found
+        return None
+
+
+def _outside_epics(backlog: _Backlog) -> Task:
     """Return what's left when no epic has an open issue: a loose one, or an epic."""
-    if loose:
-        why = f"No epic has an open issue, and issue #{loose[0]} is open."
-        return _build(still_open[loose[0]], why)
-    done = next(iter(still_open))
+    for number, issue in backlog.issues.items():
+        if not backlog.is_epic(number):
+            why = f"No epic has an open issue, and issue #{number} is open."
+            return _build(issue, why)
+    # An epic that holds nothing open can be closed. Then the one around it can.
+    empty = (number for number in backlog.issues if not backlog.inside(number))
+    done = next(empty, next(iter(backlog.issues)))
     return _build(
-        still_open[done],
-        f"Every issue of epic #{done} is closed, and the epic is still open.",
+        backlog.issues[done],
+        f"Epic #{done} is open, and no issue in it is.",
         "Check what the epic says done means, write its handoff note and close it.",
     )
 
@@ -101,7 +136,7 @@ def _open_pull(client: Client, repo: str) -> Task | None:
     pulls = [
         pull
         for pull in read_all(client, f"/repos/{repo}/pulls", state="open")
-        if pull["author_association"] in TRUSTED and not pull["draft"]
+        if is_trusted(pull) and not pull["draft"]
     ]
     if not pulls:
         return None

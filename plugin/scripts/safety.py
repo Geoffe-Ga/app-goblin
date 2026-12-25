@@ -9,6 +9,7 @@ from goblin.safety.packages import Wanted, check
 from goblin.safety.quote import quote
 from goblin.safety.registries import REGISTRIES, NoAnswerError, fetch_json
 from goblin.safety.secrets import GitError, scan
+from goblin.safety.workflows import check_workflows
 
 PASSED, STOPPED, NOT_CHECKED = 0, 1, 3
 
@@ -51,6 +52,15 @@ def run_secrets(arguments: argparse.Namespace) -> int:
         return NOT_CHECKED
     print(report.text)
     return PASSED if report.passed else STOPPED
+
+
+def run_workflows(arguments: argparse.Namespace) -> int:
+    """Check that no workflow hands the owner's keys to strangers."""
+    report = check_workflows(arguments.repo)
+    print(report.text)
+    if report.problems:
+        return STOPPED
+    return NOT_CHECKED if report.unread else PASSED
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -110,6 +120,16 @@ def build_parser() -> argparse.ArgumentParser:
         "file and line, like 1a2b3c4:app.py:3, or 1a2b3c4^:app.py:3 for a removed one",
     )
     secrets.set_defaults(run=run_secrets)
+
+    workflows = commands.add_parser(
+        "workflows",
+        help="check that a stranger's pull request never runs with the owner's keys",
+        epilog="Exit codes: 0 fine, 1 a problem, 3 a file couldn't be checked.",
+    )
+    workflows.add_argument(
+        "--repo", type=Path, default=Path(), help="the repo's folder"
+    )
+    workflows.set_defaults(run=run_workflows)
     return parser
 
 

@@ -1,6 +1,7 @@
 {
   "name": "Web app",
   "covers": "Anything people open in a browser, on a phone or a computer: a booking page, a shop, a members' area, a tool for a team.",
+  "label": "experimental",
   "languages": [
     {
       "name": "Python",

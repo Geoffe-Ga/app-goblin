@@ -27,6 +27,8 @@ OPEN = {"state": "open"}
 DONE = {"state": "closed", "state_reason": "completed"}
 PULL = {"state": "open", "pull_request": {}}
 STATE = "state.json"
+BOT = OPEN | {"author_association": "NONE", "user": {"type": "Bot"}}
+MARKED = {"body": "<!-- goblin:E01.1 -->\n## Goal"}
 PAGE = f"{ISSUES}?{OLDEST_FIRST}per_page=100&page="
 
 
@@ -65,10 +67,26 @@ def test_issues_name_the_step_after_the_repo(
         PULL,
         OPEN | {"author_association": "NONE"},
         OPEN | {"author_association": "CONTRIBUTOR"},
+        OPEN | {"author_association": None},
+        BOT | {"body": "A scan found this. <!-- goblin:E01.1 -->"},
+        BOT | {"body": None},
+        BOT | MARKED | {"user": {"type": "User"}},
+        BOT | MARKED | {"user": None},
         {"state": "closed", "state_reason": "not_planned"},
         {"state": "closed", "state_reason": "duplicate"},
     ],
-    ids=["pull request", "stranger", "contributor", "dropped", "duplicate"],
+    ids=[
+        "pull request",
+        "stranger",
+        "contributor",
+        "nobody said",
+        "bot without a marker",
+        "bot without text",
+        "stranger with a marker",
+        "deleted account",
+        "dropped",
+        "duplicate",
+    ],
 )
 def test_what_is_not_agreed_work_does_not_count(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str], extra: dict[str, Any]
@@ -90,6 +108,16 @@ def test_a_teammates_issue_counts(
     """The repo's owner let them in."""
     put_on_github(fake, SCOPED)
     put_issues_on_github(fake, [OPEN | {"author_association": who}])
+
+    assert ask(capsys, "--repo", "o/r", api=fake.url)["step"] == "Build"
+
+
+def test_an_epic_filed_by_a_bot_is_not_filed_again(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The goblin may work with a bot's key, and its marker says it's its own."""
+    put_on_github(fake, SCOPED)
+    put_issues_on_github(fake, [BOT | MARKED])
 
     assert ask(capsys, "--repo", "o/r", api=fake.url)["step"] == "Build"
 
