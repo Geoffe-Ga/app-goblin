@@ -5,7 +5,7 @@ from inspect import unwrap
 from typing import Any
 
 import pytest
-from goblin.gate.decide import RULES
+from goblin.gate.decide import RULES, find_pull
 from goblin.gate.parts import NO, NOT_CHECKED, YES, Answer, MovedOnError
 from goblin.gate.rules import (
     CLEAN,
@@ -36,6 +36,12 @@ def set_issue(
     fake.on("GET", f"/repos/o/r/issues/{number}", Reply(body=issue | changes))
     path = f"/repos/o/r/collaborators/writer{number}/permission"
     fake.on("GET", path, Reply(body={"permission": rights}))
+
+
+def judge_issue(fake: FakeGitHub, **changes: Any) -> Answer:
+    """Ask the first rule about a pull request, the way the gate finds it."""
+    client = set_pull(fake, **changes)
+    return closes_an_approved_issue(client, find_pull(client, "o/r", 12))
 
 
 def workflow_run(number: int, conclusion: str | None, **changes: Any) -> dict[str, Any]:
@@ -103,7 +109,7 @@ def test_an_issue_by_an_owner_is_approved(fake: FakeGitHub, text: str) -> None:
     """However GitHub lets a person write it."""
     set_issue(fake, 7)
 
-    answer = closes_an_approved_issue(set_pull(fake, body=text), PULL)
+    answer = judge_issue(fake, body=text)
 
     assert answer == Answer(YES, "It closes #7, which an owner of this repo wrote.")
 
@@ -127,7 +133,7 @@ def test_no_issue_is_a_no(fake: FakeGitHub, text: str | None) -> None:
     """A mention isn't enough, and neither are words GitHub ignores."""
     set_issue(fake, 7)
 
-    answer = closes_an_approved_issue(set_pull(fake, body=text), PULL)
+    answer = judge_issue(fake, body=text)
 
     assert answer == Answer(NO, NO_ISSUE)
 
@@ -159,11 +165,9 @@ def test_one_bad_issue_among_good_ones_is_named(fake: FakeGitHub) -> None:
     set_issue(fake, 7)
     set_issue(fake, 8, state="closed")
     set_issue(fake, 9, "read")
-    client = set_pull(
+    answer = judge_issue(
         fake, title="Blue, fixes #9", body="Closes #7, closes #8, closes a/b#3"
     )
-
-    answer = closes_an_approved_issue(client, PULL)
 
     assert answer.answer == NO
     assert answer.reason == (
@@ -337,8 +341,19 @@ def test_a_comment_without_an_answer_is_a_no(fake: FakeGitHub) -> None:
     )
 
 
-@pytest.mark.parametrize("rule", [closes_an_approved_issue, nothing_is_in_the_way])
-def test_a_push_in_the_middle_stops_the_rule(fake: FakeGitHub, rule: Any) -> None:
+def test_a_push_in_the_middle_stops_the_rule(fake: FakeGitHub) -> None:
     """What it read would be about another commit."""
     with pytest.raises(MovedOnError):
-        rule(set_state(fake), PULL._replace(commit="cd" * 20))
+        nothing_is_in_the_way(set_state(fake), PULL._replace(commit="cd" * 20))
+
+
+def test_an_edit_in_the_middle_changes_no_answer(fake: FakeGitHub) -> None:
+    """Every rule goes by the words that the gate read first, and none asks again."""
+    set_issue(fake, 7)
+    client = set_pull(fake)
+    pull = find_pull(client, "o/r", 12)
+    set_pull(fake, body="Closes #8")
+    fake.received.clear()
+
+    assert closes_an_approved_issue(client, pull).answer == YES
+    assert PATH not in [request.path for request in fake.received]

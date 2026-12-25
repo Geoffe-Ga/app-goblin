@@ -1,5 +1,6 @@
 """One question about each report, and the answer covers what the person read."""
 
+import copy
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from goblin.scans.filing import MARKER as SCAN_MARKER
 from goblin.state.github_state import is_work
 
 from tests.flare.conftest import Ask, PrivateApp
+from tests.github.fake import Answer, Received
 
 IN_CHAT = ("--message", "msg_01AbCdEf", "--from", "chat")
 PAY = {
@@ -232,3 +234,38 @@ def test_theres_no_question_about_other_issues(run: Ask, repo: PrivateApp) -> No
 
     for number in (1, 2, 3, 4):
         assert "isn't an open report" in run("ask", number, exits=4)
+
+
+def test_saving_it_on_the_website_changes_no_words(run: Ask, repo: PrivateApp) -> None:
+    """GitHub's page ends each line in another way, and that's nobody's edit."""
+    asked = run("file", risks=[PAY])["ask"]
+    (issue,) = repo.issues
+    issue["body"] = issue["body"].replace("\n", "\r\n") + "\r\n"
+
+    assert run("ask", 1) == asked
+    assert run("file", risks=[PAY])["filed"][0]["created"] is False
+    run("answer", 1, "now", "--version", asked["version"], *IN_CHAT)
+
+    assert issue["body"].count("**Their answer:** now") == 1
+    assert "Waiting for an answer" not in issue["body"]
+
+
+def test_a_label_added_in_between_stays(
+    run: Ask, repo: PrivateApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The person may be sorting their issues at the same moment."""
+    version = run("file")["ask"]["version"]
+
+    def answer(request: Received) -> Answer:
+        """Add a label right after the list was read."""
+        said = repo.answer(request)
+        if request.path.startswith("/repos/o/r/issues?"):
+            said = Answer(body=copy.deepcopy(said.body))
+            repo.issues[0]["labels"].append({"name": "mine"})
+        return said
+
+    monkeypatch.setattr(repo.fake, "answer", answer)
+    run("answer", 1, "now", "--version", version, *IN_CHAT)
+
+    labels = {each["name"] for each in repo.issues[0]["labels"]}
+    assert labels == {"bug", "P1", "agent-ready", "mine"}

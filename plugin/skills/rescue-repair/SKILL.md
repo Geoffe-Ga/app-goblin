@@ -190,3 +190,19 @@ Never call the app secure. Say what was closed, and that its checks run on every
 ## 6. Clean up the code
 
 With the leaks closed, the code can get easy to change, and the app still does what it did. That has a list and a yes of its own. [Clean up the code](references/refactor.md) says how.
+
+## 7. Go on to new features
+
+A new app starts with an idea and an interview. This one is there already, so what it does today is the starting point, and new features begin at the decision sheet.
+
+In a clone with the main branch up to date, make a branch like `rescue/new-features`. Ask the person what they want to add or change, and keep it in their own words, the way part 1 of the `interview` skill shows. Put in one sentence of your own about what the app is. Don't ask its questions, because the app answers most of them:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" join OWNER/REPO --app path/to/the/code --folder path/to/the/waiting/folder
+```
+
+It stops while a leak that the yes covers is open, or while the clean-up is halfway, and says which. The person can leave out the clean-up: then nothing was planned, and nothing holds this up.
+
+Show them the lines that it prints, and say that the ones marked as a guess are yours. If one is wrong, correct it with `playback`, as that skill shows. Then put `docs/goblin/IDEA.md` in a pull request, which the person merges. After that, use the `start` skill, which names the decision step.
+
+**What the app is built with, and where it runs, is settled.** Put a question about that on the sheet only if a new feature can't be built on it. Then say what moving would cost the people who use the app today.

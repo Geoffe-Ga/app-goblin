@@ -19,6 +19,7 @@ def write_app(
     folder: Path, visits: Sequence[object], run: Sequence[str] = (), **files: str
 ) -> Path:
     """Write an app that has its visits written down. In a name, _ is a dot."""
+    folder.mkdir(exist_ok=True)
     text = SMALL_APP.read_text(encoding="utf-8")
     for name, held in ({"app_py": text} | files).items():
         (folder / name.replace("_", ".")).write_text(held, encoding="utf-8")

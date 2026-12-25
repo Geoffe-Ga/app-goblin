@@ -12,18 +12,20 @@ from goblin.epic.preview import NOTHING, make_list
 from goblin.gate.decide import decide
 from goblin.gate.parts import NO, YES, Answer
 from goblin.gate.risk import PACKAGES, UNCLEAR, WORDS, no_risky_change
+from goblin.github.client import GitHubError
 
 from tests.approvals.apps import MESSAGE, approve, planning
-from tests.gate.pull import PATH, PULL
+from tests.gate.pull import PULL
 from tests.gate.test_risk import file, set_change
 from tests.github.fake import Answer as Reply
-from tests.github.fake import FakeGitHub
+from tests.github.fake import FakeGitHub, issue, set_pages
 from tests.state.apps import put_file_on_github
 
 SAID_YES = PULL._replace(message=MESSAGE)
 PAYS = file("app/pay.py", "+charge(card)")
 SIGNS_IN = file("app/login.py", "+pass")
 DELETES = file("app/old.py", "+delete(bookings)")
+EVERY_ISSUE = "state=all&sort=created&direction=asc&"
 LISTED = ("EPIC.md", "RISKS.md", "epic.json")
 WORDS_OF_A_RISK = ("Changes <b>it</b> (a lot).", "It breaks.", "Put it back.")
 
@@ -61,10 +63,10 @@ def publish(fake: FakeGitHub, app: Path) -> None:
         put_file_on_github(fake, path.name, path.read_text())
 
 
-def set_issue(fake: FakeGitHub, body: str | None) -> None:
-    """Answer with issue 7, which pull request 12 closes."""
-    issue = {"number": 7, "state": "open", "body": body}
-    fake.on("GET", "/repos/o/r/issues/7", Reply(body=issue))
+def set_issue(fake: FakeGitHub, body: str | None, *others: dict[str, Any]) -> None:
+    """Answer with issue 7, which pull request 12 closes, and with any others."""
+    issues = [issue(7, body=body), *others]
+    set_pages(fake, "/repos/o/r/issues", issues, query=EVERY_ISSUE)
 
 
 def held(fake: FakeGitHub, *files: dict[str, Any], pull: Any = SAID_YES) -> str:
@@ -114,12 +116,49 @@ def test_the_same_change_in_another_issue_waits(
 @pytest.mark.usefixtures("app")
 def test_an_issue_elsewhere_does_not_lend_its_yes(fake: FakeGitHub) -> None:
     """Issue 7 of another repo is another issue."""
-    set_change(fake, PAYS)
-    pull = fake.answers["GET", PATH].body | {"body": "Closes a/b#7"}
-    client = set_change(fake, PAYS)
-    fake.on("GET", PATH, Reply(body=pull))
+    elsewhere = SAID_YES._replace(text="Closes a/b#7")
 
-    assert no_risky_change(client, SAID_YES).answer == NO
+    assert "payments in app/pay.py" in held(fake, PAYS, pull=elsewhere)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("state", ["open", "closed"])
+def test_a_copied_line_lends_no_yes(fake: FakeGitHub, state: str) -> None:
+    """Issue 5 is the one they agreed to. Its yes can't be used a second time."""
+    marked = "<!-- goblin:E2.7 -->"
+    set_issue(fake, marked, issue(5, body=marked, state=state))
+
+    assert "doesn't cover that in this issue" in held(fake, PAYS)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize(
+    "other",
+    [
+        issue(5, body="<!-- goblin:E2.7 -->", author_association="NONE"),
+        issue(9, body="<!-- goblin:E2.7 -->"),
+        issue(5, body="<!-- goblin:E2.6 -->\n<!-- goblin:E2.7 -->"),
+    ],
+)
+def test_another_issue_does_not_take_the_yes_away(
+    fake: FakeGitHub, other: dict[str, Any]
+) -> None:
+    """Not one by a stranger, nor a later copy, nor one that stands for another ID."""
+    set_issue(fake, "<!-- goblin:E2.7 -->", other)
+
+    assert no_risky_change(set_change(fake, PAYS), SAID_YES).answer == YES
+
+
+@pytest.mark.usefixtures("app")
+def test_many_issues_cost_one_look(fake: FakeGitHub) -> None:
+    """The issues are read as one list, however many the pull request closes."""
+    closes = " ".join(f"Closes #{number}." for number in range(1, 60))
+    client = set_change(fake, PAYS)
+    fake.received.clear()
+
+    assert no_risky_change(client, SAID_YES._replace(text=closes)).answer == YES
+    asked = [each.path for each in fake.received if "/issues" in each.path]
+    assert len(asked) == len({*asked}) <= 2
 
 
 @pytest.mark.usefixtures("app")
@@ -187,6 +226,16 @@ def test_a_change_that_github_hides_waits_whatever_was_agreed(
     hidden = file("app/pay.py", "+charge(card)", additions=900)
 
     assert UNCLEAR in held(fake, hidden)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_plan_that_cannot_be_read_is_no_yes(fake: FakeGitHub) -> None:
+    """Only a file that isn't there may count as missing."""
+    path = "/repos/o/r/contents/docs/goblin/LAUNCH.md"
+    fake.on("GET", path, Reply(status=502, body={"message": "Bad Gateway"}))
+
+    with pytest.raises(GitHubError):
+        no_risky_change(set_change(fake, PAYS), SAID_YES)
 
 
 @pytest.mark.usefixtures("app")

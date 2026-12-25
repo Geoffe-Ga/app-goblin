@@ -13,6 +13,7 @@ import re
 # How often an issue may fail its checks or its review before it's put aside.
 TRIES = 3
 # How many issues are built at the same time. Work that was put aside doesn't count.
+# Leave it at 1 for now: lane.py's "step" follows the oldest pull request and no other.
 LANES = 1
 # How long GitHub lets one run go on, in minutes, before it stops it.
 CHECK_MINUTES = 15

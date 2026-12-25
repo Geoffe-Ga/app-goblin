@@ -54,7 +54,7 @@ fi
 echo "=== Type Checking (MyPy) ==="
 
 if command -v mypy &> /dev/null; then
-    mypy app_goblin/ plugin/scripts/ scripts/sync_skills.py scripts/check_skill_bundle.py scripts/run_situations.py scripts/try_situations.py scripts/check_trial_limits.py scripts/skill_drift.py scripts/review/ tests/ || {
+    mypy app_goblin/ plugin/scripts/ scripts/sync_skills.py scripts/check_skill_bundle.py scripts/run_situations.py scripts/try_situations.py scripts/check_trial_limits.py scripts/skill_drift.py scripts/skill_updates/ scripts/review/ tests/ || {
         echo "✗ Type checking failed" >&2
         exit 1
     }

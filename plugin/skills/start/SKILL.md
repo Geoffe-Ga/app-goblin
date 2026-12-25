@@ -70,7 +70,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" advice --folder path/to/the
 
 **No repo yet, and the step is `Repo`:** use the `first-time-setup` skill first. It checks the accounts that a repo needs.
 
-**A half-built app** comes back as `Rescue`. First ask whether it's the app they mean. If they want a new one, go back to 1 and give it its own folder. If it's theirs to rescue, change nothing yet: ask what they built it with and who can sign in to it, then back it up before anything else.
+**A half-built app** comes back as `Rescue`. If `skill` isn't `rescue-audit`, the rescue is under way, so carry on with that skill. If it is, nothing has begun. First ask whether it's the app they mean. If they want a new one, go back to 1 and give it its own folder. If it's theirs to rescue, change nothing yet: ask what they built it with and who can sign in to it, then back it up before anything else.
 
 **A new app** may be a kind that can't be built yet. As soon as you know the kind, and before you plan further, run this:
 

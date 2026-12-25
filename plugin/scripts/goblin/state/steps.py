@@ -24,6 +24,8 @@ class Found:
     sensitive: str | None = None
     issues: Issues = "unread"
     picks_wait: bool = False
+    # How far the clean-up of a rescued app is. A new app has none.
+    clean_up: Issues = "unread"
 
 
 @dataclass(frozen=True)
@@ -65,13 +67,35 @@ def _before_the_interview(found: Found) -> bool:
     return not (found.interview_done or has_picks(found))
 
 
+RESCUE = "Rescue"
+
 # The first fact that's true decides.
 _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
+    (
+        lambda found: found.half_built and found.clean_up == "open",
+        Step(
+            None,
+            RESCUE,
+            "The clean-up of this app is under way.",
+            "Build its next issue. The behavior tests may be added to and not changed.",
+            "drain-lane",
+        ),
+    ),
+    (
+        lambda found: found.half_built and found.clean_up == "closed",
+        Step(
+            None,
+            RESCUE,
+            "The clean-up is finished, and new features have no plan yet.",
+            "Bring the app onto the main path, from what it does today.",
+            "rescue-repair",
+        ),
+    ),
     (
         lambda found: found.half_built,
         Step(
             None,
-            "Rescue",
+            RESCUE,
             "There's code here and no IDEA.md.",
             "Ask whether this is the app they mean. If it is, find out what it was "
             "built with and who can sign in, and back it up before any change.",

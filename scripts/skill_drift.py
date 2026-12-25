@@ -7,6 +7,9 @@ The first prints what differs and changes nothing. The second also keeps one iss
 in step with it, with the key in GH_TOKEN: it opens the issue, rewrites it when
 something else differs, and closes it when nothing does. Someone who closes the
 issue hears nothing more until the next difference.
+
+It looks at two sets of copies: the plugin's own, and those that sgsg (Start Green
+Stay Green) puts into each new app.
 """
 
 import argparse
@@ -17,7 +20,7 @@ import tempfile
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from goblin.github.client import API, Client, HelperError
 from goblin.github.issues import MARKER, create_issue, edit_issue, find_marked
@@ -35,12 +38,15 @@ from sync_skills import (
 )
 
 SOURCE = "refs/heads/source"
+SGSG = "refs/heads/sgsg"
+SGSG_ADDRESS = "https://github.com/Geoffe-Ga/start_green_stay_green"
+SGSG_FOLDER = "reference/skills"
 ISSUE = "skill-drift"
 TITLE = "The shared skills have changed at their source"
 IN_STEP = "Every copy matches its source again."
-OPENING = "App Goblin's copies are older than the skills at {}."
+OPENING = "Some copies no longer match the skills at {}."
 UPDATE = """\
-To bring the copies up to date, run this and open a pull request:
+To bring App Goblin's copies up to date, run this and open a pull request:
 
 ```
 python3 scripts/sync_skills.py --commit {}
@@ -65,10 +71,60 @@ class Drift:
         return [*self.changed, *self.gone, *self.new]
 
 
+def fetch_sgsg(repo: Path, address: str) -> None:
+    """Bring sgsg's newest commit into the repo that holds the source."""
+    run_git(repo, "fetch", "--quiet", "--depth=1", "--", address, f"HEAD:{SGSG}")
+
+
 def fetch_source(repo: Path, source: str) -> None:
     """Bring the source's main branch, with its history, into an empty repo."""
     run_git(repo, "init", "--quiet", "--bare")
     run_git(repo, "fetch", "--quiet", "--", source, f"HEAD:{SOURCE}")
+
+
+def list_folders(repo: Path, commit: str, parent: str) -> dict[str, str]:
+    """Return git's hash of each folder inside another one.
+
+    The hash covers every file with its name, so two folders that share one hold
+    the same, whichever repos they're in.
+    """
+    listing = run_git(repo, "ls-tree", "-z", commit, "--", f"{parent}/").decode()
+    entries = (entry.split("\t", 1) for entry in listing.split("\0")[:-1])
+    folders = {
+        path.rpartition("/")[2]: details.split()[2]
+        for details, path in entries
+        if details.split()[1] == "tree"
+    }
+    if not folders:
+        raise SyncError(f"There are no skills in {parent}.")
+    return folders
+
+
+class Origin(NamedTuple):
+    """The commit that brought a version of a file or folder."""
+
+    commit: str
+    date: str
+
+
+def read_versions(repo: Path) -> dict[str, dict[str, Origin]]:
+    """Return every version the source's skills had, by path and git's hash.
+
+    Each one comes with the newest commit that brought it. Folders are in here as
+    well as files.
+    """
+    shown = ("--raw", "-t", "-z", "--no-abbrev", "--no-renames", "--format=%H %cs")
+    # Without -m, a version that two merged branches made together would be missing.
+    log = run_git(repo, "log", "-m", *shown, SOURCE, "--", f"{SOURCE_FOLDER}/").decode()
+    versions: dict[str, dict[str, Origin]] = {}
+    origin, parts = Origin("", ""), iter(log.split("\0"))
+    for part in parts:
+        if part.lstrip("\n").startswith(":"):
+            found = part.split()[3]
+            versions.setdefault(next(parts), {}).setdefault(found, origin)
+        elif part:
+            origin = Origin(*part.split())
+    return versions
 
 
 def as_code(text: str) -> str:
@@ -120,15 +176,38 @@ def last_change(repo: Path, names: Iterable[str]) -> str:
     )
 
 
+def compare_sgsg(repo: Path) -> tuple[list[str], list[str]]:
+    """Name the skills that differ in sgsg: older copies, then those of its own.
+
+    An older copy comes with the commit that wrote it. One that matches no version
+    was changed in sgsg.
+    """
+    newest = list_folders(repo, SOURCE, SOURCE_FOLDER)
+    versions = read_versions(repo)
+    older, own = [], []
+    for name, found in list_folders(repo, SGSG, SGSG_FOLDER).items():
+        origin = versions.get(f"{SOURCE_FOLDER}/{name}", {}).get(found)
+        if origin is None:
+            own.append(as_code(name))
+        elif found != newest.get(name):
+            commit = f"{origin.commit[:7]} of {origin.date}"
+            older.append(f"{as_code(name)}, copied from commit {commit}")
+    return older, own
+
+
 def describe(repo: Path, lock: Lock) -> str:
     """Write what differs, or nothing at all when every copy matches."""
     drift = find_drift(repo, lock)
-    if not drift.names():
+    older, own = compare_sgsg(repo)
+    if not (drift.names() or older or own):
         return ""
     parts = [OPENING.format(lock.source), *list_drift(drift)]
-    parts.append(UPDATE.format(last_change(repo, drift.names())))
+    if names := drift.names():
+        parts.append(UPDATE.format(last_change(repo, names)))
     if drift.gone:
         parts.append(GONE_FIRST)
+    parts.extend(list_skill_names("Older in sgsg", older))
+    parts.extend(list_skill_names("Changed in sgsg, and not at the source", own))
     return "\n\n".join([*parts, CLOSING])
 
 
@@ -179,6 +258,8 @@ def main(arguments: list[str] | None = None, root: Path = ROOT, api: str = API) 
         description="Find shared skills that changed at their source."
     )
     parser.add_argument("--issue-in", type=repo_name, metavar="OWNER/REPO")
+    parser.add_argument("--source", help="read a local clone in place of GitHub")
+    parser.add_argument("--sgsg", default=SGSG_ADDRESS, help="the same, for sgsg")
     options = parser.parse_args(arguments)
     key = os.environ.get("GH_TOKEN")
     if options.issue_in and not key:
@@ -187,7 +268,8 @@ def main(arguments: list[str] | None = None, root: Path = ROOT, api: str = API) 
     try:
         lock = read_lock(root / "plugin" / "skills.lock.json")
         with tempfile.TemporaryDirectory() as folder:
-            fetch_source(Path(folder), lock.source)
+            fetch_source(Path(folder), options.source or lock.source)
+            fetch_sgsg(Path(folder), options.sgsg)
             found = describe(Path(folder), lock)
         print(found or "Every copy matches the newest skills at the source.")
         if options.issue_in and key:

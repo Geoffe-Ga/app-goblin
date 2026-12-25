@@ -33,10 +33,11 @@ def test_the_skill_shows_commands_that_the_script_takes() -> None:
     page = SKILLS / "flare/references/in-app-goblin.md"
     shown = re.findall(r'scripts/flare\.py" (.+)', page.read_text(encoding="utf-8"))
 
-    assert len(shown) == 5
     for command in shown:
         given = shlex.split(command.replace("OWNER/REPO", "o/r").replace("NUMBER", "7"))
         assert flare.build_parser().parse_args(given), command
+    names = ",".join(command.split()[0] for command in shown)
+    assert f"{{{names}}}" in flare.build_parser().format_usage()
 
 
 def test_it_names_the_file_and_the_steps(run: Ask, repo: PrivateApp) -> None:
