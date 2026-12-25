@@ -93,6 +93,11 @@ def test_refuses_what_it_does_not_know_and_never_logs_it(
     assert "my_secret_app" not in caplog.text
 
 
+def test_the_library_logs_errors_only() -> None:
+    """This is what keeps callers' words out, whatever the library logs below it."""
+    assert logging.getLogger("mcp").level == logging.ERROR
+
+
 CALL = {
     "jsonrpc": "2.0",
     "id": 1,
