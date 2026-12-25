@@ -17,7 +17,6 @@ from goblin.epic.checks import check_files, check_order, check_scope
 from goblin.epic.data import Epic, read_epics, refuse
 from goblin.epic.page import save_pages
 from goblin.scope.choices import Scope, read_scope
-from goblin.scope.pages import count
 from goblin.spec.data import SpecError, read_spec
 
 NO_REPO = (
@@ -47,8 +46,9 @@ def run_write(options: argparse.Namespace) -> str:
     epics, scope = read_plan(app)
     folder = save_pages(app, epics, scope)
     issues = sum(len(epic.issues) for epic in epics)
+    written = "1 issue" if issues == 1 else f"{issues} issues"
     return (
-        f"Wrote {count(issues)} in {len(epics)} epics, in {folder}. The scope guessed "
+        f"Wrote {written} in {len(epics)} epics, in {folder}. The scope guessed "
         f"{scope.issues}. The first one is {epics[0].issues[0].id}."
     )
 
