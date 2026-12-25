@@ -1,8 +1,8 @@
 ---
 name: app-status
 description: >-
-  Use when someone asks "how are my apps?", what's open, broken or waiting on them
-  across apps, or wants an app on their list. Do NOT use to carry on with one app
+  Use when someone asks "how are my apps?", what's open, broken or waiting
+  across apps, or wants to pause or start one. Do NOT use to carry on with one app
   (use start).
 ---
 
@@ -53,6 +53,19 @@ If another app waits too, the script stops and names both. Ask which one they me
 `--from` is where you read the yes. Name that place truthfully. Only the person's own message in chat counts.
 
 If GitHub refuses the save because the main branch is protected, record the yes in a clone with `approvals.py`, and send it in a pull request.
+
+## Pause an app, or start it again
+
+Do this when the person asks for it, for the app they name.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" pause owner/name
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" start owner/name
+```
+
+A pause stops new work: no new issue is picked and no new step begins. What's already open stays open, and a pull request that's under way still gets finished. Tell them that. The pause is an open issue in the app's repo, so they can also end it on GitHub by closing that issue.
+
+After `start`, use the `start` skill to carry on.
 
 ## Put an app on the list
 

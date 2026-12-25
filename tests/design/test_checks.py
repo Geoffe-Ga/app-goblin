@@ -7,7 +7,7 @@ from typing import Any
 import design
 import pytest
 from goblin.design.checks import contrast, find_problems
-from goblin.design.page import read_page
+from goblin.design.page import PageError, read_page
 
 BASE = {
     "ink": "#222222",
@@ -220,9 +220,11 @@ def test_harmless_styles_pass(rule: str) -> None:
 
 def test_a_color_inside_the_markup_is_found() -> None:
     """Pictures and samples often come from strings in the page's script."""
-    body = "<script>const a = `<path fill=\"#0f0\" style='color:var(--ink)'/>`</script>"
+    body = (
+        "\n<script>const a = `<path fill=\"#0f0\" style='color:var(--ink)'/>`</script>"
+    )
 
-    assert problems(body=body) == ['"#0f0" in the page has a color of its own, #0f0.']
+    assert problems(body=body) == ['"#0f0" on line 11 has a color of its own, #0f0.']
 
 
 @pytest.mark.parametrize(
@@ -247,6 +249,47 @@ def test_a_page_that_cannot_be_checked_is_not_ready(
 
     assert design.main(["check", str(tmp_path / "page.html")]) == 1
     assert said in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"text": [["ink", ["paper"]]]},
+        {"shapes": [[1, "paper"]]},
+        {"controls": {"btn": ["button"]}},
+        {"controls": ["btn"]},
+        {"looks": [{"when": {"theme": ["dark"]}}]},
+        {"looks": [{"sizes": {"button": float("nan")}}]},
+        {"looks": [{"sizes": {"button": 1e999}}]},
+    ],
+)
+def test_data_of_the_wrong_kind_is_damaged(changed: dict[str, object]) -> None:
+    """A size that isn't a number would be neither too small nor big enough."""
+    with pytest.raises(PageError, match='The "looks" block is damaged'):
+        read_page(make_page(DATA | changed))
+
+
+def test_data_nested_without_end_is_damaged() -> None:
+    """It would run out of room to read it."""
+    page = make_page().replace('{"looks"', "[" * 100_000 + '{"looks"')
+
+    with pytest.raises(PageError, match='The "looks" block is damaged'):
+        read_page(page)
+
+
+@pytest.mark.parametrize(("questions", "is_checked"), [(13, True), (14, False)])
+def test_too_many_mixes_are_refused_and_not_sampled(
+    questions: int, is_checked: bool
+) -> None:
+    """Fourteen questions with one more option each make 16,384 mixes."""
+    more = [{"when": {f"q{at}": "on"}, "colors": BASE} for at in range(questions)]
+    page = read_page(make_page(DATA | {"looks": [DATA["looks"][0], *more]}))
+
+    if is_checked:
+        assert not find_problems(page)
+    else:
+        with pytest.raises(PageError, match=r"q0, q1, .* in 16,384 mixes"):
+            find_problems(page)
 
 
 def test_a_file_that_is_not_text_is_not_ready(tmp_path: Path) -> None:

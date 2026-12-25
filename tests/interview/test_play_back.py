@@ -8,8 +8,8 @@ import interview
 import pytest
 from goblin.approvals import store
 from goblin.approvals.source import ApprovalError
-from goblin.interview.answers import ANSWERED, TOPICS, WAITING
-from goblin.state.look import look_in_folder
+from goblin.interview.answers import ANSWERED, TOPICS
+from goblin.state.look import WAITING, look_in_folder
 
 IDEA = "# The idea\n\n## December 24, 2026\n\n> I wnat a page\n"
 MESSAGE = "msg_01AbCdEf"
@@ -217,6 +217,26 @@ def test_a_yes_to_a_file_that_changed_is_refused(
     assert "changed after it was shown" in capsys.readouterr().err
     assert idea_in(app).read_bytes() == changed
     assert not look_in_folder(app).interview_done
+
+
+def test_a_yes_that_was_cut_off_is_finished_by_the_next_run(
+    app: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The person already said it, so they aren't asked twice."""
+
+    def fail(path: Path, _: str) -> None:
+        raise OSError(28, "No space left", str(path))
+
+    play_back(app, every_topic())
+    with monkeypatch.context() as broken:
+        broken.setattr(interview, "write_idea", fail)
+        assert say_yes(app) == 1
+    assert not look_in_folder(app).interview_done
+
+    assert say_yes(app) == 0
+
+    assert look_in_folder(app).interview_done
+    assert store.check(app, "interview", MESSAGE) == ["IDEA.md"]
 
 
 def test_a_yes_to_nothing_is_refused(

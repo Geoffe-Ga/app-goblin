@@ -61,9 +61,10 @@ def check_styles(page: Page) -> Iterator[str]:
         yield from _check_words(where, styles, page.pairs[TEXT])
     for control, size in page.controls.items():
         yield from _check_control(control, size, rules)
-    for _, value in INLINE.findall(page.markup):
-        if raw := RAW.search(value):
-            yield f'"{value}" in the page has a color of its own, {raw[0]}.'
+    for found in INLINE.finditer(page.markup):
+        if raw := RAW.search(found[2]):
+            line = page.markup.count("\n", 0, found.start()) + 1
+            yield f'"{found[2]}" on line {line} has a color of its own, {raw[0]}.'
 
 
 def _declarations(body: str) -> dict[str, str]:

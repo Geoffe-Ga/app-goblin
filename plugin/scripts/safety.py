@@ -144,6 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="find keys and passwords in what's about to be pushed",
         epilog="It checks the branch you're on, up to its newest commit. "
         "Before you push another branch, switch to it and run this again. "
+        "If it lists commits that are pushed already, run git fetch first. "
         "Exit codes: 0 push it, 1 don't, 3 it couldn't be checked.",
     )
     secrets.add_argument(

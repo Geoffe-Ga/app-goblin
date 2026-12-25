@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from goblin.spec.data import STOPS, Feature, Size, Spec, SpecError, spec_path
+from goblin.spec.facts import Fact
 
 LAST_LINE = "<!-- made from {} by spec.py, fingerprint {} -->"
 INTRO = """\
@@ -30,6 +31,7 @@ ORIGIN_WORDS = {
     "added": "Added while planning.",
 }
 NOTHING = "Not in the app."
+NOTHING_READ = "Nothing. Treat what this says about other services as a guess."
 
 
 def page_path(app: Path) -> Path:
@@ -71,6 +73,7 @@ def write_page(spec: Spec) -> str:
             picked=spec.picked,
         ),
     ]
+    parts += _write_facts(spec.facts)
     for feature in spec.features:
         parts += _write_feature(feature)
     page = "\n\n".join(parts)
@@ -91,6 +94,27 @@ def is_as_made(text: str) -> bool:
     """Say whether a page is still just as the script wrote it."""
     page, _, last = text.replace("\r\n", "\n").strip().rpartition("\n\n")
     return last == LAST_LINE.format("spec.json", _fingerprint(page))
+
+
+def _write_facts(facts: tuple[Fact, ...]) -> Iterator[str]:
+    """Yield what was read somewhere, and what nobody knows yet."""
+    known = [
+        f"- {_plain(fact.question)} {_plain(fact.answer)} "
+        f"*(read in {_plain(fact.source)}, {fact.read})*"
+        for fact in facts
+        if fact.is_known
+    ]
+    yield "## What was looked up"
+    yield "\n".join(known) or NOTHING_READ
+    if unknown := [say_unknown(fact) for fact in facts if not fact.is_known]:
+        yield "## Not known yet"
+        yield "\n".join(f"- {_plain(line)}" for line in unknown)
+
+
+def say_unknown(fact: Fact) -> str:
+    """Return a question that's open, with the guess if there is one."""
+    guess = f" The guess is: {fact.answer}" if fact.answer else ""
+    return f"{fact.question}{guess}"
 
 
 def _write_feature(feature: Feature) -> Iterator[str]:

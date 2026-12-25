@@ -16,10 +16,13 @@ from goblin.safety.quote import show_hidden
 
 NO_GIT = "git isn't installed"
 GIT_FAILED = "git couldn't read this repo"
+# The first git that can show what a person typed while settling a conflict.
+OLDEST_GIT = (2, 36)
+OLD_GIT = "This is git {}.{}, and the check needs {}.{} or newer"
 PLAIN = ("--no-show-signature", "--no-notes")
 
-# Kinds that can be told by their shape. The longest names come first, because
-# the first kind that fits a piece of text is the one reported.
+# Kinds that can be told by their shape. Where two of them fit the same text, the
+# one that's higher in this list is reported.
 SHAPES = (
     ("a private key", r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----"),
     ("a GitHub token", r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{60,})"),
@@ -114,7 +117,11 @@ def looks_random(value: str) -> bool:
 
 
 def find_secrets(text: str) -> Iterator[Found]:
-    """Find each secret in one piece of text."""
+    """Find each secret in one piece of text.
+
+    The order matters: a place like 1a2b3c4:app.py:3#2 means the second one that's
+    found here. Known shapes come first, and then values that only have a name.
+    """
     known = [match for match in KNOWN.finditer(text) if not STAND_IN.search(match[0])]
     for match in known:
         yield Found(SHAPES[(match.lastindex or 1) - 1][0], match[0])
@@ -147,8 +154,8 @@ def hide(text: str) -> str:
     return text
 
 
-def git(repo: Path, *arguments: str) -> str:
-    """Run git in a repo and return what it prints."""
+def run_git(repo: Path, *arguments: str) -> str:
+    """Run git in a folder and return what it prints."""
     program = shutil.which("git")
     if program is None:
         raise GitError(NO_GIT)
@@ -159,6 +166,18 @@ def git(repo: Path, *arguments: str) -> str:
     except (OSError, subprocess.CalledProcessError) as error:
         raise GitError(GIT_FAILED) from error
     return raw.decode("utf-8", errors="replace")
+
+
+def git(repo: Path, *arguments: str) -> str:
+    """Run git in a repo, and say so when it's too old for this check."""
+    try:
+        return run_git(repo, *arguments)
+    except GitError as error:
+        version = re.search(r"(\d+)\.(\d+)", run_git(repo, "version"))
+        if version and (int(version[1]), int(version[2])) < OLDEST_GIT:
+            message = OLD_GIT.format(version[1], version[2], *OLDEST_GIT)
+            raise GitError(message) from error
+        raise
 
 
 def read_messages(repo: Path, unpushed: list[str]) -> dict[str, str]:

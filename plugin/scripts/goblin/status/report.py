@@ -18,6 +18,7 @@ from goblin.state.github_state import read_work, sum_up
 from goblin.state.look import look_in_repo
 from goblin.state.resume import LISTED
 from goblin.state.steps import name_the_step
+from goblin.status.pause import read_pause
 
 # The person's part in each step. The goblin does the other steps by itself.
 THEIR_PART = {
@@ -93,13 +94,15 @@ def read_app(client: Client, repo: str) -> dict[str, Any]:
     issues = [each for each in work if each["state"] == "open" and not _is_epic(each)]
     pulls = read_all(client, f"/repos/{repo}/pulls", state="open")
     step = name_the_step(replace(found, issues=sum_up(work)))
+    paused = read_pause(client, repo) is not None
     app = {
         "repo": repo,
         "number": step.number,
         "step": step.step,
+        "paused": paused,
         "open": {"issues": len(issues), "pulls": len([*filter(is_trusted, pulls)])},
         "main": _main_branch(client, repo),
-        "waits_on_you": _waits(step.step, issues),
+        "waits_on_you": [] if paused else _waits(step.step, issues),
     }
     return app | {"line": _in_words(app)}
 
@@ -145,5 +148,6 @@ def _in_words(app: dict[str, Any]) -> str:
     ]
     is_open = f"Open: {' and '.join(counts)}." if counts else "Nothing is open."
     waits = "; ".join(app["waits_on_you"])
+    step = f"{app['step']}, paused" if app["paused"] else app["step"]
     waiting = f"Waits on you: {waits}." if waits else "Nothing waits on you."
-    return f"{app['repo']}: {app['step']}. {is_open} {MAIN[app['main']]} {waiting}"
+    return f"{app['repo']}: {step}. {is_open} {MAIN[app['main']]} {waiting}"
