@@ -1,0 +1,119 @@
+"""Builds the half-built sample app in a folder of its own, and runs its backend.
+
+The repo holds the app as templates, so it can't be installed, deployed or taken
+for a leak. Its keys are made here, and none of them ever opened anything.
+"""
+
+import json
+import os
+import re
+import runpy
+import subprocess  # nosec B404 - runs git in a folder made for the test
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from hashlib import sha256
+from http.client import HTTPConnection
+from http.server import HTTPServer
+from pathlib import Path
+from typing import Any
+
+HOME = Path(__file__).parent / "sample_app"
+ANSWERS: dict[str, Any] = json.loads((HOME / "answers.json").read_text("utf-8"))
+REPO = "https://github.com/kiln-club-example/kiln-club.git"
+STAND_IN = re.compile(r"\{\{([\w-]*)\}\}")
+
+
+def build_app(folder: Path) -> Path:
+    """Build the app in an empty folder, with the history its owner left behind."""
+    git(folder, "init", "--quiet", "--initial-branch=main")
+    git(folder, "remote", "add", "origin", REPO)
+    extra = fill_in(HOME / "removed", folder)
+    fill_in(HOME / "app", folder)
+    commit(folder, "First version")
+    for path in extra:
+        path.unlink()
+    commit(folder, "Take out the writing helper")
+    return folder
+
+
+def fill_in(templates: Path, folder: Path) -> list[Path]:
+    """Write each template as the file it stands for, and return those files."""
+    written = []
+    for template in sorted(templates.rglob("*.tmpl")):
+        name = template.relative_to(templates).with_suffix("")
+        path = folder / name.with_name(re.sub("^dot_", ".", name.name))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = STAND_IN.sub(make_key, template.read_text(encoding="utf-8"))
+        path.write_text(text, encoding="utf-8")
+        written.append(path)
+    return written
+
+
+def make_key(stand_in: re.Match[str]) -> str:
+    """Make a key that opens nothing, and is the same on every run."""
+    start = stand_in[1]
+    return start + sha256(f"kiln club {start}".encode()).hexdigest()[:40]
+
+
+def commit(folder: Path, message: str) -> None:
+    """Commit everything in the folder."""
+    git(folder, "add", "--all")
+    git(folder, "commit", "--quiet", f"--message={message}")
+
+
+def git(folder: Path, *arguments: str) -> str:
+    """Run git with no settings from this computer."""
+    fixed = {
+        "PATH": os.environ["PATH"],
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+    }
+    for who in ("AUTHOR", "COMMITTER"):
+        fixed |= {
+            f"GIT_{who}_NAME": "Kiln Club",
+            f"GIT_{who}_EMAIL": "owner@kiln-club.example",
+            f"GIT_{who}_DATE": "2026-01-01T00:00:00Z",
+        }
+    return subprocess.run(  # nosec B603 B607 - fixed command, test-only input
+        ["git", *arguments],
+        cwd=folder,
+        env=fixed,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
+class Backend:
+    """The app's running backend, which only this computer can reach."""
+
+    def __init__(self, port: int) -> None:
+        """Remember where it listens."""
+        self.port = port
+
+    def ask(self, request: str, account: str | None = None) -> tuple[int, Any]:
+        """Send a request like GET /api/bookings/1, as one of the test accounts."""
+        method, path = request.split()
+        headers = {"X-Token": ANSWERS["accounts"][account]} if account else {}
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            connection.request(method, path, headers=headers)
+            answer = connection.getresponse()
+            return answer.status, json.loads(answer.read())
+        finally:
+            connection.close()
+
+
+@contextmanager
+def run_backend(app: Path) -> Iterator[Backend]:
+    """Run a built app's backend on this computer, with fresh data."""
+    handler = runpy.run_path(str(app / "server" / "main.py"))["Handler"]
+    with HTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, args=(0.01,))
+        thread.start()
+        try:
+            yield Backend(server.server_port)
+        finally:
+            server.shutdown()
+            thread.join()
