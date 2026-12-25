@@ -13,9 +13,10 @@ from goblin.epic.data import Epic, Issue
 from goblin.scope.choices import Choice, Scope
 
 CODE = re.compile(r"`([^`\n]+)`")
-# A block of code: its fence, its language and its lines.
+# A block of code: its fence, its language and its lines. One that's never closed goes
+# on to the end, as it does on GitHub.
 BLOCK = re.compile(
-    r"^[ \t]*(`{3,}|~{3,})[ \t]*([\w-]*)[^\n]*\n(.*?)^[ \t]*\1",
+    r"^[ \t]*(`{3,}|~{3,})[ \t]*([\w-]*)[^`\n]*\n(.*?)(?:^[ \t]*\1|\Z)",
     re.MULTILINE | re.DOTALL,
 )
 # Commands name files in the repo. Sample code names what it imports, for example.

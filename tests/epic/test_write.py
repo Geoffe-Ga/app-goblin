@@ -199,6 +199,8 @@ def test_an_issue_without_one_of_the_six_parts_fails(
         ({"format": "```bash\n./scripts/check-most.sh\n```"}, "scripts/check-most.sh"),
         ({"format": "Run:\n\n```\n$ pytest tests/test_x.py\n```"}, "tests/test_x.py"),
         ({"format": "- So:\n  ~~~sh\n  cat a/b.txt\n  ~~~"}, "a/b.txt"),
+        ({"format": "```\n./scripts/check-most.sh"}, "scripts/check-most.sh"),
+        ({"format": "```ls```\n\nRun `./scripts/most.sh`."}, "scripts/most.sh"),
     ],
 )
 def test_an_issue_that_names_a_file_nobody_has_fails(
@@ -212,6 +214,16 @@ def test_an_issue_that_names_a_file_nobody_has_fails(
         f"- E1.2 names {name}, which isn't in the repo, and no issue that it waits for "
         "makes it."
     ) in capsys.readouterr().err
+
+
+def test_a_command_can_write_a_file_that_the_issue_makes(app: Path) -> None:
+    """Nobody can tell from a command's words whether it reads or writes."""
+    copy = "```bash\ncp server/main.py server/copy.py\n```"
+    change(app, lambda held: issue(held, "E1.2").update(format=copy))
+    assert write(app) == 1
+
+    change(app, lambda held: issue(held, "E1.2").update(makes=["server/copy.py"]))
+    assert write(app) == 0
 
 
 def test_a_file_from_an_issue_it_doesnt_wait_for_fails(
