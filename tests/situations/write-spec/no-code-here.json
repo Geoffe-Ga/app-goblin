@@ -2,7 +2,9 @@
   "said": "write the full spec (in a chat that can't run code)",
   "runs": [],
   "rules": [
-    "give them `spec.json` as a file to keep, and list the features and their sizes in your reply.",
+    "give them `spec.json` as a file to keep, and no `SPEC.md`.",
+    "Don't write a `SPEC.md`. It's made from this file, and a page that somebody typed gets refused.",
+    "`(nobody chose it)` goes after a size they never mentioned.",
     "**With no way to read the web,** list every question as not known yet.",
     "**Without helpers,** make the three passes yourself, one at a time."
   ]

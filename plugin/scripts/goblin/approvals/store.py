@@ -83,7 +83,7 @@ def record(app: Path, step: str, yes: Yes) -> list[str]:
         raise ApprovalError(f"Nothing was shown for the {step} yes. Show it first.")
     # The state is only saved with the yes, so a refusal leaves the entry waiting.
     shown = _shown(state[WAITING].pop(step))
-    if changed := _changed_in(folder, shown):
+    if changed := _changed(folder, shown):
         raise ApprovalError(
             f"{_list(changed)} changed after it was shown. Show it and ask again."
         )
@@ -129,7 +129,7 @@ def check_from(
     if outside := sorted({*COVERS[step], *needed} - {*shown}):
         raise ApprovalError(f"The {step} yes didn't cover {_list(outside)}. Ask again.")
     now = _contents(read, shown)
-    if changed := _changed(now, shown):
+    if changed := _differing(now, shown):
         raise ApprovalError(
             f"{_list(changed)} changed after the {step} yes. "
             "Show what changed and ask again."
@@ -144,7 +144,20 @@ def steps_with_a_yes(read: Reader) -> frozenset[str]:
 
 
 def was_shown(app: Path, step: str) -> bool:
-    """Say whether the person was shown a step's files as they are now.
+    """Say whether the person was shown a step's files as they are now."""
+    return _fits_now(app, step, WAITING, APPROVALS)
+
+
+def has_yes(app: Path, step: str) -> bool:
+    """Say whether a yes is on record for a step's files as they are now.
+
+    Only check() can tell that the person wrote it.
+    """
+    return _fits_now(app, step, APPROVALS)
+
+
+def _fits_now(app: Path, step: str, *kinds: str) -> bool:
+    """Say whether an entry of these kinds is about the files as they are now.
 
     Raises:
         ApprovalError: The app has no folder for its plan, or the state file is
@@ -153,8 +166,8 @@ def was_shown(app: Path, step: str) -> bool:
     """
     folder = _planning_folder(app)
     state = _read_state(folder)
-    held = [state[kind][step] for kind in (WAITING, APPROVALS) if step in state[kind]]
-    return any(not _changed_in(folder, _shown(entry)) for entry in held)
+    held = [state[kind][step] for kind in kinds if step in state[kind]]
+    return any(not _changed(folder, _shown(entry)) for entry in held)
 
 
 def mend(app: Path) -> frozenset[str] | None:
@@ -229,15 +242,15 @@ def _fingerprints(contents: dict[str, bytes]) -> Shown:
     return {name: fingerprint(held) for name, held in contents.items()}
 
 
-def _changed(contents: dict[str, bytes], shown: Shown) -> list[str]:
-    """Name the files that are gone or aren't what was shown."""
+def _changed(folder: Path, shown: Shown) -> list[str]:
+    """Name the files in a folder that are gone or aren't what was shown."""
+    return _differing(_contents(_read_folder(folder), shown), shown)
+
+
+def _differing(contents: dict[str, bytes], shown: Shown) -> list[str]:
+    """Name what was shown and isn't there, or says something else now."""
     now = _fingerprints(contents)
     return [name for name in sorted(shown) if now.get(name) != shown[name]]
-
-
-def _changed_in(folder: Path, shown: Shown) -> list[str]:
-    """Do the same for the plan in a folder."""
-    return _changed(_contents(_read_folder(folder), shown), shown)
 
 
 def _shown(entry: Any) -> Shown:
