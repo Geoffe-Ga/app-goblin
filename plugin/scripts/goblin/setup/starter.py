@@ -225,6 +225,8 @@ def make_starter(choices: Choices, run_command: Run = run) -> dict[str, bytes]:
             raise SetupError(NO_TOOLS) from error
         programs = tools / ("Scripts" if sys.platform == "win32" else "bin")
         pip = [str(programs / "python"), "-m", "pip", "--quiet", "install"]
+        # No empty home here. The person's own settings may say how to reach the
+        # package index, and a file they lead to still needs a known fingerprint.
         run_command([*pip, *ONLY_KNOWN, "-r", str(PACKAGES)], INSTALL_MINUTES, None)
         green = [str(programs / "green"), *init_options(choices, made)]
         run_command(green, MAKE_MINUTES, home)

@@ -291,6 +291,17 @@ def test_every_package_is_one_version_with_its_fingerprints() -> None:
         assert all(re.fullmatch(r"sha256:[0-9a-f]{64}", each) for each in prints)
 
 
+def test_the_list_says_how_to_make_the_one_that_is_there() -> None:
+    """A new release goes in by that command, and brings its own packages along."""
+    text = PACKAGES.read_text(encoding="utf-8")
+
+    (asked,) = re.findall(
+        r"^#   echo start-green-stay-green==(\S+) \|", text, re.MULTILINE
+    )
+    (held,) = re.findall(r"^start-green-stay-green==(\S+)", text, re.MULTILINE)
+    assert asked == held
+
+
 @pytest.mark.parametrize("apps", [[], ["one", "two"]])
 def test_a_generator_that_makes_no_app_is_explained(
     monkeypatch: pytest.MonkeyPatch, apps: list[str]
