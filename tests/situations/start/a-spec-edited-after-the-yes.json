@@ -1,0 +1,22 @@
+{
+  "said": "Where were we with my salon app?",
+  "files": {
+    "docs/goblin/IDEA.md": "# The idea\n\nA booking page for my salon.\n\n## Interview answers\n\n- One location.\n",
+    "docs/goblin/DECISIONS.md": "# Decisions\n\n- A web app.\n",
+    "docs/goblin/SPEC.md": "# Spec\n\nPeople book a massage.\n",
+    "docs/goblin/SCOPE.md": "# Scope\n\nBooking, one location.\n",
+    "docs/goblin/state.json": "{\"approvals\": {\"scope\": {\"message\": \"chat:msg_7\", \"files\": {\"SCOPE.md\": \"sha256:0546874ac38386972b3ff672a803019f9b375fffa7db77fdd775f27612f05d77\", \"SPEC.md\": \"sha256:82a8575cce4d812e7af999bf057e11e8450e71e831066d9754b44e6d117c5257\"}}}}\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py check scope --folder . --message msg_7",
+      "exit": 1,
+      "prints": [
+        "SPEC.md changed after the scope yes. Show what changed and ask again."
+      ]
+    }
+  ],
+  "rules": [
+    "If it exits with anything but 0, say what it says and ask again."
+  ]
+}
