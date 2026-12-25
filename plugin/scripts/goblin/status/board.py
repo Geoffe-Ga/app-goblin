@@ -1,7 +1,8 @@
-"""Draw how a person's apps are doing as one page.
+"""Say how a person's apps are doing, in words and as one page.
 
-The page holds the words of the text answer, in the same order, and no fact of its
-own. The colors and the drawn path repeat what the words say, so nobody has to see them.
+The words always come, because not every place can show a page. The page holds the same
+words, in the same order, and no fact of its own. The colors and the drawn path repeat
+what the words say, so nobody has to see them.
 """
 
 import re
@@ -21,6 +22,18 @@ TEMPLATE = PLUGIN / "templates" / "dashboard" / "page.html.tmpl"
 GOBLIN = PLUGIN / "brand" / "goblin.svg"
 # Only an app that somebody began elsewhere takes this step, and it comes first.
 RESCUE, *PATH = STEPS
+
+
+def write_text(found: dict[str, Any], read_at: datetime) -> str:
+    """Return everything that the page says, to read in the chat.
+
+    Args:
+        found: What `report` found.
+        read_at: When it did.
+    """
+    lines = [f"- {app['line']}" for app in (*found["apps"], *found["unreadable"])]
+    parts = [found["summary"], "\n".join(lines), *say_notes(read_at)]
+    return "\n\n".join(filter(None, parts))
 
 
 def write_page(found: dict[str, Any], read_at: datetime, goblin: Path = GOBLIN) -> str:
