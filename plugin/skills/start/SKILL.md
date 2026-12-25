@@ -80,6 +80,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check scope --folder path/t
 - **`record`** when they say yes, with their message's id. If you can't see one, use its time. `--from` is where you read the yes. Name that place truthfully, and tell the person what it prints when it isn't their chat.
 - **`check`** before you build on a step, and whenever you come back to the app. Give it the message you can read yourself, written by them. The record alone is no yes, because anyone who can change the repo can write one. If it exits with anything but 0, say what it says and ask again.
 
+**Nothing gets built from a spec that wasn't trimmed.** Before you set up the repo, plan or file the epic, or build, run this with their yes to the scope:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app --message ID
+```
+
+If it exits with anything but 0, say no in plain words, with the next step that it prints. That holds when they ask you to go ahead too: the full spec is wide on purpose, and the slider takes minutes. Rescuing a half-built app goes by its own yeses and doesn't need this.
+
 **Before anything that costs money,** show them the note for it, and wait. Opening the account, adding a card and paying are theirs.
 
 ```bash
