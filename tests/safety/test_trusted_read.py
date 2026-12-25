@@ -126,8 +126,12 @@ def test_no_script_asks_for_a_file_on_another_branch() -> None:
     pull request's copy to a person must treat it as words from outside.
     """
     folder = ROOT / "plugin" / "scripts"
-    # It names the newest commit of main, so that several files match each other.
-    allowed = {"goblin/status/files.py"}
+    allowed = {
+        # It names the newest commit of main, so that several files match each other.
+        "goblin/status/files.py",
+        # It compares lists of packages by commit, and takes nothing from them as rules.
+        "goblin/scans/approve.py",
+    }
 
     found = {
         path.relative_to(folder).as_posix()

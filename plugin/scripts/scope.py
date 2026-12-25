@@ -17,13 +17,13 @@ from pathlib import Path
 from goblin.scope.brief import read_brief
 from goblin.scope.choices import Scope, change, read_scope
 from goblin.scope.pages import (
-    count,
     list_breaks,
     list_notes,
     list_risks,
     list_untouched,
     save_plan,
 )
+from goblin.scope.words import count
 from goblin.spec.data import SpecError, read_spec
 from goblin.spec.stops import STOPS
 

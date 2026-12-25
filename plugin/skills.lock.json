@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "0857ad521ca8ed4a2e0d83e08b506663362d791d",
+  "commit": "abf81755246d7dcdd454f989b5031a856db5bdc1",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -61,16 +61,22 @@
       "scripts/verify_scan_citations.py": "cebdf6d9eb245b2f32ae7bc756600ff94750d5b84416be22c7386dfe419563b2"
     },
     "scope-slider": {
-      "SKILL.md": "252bfb563ac037557e4a5605ff2dba037ad7eef424689dc68294b79341c9e07e",
-      "assets/template.html": "a714b036cb97e8c91078e724b1a8bd7002c44e3246549f1a7cfbe1268aea793d",
+      "SKILL.md": "25e1faeb95450f8d28e6b5d321f4b5ad7eb4cf68f1fa2c47f3fd382d3007f886",
+      "assets/template.html": "c07561de75e1fbda63fe71a9cdf1bec7cca0e31888911ad24a8898ac39f27aaa",
       "references/example-sheet.json": "79a0b54024a75b4521d1d493c1c6639e3074d98b54e27dd87cdd398fb1f7eccb",
-      "references/schema.md": "e2d46a2f679494649d4cfdeb4c921b12673ccbab4540cd7ecd74364fcc6ca938",
-      "scripts/build.py": "793ab75dfb6fe12ffcf90b0ab65dad8ac06c7f00437fba13432ca29bab9e8126"
+      "references/schema.md": "927c87798fb42aa3163c677a1238ae16c4520639e55f669ccc5a54a921894979",
+      "scripts/build.py": "50c2df1fbe2f425e437ad71f70d2e20f8cc585ff906f98ec9492426d51ae760c"
     },
     "security": {
       "SKILL.md": "5bc6502922ecf73de15795880459d8900d7486ec8b0daf51d01674e7e6c22a90",
       "references/examples.md": "a4c64961d652d63b364e792d822c1a6d4716adb893f134f745e29b4c9e4dc420",
       "references/patterns-by-language.md": "7052e83c03b12d741db4d1e9d05c4ea61b606b22c6ad9c354cc4b3629cf69b0b"
+    },
+    "spec-decomposition": {
+      "SKILL.md": "64682892820fb7df2c038c92ee28a986ac509cd93b24215613cc513b97718ecc",
+      "references/sequencing-patterns.md": "ec51f82f57a61b11ffe7144ca715c647070b24b9d3812dd4dc82d49598dd3011",
+      "references/templates.md": "2dadb1d02ce958f158fd1bcde1e01b07554eaee5a027cab4d145367a49c18709",
+      "references/without-the-helper.md": "c04e46bbe1634a001f6fe885ffa9e8fa9993a6a11e4b655bc541ae564fae78bc"
     },
     "stay-green": {
       "SKILL.md": "5ec353ffd4097021c9bd818bee2f56964872f1fae82ef565b6b8e35c9dc0e656"
@@ -104,7 +110,6 @@
     "quick-test",
     "review-diff",
     "skill-craft",
-    "spec-decomposition",
     "status",
     "triage-and-plan",
     "ultracode",

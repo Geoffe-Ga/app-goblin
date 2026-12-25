@@ -42,6 +42,7 @@ In [`{file}`, line {line}]({address}):
 
 Claude found this in [a scheduled scan]({run}) and calls it {severity}. A script \
 checked that the line is in the code, and nobody has checked the rest."""
+MISUSE = ", and says that someone could misuse it"
 WAITS = """\
 Nothing gets built until you say yes. Close it as not planned if it's wrong, and no \
 scan files it again."""
@@ -170,7 +171,7 @@ def _draft(run: Run, finding: Finding, line: int) -> Draft:
         problem=quoted(finding.problem),
         fix=quoted(finding.fix),
         run=f"{run.home}/actions/runs/{run.number}",
-        severity=finding.severity,
+        severity=finding.severity + (MISUSE if finding.hole else ""),
     )
     # The line can hold a key, and then the other words may repeat it.
     title, body = hide(f"{short_title(finding.title)}\n{body}").split("\n", 1)
