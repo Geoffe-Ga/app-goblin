@@ -46,6 +46,7 @@ def test_the_page_shows_every_command_in_order(text: str) -> None:
         rescue_refactor.run_show,
         rescue_refactor.run_file,
         rescue_refactor.run_check,
+        rescue_refactor.run_report,
     ]
 
 
