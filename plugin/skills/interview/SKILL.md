@@ -56,7 +56,7 @@ If IDEA.md already has answers that wait for a yes, don't ask again. Go to part 
 
 Up to two rounds, with five questions at most in each, and only what would change what gets built.
 
-1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle.
+1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle. That page also leads to a few questions for their kind of app, like a shop or a game.
 2. **Ask round one** in one message, under the summary. If their words settle everything, skip to the play-back.
 3. **Save what they answer** with the command from part 1, word for word. Put your questions in a third file and add `--asked questions.txt`, because a "yes" means nothing without them. The new summary covers the idea with their answers in it. Where they said "you choose", it says the choice is App Goblin's.
 4. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Save those answers too.
