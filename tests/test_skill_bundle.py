@@ -324,6 +324,27 @@ def test_a_failed_write_keeps_the_old_copy(
     assert snapshot(app) == first
 
 
+@pytest.mark.parametrize("bundled", [["alpha"], []])
+def test_a_failed_swap_leaves_everything_as_it_was(
+    app: Path, monkeypatch: pytest.MonkeyPatch, bundled: list[str]
+) -> None:
+    """The old copy has moved aside by then, so it has to come back."""
+    if bundled:
+        sync_skills.main(["--add", *bundled], root=app)
+    first = snapshot(app)
+    rename = Path.rename
+
+    def refuse_the_new_one(path: Path, target: Path) -> Path:
+        if path.name == "fresh":
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", refuse_the_new_one)
+
+    assert sync_skills.main(["--add", "alpha"], root=app) == 1
+    assert snapshot(app) == first
+
+
 @pytest.mark.parametrize(
     "content, problem",
     [
