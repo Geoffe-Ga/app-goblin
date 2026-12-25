@@ -111,8 +111,8 @@ def test_it_says_what_to_tell_the_person(
     assert capsys.readouterr().out == (
         "Saved in SCOPE.md and SPEC.md. The plan is about 8 pieces of work, and "
         "the full spec was about 39.\n"
-        "Nobody touched these sliders, so they stand at your picks. Say so when you "
-        "ask for the yes:\n"
+        "Nobody touched these sliders, so each size is App Goblin's pick. Say so when "
+        "you ask for the yes:\n"
         "- Practice recordings: one for each voice (practice): Skeletal\n"
         "- Printing (print): Bloated\n"
         "Tell them what these sizes leave open:\n"
@@ -327,6 +327,9 @@ def test_the_slider_still_writes_what_this_reads() -> None:
         '"- Reviewer note: "',
         '" Reviewer note: "',
         'after: "What the plan must have"',
+        'before: "What exists now"',
+        'after: "What must exist after"',
+        '"- Where: "',
         '" of " + SCALE.length + ")"',
     ):
         assert words in template, words

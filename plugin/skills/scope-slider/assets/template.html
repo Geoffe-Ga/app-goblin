@@ -317,7 +317,9 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* the copied text still works */ }
   }
 
-  function start(f) { return f.pick || f.now; }
+  // Work that exists stays as it is until somebody says otherwise. A plan starts at the pick.
+  var startsAtPick = DATA.stage === "planned" && DATA.features.some(function (f) { return f.pick; });
+  function start(f) { return startsAtPick && f.pick || f.now; }
   function isChosen(f) { return f.id in state.stops; }
   function target(f) { return state.stops[f.id] || start(f); }
   function setStop(f, stop) { state.stops[f.id] = stop; }
@@ -581,7 +583,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   $("summary").textContent = DATA.summary || "";
   $("summary").hidden = !DATA.summary;
   var hasPicks = DATA.features.some(function (f) { return f.pick; });
-  $("how").textContent = "Each slider runs from Skeletal to Bloated. " + (hasPicks ? "It starts at Claude's pick." : STAGE.how) +
+  $("how").textContent = "Each slider runs from Skeletal to Bloated. " + (startsAtPick ? "It starts at Claude's pick." : STAGE.how) +
     " Move each feature to the size you want, then press Copy for Claude and paste the result into your Claude session.";
   $("ask").textContent = DATA.ask;
   SCALE.forEach(function (s) {
@@ -602,7 +604,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   $("notes").addEventListener("input", function () { state.notes = $("notes").value; changed(); });
   $("picks").hidden = !hasPicks;
   $("use-picks").addEventListener("click", function () {
-    DATA.features.forEach(function (f) { setStop(f, start(f)); });
+    DATA.features.forEach(function (f) { setStop(f, f.pick || f.now); });
     changed();
   });
   $("snap").addEventListener("click", function () {

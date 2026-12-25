@@ -28,8 +28,8 @@
 | `origin` | yes | `asked`: the ask states it. `implied`: the ask cannot work without it but does not state it. `surfaced`: Claude added it. |
 | `quote` | when `asked` | The exact words in the ask that cover this feature. |
 | `asked` | yes | The stop, 1 to 5, where the ask lands. Always 1 for `surfaced`. |
-| `now` | yes | The stop, 1 to 5, where the work or the plan stands today. The slider starts here, unless there is a `pick`. |
-| `pick` | no | The stop, 1 to 5, that you would build. The slider starts here, and "Use all your picks" takes every one at once. |
+| `now` | yes | The stop, 1 to 5, where the work or the plan stands today. The slider starts here, unless the sheet is `planned` and there is a `pick`. |
+| `pick` | no | The stop, 1 to 5, that you would build. The page marks it, and "Use all your picks" takes every one at once. In a `planned` sheet the slider starts here too. |
 | `unit` | no | Overrides the sheet's `unit`. Totals are kept per unit and never added together. |
 | `basis` | yes | One sentence on how the sizes were produced. Say which ones are measured. With a `pick`, say why in here too. |
 | `refs` | no | `path:line`, issue or pull request references to start from. |

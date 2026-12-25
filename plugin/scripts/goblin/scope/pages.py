@@ -15,6 +15,7 @@ from goblin.spec.page import (
     say_origin,
     write_findings,
 )
+from goblin.spec.stops import STOPS
 
 SCRIPT = "scope.py"
 PLAN_INTRO = """\
@@ -26,10 +27,18 @@ Nothing outside this page gets built.
 
 It builds on [the idea](IDEA.md), [the decisions](DECISIONS.md) and \
 [the scope](SCOPE.md)."""
+BUILT_INTRO = """\
+The app is there already, so what's left to build is about {work}. What it does \
+today is marked in the spec."""
+LEAVING_INTRO = (
+    "The app does this today, and the sizes you chose leave it out. People may be "
+    "using it, so each one goes only after your yes to that change."
+)
 CUT_INTRO = "These are cut on purpose. Nobody adds one back without your yes."
-PICK_INTRO = (
-    "Where it says App Goblin's pick, nobody touched that slider. A yes to this page "
-    "covers those sizes too."
+PICK, AS_IT_IS = "App Goblin's pick", "as it is today"
+START_INTRO = (
+    "Where it says {start}, nobody touched that slider. A yes to this page covers "
+    "those sizes too."
 )
 SCOPE_INTRO = """\
 The size chosen for each feature on the scope slider. [The spec](SPEC.md) says what \
@@ -62,10 +71,13 @@ def write_plan(scope: Scope) -> str:
         f"# {plain(scope.spec.title)}: the spec",
         PLAN_INTRO.format(work=count(scope.issues), summary=plain(scope.spec.summary)),
     ]
+    parts += _say_what_is_built(scope)
     parts += write_findings(scope.spec)
     for choice in scope.choices:
         if _is_in(choice):
             parts += _write_feature(choice)
+    if leaving := list_leaving(scope):
+        parts += ["## What leaves the app", LEAVING_INTRO, _bullets(leaving)]
     if cuts := "\n".join(_write_cuts(scope)):
         parts += ["## Not in this version", CUT_INTRO, cuts]
     return finish_page(parts, "spec.json and scope.json", SCRIPT)
@@ -73,8 +85,10 @@ def write_plan(scope: Scope) -> str:
 
 def write_scope(scope: Scope) -> str:
     """Return the page with the choices, their risks and the person's notes."""
+    start = say_start(scope)
     rows = [
-        f"| {_cell(each.feature.name)} | {_say_size(each)} | {each.size.issues} |"
+        f"| {_cell(each.feature.name)} | {_say_size(each, start)} "
+        f"| {each.size.issues} |"
         for each in scope.choices
     ]
     table = [f"| Feature | Size | {UNIT.capitalize()} |", "|---|---|---|", *rows]
@@ -84,15 +98,45 @@ def write_scope(scope: Scope) -> str:
         "\n".join([*table, f"| **Total, about** |  | **{scope.issues}** |"]),
     ]
     if list_untouched(scope):
-        parts.append(PICK_INTRO)
+        parts.append(START_INTRO.format(start=start))
+    parts += _say_what_is_built(scope)
+    if short := list_short(scope):
+        parts += ["## What falls short of what you asked for", _bullets(short)]
+    if leaving := list_leaving(scope):
+        parts += ["## What leaves the app", LEAVING_INTRO, _bullets(leaving)]
     if breaks := list_breaks(scope):
-        parts += ["## What these cuts break", _bullets(breaks)]
+        parts += ["## What these sizes break", _bullets(breaks)]
     if risks := list_risks(scope):
         parts += ["## What these sizes leave open", _bullets(risks)]
     quoted = [f"> {plain(line)}".rstrip() for line in scope.note.splitlines()]
     if notes := [*filter(None, (_bullets(list_notes(scope)), "\n".join(quoted)))]:
         parts += ["## What you wrote", *notes]
     return finish_page(parts, "spec.json and scope.json", SCRIPT)
+
+
+def say_start(scope: Scope) -> str:
+    """Say what a size is that nobody chose."""
+    return AS_IT_IS if scope.spec.is_in_code else PICK
+
+
+def list_leaving(scope: Scope) -> list[str]:
+    """Say what the app does today and won't anymore."""
+    return [
+        f"{choice.feature.name}: {line}"
+        for choice in scope.choices
+        for size in choice.leaving
+        for line in size.adds
+    ]
+
+
+def list_short(scope: Scope) -> list[str]:
+    """Name each size that's smaller than what they asked for, or than it needs."""
+    return [
+        f"{choice.feature.name}: {choice.stop}, and the ask needs "
+        f"{choice.feature.asks_for}"
+        for choice in scope.choices
+        if STOPS.index(choice.stop) < STOPS.index(choice.feature.asks_for)
+    ]
 
 
 def list_untouched(scope: Scope) -> list[str]:
@@ -123,9 +167,16 @@ def list_notes(scope: Scope) -> list[str]:
     return [f"{each.feature.name}: {each.note}" for each in scope.choices if each.note]
 
 
-def _say_size(choice: Choice) -> str:
-    """Name a size, and say when it's the goblin's own."""
-    return choice.stop if choice.is_chosen else f"{choice.stop}, App Goblin's pick"
+def _say_what_is_built(scope: Scope) -> Iterator[str]:
+    """Say how much is still to build, when the app is there already."""
+    if scope.spec.is_in_code:
+        work = count(sum(choice.to_build for choice in scope.choices))
+        yield BUILT_INTRO.format(work=work)
+
+
+def _say_size(choice: Choice, start: str) -> str:
+    """Name a size, and say when nobody chose it."""
+    return choice.stop if choice.is_chosen else f"{choice.stop}, {start}"
 
 
 def _is_in(choice: Choice) -> bool:
@@ -138,7 +189,13 @@ def _write_feature(choice: Choice) -> Iterator[str]:
     yield f"## {plain(choice.feature.name)}"
     size = f"**{choice.stop}, about {count(choice.size.issues)}.**"
     yield f"{size} {say_origin(choice.feature)}"
-    yield _bullets([line for size in choice.kept for line in size.adds])
+    yield _bullets(
+        [
+            f"{line} *(in the app today)*" if size in choice.there else line
+            for size in choice.kept
+            for line in size.adds
+        ]
+    )
     yield "**Done means:**"
     yield _bullets([line for size in choice.kept for line in size.done])
     if choice.size.risk:
@@ -149,7 +206,7 @@ def _write_cuts(scope: Scope) -> Iterator[str]:
     """Yield what each bigger size would have added, one line for each feature."""
     for choice in scope.choices:
         if adds := " ".join(line for size in choice.cut for line in size.adds):
-            whole = "" if _is_in(choice) else ", all of it"
+            whole = "" if _is_in(choice) or choice.leaving else ", all of it"
             yield f"- **{plain(choice.feature.name)}**{whole}: {plain(adds)}"
 
 

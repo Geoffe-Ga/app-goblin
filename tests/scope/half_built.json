@@ -1,0 +1,230 @@
+{
+  "title": "Kiln Club",
+  "summary": "A pottery studio's classes, bookings and members in one app.",
+  "facts": [],
+  "gaps": {
+    "facts": [],
+    "security": [],
+    "newcomer": []
+  },
+  "features": [
+    {
+      "id": "classes",
+      "name": "The class list",
+      "origin": "asked",
+      "quote": "people should see which classes still have places",
+      "asks_for": "Lean",
+      "pick": "Solid",
+      "why": "A full class that looks open brings a phone call.",
+      "carries_out": [
+        "A1"
+      ],
+      "today": {
+        "size": "Skeletal",
+        "seen_in": [
+          "src/App.tsx:15",
+          "server/main.py"
+        ]
+      },
+      "sizes": [
+        {
+          "adds": [
+            "Anyone sees each class and how many places it has."
+          ],
+          "done": [
+            "The list opens on a phone."
+          ],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "A class shows how many places are left."
+          ],
+          "done": [
+            "A full class says so."
+          ],
+          "issues": 3
+        },
+        {
+          "adds": [
+            "A canceled class is marked, and the reason is on it."
+          ],
+          "done": [],
+          "issues": 5
+        },
+        {
+          "adds": [
+            "People filter classes by day and by teacher."
+          ],
+          "done": [],
+          "issues": 7
+        },
+        {
+          "adds": [
+            "A calendar that people add to their own."
+          ],
+          "done": [],
+          "issues": 10
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "name": "Canceling a class",
+      "origin": "asked",
+      "quote": "I cancel a class when the kiln breaks",
+      "asks_for": "Lean",
+      "pick": "Lean",
+      "why": "Today any member can cancel a class for everyone.",
+      "today": {
+        "size": "Solid",
+        "seen_in": [
+          "server/main.py"
+        ]
+      },
+      "sizes": [
+        {
+          "adds": [],
+          "done": [],
+          "issues": 0
+        },
+        {
+          "adds": [
+            "The owner cancels a class."
+          ],
+          "done": [
+            "A member can't cancel one."
+          ],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "A canceled class can be opened again."
+          ],
+          "done": [],
+          "issues": 3,
+          "risk": "Someone may have made other plans by then."
+        },
+        {
+          "adds": [
+            "Everyone who booked gets a message."
+          ],
+          "done": [],
+          "issues": 6
+        },
+        {
+          "adds": [
+            "The app offers each of them another class."
+          ],
+          "done": [],
+          "issues": 10
+        }
+      ]
+    },
+    {
+      "id": "waiting",
+      "name": "A waiting list",
+      "origin": "added",
+      "pick": "Lean",
+      "why": "Popular classes fill up in a day.",
+      "needs": [
+        {
+          "feature": "classes",
+          "from": "Lean",
+          "at_least": "Lean",
+          "why": "Nobody can wait for a place that the list doesn't count."
+        }
+      ],
+      "sizes": [
+        {
+          "adds": [],
+          "done": [],
+          "issues": 0
+        },
+        {
+          "adds": [
+            "People put themselves on a list for a full class."
+          ],
+          "done": [
+            "The first one on it gets the free place."
+          ],
+          "issues": 3
+        },
+        {
+          "adds": [
+            "A place that nobody takes in a day goes to the next one."
+          ],
+          "done": [],
+          "issues": 5
+        },
+        {
+          "adds": [
+            "People see where they are on the list."
+          ],
+          "done": [],
+          "issues": 6
+        },
+        {
+          "adds": [
+            "The owner moves someone up."
+          ],
+          "done": [],
+          "issues": 8
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "name": "Payments",
+      "origin": "asked",
+      "quote": "members see what they paid",
+      "asks_for": "Lean",
+      "pick": "Lean",
+      "why": "The studio takes the money at the door, so seeing it is enough.",
+      "today": {
+        "size": "Lean",
+        "seen_in": [
+          "server/main.py",
+          "server/schema.sql"
+        ]
+      },
+      "sizes": [
+        {
+          "adds": [],
+          "done": [],
+          "issues": 0
+        },
+        {
+          "adds": [
+            "Members see what they paid, and the owner sees everyone's."
+          ],
+          "done": [
+            "A member never sees someone else's."
+          ],
+          "issues": 2
+        },
+        {
+          "adds": [
+            "The owner corrects a payment."
+          ],
+          "done": [],
+          "issues": 4
+        },
+        {
+          "adds": [
+            "Members get a receipt by mail."
+          ],
+          "done": [],
+          "issues": 6
+        },
+        {
+          "adds": [
+            "People pay when they book."
+          ],
+          "done": [],
+          "issues": 14
+        }
+      ]
+    }
+  ]
+}

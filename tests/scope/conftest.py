@@ -1,8 +1,9 @@
-"""A choir's app, and a brief that the slider's real page wrote for it.
+"""Two apps, and for each a brief that the slider's real page wrote.
 
-To record brief.md again: make the page with spec.py and the slider's build.py, open
-it, move three sliders, write the notes that are in the brief, and save what gets
-copied. Put {version} where the spec's version stands.
+The choir's app is new, and the kiln club's is half built. To record a brief again:
+make the page with spec.py and the slider's build.py, open it, move the sliders and
+write the notes that are in the brief, and save what gets copied. Put {version} where
+the spec's version stands.
 """
 
 import json

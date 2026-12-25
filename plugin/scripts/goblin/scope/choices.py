@@ -14,7 +14,8 @@ from goblin.spec.stops import STOPS
 class Choice:
     """The size that one feature gets, and what the person wrote beside it.
 
-    Nobody touched it while is_chosen is false. It stands at the goblin's pick then.
+    Nobody touched it while is_chosen is false. It stands where the slider started
+    then: at the goblin's pick, or at what the app does today.
     """
 
     feature: Feature
@@ -33,9 +34,26 @@ class Choice:
         return self.feature.sizes[: STOPS.index(self.stop) + 1]
 
     @property
+    def there(self) -> tuple[Size, ...]:
+        """Return the sizes that the app has today. A new app has none."""
+        today = self.feature.today
+        return self.feature.sizes[: STOPS.index(today.size) + 1] if today else ()
+
+    @property
+    def leaving(self) -> tuple[Size, ...]:
+        """Return the sizes that the app has today and that weren't kept."""
+        return self.there[len(self.kept) :]
+
+    @property
     def cut(self) -> tuple[Size, ...]:
-        """Return the bigger sizes."""
-        return self.feature.sizes[STOPS.index(self.stop) + 1 :]
+        """Return the bigger sizes, except for what the app has already."""
+        return self.feature.sizes[max(len(self.kept), len(self.there)) :]
+
+    @property
+    def to_build(self) -> int:
+        """Return about how many issues it takes from here."""
+        built = self.there[-1].issues if self.there else 0
+        return max(0, self.size.issues - built)
 
 
 @dataclass(frozen=True)
