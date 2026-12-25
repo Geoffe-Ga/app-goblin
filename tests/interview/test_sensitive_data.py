@@ -69,8 +69,10 @@ def test_the_choice_and_the_waiting_yes_are_in_the_play_back(skill: str) -> None
     """Someone who asks a lawyer first isn't rushed past that."""
     play_back = skill[skill.index("## 3. Play it back") :]
 
-    assert "sensitive data, say which kind and what they chose" in play_back
-    assert "If they chose to get advice first, the yes waits" in play_back
+    assert "hold sensitive data, add a topic for it" in play_back
+    assert (
+        "If they chose to get advice first, it waits until they've had it" in play_back
+    )
 
 
 def test_a_real_persons_details_are_left_out_before_the_first_save(

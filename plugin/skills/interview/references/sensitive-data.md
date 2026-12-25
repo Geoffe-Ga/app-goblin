@@ -55,7 +55,7 @@ Going on with real people's information and no advice is theirs to decide too. S
 
 This doesn't count as one of the two rounds. When they've answered, save the answer like any other and ask round one.
 
-Put what you noticed in the summary, like "It would hold children's health information". In the play-back, add a line with the kinds, what they chose, and whether they've had the advice. The next steps read it there. If they chose to ask first, stop after the play-back: their yes comes once they've had the advice.
+Put what you noticed in the summary, like "It would hold children's health information". In the play-back, add a topic with the kinds, what they chose, and whether they've had the advice. The next steps read it there. If they chose to ask first, stop after the play-back: their yes comes once they've had the advice.
 
 ## An example
 

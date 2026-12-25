@@ -1,21 +1,35 @@
-"""Keep what a person says about their app, in their own words.
+"""Keep what a person says about their app, and what they agreed to.
 
-    idea    add their words and a short summary to IDEA.md
+    idea      add their words and a short summary to IDEA.md
+    playback  put the answers in IDEA.md, for the person to check
+    yes       store which message agreed to them, and open the next step
 
-It only ever adds to the end of the file. The words come from a file and not
-from the command line, so no shell can change them.
+Their words are only ever added to, and new ones make an earlier yes void. They
+come from a file and not from the command line, so no shell can change them. The
+answers are the one part that a play-back writes again.
 
-Exit codes: 0 added, 1 nothing was added, and why, 2 wrong command.
+Exit codes: 0 done, 1 it stopped, and why, 2 wrong command.
 """
 
 import argparse
+import json
 import sys
 from datetime import date
 from pathlib import Path
 
+from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.approvals.store import ask, record
+from goblin.interview.answers import (
+    AnswersError,
+    close,
+    play_back,
+    read_answers,
+    reopen,
+)
 from goblin.state.look import PLANNING_FOLDER
 
 TITLE = b"# The idea\n"
+STEP = "interview"
 
 
 class IdeaError(Exception):
@@ -25,12 +39,16 @@ class IdeaError(Exception):
 def build_parser() -> argparse.ArgumentParser:
     """Describe every command."""
     parser = argparse.ArgumentParser(
-        description="Keep what a person says about their app, in their own words."
+        description="Keep what a person says about their app, and what they agreed to."
     )
-    idea = parser.add_subparsers(dest="command", required=True).add_parser(
-        "idea", help="add their words to IDEA.md"
-    )
-    idea.add_argument("--folder", type=Path, required=True, help="the app's folder")
+    commands = parser.add_subparsers(dest="command", required=True)
+    idea = commands.add_parser("idea", help="add their words to IDEA.md")
+    playback = commands.add_parser("playback", help="write the answers to check")
+    agreed = commands.add_parser("yes", help="store which message said yes")
+    for command in (idea, playback, agreed):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="the app's folder"
+        )
     idea.add_argument(
         "--words", type=Path, required=True, help="a file with exactly what they said"
     )
@@ -45,6 +63,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=date.fromisoformat,
         required=True,
         help="the day they said it, like 2026-12-24",
+    )
+    playback.add_argument(
+        "--answers", type=Path, required=True, help="a JSON file with every answer"
+    )
+    agreed.add_argument("--message", required=True, help="its id, or its time")
+    agreed.add_argument(
+        "--from",
+        dest="source",
+        type=Source,
+        required=True,
+        help="where you read it. Only the person's own message in chat counts.",
     )
     return parser
 
@@ -113,18 +142,91 @@ def add_to(path: Path, part: bytes) -> None:
         idea.write(before + b"\n" + part)
 
 
+def add_words(options: argparse.Namespace) -> str:
+    """Add the person's words to the idea, and say where they are.
+
+    New words can change what was agreed, so the answers wait for a yes again.
+    """
+    path = idea_file(options.folder)
+    words, summary = read_input(options.words), read_input(options.summary)
+    asked = read_input(options.asked) if options.asked else None
+    added = f"Added to {path}"
+    if path.is_file() and (held := read_idea(path)) != (waiting := reopen(held)):
+        write_idea(path, waiting)
+        added += "\nThe answers in it wait for a yes again. Play them back."
+    add_to(path, entry(words, summary, options.date, asked))
+    return added
+
+
+def plan_file(folder: Path) -> Path:
+    """Return the idea file, in the one place where a yes can cover it.
+
+    Raises:
+        IdeaError: It isn't there.
+    """
+    path = idea_file(folder)
+    if path.parent == folder:
+        raise IdeaError(
+            f"The plan lies loose in {folder}. Move its files to {PLANNING_FOLDER} "
+            "in there first. Nothing was changed."
+        )
+    if not path.is_file():
+        raise IdeaError(f"There's no idea in {folder} yet. Nothing was changed.")
+    return path
+
+
+def read_idea(path: Path) -> str:
+    """Read the idea so that writing it back changes no byte of it."""
+    return path.read_bytes().decode("utf-8", errors="surrogateescape")
+
+
+def write_idea(path: Path, idea: str) -> None:
+    """Replace the idea in one move, so a cut-off write can't damage it."""
+    draft = path.with_name("IDEA.md.new")
+    draft.unlink(missing_ok=True)
+    with draft.open("xb") as file:
+        file.write(idea.encode("utf-8", errors="surrogateescape"))
+    draft.replace(path)
+
+
+def play_answers_back(options: argparse.Namespace) -> str:
+    """Write the answers, note their version, and return what to show."""
+    path = plan_file(options.folder)
+    try:
+        answers = read_answers(json.loads(options.answers.read_bytes()))
+    except ValueError as error:
+        raise AnswersError(f"{options.answers} isn't JSON: {error}.") from error
+    idea, lines = play_back(read_idea(path), answers)
+    write_idea(path, idea)
+    ask(options.folder, STEP)
+    return f"Show the person these lines as they are. Then wait.\n\n{lines}"
+
+
+def store_the_yes(options: argparse.Namespace) -> str:
+    """Tie the yes to the version that was shown, and open the next step."""
+    said = Yes(options.message, options.source)
+    path = plan_file(options.folder)
+    closed = close(read_idea(path))
+    # This refuses a file that changed after it was shown.
+    record(options.folder, STEP, said)
+    write_idea(path, closed)
+    # Only the heading differs now, so the same yes covers it.
+    ask(options.folder, STEP)
+    record(options.folder, STEP, said)
+    return "The interview is done. Every answer in IDEA.md is agreed."
+
+
+COMMANDS = {"idea": add_words, "playback": play_answers_back, "yes": store_the_yes}
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Add to the idea, or say why nothing was added."""
+    """Run one command, or say why it stopped."""
     options = build_parser().parse_args(argv)
     try:
-        path = idea_file(options.folder)
-        words, summary = read_input(options.words), read_input(options.summary)
-        asked = read_input(options.asked) if options.asked else None
-        add_to(path, entry(words, summary, options.date, asked))
-    except (IdeaError, OSError) as error:
+        print(COMMANDS[options.command](options))
+    except (IdeaError, AnswersError, ApprovalError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
-    print(f"Added to {path}")
     return 0
 
 
