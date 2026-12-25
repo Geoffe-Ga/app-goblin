@@ -27,6 +27,10 @@ class FakeTarget:
     facts: dict[str, Any] = field(default_factory=dict)
 
     def git(self, *args: str, given: bytes = b"") -> str:
+        """Run git in the repo, and return what it says as text."""
+        return self.run(*args, given=given).decode().strip()
+
+    def run(self, *args: str, given: bytes = b"") -> bytes:
         """Run git in the repo, untouched by the settings of this computer."""
         identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
         plain = ["-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
@@ -36,7 +40,7 @@ class FakeTarget:
             capture_output=True,
             check=True,
         )
-        return result.stdout.decode().strip()
+        return result.stdout
 
     def start(self, files: dict[str, bytes]) -> None:
         """Make the repo, with these files on its main branch."""
@@ -77,6 +81,7 @@ class FakeTarget:
             ("GET", ""): self._describe,
             ("GET", "/branches/(.+)"): self._branch,
             ("GET", "/git/trees/([0-9a-f]{40})"): self._tree,
+            ("GET", "/git/blobs/([0-9a-f]{40})"): self._blob,
             ("GET", "/pulls"): lambda: self._list(query),
             ("POST", "/pulls"): lambda: self._open(sent),
             ("PATCH", r"/pulls/(\d+)"): lambda number: self._edit(number, sent),
@@ -116,6 +121,11 @@ class FakeTarget:
             entries.append({"path": path, "mode": mode, "type": kind, "sha": sha})
         cut = self.facts.get("cut", False)
         return Answer(body={"sha": tree, "tree": entries, "truncated": cut})
+
+    def _blob(self, sha: str) -> Answer:
+        """Send a file the way GitHub does, with line breaks inside."""
+        raw = self.run("cat-file", "blob", sha)
+        return Answer(body={"content": base64.encodebytes(raw).decode()})
 
     def _list(self, query: str) -> Answer:
         asked = parse_qs(query)

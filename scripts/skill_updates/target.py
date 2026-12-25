@@ -117,7 +117,8 @@ class Target:
 
         Args:
             base: The commit to build on.
-            files: Each file that changes, by path. None removes it.
+            files: Each file that changes, by path. None removes it. With no
+                files at all, it's an empty commit.
             contents: What's in each file that isn't removed, by its hash.
             message: The commit's message.
         """
@@ -132,9 +133,10 @@ class Target:
             }
             for path, file in files.items()
         ]
-        tree = self.send(
-            "POST", "/git/trees", {"base_tree": base.tree, "tree": entries}
-        )
+        tree = {"sha": base.tree}
+        if entries:
+            changes = {"base_tree": base.tree, "tree": entries}
+            tree = self.send("POST", "/git/trees", changes)
         content_of_commit = {
             "message": message,
             "tree": pick(tree, "sha")["sha"],
@@ -142,6 +144,12 @@ class Target:
         }
         made = self.send("POST", "/git/commits", content_of_commit)
         return str(pick(made, "sha")["sha"])
+
+    def read_file(self, blob: str) -> bytes:
+        """Return what's in one file, by its hash."""
+        return base64.b64decode(
+            pick(self.ask(f"/git/blobs/{blob}"), "content")["content"]
+        )
 
     def save_file(self, blob: str, content: bytes) -> None:
         """Hand over what's in one file, and check that it arrived unchanged."""
