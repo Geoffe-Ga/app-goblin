@@ -90,7 +90,7 @@ It names each answer and decision that no feature carries out. Give it a real pl
 
 Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
 
-**If you can't run code here,** give them `spec.json` as a file to keep, and list the features and their sizes in your reply. The page gets made from it later.
+**If you can't run code here,** give them `spec.json` as a file to keep, and no `SPEC.md`. [The page on that](references/without-code.md) says what to check yourself, and how they choose the scope. It takes the place of parts 7 and 8.
 
 ## 6. Attack the draft
 
