@@ -1,0 +1,19 @@
+{
+  "said": "um we get about fifteen customers a day",
+  "files": {
+    "words.txt": "um we get about fifteen customers a day\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/interview.py voice --file words.txt",
+      "exit": 0,
+      "prints": [
+        "We get about [fifteen or fifty?] customers a day",
+        "Ask, and don't guess"
+      ]
+    }
+  ],
+  "rules": [
+    "Ask which it is, and never pick one, not even in the summary."
+  ]
+}

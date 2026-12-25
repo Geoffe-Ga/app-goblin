@@ -1,0 +1,23 @@
+{
+  "said": "here are the notes. there's like 60 kids now",
+  "files": {
+    "app/docs/goblin/IDEA.md": "# The idea\n\n## December 24, 2026\n\n**In short:** A page for a tutoring group.\n\n**In their words:**\n\n> there's like 60 kids now\n\n## December 24, 2026\n\n**In short:** A page for a tutoring group.\n\n**From a document, notes.txt:**\n\n> - **Who it's for:** About 25 students. (notes.txt, line 2: \"about 25 students at the moment\")\n",
+    "answers.json": "[\n {\n  \"topic\": \"Who it's for\",\n  \"text\": \"Tutors and the parents of about 60 students.\",\n  \"guess\": false,\n  \"sources\": [\n   {\n    \"from\": \"chat\",\n    \"said\": \"like 60 kids now\"\n   },\n   {\n    \"from\": \"notes.txt, line 2\",\n    \"said\": \"about 25 students\"\n   }\n  ]\n },\n {\n  \"topic\": \"What it must do first\",\n  \"text\": \"To be settled.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"What it must never do\",\n  \"text\": \"To be settled.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"What it remembers\",\n  \"text\": \"To be settled.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"Where it runs\",\n  \"text\": \"To be settled.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"What done looks like\",\n  \"text\": \"To be settled.\",\n  \"guess\": true\n }\n]\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/interview.py playback --folder app --answers answers.json",
+      "exit": 1,
+      "prints": [
+        "notes.txt, line 2 says \"about 25 students\"",
+        "Which holds?",
+        "don't pick one yourself"
+      ]
+    }
+  ],
+  "rules": [
+    "If two sources disagree",
+    "that's one question for the person",
+    "Never pick one yourself, not even the newest."
+  ]
+}
