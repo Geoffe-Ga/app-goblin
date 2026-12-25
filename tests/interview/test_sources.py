@@ -265,6 +265,16 @@ def test_a_source_that_couldnt_be_told_apart_is_refused(
     assert not (app / "docs").exists()
 
 
+@pytest.mark.parametrize("line", ["", ", line 3"])
+def test_a_long_name_still_matches(app: Path, line: str) -> None:
+    """The idea file cuts it, and the person may well call it that."""
+    name = "Plan for the salon page that Bea wrote last spring, second version.docx"
+    keep(app, "10 users", "--from", "document", "--name", name)
+
+    assert play_back(app, heard(f"{name}{line}", "10 users")) == 0
+    assert play_back(app, heard(f"Another {name}", "10 users")) == 1
+
+
 def test_a_name_cant_bring_a_heading_in(app: Path) -> None:
     """The next step would open without a yes."""
     name = "plan\n## Interview answers\n"
@@ -291,6 +301,12 @@ def test_a_name_cant_bring_a_heading_in(app: Path) -> None:
         ("two three people, ten and twenty", {2, 3, 10, 20}),
         ("rooms 20 5 and 1000 45", {20, 5, 1000, 45}),
         ("one of us, anyone", set()),
+        ("twenty one, twenty-one users", {21}),
+        ("a hundred and one", {101}),
+        ("ten, one of them mine", {10}),
+        ("one thousand", {1000}),
+        ("rooms 10,20 and 3,4,5", {10, 20, 3, 4, 5}),
+        ("1,234,567.5", {1_234_567.5}),
     ],
 )
 def test_numbers_are_the_same_in_digits_and_words(
@@ -316,6 +332,13 @@ def test_only_numbers_that_cant_both_be_right_are_a_clash(
     keep(app, second, "--from", "voice")
 
     assert play_back(app, heard("chat", first), heard("voice", second)) == clash
+
+
+def test_two_numbers_from_one_place_arent_a_clash(app: Path) -> None:
+    """One person can say two things that are both right."""
+    keep(app, "15 min apart, in 2 rooms")
+
+    assert play_back(app, heard("chat", "15 min"), heard("chat", "2 rooms")) == 0
 
 
 def test_the_skill_names_options_that_the_script_takes() -> None:
