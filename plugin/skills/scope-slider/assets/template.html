@@ -108,6 +108,7 @@ main { display: grid; gap: 20px; padding-block: 20px 64px; }
 }
 .chip[data-tone="match"] { color: var(--sev-low); border-color: currentColor; }
 .chip[data-tone="over"], .chip[data-tone="surfaced"] { color: var(--sev-med); border-color: currentColor; }
+.chip[data-tone="open"] { color: var(--rec); background: var(--rec-soft); border-color: currentColor; }
 .chip[data-tone="under"] { color: var(--accent); border-color: currentColor; }
 .delta { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .delta[data-dir="down"] { color: var(--sev-low); }
@@ -178,6 +179,10 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   <p class="small muted" id="source"></p>
   <p class="prose" id="summary"></p>
   <p class="prose muted" id="how"></p>
+  <div class="actions" id="picks" hidden>
+    <button class="btn btn-primary" id="use-picks" type="button">Use all your picks</button>
+    <span class="small muted">You can still change any of them after that.</span>
+  </div>
   <ul class="scale" id="scale"></ul>
   <details>
     <summary>The original ask</summary>
@@ -201,7 +206,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     <div class="actions">
       <button class="btn btn-primary" id="copy-bottom" type="button">Copy for Claude</button>
       <button class="btn" id="snap" type="button">Set all to the ask</button>
-      <button class="btn" id="reset" type="button"></button>
+      <button class="btn" id="reset" type="button">Start over</button>
     </div>
     <div class="toast" id="toast" role="status"></div>
     <label class="eyebrow" for="export">What gets copied</label>
@@ -262,7 +267,8 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     }
   }[DATA.stage];
 
-  // Only moved stops are stored, so a rebuilt sheet can change where a feature starts.
+  // Only stops that the user chose are stored. A feature without one stands where it
+  // started, which is no choice, and a rebuilt sheet can change it.
   // No prototype, so a feature id like "constructor" is just a key.
   var state = { stops: Object.create(null), featureNotes: Object.create(null), notes: "" };
   var cards = [];
@@ -299,10 +305,11 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* the copied text still works */ }
   }
 
-  function target(f) { return state.stops[f.id] || f.now; }
-  function setStop(f, stop) {
-    if (stop === f.now) delete state.stops[f.id]; else state.stops[f.id] = stop;
-  }
+  function start(f) { return f.pick || f.now; }
+  function isChosen(f) { return f.id in state.stops; }
+  function target(f) { return state.stops[f.id] || start(f); }
+  function setStop(f, stop) { state.stops[f.id] = stop; }
+  function untouched() { return DATA.features.filter(function (f) { return !isChosen(f); }); }
   function unitOf(f) { return f.unit || DATA.unit; }
   function sizeAt(f, stop) { return f.levels[stop - 1].size; }
   function fmt(n) { return Number(n.toFixed(1)).toLocaleString("en-US"); }
@@ -381,7 +388,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       "- " + STAGE.before + ": " + oneLine(from.scope),
       "- " + STAGE.after + ": " + oneLine(to.scope)
     ];
-    if (to.risk) lines.push("- Risk the reviewer accepted: " + oneLine(to.risk));
+    if (to.risk) lines.push("- " + (isChosen(f) ? "Risk the reviewer accepted: " : "Risk at this size: ") + oneLine(to.risk));
     if (f.refs && f.refs.length) lines.push("- Where: " + f.refs.map(oneLine).join(", "));
     if (noteOf(f)) lines.push("- Reviewer note: " + noteOf(f));
     return lines.join("\n");
@@ -415,6 +422,12 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
         broken.map(function (b) { return "- " + breakText(b) + " Ways out: " + waysOut(b).map(wayText).join(", or ") + "."; }).join("\n"));
     }
     if (kept.length) parts.push("## Keep exactly as they are\n\n" + kept.map(keepLine).join("\n"));
+    var open = untouched();
+    if (open.length) {
+      parts.push("## Not touched by the reviewer\n\n" +
+        "These stand at the size they started with. That is no choice yet, so ask about them before you build on it.\n\n" +
+        open.map(function (f) { return "- " + oneLine(f.name) + ": " + stopName(target(f)); }).join("\n"));
+    }
     if (state.notes.trim()) parts.push("## Reviewer notes\n\n" + fenced(state.notes.trim()));
     parts.push("## The scale\n\n" + numbered(SCALE.map(function (s) { return s.name + ": " + s.means; })));
     parts.push("## How to apply this\n\n" + numbered(STAGE.steps));
@@ -429,6 +442,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     $("running").textContent = (moved === 0 ? "No changes yet"
       : moved + (moved === 1 ? " feature" : " features") + " changed: " +
         rows.map(function (r) { return change(r.now, r.target, r.unit); }).join(" \u00b7 ")) +
+      (untouched().length ? " \u00b7 " + untouched().length + " not chosen yet" : "") +
       (broken ? " \u00b7 " + broken + (broken === 1 ? " warning" : " warnings") : "");
     $("totals").textContent = "";
     $("totals").appendChild(h("tr", null));
@@ -451,6 +465,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     var stops = SCALE.map(function (s, i) {
       var tags = h("span", { class: "tags" },
         i + 1 === f.asked ? h("span", { class: "chip", "data-tone": "match", text: "Asked" }) : null,
+        i + 1 === f.pick ? h("span", { class: "chip", "data-tone": "open", text: "Pick" }) : null,
         i + 1 === f.now ? h("span", { class: "chip", text: STAGE.now }) : null);
       // The slider already gives keyboard and screen-reader users every stop.
       return h("button", { class: "stop", type: "button", tabindex: -1, "aria-hidden": "true", onclick: function () { move(i + 1); } },
@@ -459,6 +474,9 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     var stopRow = h("div", { class: "stops" });
     stops.forEach(function (b) { stopRow.appendChild(b); });
     var rel = h("span", { class: "chip" });
+    var open = h("span", { class: "chip", "data-tone": "open", text: "Not chosen yet" });
+    // It goes away with the press, so the focus moves to the slider.
+    var keep = h("button", { class: "btn", type: "button", onclick: function () { move(target(f)); input.focus(); } });
     var delta = h("span", { class: "delta" });
     var scope = h("p");
     var risk = h("p", { class: "risk" });
@@ -469,9 +487,10 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     });
     var card = h("section", { class: "card", "data-feature": f.id },
       h("div", { class: "head" }, h("h2", { text: f.name }),
-        h("span", { class: "chip", "data-tone": f.origin, text: ORIGIN[f.origin].chip }), rel, delta),
+        h("span", { class: "chip", "data-tone": f.origin, text: ORIGIN[f.origin].chip }), rel, open, delta),
       f.quote ? h("p", { class: "small muted", text: "The ask says: \u201c" + f.quote + "\u201d" }) : null,
       h("div", { class: "slider" }, input, stopRow),
+      h("div", { class: "actions" }, keep),
       h("div", { class: "detail" }, scope, risk, warnings,
         h("p", { class: "small muted", text: "Size in " + unitOf(f) + ". " + f.basis }),
         f.refs && f.refs.length ? h("p", { class: "small muted refs", text: f.refs.join(" \u00b7 ") }) : null),
@@ -479,15 +498,19 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     cards.push(function () {
       var t = target(f);
       var level = f.levels[t - 1];
-      var start = sizeAt(f, f.now);
+      var before = sizeAt(f, f.now);
       input.value = t;
       input.setAttribute("aria-valuetext", SCALE[t - 1].name + ", about " + fmt(level.size) + " " + unitOf(f));
       stops.forEach(function (b, i) { b.classList.toggle("on", i + 1 === t); });
       card.classList.toggle("moved", t !== f.now);
+      open.hidden = isChosen(f);
+      keep.parentNode.hidden = isChosen(f);
+      keep.textContent = "Keep " + SCALE[t - 1].name;
+      keep.setAttribute("aria-label", "Keep " + f.name + " at " + SCALE[t - 1].name);
       rel.dataset.tone = relation(f).tone;
       rel.textContent = relation(f).text;
-      delta.dataset.dir = level.size < start ? "down" : level.size > start ? "up" : "";
-      delta.textContent = t === f.now ? "No change" : change(start, level.size, unitOf(f));
+      delta.dataset.dir = level.size < before ? "down" : level.size > before ? "up" : "";
+      delta.textContent = t === f.now ? "No change" : change(before, level.size, unitOf(f));
       scope.textContent = SCALE[t - 1].name + ": " + level.scope;
       risk.textContent = level.risk ? "Risk at this size: " + level.risk : "";
       risk.hidden = !level.risk;
@@ -530,7 +553,8 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   $("source").textContent = "Source: " + DATA.source + " \u00b7 Work: " + DATA.work;
   $("summary").textContent = DATA.summary || "";
   $("summary").hidden = !DATA.summary;
-  $("how").textContent = "Each slider runs from Skeletal to Bloated. " + STAGE.how +
+  var hasPicks = DATA.features.some(function (f) { return f.pick; });
+  $("how").textContent = "Each slider runs from Skeletal to Bloated. " + (hasPicks ? "It starts at Claude's pick." : STAGE.how) +
     " Move each feature to the size you want, then press Copy for Claude and paste the result into your Claude session.";
   $("ask").textContent = DATA.ask;
   SCALE.forEach(function (s) {
@@ -538,12 +562,16 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   });
   (DATA.unsure || []).forEach(function (text) { $("unsure-list").appendChild(h("li", { text: text })); });
   $("unsure").hidden = !(DATA.unsure && DATA.unsure.length);
-  $("reset").textContent = "Set all back to " + STAGE.now.toLowerCase();
 
   load();
   DATA.features.forEach(function (f) { $("features").appendChild(renderFeature(f)); });
   $("notes").value = state.notes;
   $("notes").addEventListener("input", function () { state.notes = $("notes").value; changed(); });
+  $("picks").hidden = !hasPicks;
+  $("use-picks").addEventListener("click", function () {
+    DATA.features.forEach(function (f) { setStop(f, start(f)); });
+    changed();
+  });
   $("snap").addEventListener("click", function () {
     DATA.features.forEach(function (f) { setStop(f, f.asked); });
     changed();

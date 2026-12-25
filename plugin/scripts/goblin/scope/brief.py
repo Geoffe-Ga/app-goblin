@@ -7,7 +7,7 @@ the way can't change the plan. A line the page didn't write is handed back.
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from goblin.decide.sheet import ID
 from goblin.scope.choices import Choice, Scope
@@ -27,6 +27,7 @@ TOP = ""
 ASK = "## The original ask"
 TOTALS = "## Estimated size"
 MOVED = "## Changes to make"
+UNTOUCHED = "## Not touched by the reviewer"
 KEPT = "## Keep exactly as they are"
 NOTES = "## Reviewer notes"
 BROKEN = "## Cuts that break something kept"
@@ -38,10 +39,11 @@ PAGES_OWN = {
     ASK: "",
     TOTALS: r"These are estimates.*|\|.*\|",
     MOVED: r"None\. The reviewer .*|- (Estimated impact|Origin|Against the ask"
-    r"|What the plan has|Risk the reviewer accepted): .*",
+    r"|What the plan has|Risk the reviewer accepted|Risk at this size): .*",
     # Which cuts break something is worked out again from the spec.
     BROKEN: r"Ask the reviewer which way out .*|- .* Ways out: .*",
     KEPT: "",
+    UNTOUCHED: r"These stand at the size they started with\. .*",
     NOTES: "",
     SCALE: r"\d+\. .*",
     STEPS: r"\d+\. .*",
@@ -98,6 +100,7 @@ def read_brief(text: str, spec: Spec) -> Brief:
     found = _Reading()
     _read_moved(parts.get(MOVED, _Part()).lines, spec, found)
     _read_kept(parts.get(KEPT, _Part()).lines, spec, found)
+    _read_untouched(parts.get(UNTOUCHED, _Part()).lines, found)
     if missing := [each.name for each in spec.features if each.id not in found.choices]:
         raise SpecError(f"The brief says nothing about {_list(missing)}. {COPY_AGAIN}")
     scope = Scope(
@@ -217,6 +220,20 @@ def _read_kept(lines: list[str], spec: Spec, found: _Reading) -> None:
             found.add(Choice(known[start], stop, note))
 
 
+def _read_untouched(lines: list[str], found: _Reading) -> None:
+    """Mark each feature that stands where its slider started."""
+    known = {
+        f"- {choice.feature.name}: {_place(choice.stop)}": choice
+        for choice in found.choices.values()
+    }
+    for line in _not_the_pages(UNTOUCHED, lines):
+        if line in known:
+            choice = known[line]
+            found.choices[choice.feature.id] = replace(choice, is_chosen=False)
+        else:
+            found.rest.append(line)
+
+
 def _place(stop: str) -> str:
     """Name a size the way the page does, with its place on the scale."""
     return f"{stop} ({STOPS.index(stop) + 1} of {len(STOPS)})"
@@ -245,7 +262,7 @@ def _find_rest(parts: dict[str, _Part]) -> Iterator[str]:
         # The page itself writes a fence in these two parts only.
         if heading not in {ASK, NOTES}:
             yield from part.fenced
-        if heading not in {MOVED, KEPT}:
+        if heading not in {MOVED, KEPT, UNTOUCHED}:
             yield from _not_the_pages(heading, part.lines)
 
 

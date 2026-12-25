@@ -63,6 +63,13 @@ These are estimates, not targets to hit exactly.
 
 - Printing: Bloated (5 of 5). Everything in Thorough, and: A booklet that folds in the right order. Reviewer note: My favorite | really
 
+## Not touched by the reviewer
+
+These stand at the size they started with. That is no choice yet, so ask about them before you build on it.
+
+- Practice recordings: one for each voice: Skeletal (1 of 5)
+- Printing: Bloated (5 of 5)
+
 ## Reviewer notes
 
 ```text

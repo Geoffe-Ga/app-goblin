@@ -82,7 +82,7 @@ A draft always reads better to whoever wrote it. Attack it from three sides, as 
 
 ## 7. Go on to the scope slider
 
-Tell the person how many features there are and that it's wide on purpose. This step needs no yes, because nothing gets built from it yet.
+Tell the person how many features there are and that it's wide on purpose. The sliders start at your picks, and one button takes them all. This step needs no yes, because nothing gets built from it yet.
 
 The slider's input comes from the same data, so don't write it yourself:
 
@@ -102,7 +102,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app 
 
 `SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
 
-Read them everything it prints. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
+Read them everything it prints. A size that nobody touched is your pick and not their choice, so name those when you ask for the yes. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it. A note of theirs can ask for more or less than a size holds, so settle each one before you go on.
 
 Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
 

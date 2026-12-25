@@ -26,6 +26,10 @@ is a guess. Nothing outside this page gets built.
 It builds on [the idea](IDEA.md), [the decisions](DECISIONS.md) and \
 [the scope](SCOPE.md)."""
 CUT_INTRO = "These are cut on purpose. Nobody adds one back without your yes."
+PICK_INTRO = (
+    "Where it says App Goblin's pick, nobody touched that slider. A yes to this page "
+    "covers those sizes too."
+)
 SCOPE_INTRO = """\
 The size chosen for each feature on the scope slider. [The spec](SPEC.md) says what \
 each one holds, and what isn't in this version."""
@@ -71,7 +75,7 @@ def write_plan(scope: Scope) -> str:
 def write_scope(scope: Scope) -> str:
     """Return the page with the choices, their risks and the person's notes."""
     rows = [
-        f"| {_cell(each.feature.name)} | {each.stop} | {each.size.issues} |"
+        f"| {_cell(each.feature.name)} | {_say_size(each)} | {each.size.issues} |"
         for each in scope.choices
     ]
     table = ["| Feature | Size | Issues |", "|---|---|---|", *rows]
@@ -80,6 +84,8 @@ def write_scope(scope: Scope) -> str:
         SCOPE_INTRO,
         "\n".join([*table, f"| **Total, about** |  | **{scope.issues}** |"]),
     ]
+    if list_untouched(scope):
+        parts.append(PICK_INTRO)
     if breaks := list_breaks(scope):
         parts += ["## What these cuts break", _bullets(breaks)]
     if risks := list_risks(scope):
@@ -93,6 +99,15 @@ def write_scope(scope: Scope) -> str:
 def count(issues: int) -> str:
     """Say how many issues something takes."""
     return "1 issue" if issues == 1 else f"{issues} issues"
+
+
+def list_untouched(scope: Scope) -> list[str]:
+    """Name each size that nobody chose, with its feature's ID."""
+    return [
+        f"{each.feature.name} ({each.feature.id}): {each.stop}"
+        for each in scope.choices
+        if not each.is_chosen
+    ]
 
 
 def list_breaks(scope: Scope) -> list[str]:
@@ -112,6 +127,11 @@ def list_risks(scope: Scope) -> list[str]:
 def list_notes(scope: Scope) -> list[str]:
     """Return the notes beside the sliders, each with its feature."""
     return [f"{each.feature.name}: {each.note}" for each in scope.choices if each.note]
+
+
+def _say_size(choice: Choice) -> str:
+    """Name a size, and say when it's the goblin's own."""
+    return choice.stop if choice.is_chosen else f"{choice.stop}, App Goblin's pick"
 
 
 def _is_in(choice: Choice) -> bool:

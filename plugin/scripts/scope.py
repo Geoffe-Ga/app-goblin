@@ -16,7 +16,14 @@ from pathlib import Path
 
 from goblin.scope.brief import read_brief
 from goblin.scope.choices import Scope, change, read_scope
-from goblin.scope.pages import count, list_breaks, list_notes, list_risks, save_plan
+from goblin.scope.pages import (
+    count,
+    list_breaks,
+    list_notes,
+    list_risks,
+    list_untouched,
+    save_plan,
+)
 from goblin.spec.data import SpecError, read_spec
 from goblin.spec.stops import STOPS
 
@@ -69,6 +76,8 @@ def report(scope: Scope, rest: tuple[str, ...] = ()) -> str:
         f"the full spec was about {scope.spec.widest}."
     )
     parts = {
+        "Nobody touched these sliders, so they stand at your picks. Say so when you "
+        "ask for the yes:": list_untouched(scope),
         "These cuts break something they keep. Ask which way out they want, and set it "
         "with the change command:": list_breaks(scope),
         "Tell them what these sizes leave open:": list_risks(scope),

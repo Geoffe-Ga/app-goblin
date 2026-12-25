@@ -41,7 +41,7 @@ FONTS_URL_RE = re.compile(r"https://fonts\.googleapis\.com/css2\?[A-Za-z0-9=&:;,
 MARKER_RE = re.compile(r"<!--__SCOPE_FONTS__-->|/\*__SCOPE_THEME__\*/|__SCOPE_TITLE__|__SCOPE_DATA__")
 
 SHEET_KEYS = {"id", "title", "stage", "source", "work", "unit", "ask", "summary", "unsure", "features", "theme"}
-FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "unit", "basis", "refs", "needs", "levels"}
+FEATURE_KEYS = {"id", "name", "origin", "quote", "asked", "now", "pick", "unit", "basis", "refs", "needs", "levels"}
 NEED_KEYS = {"id", "from", "at", "why"}
 LEVEL_KEYS = {"scope", "size", "risk"}
 THEME_KEYS = {"light", "dark", "fonts", "fontsUrl", "radius", "source"}
@@ -198,6 +198,8 @@ def _check_feature(feature: object, i: int, seen: set[str], problems: list[str])
     _check_text(feature, ("quote", "unit"), where, problems, required=False)
     _check_stop(feature, "asked", where, problems)
     _check_stop(feature, "now", where, problems)
+    if "pick" in feature:
+        _check_stop(feature, "pick", where, problems)
     _check_origin(feature, where, problems)
     _check_strings(feature, "refs", where, problems)
     _check_needs(feature.get("needs", []), where, problems)

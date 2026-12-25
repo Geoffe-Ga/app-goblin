@@ -58,9 +58,12 @@ def test_the_scope_page_lists_sizes_risks_and_notes(app: Path, brief: str) -> No
         "|---|---|---|\n"
         "| The song list | Lean | 4 |\n"
         "| Signing in | Lean | 1 |\n"
-        "| Practice recordings: one for each voice | Skeletal | 0 |\n"
-        "| Printing | Bloated | 3 |\n"
+        "| Practice recordings: one for each voice "
+        "| Skeletal, App Goblin's pick | 0 |\n"
+        "| Printing | Bloated, App Goblin's pick | 3 |\n"
         "| **Total, about** |  | **8** |\n\n"
+        "Where it says App Goblin's pick, nobody touched that slider. A yes to this "
+        "page covers those sizes too.\n\n"
         "## What these sizes leave open\n\n"
         "- The song list at Lean: Two songs with one title look the same.\n\n"
         "## What you wrote\n\n"
@@ -81,11 +84,11 @@ def test_the_choices_are_kept_as_data(app: Path, brief: str) -> None:
 
     held = data(app, "scope.json")
     assert held["spec"] == version
-    assert [(each["id"], each["size"]) for each in held["features"]] == [
-        ("songs", "Lean"),
-        ("sign-in", "Lean"),
-        ("practice", "Skeletal"),
-        ("print", "Bloated"),
+    assert [(e["id"], e["size"], e["chosen"]) for e in held["features"]] == [
+        ("songs", "Lean", True),
+        ("sign-in", "Lean", True),
+        ("practice", "Skeletal", False),
+        ("print", "Bloated", False),
     ]
     assert held["features"][3]["note"] == "My favorite | really"
     assert held["note"].startswith("We sing on Tuesdays.\n\n## Keep")
@@ -107,6 +110,10 @@ def test_it_says_what_to_tell_the_person(
     assert capsys.readouterr().out == (
         "Saved in SCOPE.md and SPEC.md. The plan is about 8 issues, and the full spec "
         "was about 39.\n"
+        "Nobody touched these sliders, so they stand at your picks. Say so when you "
+        "ask for the yes:\n"
+        "- Practice recordings: one for each voice (practice): Skeletal\n"
+        "- Printing (print): Bloated\n"
         "Tell them what these sizes leave open:\n"
         "- The song list at Lean: Two songs with one title look the same.\n"
         "They wrote this beside the sizes. Where it asks for something else, change "
@@ -158,6 +165,7 @@ def test_nothing_moved_is_a_choice_too(app: Path, brief: str) -> None:
     assert "Not in this version" not in page(app, "SPEC.md")
     assert "What you wrote" not in page(app, "SCOPE.md")
     assert "leave open" not in page(app, "SCOPE.md")
+    assert "App Goblin's pick" not in page(app, "SCOPE.md")
 
 
 @pytest.mark.parametrize(
@@ -311,6 +319,9 @@ def test_the_slider_still_writes_what_this_reads() -> None:
         '"## Cuts that break something kept\\n\\n"',
         '"Ask the reviewer which way out ',
         '" Ways out: "',
+        '"## Not touched by the reviewer\\n\\n"',
+        '"These stand at the size they started with. ',
+        '"Risk at this size: "',
         '"## How to apply this\\n\\n"',
         '"- Reviewer note: "',
         '" Reviewer note: "',
