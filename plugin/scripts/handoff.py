@@ -21,8 +21,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Leave a short note for the thread that comes next."
     )
-    commands = parser.add_subparsers(required=True)
-    writing = commands.add_parser("write", help="check a draft and save it")
+    writing = parser.add_subparsers(required=True).add_parser(
+        "write", help="check a draft and save it"
+    )
     writing.add_argument(
         "--folder", type=Path, required=True, help="the app's clone or folder"
     )
