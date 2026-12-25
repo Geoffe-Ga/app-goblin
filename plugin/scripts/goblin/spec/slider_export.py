@@ -10,13 +10,7 @@ from goblin.scope.from_code import find_unseen
 from goblin.scope.words import MATTER_MOST, UNIT, UNIT_MEANS, count
 from goblin.spec.data import Feature, Spec, SpecError, spec_path
 from goblin.spec.gaps import not_attacked
-from goblin.spec.page import (
-    NOTHING,
-    page_path,
-    say_pick,
-    say_unknown,
-    write_page,
-)
+from goblin.spec.page import NOTHING, page_path, say_pick, say_unknown, write_page
 from goblin.spec.stops import STOPS
 from goblin.state.look import PLANNING_FOLDER
 
