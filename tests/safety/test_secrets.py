@@ -340,6 +340,64 @@ def test_a_place_the_person_settled_is_skipped(repo: Repo) -> None:
     assert scan(repo.root, settled=frozenset({first, second})).passed
 
 
+@pytest.mark.parametrize("name", ["é.py", "日本.py", "my notes.py", 'say "hi".py'])
+def test_a_file_goes_by_its_own_name(repo: Repo, name: str) -> None:
+    """The place that's printed is one the person knows, and can settle."""
+    (repo.root / name).write_text(f"KEY = '{STRIPE}'\n", encoding="utf-8")
+    commit = repo.commit()
+
+    text = scan(repo.root).text
+    printed = name.replace('"', '\\"')
+
+    assert f"- A Stripe key on line 1 of {printed}, added in" in text
+    assert scan(repo.root, settled=frozenset({f"{commit}:{printed}:1"})).passed
+
+
+def test_a_name_that_hides_something_shows_it(repo: Repo) -> None:
+    """A name can't turn the words around it back to front."""
+    (repo.root / "a\u202eyp.py").write_text(f"KEY = '{STRIPE}'\n", encoding="utf-8")
+    commit = repo.commit()
+
+    assert "\u202e" not in scan(repo.root).text
+    assert scan(repo.root, settled=frozenset({f"{commit}:a<U+202E>yp.py:1"})).passed
+
+
+def test_each_secret_on_a_line_is_settled_by_itself(repo: Repo) -> None:
+    """A yes to the first one isn't a yes to the second."""
+    commit = repo.commit(app_py=f"KEYS = '{STRIPE}', '{GITHUB}'\n")
+    first, second = f"{commit}:app.py:1", f"{commit}:app.py:1#2"
+
+    both = scan(repo.root).text
+    left = scan(repo.root, settled=frozenset({first})).text
+
+    assert f"- A Stripe key on line 1 of app.py, added in commit {commit}.\n" in both
+    assert "Stripe" not in left
+    assert (
+        f"- A GitHub token, number 2 on line 1 of app.py, added in commit {commit}.\n"
+    ) in left
+    assert not scan(repo.root, settled=frozenset({second})).passed
+    assert scan(repo.root, settled=frozenset({first, second})).passed
+
+
+def test_a_secret_that_is_twice_on_a_line_is_one_secret(repo: Repo) -> None:
+    """The same value needs one answer."""
+    commit = repo.commit(app_py=f"KEYS = '{STRIPE}', '{STRIPE}'\n")
+
+    assert scan(repo.root).text.count("A Stripe key") == 1
+    assert scan(repo.root, settled=frozenset({f"{commit}:app.py:1"})).passed
+
+
+def test_each_secret_in_a_message_is_settled_by_itself(repo: Repo) -> None:
+    """A message can hold two as well."""
+    commit = repo.commit(message=f"Try {STRIPE} and {GITHUB}")
+
+    text = scan(repo.root, settled=frozenset({commit})).text
+
+    assert f"- A GitHub token, number 2 in the message of commit {commit}.\n" in text
+    assert "Stripe" not in text
+    assert scan(repo.root, settled=frozenset({commit, f"{commit}#2"})).passed
+
+
 def test_settling_one_place_says_nothing_about_a_later_key(repo: Repo) -> None:
     """The same line of the same file can hold a new key tomorrow."""
     commit = repo.commit(app_py=f"KEY = '{STRIPE}'\n")

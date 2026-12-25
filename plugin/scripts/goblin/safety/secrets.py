@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from itertools import groupby
 from pathlib import Path, PurePosixPath
 
+from goblin.safety.quote import show_hidden
+
 NO_GIT = "git isn't installed"
 GIT_FAILED = "git couldn't read this repo"
 PLAIN = ("--no-show-signature", "--no-notes")
@@ -97,7 +99,8 @@ class Problem:
     """A secret in a commit, and where a person can find it."""
 
     # What a person can settle: a commit, a file and a line. It's written the
-    # way git does, so 1a2b3c4^ is the state before that commit.
+    # way git does, so 1a2b3c4^ is the state before that commit. When a line
+    # holds more than one secret, the second one's place ends in #2.
     place: str
     sentence: str
     commit: str
@@ -119,6 +122,22 @@ def find_secrets(text: str) -> Iterator[Found]:
         value = match[1]
         if looks_random(value) and not any(value in seen[0] for seen in known):
             yield Found(UNKNOWN_KIND, value)
+
+
+def each_secret(text: str) -> Iterator[tuple[Found, str, str]]:
+    """Find each different secret once, with what sets its place apart.
+
+    The first one needs nothing. After it come an ending for the place and words
+    for the sentence, so that settling one never settles its neighbor.
+    """
+    different: dict[str, Found] = {}
+    for found in find_secrets(text):
+        different.setdefault(found.value, found)
+    for number, found in enumerate(different.values(), start=1):
+        if number == 1:
+            yield found, "", ""
+        else:
+            yield found, f"#{number}", f", number {number}"
 
 
 def hide(text: str) -> str:
@@ -171,9 +190,17 @@ def read_hunk(
 
 
 def read_name(line: str) -> str | None:
-    """Return the path in a line like +++ b/app.py, or None for no file."""
-    name = line[4:].strip('"\t')
-    return None if name == "/dev/null" else name[2:]
+    """Return the path in a line like +++ b/app.py, or None for no file.
+
+    Git puts a name with a quote mark or a line break in quotes, with a \\ before
+    what would confuse a reader. The path stays that way, ready to print.
+    """
+    name = line[4:].removesuffix("\t")
+    if name == "/dev/null":
+        return None
+    if name.startswith('"'):
+        name = name[1:-1]
+    return show_hidden(name[2:])
 
 
 def read_lines(repo: Path, unpushed: list[str]) -> Iterator[Line]:
@@ -182,6 +209,7 @@ def read_lines(repo: Path, unpushed: list[str]) -> Iterator[Line]:
     # no other layout, and no file skipped for being called binary.
     raw = git(
         repo,
+        *("-c", "core.quotePath=false"),
         *("log", *PLAIN, "--reverse", "--topo-order", "--format=commit %H"),
         *("--patch", "--unified=0", "--text", "--no-renames", "--no-color"),
         *("--no-ext-diff", "--no-textconv", "--diff-merges=remerge"),
@@ -215,10 +243,11 @@ def problems_in_lines(lines: list[Line]) -> Iterator[Problem]:
             if KEY_FILES.fullmatch(PurePosixPath(line.path).name):
                 sentence = f"{path} is a kind of file that holds keys, {where}"
                 yield Problem(place, sentence, line.commit, line.added, line.path)
-        for found in find_secrets(line.text):
+        for found, ending, which in each_secret(line.text):
+            on_line = f"{found.title}{which} on line {line.number} of {path}"
             yield Problem(
-                place=f"{place}:{line.number}",
-                sentence=f"{found.title} on line {line.number} of {path}, {where}",
+                place=f"{place}:{line.number}{ending}",
+                sentence=f"{on_line}, {where}",
                 commit=line.commit,
                 added=line.added,
                 value=found.value,
@@ -228,9 +257,11 @@ def problems_in_lines(lines: list[Line]) -> Iterator[Problem]:
 def problems_in_messages(messages: dict[str, str]) -> Iterator[Problem]:
     """Name each secret in the words of a commit."""
     for commit, message in messages.items():
-        for found in find_secrets(message):
-            sentence = f"{found.title} in the message of commit {commit[:7]}."
-            yield Problem(commit[:7], sentence, commit, added=True, value=found.value)
+        short = commit[:7]
+        for found, ending, which in each_secret(message):
+            sentence = f"{found.title}{which} in the message of commit {short}."
+            place = f"{short}{ending}"
+            yield Problem(place, sentence, commit, added=True, value=found.value)
 
 
 def find_leaked(problems: list[Problem]) -> set[str]:
