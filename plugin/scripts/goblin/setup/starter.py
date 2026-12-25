@@ -22,12 +22,10 @@ from goblin.spec.data import SpecError
 from goblin.spec.status import check_ready
 from goblin.state.look import PLANNING_FOLDER
 
-# One exact commit, so everybody gets the generator that was tested here.
-GENERATOR = (
-    "start-green-stay-green @ https://github.com/Geoffe-Ga/start_green_stay_green/"
-    "archive/ffa14da0ddc8cfc19d980da818d736b90bb26bd5.tar.gz"
-)
+# The generator's release and its packages, so everybody gets what was tested here.
 PACKAGES = Path(__file__).with_name("generator.txt")
+# Refuse a file without a known fingerprint, and one that first has to be built.
+ONLY_KNOWN = ("--require-hashes", "--only-binary", ":all:")
 # App Goblin brings its own reviewer. This one takes its rules from the very pull
 # request that it judges, and two reviews would use up the plan twice as fast.
 LEFT_OUT = frozenset({".github/workflows/code-review.yml"})
@@ -53,6 +51,12 @@ NO_TOOLS = (
     "written. On Debian and Ubuntu, that takes the python3-venv package."
 )
 NOTHING_MADE = "The generator didn't end with exactly one app, so nothing was written."
+ALTERED = (
+    "A package that was downloaded isn't the one that was tested here, so it was "
+    "refused and nothing was written. Try again later, and don't install it by hand."
+)
+# What pip says when a fingerprint is wrong.
+WRONG_FINGERPRINT = "DO NOT MATCH THE HASHES"
 FAILED = "Couldn't {}, so nothing was written. It said: {}"
 
 Run = Callable[[list[str], int, Path | None], None]
@@ -163,7 +167,8 @@ def run(command: list[str], minutes: int, home: Path | None = None) -> None:
             sign-ins aren't found where programs look for them.
 
     Raises:
-        SetupError: It failed. The message ends with its last words.
+        SetupError: It failed, or pip refused an altered package. Otherwise the
+            message ends with its last words.
     """
     environment = without_keys(os.environ)
     if home:
@@ -185,6 +190,8 @@ def run(command: list[str], minutes: int, home: Path | None = None) -> None:
         problem = f"nothing for {minutes} minutes"
         raise SetupError(FAILED.format("make the starter", problem)) from error
     if done.returncode:
+        if WRONG_FINGERPRINT in done.stderr:
+            raise SetupError(ALTERED)
         said = (done.stderr.strip() or done.stdout.strip()).splitlines()[-1:]
         raise SetupError(
             FAILED.format("make the starter", *(said or ["no reason given"]))
@@ -201,8 +208,9 @@ def without_keys(environment: Mapping[str, str]) -> dict[str, str]:
 def make_starter(choices: Choices, run_command: Run = run) -> dict[str, bytes]:
     """Install the generator for this one time, and return the files it makes.
 
-    Its packages come from a list with one exact version and the fingerprints of
-    each. They're ready-made files, so installing them runs no code of theirs.
+    It and its packages come from a list with one exact version and the
+    fingerprints of each, and an altered file is refused. They're ready-made files,
+    so installing them runs no code of theirs.
 
     Raises:
         SetupError: It couldn't be installed, or it failed.
@@ -217,10 +225,7 @@ def make_starter(choices: Choices, run_command: Run = run) -> dict[str, bytes]:
             raise SetupError(NO_TOOLS) from error
         programs = tools / ("Scripts" if sys.platform == "win32" else "bin")
         pip = [str(programs / "python"), "-m", "pip", "--quiet", "install"]
-        packages = ["--require-hashes", "--only-binary", ":all:", "-r", str(PACKAGES)]
-        run_command([*pip, *packages], INSTALL_MINUTES, None)
-        alone = ["--no-deps", "--no-build-isolation", GENERATOR]
-        run_command([*pip, *alone], INSTALL_MINUTES, home)
+        run_command([*pip, *ONLY_KNOWN, "-r", str(PACKAGES)], INSTALL_MINUTES, None)
         green = [str(programs / "green"), *init_options(choices, made)]
         run_command(green, MAKE_MINUTES, home)
         apps = [path for path in made.iterdir() if path.is_dir()]
