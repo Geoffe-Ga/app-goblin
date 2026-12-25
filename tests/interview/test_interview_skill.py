@@ -9,7 +9,15 @@ from pathlib import Path
 import interview
 import pytest
 import yaml
-from goblin.interview.answers import ADVICE, ANSWERED, SENSITIVE, TOPICS, read_answers
+from goblin.interview.answers import (
+    ADVICE,
+    ANSWERED,
+    GUESS,
+    LINE,
+    SENSITIVE,
+    TOPICS,
+    read_answers,
+)
 from goblin.state.look import ANSWERS, WAITING
 from goblin.state.steps import Found, name_the_step
 
@@ -59,12 +67,21 @@ def test_the_option_for_the_questions_is_one_the_script_takes(text: str) -> None
 
 def test_the_form_to_write_by_hand_is_the_scripts_own(text: str) -> None:
     """A plan kept in the chat has to work once it's in a folder."""
-    (form,) = re.findall(r"```markdown\n(.*?)```", text, re.DOTALL)
+    form, answers = re.findall(r"```markdown\n(.*?)```", text, re.DOTALL)
     said = "Every line they wrote, with this mark in front."
 
     part = interview.entry(said.encode(), b"Your summary.", date(2026, 12, 24))
 
     assert form.encode() == interview.TITLE + b"\n" + part
+    heading, _, *lines = answers.splitlines()
+    assert heading == ANSWERED
+    assert [found[1] for found in map(LINE.fullmatch, lines) if found] == [
+        "1",
+        "2",
+        "3",
+    ]
+    assert lines[-1].endswith(GUESS)
+    assert "`**App Goblin asked:**`" in text
 
 
 def test_the_heading_that_ends_the_interview_is_the_one_looked_for(text: str) -> None:

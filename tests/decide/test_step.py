@@ -88,6 +88,16 @@ def test_a_question_for_later_is_an_answer(
     assert name_step(planned, capsys) == "Spec"
 
 
+def test_an_empty_line_on_top_is_not_theirs(
+    planned: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The title alone says nothing."""
+    page = page_of(planned)
+    page.write_text(f"\n{page.read_text(encoding='utf-8')}", encoding="utf-8")
+
+    assert name_step(planned, capsys) == "Decide"
+
+
 def test_words_of_their_own_count_too(
     planned: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

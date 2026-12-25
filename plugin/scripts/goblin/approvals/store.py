@@ -124,7 +124,20 @@ def check(
 
 
 def was_shown(app: Path, step: str) -> bool:
-    """Say whether the person was shown a step's files as they are now.
+    """Say whether the person was shown a step's files as they are now."""
+    return _fits_now(app, step, WAITING, APPROVALS)
+
+
+def has_yes(app: Path, step: str) -> bool:
+    """Say whether a yes is on record for a step's files as they are now.
+
+    Only check() can tell that the person wrote it.
+    """
+    return _fits_now(app, step, APPROVALS)
+
+
+def _fits_now(app: Path, step: str, *kinds: str) -> bool:
+    """Say whether an entry of these kinds is about the files as they are now.
 
     Raises:
         ApprovalError: The app has no folder for its plan, or the state file is
@@ -133,7 +146,7 @@ def was_shown(app: Path, step: str) -> bool:
     """
     folder = _planning_folder(app)
     state = _read_state(folder)
-    held = [state[kind][step] for kind in (WAITING, APPROVALS) if step in state[kind]]
+    held = [state[kind][step] for kind in kinds if step in state[kind]]
     return any(not _changed(folder, _shown(entry)) for entry in held)
 
 

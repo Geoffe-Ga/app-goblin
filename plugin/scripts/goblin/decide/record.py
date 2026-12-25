@@ -27,12 +27,17 @@ from goblin.state.look import PLANNING_FOLDER
 
 
 def save(
-    app: Path, sheet: Sheet, answers: Answers, asked: frozenset[str] = frozenset()
+    app: Path,
+    sheet: Sheet,
+    answers: Answers,
+    asked: frozenset[str] = frozenset(),
+    page: str | None = None,
 ) -> list[str]:
     """Save the answers, and return what changed since the last time.
 
     asked holds the ID of each decision the person was just asked about. Those
-    and the ones that changed no longer have to be asked again.
+    and the ones that changed no longer have to be asked again. page is the text to
+    start from, in place of the file that's there.
 
     Raises:
         DecisionsError: Someone changed this sheet's part of the file by hand.
@@ -40,7 +45,8 @@ def save(
     """
     changes = _find_changes(app, sheet, answers)
     held = {"sheet": sheet.id, "answers": [_as_data(each) for each in answers.answers]}
-    page = put_part(read_page(app), f"sheet {sheet.id}", write_part(sheet, answers))
+    before = read_page(app) if page is None else page
+    page = put_part(before, f"sheet {sheet.id}", write_part(sheet, answers))
     files = {answers_path(app, sheet.id): write_data(held), decisions_path(app): page}
     defaults = load_defaults(app)
     fresh = {f"{sheet.id}/{each}" for each in {*asked, *changes}}
