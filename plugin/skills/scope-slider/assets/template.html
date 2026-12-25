@@ -1,0 +1,510 @@
+<title>__SCOPE_TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--__SCOPE_FONTS__-->
+<style>
+/* Layout: a sticky bar with the running total, then one card per feature with a
+   five-stop slider, then the hand-back. Tokens match the decide sheet, so one
+   DESIGN.md theme brands both; its overrides follow this block. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --sunken: #edf0f4;
+  --fg: #1a2130;
+  --muted: #5a6476;
+  --line: #d8dde5;
+  --accent: #2c5a88;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2ebf5;
+  --rec: #8a5d0c;
+  --rec-soft: #f5ead2;
+  --sev-low: #3c7a55;
+  --sev-med: #9c6410;
+  --sev-high: #ad3434;
+  --font-display: "Spectral", Georgia, "Times New Roman", serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #19202a; --sunken: #141a22; --fg: #e5e8ee;
+    --muted: #99a2b1; --line: #2a3240; --accent: #82aad6; --accent-ink: #0c1320;
+    --accent-soft: #1e2b3b; --rec: #dfb25c; --rec-soft: #2d2617;
+    --sev-low: #6dbd8a; --sev-med: #dfa449; --sev-high: #ee7a7a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #19202a; --sunken: #141a22; --fg: #e5e8ee;
+  --muted: #99a2b1; --line: #2a3240; --accent: #82aad6; --accent-ink: #0c1320;
+  --accent-soft: #1e2b3b; --rec: #dfb25c; --rec-soft: #2d2617;
+  --sev-low: #6dbd8a; --sev-med: #dfa449; --sev-high: #ee7a7a;
+  color-scheme: dark;
+}
+</style>
+<style id="scope-theme">/*__SCOPE_THEME__*/</style>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.gutter {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1000px; margin: 0 auto; }
+.eyebrow {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.muted { color: var(--muted); }
+.small { font-size: 13px; overflow-wrap: anywhere; }
+.prose { max-width: 68ch; }
+
+.bar {
+  position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top, 0px);
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.bar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-block: 10px; }
+.bar-title { font-family: var(--font-display); font-weight: 600; font-size: 17px; flex: 1 1 200px; min-width: 0; }
+.running { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border-radius: 8px;
+  padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+}
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.intro { padding-block: 32px 8px; display: grid; gap: 12px; }
+.intro h1 { font-size: clamp(26px, 4vw, 36px); }
+.scale { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.scale b, .scale span { display: block; }
+@media (min-width: 768px) { .scale { grid-template-columns: repeat(5, 1fr); gap: 16px; } }
+details > summary { cursor: pointer; font-weight: 600; }
+.ask {
+  margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; background: var(--sunken);
+  border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--font-mono);
+}
+.unsure { padding: 12px 14px; border-radius: 8px; background: var(--rec-soft); }
+.unsure ul { margin: 4px 0 0; padding-left: 20px; }
+
+main { display: grid; gap: 20px; padding-block: 20px 64px; }
+.features { display: grid; gap: 20px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: clamp(16px, 3vw, 24px); display: grid; gap: 14px; min-width: 0;
+}
+.card.moved { border-color: var(--accent); }
+.head { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.head h2 { font-size: 20px; }
+.chip {
+  font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.chip[data-tone="match"] { color: var(--sev-low); border-color: currentColor; }
+.chip[data-tone="over"], .chip[data-tone="surfaced"] { color: var(--sev-med); border-color: currentColor; }
+.chip[data-tone="under"] { color: var(--accent); border-color: currentColor; }
+.delta { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.delta[data-dir="down"] { color: var(--sev-low); }
+.delta[data-dir="up"] { color: var(--sev-high); }
+
+/* The thumb travels between the centres of the five equal columns below it. */
+.slider { --thumb: 22px; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; display: block; height: 30px; cursor: pointer; background: transparent;
+  width: calc(80% + var(--thumb)); margin: 0 0 0 calc(10% - var(--thumb) / 2);
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -9px;
+  border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box; width: var(--thumb); height: var(--thumb);
+  border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.stops { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.stop {
+  font: inherit; font-size: 13px; color: var(--muted); background: transparent; cursor: pointer;
+  border: 0; border-radius: 8px; padding: 8px 2px; min-width: 0;
+  display: grid; justify-items: center; align-content: start; gap: 2px;
+}
+.stop:hover { background: var(--sunken); }
+.stop.on { background: var(--accent-soft); color: var(--fg); }
+.stop.on .name { font-weight: 600; }
+.stop .size { font-variant-numeric: tabular-nums; }
+.tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 22px; }
+.tags .chip { font-size: 10px; padding: 1px 6px; }
+@media (max-width: 639px) { .stop { font-size: 11px; } }
+
+.detail { display: grid; gap: 6px; }
+.risk { padding: 8px 12px; border-radius: 8px; background: var(--sunken); border-left: 4px solid var(--sev-med); font-size: 14px; }
+.refs { font-family: var(--font-mono); }
+.field {
+  font: inherit; font-size: 14px; width: 100%; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+textarea.field { min-height: 84px; resize: vertical; }
+
+.handback { border-color: var(--accent); }
+.handback h2 { font-size: 22px; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--line); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.toast { font-size: 13px; color: var(--accent); min-height: 1.4em; }
+.export { font: 12px/1.5 var(--font-mono); min-height: 220px; background: var(--sunken); }
+</style>
+
+<div class="bar">
+  <div class="wrap gutter bar-inner">
+    <div class="bar-title" id="bar-title"></div>
+    <span class="running" id="running" role="status"></span>
+    <button class="btn btn-primary" id="copy-top" type="button">Copy for Claude</button>
+  </div>
+</div>
+
+<header class="wrap gutter intro">
+  <div class="eyebrow">Scope slider</div>
+  <h1 id="title"></h1>
+  <p class="small muted" id="source"></p>
+  <p class="prose" id="summary"></p>
+  <p class="prose muted" id="how"></p>
+  <ul class="scale" id="scale"></ul>
+  <details>
+    <summary>The original ask</summary>
+    <pre class="ask" id="ask"></pre>
+  </details>
+  <section class="unsure" id="unsure" hidden>
+    <h3 class="eyebrow">Where the estimates are weakest</h3>
+    <ul id="unsure-list"></ul>
+  </section>
+</header>
+
+<main class="wrap gutter">
+  <div class="features" id="features"></div>
+  <section class="card handback" aria-labelledby="handback-h">
+    <h2 id="handback-h">Send your choices to Claude</h2>
+    <div class="table-scroll"><table id="totals"></table></div>
+    <div>
+      <label class="eyebrow" for="notes">Anything else Claude should know</label>
+      <textarea class="field" id="notes"></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="copy-bottom" type="button">Copy for Claude</button>
+      <button class="btn" id="snap" type="button">Set all to the ask</button>
+      <button class="btn" id="reset" type="button"></button>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <label class="eyebrow" for="export">What gets copied</label>
+    <textarea class="field export" id="export" readonly></textarea>
+  </section>
+</main>
+
+<script id="scope-data" type="application/json">__SCOPE_DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("scope-data").textContent);
+  var KEY = "scope-slider:" + DATA.id;
+  var MINUS = "\u2212";
+  var SCALE = [
+    { name: "Skeletal", means: "Not present, or the barest version that runs." },
+    { name: "Lean", means: "The main path only, as simply as it can be done." },
+    { name: "Solid", means: "Adds the failures that real use will hit." },
+    { name: "Thorough", means: "Adds likely edge cases, with tests and docs." },
+    { name: "Bloated", means: "Every edge case anyone raised, written in." }
+  ];
+  var ORIGIN = {
+    asked: { chip: "In the ask", line: "Requested in the ask." },
+    implied: { chip: "Implied by the ask", line: "Implied by the ask, but not stated." },
+    surfaced: { chip: "Added by Claude", line: "Not in the ask. Claude added it." }
+  };
+  // What differs between sizing a plan and resizing work that exists.
+  var STAGE = {
+    planned: {
+      now: "Planned",
+      how: "It starts at what the plan has.",
+      before: "What the plan has",
+      after: "What the plan must have",
+      steps: [
+        "Restate each change in one line, then make the plan or spec match the chosen stops. Do not write any code for it yet.",
+        "For each CUT, remove the dropped behavior everywhere the plan mentions it, and list it under \"Not in this version\" so nobody adds it back by accident.",
+        "For each EXPAND, add only what \"What the plan must have\" describes.",
+        "Give every feature under \"Keep exactly as they are\" the scope written there. Do not add features that are not on this list.",
+        "Stop and ask if a chosen stop drops something the original ask needs, or removes a security or privacy guard, and no \"Risk the reviewer accepted\" line names it.",
+        "Finish with a table of feature, chosen stop and estimated size. Then stop, so the reviewer can confirm before anything is built."
+      ]
+    },
+    built: {
+      now: "Now",
+      how: "It starts at what exists now.",
+      before: "What exists now",
+      after: "What must exist after",
+      steps: [
+        "Restate each change in one line, then make the changes in the order listed.",
+        "For each CUT, delete the code, tests, docs, config and issues that exist only for what the target drops. Leave no flags, stubs, commented-out code or TODOs.",
+        "For each EXPAND, add only what \"What must exist after\" describes, plus the tests that change needs.",
+        "Do not add anything else. Touch the features under \"Keep exactly as they are\" only where these changes force it.",
+        "Stop and ask before removing a security or authorization check that no \"Risk the reviewer accepted\" line names, or if a change would break something the original ask requires.",
+        "Run the project's checks and fix what the changes broke. Do not lower a quality gate.",
+        "Do not commit, push or post anywhere until the reviewer says so.",
+        "Finish with a table of feature, estimated change and actual change, then the check results."
+      ]
+    }
+  }[DATA.stage];
+
+  // Only moved stops are stored, so a rebuilt sheet can change where a feature starts.
+  // No prototype, so a feature id like "constructor" is just a key.
+  var state = { stops: Object.create(null), featureNotes: Object.create(null), notes: "" };
+  var cards = [];
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "text") el.textContent = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) el.appendChild(arguments[i]);
+    return el;
+  }
+  function $(id) { return document.getElementById(id); }
+
+  function load() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY)) || {};
+      DATA.features.forEach(function (f) {
+        var stop = (saved.stops || {})[f.id];
+        if (SCALE[stop - 1]) state.stops[f.id] = stop;
+        var note = (saved.featureNotes || {})[f.id];
+        if (typeof note === "string") state.featureNotes[f.id] = note;
+      });
+      if (typeof saved.notes === "string") state.notes = saved.notes;
+    } catch (e) { /* no storage here, or not ours: start fresh */ }
+  }
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* the copied text still works */ }
+  }
+
+  function target(f) { return state.stops[f.id] || f.now; }
+  function setStop(f, stop) {
+    if (stop === f.now) delete state.stops[f.id]; else state.stops[f.id] = stop;
+  }
+  function unitOf(f) { return f.unit || DATA.unit; }
+  function sizeAt(f, stop) { return f.levels[stop - 1].size; }
+  function fmt(n) { return Number(n.toFixed(1)).toLocaleString("en-US"); }
+  function signed(n) { return (n > 0 ? "+" : n < 0 ? MINUS : "") + fmt(Math.abs(n)); }
+  function change(from, to, unit) {
+    var percent = from === 0 || to === from ? "" : " (" + signed(Math.round((to - from) / from * 100)) + "%)";
+    return signed(to - from) + (unit ? " " + unit : "") + percent;
+  }
+  function stopName(stop) { return SCALE[stop - 1].name + " (" + stop + " of " + SCALE.length + ")"; }
+  function oneLine(text) { return String(text).replace(/\s+/g, " ").trim(); }
+  function relation(f) {
+    var t = target(f);
+    if (t === f.asked) return { tone: "match", text: "Matches the ask" };
+    return t > f.asked ? { tone: "over", text: "Over the ask" } : { tone: "under", text: "Under the ask" };
+  }
+
+  // One row per unit: lines of code and issues filed never add up to anything.
+  function totals() {
+    var rows = [];
+    DATA.features.forEach(function (f) {
+      var unit = unitOf(f);
+      var row = rows.find(function (r) { return r.unit === unit; });
+      if (!row) rows.push(row = { unit: unit, asked: 0, now: 0, target: 0 });
+      row.asked += sizeAt(f, f.asked);
+      row.now += sizeAt(f, f.now);
+      row.target += sizeAt(f, target(f));
+    });
+    return rows;
+  }
+  function totalCells(r) {
+    return [r.unit, fmt(r.asked), fmt(r.now), fmt(r.target), change(r.now, r.target)];
+  }
+  var TOTAL_HEADS = ["Measure", "Asked", STAGE.now, "Chosen", "Change"];
+
+  // A fence longer than any run of backticks in the text, so the text cannot close it.
+  function fenced(text) {
+    var fence = "```";
+    while (text.indexOf(fence) !== -1) fence += "`";
+    return fence + "text\n" + text + "\n" + fence;
+  }
+
+  function noteOf(f) { return oneLine(state.featureNotes[f.id] || ""); }
+
+  function changeBlock(f, i) {
+    var t = target(f);
+    var from = f.levels[f.now - 1];
+    var to = f.levels[t - 1];
+    var lines = [
+      "### " + (i + 1) + ". " + (t < f.now ? "CUT" : "EXPAND") + " " + oneLine(f.name) + ": " + stopName(f.now) + " to " + stopName(t),
+      "",
+      "- Estimated impact: " + signed(to.size - from.size) + " " + unitOf(f) + " (" + fmt(from.size) + " to " + fmt(to.size) + "). " + oneLine(f.basis),
+      "- Origin: " + ORIGIN[f.origin].line + (f.quote ? " The ask says: \"" + oneLine(f.quote) + "\"" : ""),
+      "- Against the ask: the ask lands at " + stopName(f.asked) + ". " + relation(f).text + ".",
+      "- " + STAGE.before + ": " + oneLine(from.scope),
+      "- " + STAGE.after + ": " + oneLine(to.scope)
+    ];
+    if (to.risk) lines.push("- Risk the reviewer accepted: " + oneLine(to.risk));
+    if (f.refs && f.refs.length) lines.push("- Where: " + f.refs.map(oneLine).join(", "));
+    if (noteOf(f)) lines.push("- Reviewer note: " + noteOf(f));
+    return lines.join("\n");
+  }
+  function keepLine(f) {
+    return "- " + oneLine(f.name) + ": " + stopName(f.now) + ". " + oneLine(f.levels[f.now - 1].scope) +
+      (noteOf(f) ? " Reviewer note: " + noteOf(f) : "");
+  }
+  function numbered(items) {
+    return items.map(function (item, i) { return (i + 1) + ". " + item; }).join("\n");
+  }
+
+  function exportText() {
+    var moved = DATA.features.filter(function (f) { return target(f) !== f.now; });
+    var kept = DATA.features.filter(function (f) { return target(f) === f.now; });
+    var table = [TOTAL_HEADS, TOTAL_HEADS.map(function () { return "---"; })].concat(totals().map(totalCells));
+    var parts = [
+      "<!-- scope-slider-choices sheet=" + DATA.id + " -->\n# Resize the scope of: " + oneLine(DATA.title),
+      "The reviewer compared this work with the original ask and chose a size for each feature. This is the complete brief.",
+      "- Source: " + oneLine(DATA.source) + "\n- Work: " + oneLine(DATA.work),
+      "## The original ask\n\n" + fenced(DATA.ask),
+      "## Estimated size\n\nThese are estimates, not targets to hit exactly.\n\n" +
+        table.map(function (row) { return "| " + row.join(" | ") + " |"; }).join("\n"),
+      "## Changes to make",
+      moved.length ? moved.map(changeBlock).join("\n\n") : "None. The reviewer kept every feature at its current size."
+    ];
+    if (kept.length) parts.push("## Keep exactly as they are\n\n" + kept.map(keepLine).join("\n"));
+    if (state.notes.trim()) parts.push("## Reviewer notes\n\n" + fenced(state.notes.trim()));
+    parts.push("## The scale\n\n" + numbered(SCALE.map(function (s) { return s.name + ": " + s.means; })));
+    parts.push("## How to apply this\n\n" + numbered(STAGE.steps));
+    return parts.join("\n\n") + "\n";
+  }
+
+  function refresh() {
+    cards.forEach(function (paint) { paint(); });
+    var moved = DATA.features.filter(function (f) { return target(f) !== f.now; }).length;
+    var rows = totals();
+    $("running").textContent = moved === 0 ? "No changes yet"
+      : moved + (moved === 1 ? " feature" : " features") + " changed: " +
+        rows.map(function (r) { return change(r.now, r.target, r.unit); }).join(" \u00b7 ");
+    $("totals").textContent = "";
+    $("totals").appendChild(h("tr", null));
+    TOTAL_HEADS.forEach(function (text) { $("totals").firstChild.appendChild(h("th", { scope: "col", text: text })); });
+    rows.forEach(function (r) {
+      var tr = h("tr");
+      totalCells(r).forEach(function (text, i) { tr.appendChild(h(i ? "td" : "th", { scope: i ? null : "row", text: text })); });
+      $("totals").appendChild(tr);
+    });
+    $("export").value = exportText();
+  }
+  function changed() { save(); refresh(); }
+
+  function renderFeature(f) {
+    function move(stop) { setStop(f, stop); changed(); }
+    var input = h("input", {
+      type: "range", min: 1, max: SCALE.length, step: 1, "aria-label": "Scope of " + f.name,
+      oninput: function () { move(Number(input.value)); }
+    });
+    var stops = SCALE.map(function (s, i) {
+      var tags = h("span", { class: "tags" },
+        i + 1 === f.asked ? h("span", { class: "chip", "data-tone": "match", text: "Asked" }) : null,
+        i + 1 === f.now ? h("span", { class: "chip", text: STAGE.now }) : null);
+      // The slider already gives keyboard and screen-reader users every stop.
+      return h("button", { class: "stop", type: "button", tabindex: -1, "aria-hidden": "true", onclick: function () { move(i + 1); } },
+        h("span", { class: "name", text: s.name }), h("span", { class: "size", text: "~" + fmt(f.levels[i].size) }), tags);
+    });
+    var stopRow = h("div", { class: "stops" });
+    stops.forEach(function (b) { stopRow.appendChild(b); });
+    var rel = h("span", { class: "chip" });
+    var delta = h("span", { class: "delta" });
+    var scope = h("p");
+    var risk = h("p", { class: "risk" });
+    var note = h("input", {
+      class: "field", type: "text", placeholder: "Note for Claude (optional)", "aria-label": "Note on " + f.name,
+      oninput: function () { state.featureNotes[f.id] = note.value; changed(); }
+    });
+    var card = h("section", { class: "card", "data-feature": f.id },
+      h("div", { class: "head" }, h("h2", { text: f.name }),
+        h("span", { class: "chip", "data-tone": f.origin, text: ORIGIN[f.origin].chip }), rel, delta),
+      f.quote ? h("p", { class: "small muted", text: "The ask says: \u201c" + f.quote + "\u201d" }) : null,
+      h("div", { class: "slider" }, input, stopRow),
+      h("div", { class: "detail" }, scope, risk,
+        h("p", { class: "small muted", text: "Size in " + unitOf(f) + ". " + f.basis }),
+        f.refs && f.refs.length ? h("p", { class: "small muted refs", text: f.refs.join(" \u00b7 ") }) : null),
+      note);
+    cards.push(function () {
+      var t = target(f);
+      var level = f.levels[t - 1];
+      var start = sizeAt(f, f.now);
+      input.value = t;
+      input.setAttribute("aria-valuetext", SCALE[t - 1].name + ", about " + fmt(level.size) + " " + unitOf(f));
+      stops.forEach(function (b, i) { b.classList.toggle("on", i + 1 === t); });
+      card.classList.toggle("moved", t !== f.now);
+      rel.dataset.tone = relation(f).tone;
+      rel.textContent = relation(f).text;
+      delta.dataset.dir = level.size < start ? "down" : level.size > start ? "up" : "";
+      delta.textContent = t === f.now ? "No change" : change(start, level.size, unitOf(f));
+      scope.textContent = SCALE[t - 1].name + ": " + level.scope;
+      risk.textContent = level.risk ? "Risk at this size: " + level.risk : "";
+      risk.hidden = !level.risk;
+      if (note.value !== (state.featureNotes[f.id] || "")) note.value = state.featureNotes[f.id] || "";
+    });
+    return card;
+  }
+
+  function flash(text) { $("toast").textContent = text; }
+  function selectAndCopy() {
+    $("export").focus();
+    $("export").select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { /* not available here */ }
+    flash(ok ? "Copied. Paste it into your Claude session."
+      : "Copying was blocked. The text is selected: press Ctrl+C or \u2318C.");
+  }
+  function copy() {
+    // A sandboxed frame has an opaque origin, where the async clipboard is always
+    // refused, so copy inside the click itself while it still counts as a gesture.
+    var sandboxed = window.self !== window.top && window.origin === "null";
+    if (sandboxed || !navigator.clipboard) { selectAndCopy(); return; }
+    navigator.clipboard.writeText($("export").value).then(
+      function () { flash("Copied. Paste it into your Claude session."); }, selectAndCopy);
+  }
+
+  $("bar-title").textContent = DATA.title;
+  $("title").textContent = DATA.title;
+  $("source").textContent = "Source: " + DATA.source + " \u00b7 Work: " + DATA.work;
+  $("summary").textContent = DATA.summary || "";
+  $("summary").hidden = !DATA.summary;
+  $("how").textContent = "Each slider runs from Skeletal to Bloated. " + STAGE.how +
+    " Move each feature to the size you want, then press Copy for Claude and paste the result into your Claude session.";
+  $("ask").textContent = DATA.ask;
+  SCALE.forEach(function (s) {
+    $("scale").appendChild(h("li", null, h("b", { text: s.name }), h("span", { class: "small muted", text: s.means })));
+  });
+  (DATA.unsure || []).forEach(function (text) { $("unsure-list").appendChild(h("li", { text: text })); });
+  $("unsure").hidden = !(DATA.unsure && DATA.unsure.length);
+  $("reset").textContent = "Set all back to " + STAGE.now.toLowerCase();
+
+  load();
+  DATA.features.forEach(function (f) { $("features").appendChild(renderFeature(f)); });
+  $("notes").value = state.notes;
+  $("notes").addEventListener("input", function () { state.notes = $("notes").value; changed(); });
+  $("snap").addEventListener("click", function () {
+    DATA.features.forEach(function (f) { setStop(f, f.asked); });
+    changed();
+  });
+  $("reset").addEventListener("click", function () { state.stops = Object.create(null); changed(); });
+  $("copy-top").addEventListener("click", copy);
+  $("copy-bottom").addEventListener("click", copy);
+  refresh();
+})();
+</script>

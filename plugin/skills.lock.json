@@ -1,5 +1,49 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "31b8c3c268406a826d53cc737a0c9df9d65390ba",
-  "skills": {}
+  "commit": "4c7e9d87c54fc9aa1c351ab8ee812d569c0d9f81",
+  "skills": {
+    "architectural-decisions": {
+      "SKILL.md": "33b0e4bc9903972fe5f4609053e5911e309504752cab220b25383cd6b8a97867",
+      "references/examples.md": "513b3b0885a36b6d048777c05194b54eee81bf28c7f2f201eb8625f469a7a6e9"
+    },
+    "comprehensive-pr-review": {
+      "SKILL.md": "08519eb7e3769f4d1e000f381c7b4b8861f9f6e31d363e4d32915f77002aaf4f"
+    },
+    "decide": {
+      "SKILL.md": "87f7d34ed520072c8f670cbf9f94e6638c9f228b695dfa663e581a8f0742042e",
+      "assets/template.html": "c678dd0478b14949c6a5ec06efbe2f3af81552d4f0a73bdb4e961ef792ee3ed1",
+      "references/schema.md": "e26405c1d96e8d9bdfe832bb10368661f0202f1b376d91e6cd9e48c08e5659e4",
+      "scripts/build.py": "01a210b37fb064ff8cf2961675d8cedbb9e4bc61de4592ebe1c844b98958af36"
+    },
+    "file-naming-conventions": {
+      "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
+    },
+    "max-quality-no-shortcuts": {
+      "SKILL.md": "4e57fa6c1e923a6a6e6bd0e8f868719be0b284a94e7adae82defda0c2f1e3c68",
+      "references/fix-examples.md": "3e4bfccd73fe13630a9a8d360e98f078b4ae513752c2181ddc25069f3fa6cbb3"
+    },
+    "prompt-engineering": {
+      "SKILL.md": "78ac5e5dbd2d6993fed9ef18aa251d8a3ac85f855b3c321bb7e246e60758131c"
+    },
+    "scope-slider": {
+      "SKILL.md": "ff7cd04e49da162ffe18ce968a2e32578a4bd3aa5126e9783379236cd52a7e13",
+      "assets/template.html": "113c63cc8bd8f68352dcfba10adf7e0fa52e9f5fe7ab99ad72d42748bdde0e14",
+      "references/example-sheet.json": "c09f5bd0840c24f02da92be7a246f89b10bd8f73b79645c42619377807927650",
+      "references/schema.md": "19dd264c513fca63b788523f2063c9c636f0cca6602ebb291fbfbd67ca7f314f",
+      "scripts/build.py": "7c2ace5abe350c77bced66937aab10ec1c968c4ade69a7b567bad404c24145d8"
+    },
+    "security": {
+      "SKILL.md": "5bc6502922ecf73de15795880459d8900d7486ec8b0daf51d01674e7e6c22a90",
+      "references/examples.md": "a4c64961d652d63b364e792d822c1a6d4716adb893f134f745e29b4c9e4dc420",
+      "references/patterns-by-language.md": "7052e83c03b12d741db4d1e9d05c4ea61b606b22c6ad9c354cc4b3629cf69b0b"
+    },
+    "testing": {
+      "SKILL.md": "0fa1e4a1c2e9dd4480ceedaa4433b9d82257a7974c6b95698301f32fcc7de5c4",
+      "references/examples.md": "479241a9c2dce278f833c3eefb47b4fd1fdc82e4f67245920cfb80b98c262eec",
+      "references/patterns-by-language.md": "fc9129189e7c9d6c78075945ef652a6affc57dd3df96aa11b15c8d335e3e25d4"
+    },
+    "tracer-code": {
+      "SKILL.md": "974edc33a7a49225d990c483c494063bd16ff1f467b7aed790056503fa608184"
+    }
+  }
 }
