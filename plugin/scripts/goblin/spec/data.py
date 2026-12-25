@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from goblin.decide.sheet import ID
-from goblin.scope.from_code import Today, build_today, check_not_there, check_today
+from goblin.scope.from_code import Today, build_today, check_smallest, check_today
 from goblin.scope.words import names_only_technology
 from goblin.spec.facts import Fact, build_fact, check_facts
 from goblin.spec.gaps import Gaps, build_gaps, check_gaps
@@ -181,7 +181,7 @@ def _check_spec(held: Any) -> Iterator[str]:
         for each, n in _twice(features, "name")
     )
     yield from check_needed(features)
-    yield from check_not_there(features)
+    yield from check_smallest(features)
 
 
 def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:

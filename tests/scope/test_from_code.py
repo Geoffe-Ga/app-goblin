@@ -104,7 +104,7 @@ def test_the_plan_tells_what_is_there_from_what_is_new(
     plan, _, after = page(club, "SPEC.md").partition("\n\n## What leaves the app\n\n")
     leaving, _, cuts = after.partition("\n\n## Not in this version\n\n")
     assert "about 12 pieces of work in all." in plan
-    assert "About 6 pieces of work of that is still to build." in plan
+    assert "so what's left to build is about 6 pieces of work." in plan
     assert (
         "- Anyone sees each class and how many places it has. *(in the app today)*\n"
         "- A class shows how many places are left.\n"
@@ -125,6 +125,10 @@ def test_an_untouched_size_is_no_choice_there_either(
 
     assert "| Payments | Lean, as it is today | 2 |" in page(club, "SCOPE.md")
     assert "Where it says as it is today, " in page(club, "SCOPE.md")
+    assert "so what's left to build is about 6 pieces of work." in page(
+        club, "SCOPE.md"
+    )
+    assert "## What leaves the app\n\n" in page(club, "SCOPE.md")
     assert capsys.readouterr().out.endswith(
         "Saved in SCOPE.md and SPEC.md. The plan is about 12 pieces of work, and "
         "the full spec was about 42.\n"
@@ -150,6 +154,32 @@ def test_a_plan_that_keeps_everything_has_nothing_leaving(
     assert change(club, "cancel", "Solid") == 0
     assert "What leaves the app" not in page(club, "SPEC.md")
     assert "it would go" not in capsys.readouterr().out
+
+
+def test_a_size_below_the_ask_is_named_first(
+    club: Path, choices: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Starting from today, a slider that nobody touched can fall short of the ask."""
+    apply(club, choices)
+    assert "falls short" not in page(club, "SCOPE.md")
+
+    assert change(club, "classes", "Skeletal") == 0
+    line = "- The class list: Skeletal, and the ask needs Lean\n"
+    assert f"## What falls short of what you asked for\n\n{line}" in page(
+        club, "SCOPE.md"
+    )
+    said = capsys.readouterr().out
+    assert f"Say so first when you ask for the yes:\n{line}" in said
+
+
+def test_what_is_there_and_nobody_asked_for_says_so(club: Path) -> None:
+    """App Goblin didn't add it, so the page doesn't say it did."""
+    today = {"size": "Lean", "seen_in": ["server/main.py"]}
+    assert edit(club, lambda each: each["waiting"].update(today=today)) == 0
+
+    text = page(club, "SPEC.md")
+    assert "It's in the app already, and nobody asked for it. Its ID" in text
+    assert "Added while planning." not in text
 
 
 def test_a_feature_that_goes_is_not_called_unbuilt(club: Path, choices: str) -> None:
@@ -206,6 +236,10 @@ def test_the_code_can_be_in_another_folder(club: Path) -> None:
         (
             lambda each: each["classes"].pop("today"),
             "classes isn't in the app today, so its Skeletal has to be nothing",
+        ),
+        (
+            lambda each: each["cancel"]["today"].update(size="Skeletal"),
+            "cancel is in the app today at Skeletal, and that holds nothing.",
         ),
     ],
 )

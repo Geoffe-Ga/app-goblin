@@ -21,6 +21,7 @@ from goblin.scope.pages import (
     list_leaving,
     list_notes,
     list_risks,
+    list_short,
     list_untouched,
     save_plan,
     say_start,
@@ -82,8 +83,10 @@ def report(scope: Scope, rest: tuple[str, ...] = ()) -> str:
         "when you ask for the yes:": list_untouched(scope),
         "The app does this today, and it would go. Name each one when you ask for the "
         "yes:": list_leaving(scope),
-        "These cuts break something they keep. Ask which way out they want, and set it "
-        "with the change command:": list_breaks(scope),
+        "These sizes are smaller than what they asked for. Say so first when you ask "
+        "for the yes:": list_short(scope),
+        "These sizes break something they keep. Ask which way out they want, and set "
+        "it with the change command:": list_breaks(scope),
         "Tell them what these sizes leave open:": list_risks(scope),
         "They wrote this beside the sizes. Where it asks for something else, change "
         "spec.json and make the slider again:": [

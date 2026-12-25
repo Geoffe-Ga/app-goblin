@@ -36,6 +36,7 @@ ORIGIN_WORDS = {
     "needed": "Needed for it to work.",
     "added": "Added while planning.",
 }
+THERE_UNASKED = "It's in the app already, and nobody asked for it."
 NOTHING = "Not in the app."
 NOTHING_READ = "Nothing. Treat what this says about other services as a guess."
 
@@ -121,6 +122,8 @@ def is_as_made(text: str) -> bool:
 def say_origin(feature: Feature) -> str:
     """Say where a feature came from, and which size was asked for."""
     origin = ORIGIN_WORDS[feature.origin].format(plain(feature.quote))
+    if feature.origin == "added" and feature.today:
+        origin = THERE_UNASKED
     if feature.origin != "added":
         origin += f" {feature.asks_for} is enough for that."
     return f"{origin} Its ID is `{feature.id}`.{_say_what_it_carries(feature)}"

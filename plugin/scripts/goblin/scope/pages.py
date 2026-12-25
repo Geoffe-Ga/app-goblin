@@ -15,6 +15,7 @@ from goblin.spec.page import (
     say_origin,
     write_findings,
 )
+from goblin.spec.stops import STOPS
 
 SCRIPT = "scope.py"
 PLAN_INTRO = """\
@@ -27,8 +28,8 @@ Nothing outside this page gets built.
 It builds on [the idea](IDEA.md), [the decisions](DECISIONS.md) and \
 [the scope](SCOPE.md)."""
 BUILT_INTRO = """\
-The app is there already. About {work} of that is still to build. What it does \
-today is marked."""
+The app is there already, so what's left to build is about {work}. What it does \
+today is marked in the spec."""
 LEAVING_INTRO = (
     "The app does this today, and the sizes you chose leave it out. People may be "
     "using it, so each one goes only after your yes to that change."
@@ -70,9 +71,7 @@ def write_plan(scope: Scope) -> str:
         f"# {plain(scope.spec.title)}: the spec",
         PLAN_INTRO.format(work=count(scope.issues), summary=plain(scope.spec.summary)),
     ]
-    if scope.spec.is_in_code:
-        work = count(sum(choice.to_build for choice in scope.choices))
-        parts.append(BUILT_INTRO.format(work=work))
+    parts += _say_what_is_built(scope)
     parts += write_findings(scope.spec)
     for choice in scope.choices:
         if _is_in(choice):
@@ -100,8 +99,13 @@ def write_scope(scope: Scope) -> str:
     ]
     if list_untouched(scope):
         parts.append(START_INTRO.format(start=start))
+    parts += _say_what_is_built(scope)
+    if short := list_short(scope):
+        parts += ["## What falls short of what you asked for", _bullets(short)]
+    if leaving := list_leaving(scope):
+        parts += ["## What leaves the app", LEAVING_INTRO, _bullets(leaving)]
     if breaks := list_breaks(scope):
-        parts += ["## What these cuts break", _bullets(breaks)]
+        parts += ["## What these sizes break", _bullets(breaks)]
     if risks := list_risks(scope):
         parts += ["## What these sizes leave open", _bullets(risks)]
     quoted = [f"> {plain(line)}".rstrip() for line in scope.note.splitlines()]
@@ -122,6 +126,16 @@ def list_leaving(scope: Scope) -> list[str]:
         for choice in scope.choices
         for size in choice.leaving
         for line in size.adds
+    ]
+
+
+def list_short(scope: Scope) -> list[str]:
+    """Name each size that's smaller than what they asked for, or than it needs."""
+    return [
+        f"{choice.feature.name}: {choice.stop}, and the ask needs "
+        f"{choice.feature.asks_for}"
+        for choice in scope.choices
+        if STOPS.index(choice.stop) < STOPS.index(choice.feature.asks_for)
     ]
 
 
@@ -151,6 +165,13 @@ def list_risks(scope: Scope) -> list[str]:
 def list_notes(scope: Scope) -> list[str]:
     """Return the notes beside the sliders, each with its feature."""
     return [f"{each.feature.name}: {each.note}" for each in scope.choices if each.note]
+
+
+def _say_what_is_built(scope: Scope) -> Iterator[str]:
+    """Say how much is still to build, when the app is there already."""
+    if scope.spec.is_in_code:
+        work = count(sum(choice.to_build for choice in scope.choices))
+        yield BUILT_INTRO.format(work=work)
 
 
 def _say_size(choice: Choice, start: str) -> str:

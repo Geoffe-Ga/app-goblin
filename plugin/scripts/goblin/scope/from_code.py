@@ -43,18 +43,28 @@ def check_today(held: Any, where: str) -> Iterator[str]:
         yield f'{spot} needs "seen_in", the files that show it.'
 
 
-def check_not_there(features: list[Any]) -> Iterator[str]:
-    """Say which features are missing from an app, and can't start at nothing."""
+def check_smallest(features: list[Any]) -> Iterator[str]:
+    """Say where a feature's smallest size doesn't fit an app that's there.
+
+    That size is nothing for a feature the app hasn't got, and something for one that
+    the app has at that size.
+    """
     if not any(part_of(each, "today") for each in features):
         return
     for feature in features:
         sizes = part_of(feature, "sizes")
-        if part_of(feature, "today") or not isinstance(sizes, list) or not sizes:
+        if not isinstance(sizes, list) or not sizes:
             continue
-        if part_of(sizes[0], "adds"):
+        today, adds = part_of(feature, "today"), part_of(sizes[0], "adds")
+        if adds and not today:
             yield (
                 f"{part_of(feature, 'id')} isn't in the app today, so its {STOPS[0]} "
                 'has to be nothing: an empty "adds".'
+            )
+        if not adds and part_of(today, "size") == STOPS[0]:
+            yield (
+                f"{part_of(feature, 'id')} is in the app today at {STOPS[0]}, and that "
+                'holds nothing. Say what it holds, or leave out "today".'
             )
 
 

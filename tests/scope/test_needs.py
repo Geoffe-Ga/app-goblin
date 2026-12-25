@@ -38,10 +38,10 @@ def test_a_cut_that_breaks_something_kept_is_said_twice(
     said = capsys.readouterr().out
     assert "The plan is about 11 pieces of work, " in said
     assert (
-        "These cuts break something they keep. Ask which way out they want, and set "
+        "These sizes break something they keep. Ask which way out they want, and set "
         f"it with the change command:\n- {BROKEN}\n"
     ) in said
-    assert f"## What these cuts break\n\n- {BROKEN}\n\n" in page(scoped, "SCOPE.md")
+    assert f"## What these sizes break\n\n- {BROKEN}\n\n" in page(scoped, "SCOPE.md")
 
 
 @pytest.mark.parametrize(
@@ -106,7 +106,7 @@ def test_a_brief_that_carries_the_pages_warning_reads_the_same(
     assert apply(app, text) == 0
     said = capsys.readouterr().out
     assert "isn't saved anywhere" not in said
-    assert "These cuts break" not in said
+    assert "These sizes break" not in said
 
 
 @pytest.mark.parametrize(

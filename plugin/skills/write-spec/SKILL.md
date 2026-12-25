@@ -46,11 +46,17 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 - Each size says what it **adds** to the one before, as something a person could see or do. "Add a phone number" works. "Better forms" doesn't, and neither does "Redis and a job queue": the script refuses a size that only names technology. How it's built comes later, in the issues.
 - What a decision settled holds at every size. If they chose sign-in by email, no size drops it.
 - "Done means" is what someone could check when it's built. The smallest size that adds anything needs a line, because it may be the one they pick.
-- Count in issues, each about one small pull request. The number is the total up to that size. It's a guess, so say so when you show it.
+- Count in pieces of work, each about one small pull request. The data calls that number `issues`. The number is the total up to that size. It's a guess, so say so when you show it.
 - Add a **risk** where a small size leaves out something that protects people or their data.
 - Say what it **needs** from another feature, like merging by itself needs a review. A cut that breaks that then brings up a warning.
 
-**If the app is there already,** read its code and say for each feature which size it has `today`, and in which files you saw it. Go by what the code does, not by its README or its button labels: a size counts only when all of it works. A feature the app hasn't got has no `today`, and its Skeletal size adds nothing. The script looks the files up.
+**If the app is there already,** read its code and say for each feature which size it has `today`, and in which files you saw it. The `slider` command looks those files up.
+
+- Go by what the code does, not by its README or its button labels. A size counts when all of it works, so half a feature is the size before. What works on the server and has no button yet counts too, and the button goes into a bigger size.
+- List what's in the app that nobody asked for too, as `added`. Leave its Skeletal empty and put what's there at Lean, so they can take it out.
+- A feature the app hasn't got has no `today`, and its Skeletal is empty.
+- The app may do less than they settled on, like showing everyone's phone number. Size it as it is, and say in the `risk` what that breaks.
+- Count the work for the whole size, built or not. The plan says how much is left.
 
 Then pick the size you'd build, and say why in a sentence. The slider shows it beside the size they asked for, and they decide.
 
