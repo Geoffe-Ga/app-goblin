@@ -29,8 +29,8 @@ Say the step in a sentence, with why it's needed. Then:
 | Step | Whose it is | What to do |
 |---|---|---|
 | `Claude plan` | Theirs | Building needs Claude Pro or a higher plan. They choose it and pay for it. |
-| `GitHub account` | Theirs | They make the account, then connect it to Claude at https://claude.ai/connect-github. |
-| `Claude GitHub App` | Theirs | They install it at the address in the answer. It lets you work in the repos they pick, and no others. |
+| `GitHub account` | Theirs | They make the account, then connect it to Claude. Use the first two sections of [the GitHub steps](references/github.md). |
+| `Claude GitHub App` | Theirs | They install it and choose the repos. Use the section on the app in [the GitHub steps](references/github.md). |
 | `Repo` | Yours, after a yes | See "Ask before you make the repo" below. |
 | `First pull request` | You open it, they merge it | Go by `next`. |
 | `Review token` | Shared | Use the `connect-reviewer` skill. |
