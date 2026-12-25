@@ -9,6 +9,7 @@ import httpx2
 import pytest
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from pydantic import ValidationError
 from starlette.requests import Request
 from starlette.testclient import TestClient
 
@@ -49,6 +50,20 @@ def test_lists_two_read_only_tools() -> None:
         assert tool.annotations.read_only_hint is True
         assert tool.annotations.destructive_hint is False
         assert tool.annotations.open_world_hint is False
+
+
+def test_make_tool_still_reaches_the_library() -> None:
+    """If only this fails after an mcp update, make_tool is the thing to fix.
+
+    It replaces the library's own model of the arguments, and edits the schema
+    that the library publishes.
+    """
+    tool = server.make_tool(server.current_version, "Current version")
+
+    assert tool.parameters["additionalProperties"] is False
+    assert tool.fn_metadata.validate_arguments({}) == {}
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        tool.fn_metadata.validate_arguments({"unknown": 1})
 
 
 def test_answers_the_package_version() -> None:
@@ -163,6 +178,13 @@ def test_lets_the_caller_back_in_a_minute_later() -> None:
 
     assert early["isError"] is True
     assert on_time["isError"] is False
+
+
+def test_a_missing_header_falls_back_to_the_connection() -> None:
+    """Behind an edge that forgot the header, callers still count apart."""
+    request = Request({"type": "http", "headers": [], "client": ("192.0.2.7", 1)})
+
+    assert server.caller_of(request, behind_edge=True) == "192.0.2.7"
 
 
 def test_callers_without_an_address_share_one_count() -> None:
