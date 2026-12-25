@@ -14,14 +14,7 @@ UNIT_MEANS = (
 )
 # The slider opens on this many features, in the order of the spec.
 MATTER_MOST = 5
-
-
-def _words(text: str) -> frozenset[str]:
-    """Return each word in a list that people can read."""
-    return frozenset(text.split())
-
-
-TECHNOLOGY = _words("""
+_TECHNOLOGY = """
     ajax ansible api apis async auth authentication aws azure backend cd cdn celery
     ci cloudflare cors crud csrf css database databases db deployment deployments
     django docker dynamodb elasticsearch endpoint endpoints fastapi frontend gcp git
@@ -31,10 +24,10 @@ TECHNOLOGY = _words("""
     redis redux s3 schema schemas sdk serializer serializers server serverless
     servers smtp sql sqlite ssl ssr svelte tailwind terraform tls typescript vue
     webhook webhooks websocket websockets xml yaml
-    """)
+"""
 # These belong to other lives too: a table for two, a job board, a bus route. They only
 # count beside a word that's surely technology.
-EITHER = _words("""
+_EITHER = """
     bucket cache caching cloud component components config configuration container
     containers controller cron environment express flask framework handler handlers
     hook hooks index indexes infrastructure integration job jobs lambda layer
@@ -42,9 +35,9 @@ EITHER = _words("""
     protocol queue queues railway replica replicas repository rest retries route
     router routes rust service services session sessions socket sockets stack state
     swift table tables token tokens worker workers
-    """)
+"""
 # Words that say nothing about a person either way.
-FILLER = _words("""
+_FILLER = """
     a add added adding adds advanced all an and as at available based basic better
     build built by complete configure configured connect connected create custom
     different each every extra fast for from full implement implemented improved in
@@ -52,7 +45,10 @@ FILLER = _words("""
     multiple new of on one or other over own plain proper robust scalable secure
     separate set setup several simple single small some standard support supported
     that the three to two up use used uses using via with
-    """)
+"""
+TECHNOLOGY, EITHER, FILLER = (
+    frozenset(text.split()) for text in (_TECHNOLOGY, _EITHER, _FILLER)
+)
 WORD = re.compile(r"[a-z0-9]+(?:\.[a-z]+)*")
 
 
