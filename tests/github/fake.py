@@ -95,3 +95,16 @@ def running() -> Iterator[FakeGitHub]:
         finally:
             server.shutdown()
             thread.join()
+
+
+def set_pages(
+    fake: FakeGitHub, path: str, items: list[Any], query: str = "", links: bool = True
+) -> None:
+    """Answer with a long list the way GitHub does: in pages, then an empty one."""
+    size = 100
+    pages = [items[start : start + size] for start in range(0, len(items), size)]
+    for number, page in enumerate([*pages, []], start=1):
+        more = links and number < len(pages)
+        headers = {"Link": f'<{fake.url}/next>; rel="next"'} if more else {}
+        address = f"{path}?{query}per_page={size}&page={number}"
+        fake.on("GET", address, Answer(body=page, headers=headers))
