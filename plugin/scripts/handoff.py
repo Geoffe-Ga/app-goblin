@@ -84,7 +84,7 @@ def run_read(options: argparse.Namespace, api: str) -> str:
     if text is None:
         return f"{NO_NOTE}\n"
     checked = compare(client, options.repo, text) if client else [UNCHECKED]
-    facts = "\n".join(f"- {line}" for line in [*checked, ONLY_CLAIMS])
+    facts = "\n".join(f"- {line}" for line in (*checked, ONLY_CLAIMS))
     return f"{quote(text, place).text}\n\nWhere they differ, GitHub counts:\n{facts}\n"
 
 
