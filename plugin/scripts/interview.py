@@ -5,6 +5,7 @@
     yes       store which message agreed to them, and open the next step
     advice    say whether real people's data may go in, before the app goes live
     document  show what a document says, and prove which line an answer is from
+    voice     tidy a transcript, and name what may have been heard wrong
 
 Their words are only ever added to, and new ones make an earlier yes void. They
 come from a file and not from the command line, so no shell can change them. The
@@ -36,6 +37,7 @@ from goblin.interview.documents import (
     read_document,
     show,
 )
+from goblin.interview.voice import VoiceError, listen, write_out
 from goblin.state.look import ANSWERS, PLANNING_FOLDER, SENSITIVE, WAITS
 
 TITLE = b"# The idea\n"
@@ -94,6 +96,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="where you read it. Only the person's own message in chat counts.",
     )
     add_document_command(commands)
+    voice = commands.add_parser("voice", help="tidy what they said out loud")
+    voice.add_argument(
+        "--file", type=Path, required=True, help="the transcript, as it came"
+    )
     return parser
 
 
@@ -300,12 +306,20 @@ def use_a_document(options: argparse.Namespace) -> str:
     return describe(document, check_found(document, read_json(options.found)))
 
 
+def use_a_transcript(options: argparse.Namespace) -> str:
+    """Tidy what they said, and leave the transcript as it is."""
+    return write_out(
+        listen(options.file.read_bytes().decode("utf-8-sig", errors="replace"))
+    )
+
+
 COMMANDS = {
     "idea": add_words,
     "playback": play_answers_back,
     "yes": store_the_yes,
     "advice": ask_for_advice,
     "document": use_a_document,
+    "voice": use_a_transcript,
 }
 
 
@@ -314,7 +328,14 @@ def main(argv: list[str] | None = None) -> int:
     options = build_parser().parse_args(argv)
     try:
         print(COMMANDS[options.command](options))
-    except (IdeaError, AnswersError, ApprovalError, DocumentError, OSError) as error:
+    except (
+        IdeaError,
+        AnswersError,
+        ApprovalError,
+        DocumentError,
+        VoiceError,
+        OSError,
+    ) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
