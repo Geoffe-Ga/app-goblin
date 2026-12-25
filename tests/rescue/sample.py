@@ -18,6 +18,8 @@ from http.server import HTTPServer
 from pathlib import Path
 from typing import Any
 
+import rescue_backup
+
 HOME = Path(__file__).parent / "sample_app"
 ANSWERS: dict[str, Any] = json.loads((HOME / "answers.json").read_text("utf-8"))
 REPO = "https://github.com/kiln-club-example/kiln-club.git"
@@ -131,6 +133,21 @@ def write_plan(**parts: Any) -> str:
         ],
     }
     return json.dumps(plan | parts)
+
+
+def back_up(app: Path, waiting: Path) -> Path:
+    """Make a whole backup of the sample app."""
+    waiting.mkdir()
+    data = []
+    for table in ANSWERS["parts"]["tables"]:
+        path = waiting / f"{table}.csv"
+        path.write_text("id\n1\n", encoding="utf-8")
+        data += ["--data", str(path)]
+    target = waiting / "kiln.zip"
+    assert not rescue_backup.main(
+        ["make", "--app", str(app), *data, "--to", str(target)]
+    )
+    return target
 
 
 @contextmanager

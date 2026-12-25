@@ -1,0 +1,33 @@
+name: "__NAME__"
+
+# App Goblin added this next to whatever checks the app had. It runs on every
+# change, and says no when the app stops doing what it did before.
+"on":
+  push:
+    branches: ["__MAIN_BRANCH__"]
+  pull_request:
+
+# A newer push to the same pull request replaces the run in progress.
+concurrency:
+  group: "__FILE__-${{ github.event.pull_request.number || github.sha }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  behavior:
+    name: "__NAME__"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "__PYTHON__"
+      - run: "__INSTALL__"
+      - name: Check that the app does what it did
+        run: "python3 tests/behavior/check_behavior.py"
+      - run: "__RUN__"

@@ -480,3 +480,18 @@ def test_nothing_is_written_outside_the_app(small: Path, tmp_path: Path) -> None
         record(small, small_plan({"a member": "GET /me"}))
 
     assert not list(outside.iterdir())
+
+
+@pytest.mark.parametrize("name", ["behavior.json", "check_behavior.py"])
+def test_a_link_to_a_missing_file_is_refused(
+    small: Path, tmp_path: Path, name: str
+) -> None:
+    """Writing to it would make that file, wherever it is."""
+    folder = small / "tests" / "behavior"
+    folder.mkdir(parents=True)
+    (folder / name).symlink_to(tmp_path / "outside")
+
+    with pytest.raises(BehaviorError, match=f"tests/behavior/{name} is there already"):
+        record(small, small_plan({"a member": "GET /me"}))
+
+    assert not (tmp_path / "outside").exists()
