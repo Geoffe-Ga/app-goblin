@@ -40,7 +40,11 @@ def set_alerts(fake: FakeGitHub, alerts: list[dict[str, Any]]) -> None:
 def reports(fake: FakeGitHub) -> list[dict[str, Any]]:
     """Unpack what was sent to code scanning."""
     sent = [body for _, path, body in fake.changes() if path == REPORTS]
-    return [json.loads(gzip.decompress(base64.b64decode(b["sarif"]))) for b in sent]
+    found = [json.loads(gzip.decompress(base64.b64decode(b["sarif"]))) for b in sent]
+    for report in found:
+        # The first part is always there and never has anything in it.
+        assert report["runs"].pop(0)["results"] == []
+    return found
 
 
 def alert(run: dict[str, Any], **changes: Any) -> dict[str, Any]:
@@ -84,14 +88,12 @@ def test_nothing_public_gives_a_hole_away(
 ) -> None:
     """There's no issue, title or label, and the log reads like a quiet week's."""
     quiet = file(name, scan(), capsys)
-    assert not fake.changes()
-
     made_up = str(FLAW["code"]).replace("sum", "max")
     assert file(name, scan(finding | {"code": made_up}), capsys) == quiet
-    assert not fake.changes()
-
     assert file(name, scan(finding), capsys) == quiet
-    assert [path for _, path, _ in fake.changes()] == [REPORTS]
+
+    assert [path for _, path, _ in fake.changes()] == [REPORTS] * 3
+    assert [len(report["runs"]) for report in reports(fake)] == [0, 0, 1]
 
 
 def test_the_owner_gets_the_whole_story(
@@ -152,7 +154,7 @@ def test_the_owner_is_told_once(
 
     file("security", scan(HOLE), capsys)
 
-    assert len(reports(fake)) == 1
+    assert [len(report["runs"]) for report in reports(fake)] == [1, 0]
 
 
 def test_only_the_three_worst_are_told(
@@ -227,20 +229,58 @@ def test_a_missing_private_place_shows_in_every_week(
 
 
 @pytest.mark.parametrize("method, path", [("POST", REPORTS), ("GET", f"{REPORTS}/r1")])
-def test_a_refusal_never_repeats_what_was_sent(
+def test_a_failed_save_looks_the_same_with_and_without_a_hole(
     fake: FakeGitHub,
     scan: Scan,
     capsys: pytest.CaptureFixture[str],
     method: str,
     path: str,
 ) -> None:
-    """GitHub's reason can quote the report, and the log is public."""
+    """GitHub's reason can quote the report, so that stays out too."""
     fake.on(method, path, Answer(400, {"message": "Bad: open any cart"}))
+    weeks: list[list[dict[str, Any]]] = [[], [HOLE]]
+    said = []
 
-    log = str(scan(HOLE))
-    assert scan_intake.main(["file", "--scan", "security", log]) == 1
+    for week in weeks:
+        log = str(scan(*week))
+        assert scan_intake.main(["file", "--scan", "security", log]) == 1
+        said.append(capsys.readouterr())
+
+    assert said[0] == said[1]
+    assert said[0].err == f"{private.UNAVAILABLE}\n"
+
+
+def test_a_plain_bug_is_filed_without_a_private_place(
+    fake: FakeGitHub, scan: Scan, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The run still turns red, because a hole would have nowhere to go."""
+    off = Answer(403, {"message": "Code scanning is off"})
+    fake.on("GET", f"{ALERTS}?tool_name=App+Goblin&per_page=100&page=1", off)
+
+    assert scan_intake.main(["known", "--scan", "bugs", "known.json"]) == 0
+    assert scan_intake.main(["known", "--scan", "security", "known.json"]) == 1
+    capsys.readouterr()
+    plain = FLAW | {"code": "def average(prices):"}
+    assert scan_intake.main(["file", "--scan", "bugs", str(scan(plain, HOLE))]) == 1
+
+    said = capsys.readouterr()
+    assert said.out.startswith("Filed #12.")
+    assert said.err == f"{private.UNAVAILABLE}\n"
+
+
+def test_nothing_is_told_from_another_branch(
+    fake: FakeGitHub,
+    scan: Scan,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pull request from that branch could show the alert to everyone."""
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/feature")
+
+    assert scan_intake.main(["file", "--scan", "security", str(scan(HOLE))]) == 1
 
     assert capsys.readouterr().err == f"{private.UNAVAILABLE}\n"
+    assert not reports(fake)
 
 
 @pytest.mark.parametrize("status, waits", [("pending", 10), ("failed", 0)])
