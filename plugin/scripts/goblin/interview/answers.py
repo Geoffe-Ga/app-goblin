@@ -11,6 +11,7 @@ import re
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
+from goblin.interview.sources import Source, mark, read_sources
 from goblin.state.look import ANSWERS, WAITING, WAITS
 
 ANSWERED = "## Interview answers"
@@ -30,6 +31,8 @@ DROPPED = "Dropped."
 
 NOT_A_LIST = "The answers have to be a list."
 FIELDS = "Give each answer a topic, a text and a guess, and nothing else."
+NO_SOURCE = "Say where the answer came from, in sources, or mark it as a guess."
+GUESSED = "A guess has no sources. If they said it, it isn't a guess."
 NOT_WORDS = "A topic and its text have to be words."
 NAME = "Give each topic a name, with no * or colon in it."
 HOW_FAR = f"Say how far the advice on {SENSITIVE} is: {', '.join(ADVICE)}."
@@ -57,6 +60,7 @@ class Answer(NamedTuple):
     topic: str
     text: str
     guess: bool
+    sources: tuple[Source, ...] = ()
 
 
 def read_answers(given: Any) -> list[Answer]:
@@ -64,6 +68,7 @@ def read_answers(given: Any) -> list[Answer]:
 
     Raises:
         AnswersError: One is damaged or said twice, or a topic is missing.
+        SourceError: It's damaged where it says what the answer rests on.
     """
     if not isinstance(given, list):
         raise AnswersError(NOT_A_LIST)
@@ -122,7 +127,11 @@ def _read_answer(given: Any) -> Answer:
         raise AnswersError(f"Say whether {topic} is a guess: true or false.")
     if topic == SENSITIVE:
         text = f"{text} Advice: {entry['advice']}."
-    return Answer(topic, text, entry["guess"])
+    if entry["guess"] == ("sources" in entry):
+        raise AnswersError(f"{topic}: {GUESSED if entry['guess'] else NO_SOURCE}")
+    if entry["guess"]:
+        return Answer(topic, text, guess=True)
+    return Answer(topic, text, guess=False, sources=read_sources(entry["sources"]))
 
 
 def _read_fields(given: Any) -> dict[str, Any]:
@@ -132,7 +141,8 @@ def _read_fields(given: Any) -> dict[str, Any]:
     sensitive = str(given.get("topic")).split() == SENSITIVE.split()
     if sensitive and given.get("advice") not in ADVICE:
         raise AnswersError(HOW_FAR)
-    if given.keys() != {*Answer._fields, *(["advice"] if sensitive else [])}:
+    wanted = {"topic", "text", "guess", *(["advice"] if sensitive else [])}
+    if given.keys() - {"sources"} != wanted:
         raise AnswersError(FIELDS)
     if not isinstance(given["topic"], str) or not isinstance(given["text"], str):
         raise AnswersError(NOT_WORDS)
@@ -174,9 +184,9 @@ def _lines(known: dict[str, int], answers: Iterable[Answer]) -> str:
     ids = known.copy()
     # A topic that isn't mentioned any more keeps its line, so its ID stays taken.
     said = dict.fromkeys(known, DROPPED)
-    for topic, text, guess in answers:
+    for topic, text, guess, sources in answers:
         ids.setdefault(topic, max(ids.values(), default=0) + 1)
-        said[topic] = text + (GUESS if guess else "")
+        said[topic] = text + (GUESS if guess else mark(sources))
     return "".join(
         f"- **A{ids[topic]}. {topic}:** {said[topic]}\n"
         for topic in sorted(ids, key=ids.__getitem__)

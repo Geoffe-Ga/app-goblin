@@ -30,6 +30,8 @@ Show them the summary and ask them to correct it, in the same message as your fi
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file. If they had agreed to the answers, that yes no longer counts: put the change in the answers and go to part 3.
 
+**Every source goes in the same file,** each in a part of its own that says where it's from. Add `--from voice` for words they said out loud, `--from document --name plan.pdf` for what you took from a document, or `--from picture --name sketch.jpg` for what you saw in a picture. Without it, the words are from the chat.
+
 **If they said it out loud,** save the transcript as their words, just as it came. Then work from a tidy copy of it:
 
 ```bash
@@ -86,19 +88,24 @@ Put what you'll take into the next step in a JSON file, in the temporary folder.
 
 ```json
 [
-  {"topic": "Who it's for", "text": "The salon's customers and staff.", "guess": false},
-  {"topic": "What it must do first", "text": "Book and cancel a time.", "guess": false},
-  {"topic": "What it must never do", "text": "Book two people for one chair.", "guess": false},
-  {"topic": "What it remembers", "text": "A name and a phone number.", "guess": false},
+  {"topic": "Who it's for", "text": "The salon's customers and staff.", "guess": false, "sources": [{"from": "chat", "said": "booking page for my salon"}]},
+  {"topic": "What it must do first", "text": "Book and cancel a time.", "guess": false, "sources": [{"from": "chat", "said": "just book and cancel for now"}]},
+  {"topic": "What it must never do", "text": "Book two people for one chair.", "guess": false, "sources": [{"from": "chat", "said": "two people in one chair, that's the nightmare"}]},
+  {"topic": "What it remembers", "text": "A name and a phone number.", "guess": false, "sources": [{"from": "plan.pdf, line 5", "said": "We keep a name and a phone number"}]},
   {"topic": "Where it runs", "text": "A page that works on a phone.", "guess": true},
-  {"topic": "What done looks like", "text": "A week with no booking by phone.", "guess": false}
+  {"topic": "What done looks like", "text": "A week with no booking by phone.", "guess": false, "sources": [{"from": "chat", "said": "a week where nobody calls to book"}]}
 ]
 ```
 
-`guess` is true for everything they didn't say, and for "you choose". If the app would hold sensitive data, add a topic for it, with which kind and what they chose:
+- **`guess`** is true for everything they didn't say, and for "you choose". A guess has no `sources`. If a line is half theirs and half yours, give your half a topic of its own.
+- **`sources`** is what the answer rests on: `from` is `chat`, `voice` or the name you gave the document or picture, and `said` is a few of the words, exactly as they are in the idea file. The script stops when they aren't in there. The person sees where each answer came from.
+
+**If two sources disagree,** like a plan with 10 customers and a person who says 1,000, that's one question for the person. The script stops when the numbers in `said` differ. Two numbers about different things, like 4 tutors and 60 students, aren't a clash, so quote only the words that settle the topic. You have to notice the rest, so compare the words. Save what they say, add it as a source, and put `"holds": false` on the one they said no to. Never pick one yourself, not even the newest.
+
+If the app would hold sensitive data, add a topic for it, with which kind and what they chose:
 
 ```json
-{"topic": "Sensitive data", "text": "Children's health. They start with a parent's account.", "guess": false, "advice": "not yet"}
+{"topic": "Sensitive data", "text": "Children's health. They start with a parent's account.", "guess": false, "advice": "not yet", "sources": [{"from": "chat", "said": "ok give the account to the parents"}]}
 ```
 
 `advice` is `had`, `not yet`, `not needed` where a line was enough, or `declined` if they'd rather go on without it. Later steps read it. When they've had the advice, that's a correction: save what they say and play the answers back again.
@@ -109,7 +116,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" playback --folder path/to/t
 
 Show them the lines it prints, and ask whether that's right. Each answer has an ID, like A3, so they can name the one that's wrong. Decisions and the spec point to these IDs later.
 
-**A correction** is new words from them. Save it as in part 1, change the JSON, run `playback` again, and ask again. An ID belongs to its topic, so keep the topic's name. One that you leave out stays in the list as "Dropped", and its ID isn't used again.
+**A correction** is new words from them. Save it as in part 1, change the JSON, run `playback` again, and ask again. Show only the lines that changed, and say that the rest is the same. An ID belongs to its topic, so keep the topic's name. One that you leave out stays in the list as "Dropped", and its ID isn't used again.
 
 **Their yes** has to be their own message in this chat, after they saw the lines. If they chose to get advice first, it waits until they've had it. Then store which message it was, by its id or its time:
 
