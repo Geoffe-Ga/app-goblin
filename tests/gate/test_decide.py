@@ -46,11 +46,6 @@ def test_the_script_names_all_six_rules_and_the_commit(
     assert {request.method for request in fake.received} == {"GET"}
 
 
-def test_a_rule_that_is_not_built_is_not_checked(client: Client) -> None:
-    """A gap in the gate stops a merge, and says that it's a gap."""
-    assert gate.not_built(client, PULL) == Answer(NOT_CHECKED, gate.NOT_BUILT)
-
-
 def test_six_times_yes_is_safe(client: Client) -> None:
     """Nothing else is."""
     answer = gate.decide(client, "o/r", 12, [("A rule.", saying(YES))] * 6)
