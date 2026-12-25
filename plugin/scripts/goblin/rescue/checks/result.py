@@ -1,6 +1,6 @@
-"""What a check found, what it saw was fine, and what it couldn't settle."""
+"""What a check looked at, what it found, and what it couldn't settle."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 
 from goblin.rescue.files import Place
 
@@ -22,9 +22,20 @@ class Leak:
 class Result:
     """Everything that one check has to say."""
 
+    # What was looked at, so that nobody takes the rest for checked.
+    checked: list[str] = field(default_factory=list)
     leaks: list[Leak] = field(default_factory=list)
     fine: list[str] = field(default_factory=list)
     unsure: list[str] = field(default_factory=list)
+
+
+def join(*results: Result) -> Result:
+    """Put what several checks have to say together, in their order."""
+    whole = Result()
+    for result in results:
+        for part in fields(Result):
+            getattr(whole, part.name).extend(getattr(result, part.name))
+    return whole
 
 
 def name_places(places: list[Place]) -> str:

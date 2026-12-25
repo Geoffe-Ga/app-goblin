@@ -85,6 +85,10 @@ def test_every_planted_leak_is_listed_with_the_worst_first(
     assert run(app, waiting, "--address", address, "--plan", str(plan)) == 0
 
     page = read(waiting)
+    assert json.loads(read(waiting, "audit.json"))["checked"][-1] == (
+        "Who can open 5 tables, 1 records and 1 admin requests, on a copy with made-up "
+        "data."
+    )
     assert capsys.readouterr().out == page
     listed = re.findall(r"^(\d+)\. (.+?) Where: (.+)\.$", page, re.MULTILINE)
     assert [int(number) for number, _, _ in listed] == [1, 2, 3, 4, 5, 6, 7, 8]
@@ -184,7 +188,14 @@ def test_the_same_facts_are_kept_as_data(app: Path, waiting: Path) -> None:
     run(app, waiting)
 
     held = json.loads(read(waiting, "audit.json"))
-    assert list(held) == ["leaks", "fine", "unsure"]
+    assert list(held) == ["checked", "leaks", "fine", "unsure"]
+    assert held["checked"] == [
+        "Keys, in 9 files, in their history and in what visitors download.",
+        "4 packages from npm: whether they exist, their names, their licenses and "
+        "their published holes.",
+        "2 packages from PyPI: whether they exist, their names, their licenses and "
+        "their published holes.",
+    ]
     assert [leak["what"].split()[0] for leak in held["leaks"]] == [
         "PAYMENTS_SECRET_KEY",
         "DATABASE_URL",
