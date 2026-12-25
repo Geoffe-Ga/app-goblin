@@ -25,7 +25,7 @@ Three scans look through a live app once a week, on GitHub: for security holes, 
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/fix_schedule.py" ask --folder PATH_TO_REPO
    ```
 
-   It prints the question once. After that it prints their answer, so don't ask again. It's a preference and never an approval. Save what they say with `save --message ID --from chat`, and `--every`, `--day` or `--serious-waits` if they chose something else.
+   It prints the question once. After that it prints their answer, so don't ask again. It's a preference and never an approval. Save what they say with `save --message ID --from chat`, and `--every`, `--day` or `--serious-waits` if they chose something else. It keeps that in `docs/goblin/fixes.json`.
 
 5. Open a pull request with all of these files. It adds a workflow, so the person reads it and presses **Merge**.
 6. Ask them to open the repo's settings, then **Advanced Security**, and turn on Dependabot alerts. The scan for packages reads those.

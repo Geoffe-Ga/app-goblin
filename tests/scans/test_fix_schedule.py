@@ -7,7 +7,7 @@ from pathlib import Path
 import fix_schedule
 import pytest
 from check_recommendation import find_problems
-from goblin.scans.schedule import DEFAULT, QUESTION, Schedule
+from goblin.scans.schedule import DEFAULT, FILE, QUESTION, Schedule
 
 FRIDAY = date(2027, 1, 8)
 ANSWER = ("--message", "msg_01AbCdEf", "--from", "chat")
@@ -162,3 +162,10 @@ def test_a_damaged_answer_is_not_guessed(
     command = ["due", "low", "--folder", str(planned)]
     assert fix_schedule.main(command, FRIDAY) == 1
     assert "fixes.json is damaged" in capsys.readouterr().err
+
+
+def test_the_skill_names_the_file_that_holds_the_answer() -> None:
+    """It goes into the pull request with the scans."""
+    skill = Path(__file__).parents[2] / "plugin" / "skills" / "scans" / "SKILL.md"
+
+    assert f"`{FILE}`" in skill.read_text(encoding="utf-8")

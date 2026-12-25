@@ -1,6 +1,6 @@
 ---
 name: connect-reviewer
-description: Use when someone wants Claude to review pull requests, or a review waits or never came.
+description: Use when someone wants Claude to review pull requests, a review waits or never came, or the review token has to be saved or replaced.
 ---
 
 # Connect the reviewer
