@@ -1,6 +1,5 @@
 """An epic's issues are linked to it, in order, with or without sub-issues."""
 
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -285,6 +284,31 @@ def test_children_join_the_checklist(
     assert numbers(answer)[-2:] == [4, 6]
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("- [ ] #2\n\nEnd.\n", "- [ ] #2\n- [ ] #4\n\nEnd.\n"),
+        ("- [ ] #2\n", "- [ ] #2\n- [ ] #4\n"),
+        ("Words.\n", "Words.\n\n## Issues\n\n- [ ] #4"),
+        ("One.\n\nTwo.", "One.\n\nTwo.\n\n## Issues\n\n- [ ] #4"),
+    ],
+)
+@pytest.mark.parametrize("line_end", ["\n", "\r\n"])
+def test_the_text_keeps_its_line_ends(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    text: str,
+    expected: str,
+    line_end: str,
+) -> None:
+    """GitHub's web editor ends a line another way than a script does."""
+    set_plain_epic(fake, text.replace("\n", line_end))
+
+    run(fake, capsys, "epic", "add", "o/r", "1", "4")
+
+    assert new_text(fake) == expected.replace("\n", line_end)
+
+
 def test_a_checklist_that_has_them_all_is_left_alone(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -300,16 +324,26 @@ def test_a_checklist_can_be_reordered(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Each line keeps its box and its words when it moves."""
-    set_plain_epic(fake, CHECKLIST.replace("\n", "\r\n"))
+    set_plain_epic(fake, f"{CHECKLIST}\n".replace("\n", "\r\n"))
 
     answer = run(fake, capsys, "epic", "order", "o/r", "1", "2", "3")
 
     assert numbers(answer) == [2, 3]
-    assert re.findall(r"- .*#\d.*", new_text(fake)) == [
-        "- [ ] #2 with words",
-        "- [x] #3",
-    ]
-    assert "See #9.\n- [ ] It works" in new_text(fake)
+    expected = (
+        "The point.\n\n- [ ] #2 with words\n- [x] #3\n\nSee #9.\n- [ ] It works\n"
+    )
+    assert new_text(fake) == expected.replace("\n", "\r\n")
+
+
+def test_an_issue_listed_twice_keeps_both_lines(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The words beside each of them may matter, so none is dropped."""
+    set_plain_epic(fake, "- [ ] #2\n- [ ] #3 one\n- [ ] #3 two")
+
+    run(fake, capsys, "epic", "order", "o/r", "1", "3", "2")
+
+    assert new_text(fake) == "- [ ] #3 one\n- [ ] #3 two\n- [ ] #2"
 
 
 def test_a_missing_epic_is_not_an_old_github(

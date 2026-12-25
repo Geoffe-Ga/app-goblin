@@ -15,6 +15,7 @@ from goblin.github.pages import read_all
 SUB_ISSUES, CHECKLIST = "sub-issues", "checklist"
 # A line in an epic's text that is a box and an issue, like "- [ ] #12".
 ITEM = re.compile(r"\s*[-*] \[[ xX]\] #(\d+)\b")
+LINE_END = re.compile(r"(\r?\n)")
 
 
 class WrongOrderError(HelperError):
@@ -164,9 +165,18 @@ def _write(epic: Epic, text: str) -> None:
     edit_issue(epic.client, epic.repo, epic.issue["number"], {"body": text})
 
 
+def _lines(text: str | None) -> list[str]:
+    """Split a text into its lines, with the line ends as parts of their own.
+
+    GitHub's web editor ends a line another way than a script does, and joining
+    the parts again must give the same text.
+    """
+    return LINE_END.split(text or "")
+
+
 def _listed(text: str | None) -> list[int]:
     """Return the issues in a checklist, each of them once."""
-    found = (ITEM.match(line) for line in (text or "").splitlines())
+    found = map(ITEM.match, _lines(text))
     return list(dict.fromkeys(int(item[1]) for item in found if item))
 
 
@@ -176,18 +186,25 @@ def _with_items(text: str | None, new: Iterable[Any]) -> str:
         f"- [{'x' if child['state'] == 'closed' else ' '}] #{child['number']}"
         for child in new
     ]
-    lines = (text or "").splitlines()
+    lines = _lines(text)
+    line_end = lines[1] if len(lines) > 1 else "\n"
     places = [place for place, line in enumerate(lines) if ITEM.match(line)]
     if places:
-        end = places[-1] + 1
-        return "\n".join([*lines[:end], *items, *lines[end:]])
-    before = [*lines, ""] if lines else []
-    return "\n".join([*before, "## Issues", "", *items])
+        last = places[-1]
+        lines[last] = line_end.join([lines[last], *items])
+        return "".join(lines)
+    if text:
+        # One empty line above the new list.
+        lines.append(line_end if text.endswith(line_end) else line_end * 2)
+    return "".join(lines) + line_end.join(["## Issues", "", *items])
 
 
 def _with_order(text: str, order: list[int]) -> str:
-    """Move the lines of a checklist among the places it already has."""
-    lines = text.splitlines()
+    """Move the lines of a checklist among the places it already has.
+
+    An issue that's listed twice keeps both lines, one after the other.
+    """
+    lines = _lines(text)
     items = {
         place: int(item[1])
         for place, line in enumerate(lines)
@@ -197,7 +214,7 @@ def _with_order(text: str, order: list[int]) -> str:
     moved = [lines[place] for place in by_place]
     for place, line in zip(items, moved, strict=True):
         lines[place] = line
-    return "\n".join(lines)
+    return "".join(lines)
 
 
 def _run_list(client: Client, options: argparse.Namespace) -> Any:
