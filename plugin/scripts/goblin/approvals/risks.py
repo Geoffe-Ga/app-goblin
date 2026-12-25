@@ -8,13 +8,14 @@ yes covers those kinds of change, each in its own issue and nowhere else.
 import re
 from collections.abc import Collection, Iterator
 from http import HTTPStatus
+from typing import Any, NamedTuple
 
 from goblin.approvals.source import ApprovalError
 from goblin.approvals.store import Reader, check_from, steps_with_a_yes
 from goblin.epic.data import ISSUE_ID, KINDS
 from goblin.epic.preview import NOTHING, RISKS_FILE
 from goblin.github.client import Client, GitHubError
-from goblin.github.issues import MARKER, is_trusted, list_issues
+from goblin.github.issues import MARKER, is_trusted
 from goblin.state.look import PLANNING_FOLDER, bytes_on_github
 
 EPIC = "epic"
@@ -32,8 +33,15 @@ MARKED = re.compile(MARKER.format(rf"(?P<issue>{ISSUE_ID.pattern})"))
 DAMAGED = f"{RISKS_FILE} isn't the way the goblin writes it, so nothing on it counts."
 
 
+class Closing(NamedTuple):
+    """What a change closes, next to every issue in the repo, open and closed."""
+
+    numbers: Collection[int]
+    filed: list[Any]
+
+
 def agreed_kinds(
-    client: Client, repo: str, issues: Collection[int], held: str | None
+    client: Client, repo: str, closing: Closing, held: str | None
 ) -> frozenset[str]:
     """Return the kinds of risk that the yes to the epic covers in these issues.
 
@@ -43,7 +51,7 @@ def agreed_kinds(
     Args:
         client: Sends the requests.
         repo: The repo as owner/name.
-        issues: The numbers of the issues that a change closes.
+        closing: The issues that a change closes.
         held: The person's message, which the caller read in chat.
 
     Raises:
@@ -53,9 +61,8 @@ def agreed_kinds(
     read = read_main(client, repo)
     page = check_from(read, EPIC, held, (RISKS_FILE,))[RISKS_FILE]
     listed = list(read_list(page.decode(errors="replace")))
-    names = {
-        name for name, number in _numbers(client, repo).items() if number in issues
-    }
+    first = _numbers(closing.filed)
+    names = {name for name, number in first.items() if number in closing.numbers}
     kinds = {kind for issue, found in listed if issue in names for kind in found}
     if IN_USE & steps_with_a_yes(read) or read(LAUNCHED) is not None:
         kinds.discard(DELETING)
@@ -100,7 +107,7 @@ def read_main(client: Client, repo: str) -> Reader:
     return read
 
 
-def _numbers(client: Client, repo: str) -> dict[str, int]:
+def _numbers(filed: list[Any]) -> dict[str, int]:
     """Return the number of the one issue that stands for each ID in the plan.
 
     That's the first one that carries its hidden line, as when they were filed. So a
@@ -108,7 +115,7 @@ def _numbers(client: Client, repo: str) -> dict[str, int]:
     done, its yes is used up.
     """
     first: dict[str, int] = {}
-    for issue in filter(is_trusted, list_issues(client, repo)):
+    for issue in filter(is_trusted, filed):
         lines = (issue.get("body") or "").splitlines()
         marks = [found["issue"] for found in map(MARKED.fullmatch, lines) if found]
         for name in marks[:1]:

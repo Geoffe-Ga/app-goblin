@@ -8,13 +8,15 @@ import re
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from goblin.approvals.risks import agreed_kinds
+from goblin.approvals.report_yes import agreed_in_reports
+from goblin.approvals.risks import Closing, agreed_kinds
 from goblin.approvals.source import ApprovalError
 from goblin.gate.change import MEDIA, ChangedFile, read_change
 from goblin.gate.check_settings import changed_settings
 from goblin.gate.parts import NO, YES, Answer, PullRequest
 from goblin.gate.rules import closed_issues
 from goblin.github.client import Client
+from goblin.github.issues import list_issues
 
 # Rule 6. These decide what may merge, so no yes for an epic covers them.
 GUARDED = re.compile(
@@ -141,6 +143,7 @@ CLEAR_OF_RISK = "Nothing in it looks risky."
 CLEAR_OF_RULES = "It touches none of them."
 AGREED = "The person said yes to this: {}."
 NOT_LISTED = "Their yes to the epic doesn't cover that in this issue."
+NOT_IN_REPORT = 'Their "Build it now" doesn\'t cover that.'
 WAITS = "This waits for the person. It touches "
 
 
@@ -161,17 +164,25 @@ def find_risks(files: Iterable[ChangedFile]) -> list[Risk]:
 def no_risky_change(client: Client, pull: PullRequest) -> Answer:
     """Rule 5: nothing risky merges unless the person said yes to it.
 
-    Their yes covers the changes on the epic's list, each in its own issue.
+    Their yes covers the changes on the epic's list, each in its own issue. A report
+    names its own, and "Build it now" is the yes to those.
     """
     risks = find_risks(read_change(client, pull))
     if not risks:
         return Answer(YES, CLEAR_OF_RISK)
     here = pull.repo.lower()
-    issues = [number for number, repo in closed_issues(pull) if repo == here]
+    numbers = [number for number, repo in closed_issues(pull) if repo == here]
     agreed: frozenset[str] = frozenset()
     why = NOT_LISTED
     try:
-        agreed = agreed_kinds(client, pull.repo, issues, pull.message)
+        # Without a message there's no yes, so there's nothing to look for.
+        filed = list_issues(client, pull.repo) if pull.message else []
+        closing = Closing(numbers, filed)
+        in_reports = agreed_in_reports(client, pull.repo, closing, pull.message)
+        if in_reports is None:
+            agreed = agreed_kinds(client, pull.repo, closing, pull.message)
+        else:
+            agreed, why = in_reports, NOT_IN_REPORT
     except ApprovalError as error:
         why = str(error)
     if waiting := [risk for risk in risks if risk.kind not in agreed]:

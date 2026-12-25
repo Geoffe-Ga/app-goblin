@@ -23,8 +23,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from goblin.approvals.report_yes import BACKLOG, NOW
 from goblin.approvals.source import ApprovalError, Source, Yes
-from goblin.flare.answer import BACKLOG, NOW, answer, read_asked
+from goblin.flare.answer import answer, read_asked
 from goblin.flare.draft import read_report
 from goblin.flare.filer import add_to_first, file_report
 from goblin.flare.repeats import find_near
