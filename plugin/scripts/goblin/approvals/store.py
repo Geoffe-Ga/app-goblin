@@ -16,7 +16,7 @@ from goblin.state.github_state import STATE_FILE
 from goblin.state.look import PLANNING_FOLDER
 
 # Every step that waits for a yes, and the files that yes always covers. The one
-# for a test with real people comes after the launch, and the last two belong to a
+# for a test with real people comes after the launch, and the last three belong to a
 # half-built app. A step with no file here needs one named.
 COVERS: dict[str, tuple[str, ...]] = {
     "interview": ("IDEA.md",),
@@ -28,6 +28,7 @@ COVERS: dict[str, tuple[str, ...]] = {
     "launch": (),
     "side-by-side": ("SIDE_BY_SIDE.md",),
     "leaks": (),
+    "old-key": (),
     "refactor": (),
 }
 # A bare id looks like a key to the scanners that check each commit.

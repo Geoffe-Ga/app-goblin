@@ -11,15 +11,32 @@
       "prints": [
         "Next for PAY_KEY: retire",
         "I recommend turning it off right away",
-        "Should it be turned off now?"
+        "Should the old key be turned off now?"
+      ]
+    },
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py key 1 --app app --folder waiting --misused --done retire --message msg_1",
+      "exit": 1,
+      "prints": [
+        "No old-key yes is recorded. Show it and ask."
       ]
     }
   ],
   "leaves": {
-    "waiting/docs/goblin/repairs.json": "{\n  \"leaks\": {\n    \"1\": {\n      \"misused\": true\n    }\n  }\n}\n"
+    "waiting/docs/goblin/repairs.json": "{\n  \"leaks\": {\n    \"1\": {\n      \"misused\": true\n    }\n  }\n}\n",
+    "waiting/docs/goblin/OLD_KEY_1.md": [
+      "It's number 1 on the list: PAY_KEY.",
+      "Someone is misusing this key",
+      "This can't be undone. Should the old key be turned off now?"
+    ],
+    "waiting/docs/goblin/state.json": [
+      "\"old-key\"",
+      "OLD_KEY_1.md"
+    ]
   },
   "rules": [
     "that key can't wait for the list, the backup or the new key",
-    "Recommend that, say what stops, and let them decide."
+    "Recommend that, say what stops, and let them decide.",
+    "Their yes is kept the same way as above."
   ]
 }

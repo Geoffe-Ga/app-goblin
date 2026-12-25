@@ -123,15 +123,23 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" key 1 --app path/to/the
 It says what to do, how to undo it and what follows. Do that one step, or ask the person to, and then run it again with `--done` and the step's name. It checks what it can: a key hasn't moved while the code still holds it, or while the app does something else than before.
 
 - **The person makes, saves and turns off every key,** at the service it belongs to. Never ask for one, and never repeat one that you see.
-- **`--phones yes`** when people have a phone app that isn't in this code, and **`--phones no`** when there's a folder for one and it was never released. Ask, if you don't know.
-- **`--unused`** when the person says that nothing uses the key any more. Then it needs no new one.
+- **`--phones`** when people have a phone app that isn't in this code, and **`--no-phones`** when there's a folder for one and it was never released. Ask, if you don't know.
+- **`--unused`** when the person says that nothing uses the key any more. Then it needs no new one. `--no-unused` takes that back.
 
-**Turning the old key off can't be undone,** so it needs a yes of its own. Show the person the list of who would be cut off, with the number of old phone versions from the store, and ask the one question. Then:
+**Turning the old key off can't be undone,** so it needs a yes of its own, and the yes to the list isn't it. When its turn comes, the script writes `OLD_KEY_1.md` in the waiting folder, which says who would be cut off. Show the person that page, with the number of old phone versions from the store, and ask its one question. When they say yes, keep that answer:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record old-key --folder path/to/the/waiting/folder --message ANSWER_ID --from chat
+```
+
+Only then ask them to turn the key off at its service. Once it's off:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" key 1 --app path/to/the/code --folder path/to/the/waiting/folder --yes MESSAGE_ID --backup path/to/the/waiting/folder/2026-12-24-kiln-club.zip --done retire --message ANSWER_ID
 ```
 
+Ask about one key at a time. An answer that said yes to something else doesn't count, and neither does one from before the page changed.
+
 If they'd rather wait, wait. Say once that whoever has the old key can use it until then.
 
-**When someone is misusing a key,** like charges that nobody knows, that key can't wait for the list, the backup or the new key. Add `--misused`, leave out `--yes` and `--backup`, and the order starts with turning it off. Recommend that, say what stops, and let them decide.
+**When someone is misusing a key,** like charges that nobody knows, that key can't wait for the list, the backup or the new key. Add `--misused`, leave out `--yes` and `--backup`, and the order starts with turning it off. Recommend that, say what stops, and let them decide. Their yes is kept the same way as above. Once the key is off, the steps after it need the yes to the list and the backup again. If it turns out that nobody is misusing it, `--no-misused` puts the usual order back.

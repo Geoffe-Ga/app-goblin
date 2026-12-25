@@ -5,11 +5,13 @@ import re
 import shlex
 from pathlib import Path
 
+import approvals
 import pytest
 import rescue_backup
 import rescue_repair
 import yaml
 from goblin.rescue.checks.plan import read_plan
+from goblin.rescue.repair.ledger import OLD_KEY
 
 from tests.rescue.sample import back_up, build_app, write_plan
 
@@ -75,6 +77,15 @@ def test_the_commands_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     assert read["add-checks"].also == ["npm test"]
     assert (read["key"].done, read["key"].message) == ("retire", "ANSWER_ID")
     assert not read["record"].folder.is_relative_to(read["record"].app)
+
+
+def test_the_yes_to_turning_a_key_off_is_kept_as_its_own(text: str) -> None:
+    """The next command goes by it."""
+    (command,) = re.findall(r"scripts/approvals\.py\" (.+)", text)
+
+    kept = approvals.build_parser().parse_args(shlex.split(command))
+
+    assert (kept.command, kept.step, kept.message) == ("record", OLD_KEY, "ANSWER_ID")
 
 
 def test_the_plan_in_the_skill_can_be_read(text: str) -> None:

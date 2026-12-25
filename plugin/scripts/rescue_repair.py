@@ -19,7 +19,8 @@ the app has. `plant` adds one that has to fail, and `prove-checks` asks GitHub
 whether it was caught.
 
 `agree` keeps which leaks the person's yes covers. `key` says what comes next for a
-key that leaked, and with --done STEP it checks that step and goes on.
+key that leaked, and with --done STEP it checks that step and goes on. Turning the
+old key off takes a yes of its own, which approvals.py keeps as old-key.
 
 Exit codes: 0 done, or nothing changed. 1 not done, or something changed, and why.
 2 wrong command.
@@ -30,13 +31,15 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
-from goblin.approvals.source import ApprovalError, Source, Yes
+from goblin.approvals.source import ApprovalError
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import full_commit, number
 from goblin.github.repo import repo_name
 from goblin.rescue.backup import BackupError, prove
 from goblin.rescue.checks.plan import PlanError
+from goblin.rescue.checks.result import Leak
 from goblin.rescue.files import read_app
 from goblin.rescue.repair import behavior, ledger
 from goblin.rescue.repair.add_checks import (
@@ -179,27 +182,42 @@ def run_agree(options: argparse.Namespace) -> str:
 def run_key(options: argparse.Namespace) -> str:
     """Say what comes next for a key, once the step before it is done."""
     known = ledger.read_repair(options.folder, options.number)
-    known |= {name: True for name in ("misused", "unused") if getattr(options, name)}
-    if options.phones:
-        known["phones"] = options.phones == "yes"
-    if known.get("misused"):
-        # This can't wait for the whole list, or for a backup.
-        leak = ledger.find_leak(options.folder, options.number)
-    elif options.yes and options.backup:
-        leak = ledger.find_agreed(options.folder, options.number, options.yes)
-        prove_backup(options.backup)
-    else:
-        raise NotReadyError(NEEDS_BOTH)
+    said = {name: getattr(options, name) for name in ("misused", "unused", "phones")}
+    known |= {name: answer for name, answer in said.items() if answer is not None}
+    leak = find_key(options, known)
     key = read_key(options.number, leak, read_app(options.app), known)
     if options.done:
+        page = key.page()
         key = finish(key, options.done, options.app, options.message)
         if options.done == MOVE:
             run_check(options)
         if options.done == RETIRE:
-            known["turned_off_after"] = Yes(options.message, Source.CHAT).message
-        known["done"] = [*key.done]
+            ledger.check_old_key(options.folder, key.number, page, options.message)
+            known[ledger.TURNED_OFF] = options.message
+        known[ledger.DONE] = [*key.done]
     ledger.write_repair(options.folder, options.number, known)
+    if key.next == RETIRE:
+        ledger.show_old_key(options.folder, key.number, key.page())
     return key.describe()
+
+
+def find_key(options: argparse.Namespace, known: dict[str, Any]) -> Leak:
+    """Return the key on the list, once it may be worked on.
+
+    Raises:
+        ApprovalError: The yes to the list doesn't count.
+        LedgerError: The yes doesn't cover this key.
+        NotReadyError: The yes or the backup is missing.
+    """
+    if known.get("misused") and RETIRE not in known.get(ledger.DONE, []):
+        # Turning it off can't wait for the whole list, or for a backup. It has a yes
+        # of its own, and every step after it needs both again.
+        return ledger.find_leak(options.folder, options.number)
+    if not (options.yes and options.backup):
+        raise NotReadyError(NEEDS_BOTH)
+    leak = ledger.find_agreed(options.folder, options.number, options.yes)
+    prove_backup(options.backup)
+    return leak
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -256,13 +274,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--message", metavar="ID", help="their answer about turning the old key off"
     )
     replacing.add_argument(
-        "--misused", action="store_true", help="someone is misusing it right now"
+        "--misused",
+        action=argparse.BooleanOptionalAction,
+        help="someone is misusing it right now",
     )
     replacing.add_argument(
-        "--unused", action="store_true", help="the person says nothing uses it any more"
+        "--unused",
+        action=argparse.BooleanOptionalAction,
+        help="the person says nothing uses it any more",
     )
     replacing.add_argument(
-        "--phones", choices=("yes", "no"), help="whether people have a phone app of it"
+        "--phones",
+        action=argparse.BooleanOptionalAction,
+        help="whether people have a phone app of it",
     )
     replacing.set_defaults(run=run_key)
     for command in (agreeing, replacing):

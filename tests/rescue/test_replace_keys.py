@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
 
+import approvals
 import pytest
 import rescue_repair
 from goblin.rescue.files import App
@@ -45,9 +46,23 @@ class Rescue:
         """Finish steps one after another, and return what comes next."""
         said = ""
         for step in steps:
-            code, said = self.key(number, "--done", step, "--message", "msg_2")
+            answer = self.say_yes_to(number) if step == "retire" else []
+            code, said = self.key(number, "--done", step, *answer)
             assert code == 0, said
         return said
+
+    def say_yes_to(self, number: str) -> list[str]:
+        """Say yes to turning one key off, in a message of its own."""
+        return self.record(f"msg_off_{number}")
+
+    def record(self, message: str) -> list[str]:
+        """Keep a message as the yes to the page that was shown last."""
+        kept = ["--message", message, "--from", "chat"]
+        folder = ["--folder", str(self.waiting)]
+        code = approvals.main(["record", "old-key", *folder, *kept])
+        assert code == 0, self.printed.readouterr().err
+        self.printed.readouterr()
+        return ["--message", message]
 
     def drop_the_key(self) -> None:
         """Take the first key out of the code, the way a repair would."""
@@ -98,7 +113,7 @@ def test_the_old_key_is_turned_off_after_everything_has_moved(rescue: Rescue) ->
     assert next_step(said) == "retire"
     assert "\n- Anything outside this code that uses the same key" in said
     assert "- Everyone" not in said
-    assert '"Should the old key be turned off now?"' in said
+    assert "Should the old key be turned off now?" in said
     assert "This can't be undone." in said
 
     said = rescue.finish(DOWNLOADED, "retire")
@@ -163,35 +178,93 @@ def test_old_phone_versions_are_counted_before_the_key_goes(rescue: Rescue) -> N
     said = rescue.finish(DOWNLOADED, "release")
     assert next_step(said) == "retire"
     assert (
-        "\n- Everyone who still has an old version of the phone app. Look up in the "
-        "store how many that is, and say the number.\n- Anything outside" in said
+        "\n- Everyone who still has an old version of the phone app.\n- Anything "
+        "outside" in said
     )
+    assert "Look up in the store how many people still have an old version" in said
 
 
 def test_the_person_knows_best_whether_people_have_a_phone_app(rescue: Rescue) -> None:
     """A folder for one can be there from the start and never be used."""
     (rescue.app / "Podfile").write_text("", encoding="utf-8")
     assert "release" in rescue.key(DOWNLOADED)[1]
-    assert "release" not in rescue.key(DOWNLOADED, "--phones", "no")[1]
+    assert "release" not in rescue.key(DOWNLOADED, "--no-phones")[1]
     assert "release" not in rescue.key(DOWNLOADED)[1]
-    assert "release" in rescue.key(DATABASE, "--phones", "yes")[1]
+    assert "release" in rescue.key(DATABASE, "--phones")[1]
 
 
-def test_turning_it_off_takes_a_yes_of_its_own(rescue: Rescue) -> None:
-    """The yes to the list was about closing leaks, and this can't be undone."""
+def move_the_key(rescue: Rescue) -> None:
+    """Do everything that comes before turning the first key off."""
     rescue.finish(DOWNLOADED, "new")
     rescue.drop_the_key()
     rescue.finish(DOWNLOADED, "move")
 
+
+def test_turning_it_off_takes_a_yes_of_its_own(rescue: Rescue) -> None:
+    """The yes to the list was about closing leaks, and this can't be undone."""
+    move_the_key(rescue)
+    page = rescue.waiting / "docs" / "goblin" / "OLD_KEY_1.md"
+    assert page.read_text(encoding="utf-8") == (
+        "# Turn off the old key?\n\n"
+        "It's number 1 on the list: PAYMENTS_SECRET_KEY (a Stripe key). These are cut "
+        "off when it's turned off:\n\n"
+        "- Anything outside this code that uses the same key, like a script, an "
+        "automation or a helper's computer.\n\n"
+        "This can't be undone. Should the old key be turned off now?\n"
+    )
+
     code, said = rescue.key(DOWNLOADED, "--done", "retire")
     assert (code, said[:41]) == (1, "Turning a key off can't be undone, so it ")
-    code, said = rescue.key(DOWNLOADED, "--done", "retire", "--message", "yes please")
-    assert (code, said[:32]) == (1, "Give the message's id or time, a")
+    never_asked = rescue.key(DOWNLOADED, "--done", "retire", "--message", "msg_2")
+    assert never_asked == (1, "No old-key yes is recorded. Show it and ask.\n")
+    answer = rescue.say_yes_to(DOWNLOADED)
+    code, said = rescue.key(DOWNLOADED, "--done", "retire", "--message", "msg_2")
+    assert (code, said[:35]) == (1, "The record points to another messag")
+    assert next_step(rescue.key(DOWNLOADED)[1]) == "retire"
 
-    assert next_step(rescue.finish(DOWNLOADED, "retire")) == "tidy"
+    code, said = rescue.key(DOWNLOADED, "--done", "retire", *answer)
+    assert (code, next_step(said)) == (0, "tidy")
     held = rescue.waiting / "docs" / "goblin" / "repairs.json"
     repair = json.loads(held.read_text(encoding="utf-8"))["leaks"][DOWNLOADED]
-    assert repair == {"done": ["new", "move", "retire"], "turned_off_after": "msg_2"}
+    assert repair == {
+        "done": ["new", "move", "retire"],
+        "turned_off_after": "msg_off_1",
+    }
+
+
+def test_the_yes_to_the_list_turns_nothing_off(rescue: Rescue) -> None:
+    """It was given before anyone said who would be cut off."""
+    move_the_key(rescue)
+
+    code, said = rescue.key(DOWNLOADED, "--done", "retire", *rescue.record("msg_1"))
+
+    assert (code, said[:41]) == (1, "That message said yes to something else. ")
+    assert next_step(rescue.key(DOWNLOADED)[1]) == "retire"
+
+
+def test_a_yes_turns_off_one_key(rescue: Rescue) -> None:
+    """Each key cuts off other people."""
+    rescue.key(MAIL, "--misused")
+    answer = rescue.say_yes_to(MAIL)
+    assert rescue.key(MAIL, "--done", "retire", *answer)[0] == 0
+
+    rescue.key(DATABASE, "--misused")
+    code, said = rescue.key(DATABASE, "--done", "retire", *answer)
+    assert (code, said[:41]) == (1, "The old-key yes didn't cover OLD_KEY_2.md")
+    rescue.record(answer[1])
+    code, said = rescue.key(DATABASE, "--done", "retire", *answer)
+    assert (code, said[:41]) == (1, "That message said yes to something else. ")
+
+
+def test_a_yes_covers_only_the_people_it_named(rescue: Rescue) -> None:
+    """More of them would be cut off than the person knew."""
+    move_the_key(rescue)
+    answer = rescue.say_yes_to(DOWNLOADED)
+
+    late = ["--misused", "--phones", "--done", "retire"]
+    code, said = rescue.key(DOWNLOADED, *late, *answer)
+
+    assert (code, said[:42]) == (1, "OLD_KEY_1.md changed after the old-key yes")
 
 
 def test_a_key_that_is_misused_goes_first(rescue: Rescue) -> None:
@@ -202,18 +275,48 @@ def test_a_key_that_is_misused_goes_first(rescue: Rescue) -> None:
     assert next_step(said) == "retire"
     assert "I recommend turning it off right away" in said
     assert "\n- Everyone who uses the app: the part that needs this key stops" in said
-    assert '"Should it be turned off now?"' in said
+    assert "Should the old key be turned off now?" in said
     assert said.endswith("\nAfter that: new, move, tidy.\n")
 
-    assert rescue.run("key", MAIL, *app, "--done", "retire")[0] == 1
-    answer = ["--message", "msg_2"]
-    code, said = rescue.run("key", MAIL, *app, "--done", "retire", *answer)
+    retire = ["--done", "retire"]
+    assert rescue.run("key", MAIL, *app, *retire)[0] == 1
+    assert rescue.run("key", MAIL, *app, *retire, "--message", "msg_2")[0] == 1
+    list_yes = rescue.record("msg_1")
+    assert rescue.run("key", MAIL, *app, *retire, *list_yes)[0] == 1
+    rescue.run("key", MAIL, *app)
+    answer = rescue.say_yes_to(MAIL)
+    code, said = rescue.run("key", MAIL, *app, *retire, *answer)
     assert (code, next_step(said)) == (0, "new")
+
+
+def test_a_misused_key_needs_the_list_again_once_its_off(rescue: Rescue) -> None:
+    """Only turning it off was urgent, and the rest changes the app."""
+    app = ["--app", str(rescue.app)]
+    rescue.run("key", MAIL, *app, "--misused")
+    rescue.finish(MAIL, "retire")
+
+    for more in ("", "--misused", "--done new"):
+        code, said = rescue.run("key", MAIL, *app, *more.split())
+        assert (code, said[:28]) == (1, "Give the person's yes to the")
+
+    rescue.run("agree", "--yes", "msg_1", "--but", MAIL)
+    code, said = rescue.key(MAIL, "--done", "new")
+    assert (code, said[:28]) == (1, "The person left number 3 out")
+    rescue.run("agree", "--yes", "msg_1")
+    assert next_step(rescue.finish(MAIL, "new")) == "move"
+
+
+def test_what_was_said_about_a_key_can_be_taken_back(rescue: Rescue) -> None:
+    """The person looks again, and it's not what they thought."""
+    assert next_step(rescue.key(MAIL, "--misused")[1]) == "retire"
+    assert next_step(rescue.key(MAIL, "--no-misused")[1]) == "new"
+    assert next_step(rescue.key(MAIL, "--unused")[1]) == "retire"
+    assert next_step(rescue.key(MAIL, "--no-unused")[1]) == "new"
 
 
 def test_a_phone_app_is_cut_off_when_a_misused_key_goes(rescue: Rescue) -> None:
     """The person hears it before they answer."""
-    said = rescue.key(DOWNLOADED, "--misused", "--phones", "yes")[1]
+    said = rescue.key(DOWNLOADED, "--misused", "--phones")[1]
 
     assert "\n- Everyone with the phone app, until they have a new version.\n" in said
 
@@ -290,6 +393,10 @@ def damage(name: str, text: str) -> Callable[[Rescue], None]:
         (damage("repairs.json", "[]"), "repairs.json is damaged."),
         (damage("repairs.json", '{"leaks": 1}'), "repairs.json is damaged."),
         (damage("repairs.json", '{"leaks": {"1": 1}}'), "repairs.json is damaged."),
+        (
+            damage("repairs.json", '{"left_out": [], "leaks": {"1": {"done": 1}}}'),
+            "repairs.json is damaged.",
+        ),
         (damage("audit.json", "{"), "audit.json isn't as rescue_audit.py wrote it."),
         (damage("audit.json", '{"leaks": [1]}'), "audit.json isn't as"),
     ],

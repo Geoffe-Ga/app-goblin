@@ -2,6 +2,7 @@
 
 The person's own message is the yes. This only keeps the numbers that it left out,
 and each command asks again for that message, so a note can't stand in for it.
+Turning an old key off can't be undone, so that takes a page and a yes of its own.
 """
 
 import json
@@ -9,7 +10,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from goblin.approvals.store import check
+from goblin.approvals.source import ApprovalError
+from goblin.approvals.store import ask, check
 from goblin.rescue.checks.report import DAMAGED as DAMAGED_LIST
 from goblin.rescue.checks.result import Leak
 from goblin.state.look import PLANNING_FOLDER
@@ -17,12 +19,18 @@ from goblin.state.look import PLANNING_FOLDER
 LEDGER = "repairs.json"
 STEP, PAGE = "leaks", "LEAKS.md"
 LEFT_OUT, LEAKS = "left_out", "leaks"
+OLD_KEY, OLD_KEY_PAGE = "old-key", "OLD_KEY_{}.md"
+DONE, TURNED_OFF = "done", "turned_off_after"
 
 NOT_ON_LIST = "There's no number {} on the list of leaks."
 NOT_AGREED = "Say first which leaks the yes covers, with agree."
 WAITS = (
     "The person left number {} out, so it waits. Ask about it by itself, and run agree "
     "again with their answer."
+)
+USED_BEFORE = (
+    "That message said yes to something else. Turning this key off can't be undone, so "
+    "ask about it by itself, and give the id of that answer."
 )
 DAMAGED = f"{LEDGER} is damaged. Delete it and run agree again."
 
@@ -71,6 +79,40 @@ def find_agreed(folder: Path, number: int, message: str) -> Leak:
     if number in out:
         raise LedgerError(WAITS.format(number))
     return leak
+
+
+def show_old_key(folder: Path, number: int, words: str) -> None:
+    """Keep what the person is about to read before an old key is turned off.
+
+    Raises:
+        ApprovalError: The file that keeps each yes is damaged.
+        OSError: The page can't be written.
+    """
+    ask(folder, OLD_KEY, [_write_page(folder, number, words)])
+
+
+def check_old_key(folder: Path, number: int, words: str, message: str) -> None:
+    """Stop unless the person said yes to turning this one key off.
+
+    Args:
+        folder: Where the app's plan waits.
+        number: The key's number on the list.
+        words: What the page says now. The yes has to cover exactly that.
+        message: Their answer, which the caller read in chat.
+
+    Raises:
+        ApprovalError: Nobody asked, or the yes doesn't cover this key as it is now.
+        LedgerError: The same message said yes to something else.
+        OSError: A file can't be read or written.
+    """
+    check(folder, OLD_KEY, message, [_write_page(folder, number, words)])
+    others = {
+        repair.get(TURNED_OFF)
+        for other, repair in read_repairs(folder).items()
+        if other != str(number)
+    }
+    if message in others or _is_list_yes(folder, message):
+        raise LedgerError(USED_BEFORE)
 
 
 def find_leak(folder: Path, number: int) -> Leak:
@@ -125,8 +167,21 @@ def read_repair(folder: Path, number: int) -> dict[str, Any]:
         LedgerError: The file is damaged.
         OSError: It can't be read.
     """
-    held = read(folder).get(LEAKS, {}).get(str(number), {})
-    if not isinstance(held, dict):
+    return read_repairs(folder).get(str(number), {})
+
+
+def read_repairs(folder: Path) -> dict[str, dict[str, Any]]:
+    """Return how far each leak is, by its number.
+
+    Raises:
+        LedgerError: The file is damaged.
+        OSError: It can't be read.
+    """
+    held: dict[str, dict[str, Any]] = read(folder).get(LEAKS, {})
+    if not all(
+        isinstance(repair, dict) and isinstance(repair.get(DONE, []), list)
+        for repair in held.values()
+    ):
         raise LedgerError(DAMAGED)
     return held
 
@@ -138,13 +193,33 @@ def write_repair(folder: Path, number: int, repair: dict[str, Any]) -> None:
         LedgerError: The file is damaged.
         OSError: It can't be read or written.
     """
-    change(folder, **{LEAKS: read(folder).get(LEAKS, {}) | {str(number): repair}})
+    change(folder, **{LEAKS: read_repairs(folder) | {str(number): repair}})
 
 
 def change(folder: Path, **facts: Any) -> None:
     """Add facts to the file, or replace them, in one move."""
-    path = folder / PLANNING_FOLDER / LEDGER
     held = json.dumps(read(folder) | facts, indent=2, sort_keys=True) + "\n"
-    draft = path.with_name(f"{LEDGER}.new")
+    _write(folder, LEDGER, held)
+
+
+def _write_page(folder: Path, number: int, words: str) -> str:
+    """Write what the person reads about one old key, and return the page's name."""
+    name = OLD_KEY_PAGE.format(number)
+    _write(folder, name, words)
+    return name
+
+
+def _write(folder: Path, name: str, held: str) -> None:
+    """Replace a file in one move, so a cut-off write can't damage it."""
+    draft = folder / PLANNING_FOLDER / f"{name}.new"
     draft.write_text(held, encoding="utf-8")
-    draft.replace(path)
+    draft.replace(draft.with_name(name))
+
+
+def _is_list_yes(folder: Path, message: str) -> bool:
+    """Say whether a message is the yes to the whole list."""
+    try:
+        check(folder, STEP, message)
+    except ApprovalError:
+        return False
+    return True

@@ -39,7 +39,8 @@ STILL_THERE = (
 )
 ASK_FIRST = (
     "Turning a key off can't be undone, so it needs a yes of its own. Show the person "
-    "who would be cut off, ask, and give the id of their answer with --message."
+    "who would be cut off, ask, keep their answer with approvals.py record old-key, "
+    "and give its id with --message."
 )
 
 SAY = {
@@ -62,8 +63,10 @@ SAY = {
         "Nothing to undo. Both keys work, so old and new versions do too.",
     ),
     RETIRE: (
-        "Ask the person to turn off the old {name} at its service. Tell them first who "
-        "would be cut off:\n{cut_off}\n\n{ask}",
+        "Show the person this first:\n\n{page}\n"
+        "{look_up}Ask whether anything outside this code uses the same key. Keep their "
+        "yes with approvals.py record old-key, and only then ask them to turn off the "
+        "old key at its service.",
         "This can't be undone. Whoever is cut off needs the new key, or the new "
         "version of the app.",
     ),
@@ -83,11 +86,22 @@ ONLY_IN_HISTORY = (
     "still uses it. If nothing does, say so with --unused, and it can be turned off "
     "without a new one."
 )
-QUESTION = 'Then ask one question: "Should the old key be turned off now?"'
+LOOK_UP = (
+    "Look up in the store how many people still have an old version of the phone app, "
+    "and say the number. "
+)
+PAGE = """\
+# Turn off the old key?
+
+It's number {number} on the list: {name}. These are cut off when it's turned off:
+
+{cut_off}
+
+{why}This can't be undone. Should the old key be turned off now?
+"""
 MISUSED = (
     "Someone is misusing this key, so I recommend turning it off right away, even "
-    'though that stops part of the app. Ask one question: "Should it be turned off '
-    'now?"'
+    "though that stops part of the app. "
 )
 
 
@@ -95,6 +109,7 @@ MISUSED = (
 class Replacing:
     """How far one key is, and what's special about it."""
 
+    number: int
     name: str
     kind: str
     # The person says that nothing uses the key any more.
@@ -127,8 +142,8 @@ class Replacing:
             what.format(
                 name=self.name,
                 ask_server=FROM_SERVER if self.kind == DOWNLOADED else "",
-                cut_off="\n".join(f"- {who}" for who in self.cut_off()),
-                ask=MISUSED if self.misused else QUESTION,
+                page=self.page(),
+                look_up=LOOK_UP if self.phones and RELEASE in self.done else "",
             ),
             "",
             f"**How to undo it:** {undo}",
@@ -138,6 +153,15 @@ class Replacing:
         if left := [step for step in after if step not in self.done]:
             lines += ["", f"After that: {', '.join(left)}."]
         return "\n".join(lines)
+
+    def page(self) -> str:
+        """Write what the person reads before the old key is turned off."""
+        return PAGE.format(
+            number=self.number,
+            name=self.name,
+            cut_off="\n".join(f"- {who}" for who in self.cut_off()),
+            why=MISUSED if self.misused else "",
+        )
 
     def cut_off(self) -> Iterator[str]:
         """Name everyone who loses something when the old key is turned off."""
@@ -149,13 +173,10 @@ class Replacing:
         if self.phones and RELEASE not in self.done:
             yield "Everyone with the phone app, until they have a new version."
         elif self.phones:
-            yield (
-                "Everyone who still has an old version of the phone app. Look up in "
-                "the store how many that is, and say the number."
-            )
+            yield "Everyone who still has an old version of the phone app."
         yield (
             "Anything outside this code that uses the same key, like a script, an "
-            "automation or a helper's computer. Ask the person whether there is any."
+            "automation or a helper's computer."
         )
 
 
@@ -174,6 +195,7 @@ def read_key(number: int, leak: Leak, app: App, held: Mapping[str, Any]) -> Repl
     if leak.kind not in KEY_KINDS:
         raise LedgerError(NOT_A_KEY.format(number))
     return Replacing(
+        number=number,
         name=_name(leak),
         kind=leak.kind,
         unused=bool(held.get("unused")),
