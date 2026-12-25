@@ -1,0 +1,78 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="p-mug" viewBox="0 0 120 120"><path class="p2line" d="M80 52h6a13 13 0 0 1 0 28h-7"/><path class="p1" d="M30 38h52v44a14 14 0 0 1-14 14H44a14 14 0 0 1-14-14z"/><path class="p2" d="M30 60h52v14H30z"/><ellipse class="p3" cx="56" cy="38" rx="26" ry="7"/></symbol>
+<symbol id="p-stool" viewBox="0 0 120 120"><path class="p2line" d="M42 50l-9 50M78 50l9 50M60 50v44M39 78h42"/><rect class="p1" x="24" y="36" width="72" height="14" rx="7"/><ellipse class="p3" cx="60" cy="36" rx="35" ry="7"/></symbol>
+<symbol id="p-lamp" viewBox="0 0 120 120"><path class="p2line" d="M60 58v36"/><path class="p1" d="M45 20h30l17 40H28z"/><ellipse class="p3" cx="60" cy="60" rx="32" ry="6"/><path class="p2" d="M40 100a20 9 0 0 1 40 0z"/></symbol>
+<symbol id="p-vase" viewBox="0 0 120 120"><path class="p1line" d="M58 52C56 38 48 28 38 22M62 52c0-16 8-26 20-32M60 52V16"/><circle class="p3" cx="37" cy="21" r="8"/><circle class="p3" cx="83" cy="19" r="8"/><circle class="p1" cx="60" cy="14" r="7"/><path class="p2" d="M50 50h20c0 12 14 18 14 34 0 12-8 20-24 20s-24-8-24-20c0-16 14-22 14-34z"/><path class="p1" d="M37 78h46v10H37z"/></symbol>
+</svg>
+<template id="screen-browse">
+<div class="awning"></div>
+<div class="bar"><span class="brand">{{app}}</span><span class="round"><svg class="ic"><use href="#i-search"/></svg></span><span class="round bag"><svg class="ic"><use href="#i-basket"/></svg><b>2</b></span></div>
+<div class="pad">
+<p class="h">New this week</p>
+<div class="chips"><span class="chip on">All</span><span class="chip">Table</span><span class="chip">Rooms</span></div>
+<ul class="goods">
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></span><span class="about"><span class="name">Oat mug</span><span class="price">$18</span><span class="quiet">Holds 12 oz</span></span></li>
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-lamp"/></svg></span><span class="about"><span class="name">Dusk lamp</span><span class="price">$64</span><span class="quiet">Three left</span></span></li>
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-vase"/></svg></span><span class="about"><span class="name">Garden vase</span><span class="price">$32</span><span class="quiet">Glazed by hand</span></span></li>
+<li class="good"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-stool"/></svg></span><span class="about"><span class="name">Pine stool</span><span class="price">$85</span><span class="quiet">Ships flat</span></span></li>
+</ul>
+</div>
+</template>
+<template id="screen-item">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Table</span><span class="round bag"><svg class="ic"><use href="#i-basket"/></svg><b>2</b></span></div>
+<div class="pad">
+<div class="pic wide"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></div>
+<p class="h">Oat mug</p>
+<p>A heavy mug with a wide handle. Fits under most coffee machines, and goes in the dishwasher.</p>
+<p class="h3">Glaze</p>
+<div class="chips"><span class="chip on">Oat</span><span class="chip">Moss</span><span class="chip">Night</span></div>
+<div class="sides"><span class="h3">How many</span><span class="step"><span class="round"><svg class="ic"><use href="#i-minus"/></svg></span><b>1</b><span class="round"><svg class="ic"><use href="#i-plus"/></svg></span></span></div>
+<p class="quiet">Arrives Thursday. Free returns for 30 days.</p>
+</div>
+<div class="buy"><span class="price big">$18</span><span class="btn">Add to basket</span></div>
+</template>
+<template id="screen-basket">
+<div class="bar"><span class="round"><svg class="ic"><use href="#i-back"/></svg></span><span class="brand">Your basket</span></div>
+<div class="pad">
+<div class="lines">
+<div class="line"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></span><span><b>Oat mug</b><br><span class="quiet">Moss</span><br><span class="step"><span class="round"><svg class="ic"><use href="#i-minus"/></svg></span><b>2</b><span class="round"><svg class="ic"><use href="#i-plus"/></svg></span></span></span><span class="price">$36</span></div>
+<div class="line"><span class="pic"><svg viewBox="0 0 120 120"><use href="#p-stool"/></svg></span><span><b>Pine stool</b><br><span class="quiet">Unpainted</span><br><span class="link">Remove</span></span><span class="price">$85</span></div>
+</div>
+<div class="total">
+<p class="sides quiet num"><span>Things</span><span>$121</span></p>
+<p class="sides quiet num"><span>Delivery, Thursday</span><span>$6</span></p>
+<p class="sides"><span class="h3">To pay</span><span class="price big">$127</span></p>
+</div>
+<span class="btn wide">Go to payment</span>
+<span class="btn second wide">Keep looking</span>
+</div>
+</template>
+<template id="screen-words">
+<div class="awning"></div>
+<div class="bar"><span class="brand">{{app}}</span><span class="round bag"><svg class="ic"><use href="#i-basket"/></svg><b>2</b></span></div>
+<div class="pad">
+<p class="h">Things that last</p>
+<p>Made in small batches, and mended for free.</p>
+<p class="sides"><span class="h3">Garden vase</span><span class="price">$32</span></p>
+<p class="quiet">Glazed by hand. Arrives Thursday.</p>
+<span class="btn">Add to basket</span>
+</div>
+</template>
+<template id="screen-piece">
+<div class="pad" style="padding-top:16px">
+<div class="pic low"><svg viewBox="0 0 120 120"><use href="#p-lamp"/></svg></div>
+<p class="sides"><span class="h3">Dusk lamp</span><span class="price">$64</span></p>
+<div class="chips"><span class="chip on">Small</span><span class="chip">Tall</span></div>
+<span class="btn wide">Add to basket</span>
+<span class="btn second wide">Save for later</span>
+</div>
+</template>
+<template id="screen-buying">
+<div class="pad" style="padding-top:16px">
+<div class="pic low"><svg viewBox="0 0 120 120"><use href="#p-mug"/></svg></div>
+<p class="h3">Oat mug</p>
+<div class="chips"><span class="chip on">Oat</span><span class="chip">Moss</span></div>
+<p class="quiet">Arrives Thursday.</p>
+</div>
+<div class="buy"><span class="price big">$18</span><span class="btn">Add to basket</span></div>
+</template>

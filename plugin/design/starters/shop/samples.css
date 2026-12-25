@@ -1,0 +1,58 @@
+/* The shop: a striped awning, thick lines and big prices. */
+.w[data-font=signwriter]{--fh:"Bricolage Grotesque",system-ui,sans-serif;--fb:"Instrument Sans",system-ui,sans-serif;--hw:800}
+.w[data-font=storefront]{--fh:"Young Serif",Georgia,serif;--fb:"Figtree",system-ui,sans-serif;--hw:400}
+.w[data-font=receipt]{--fh:"DM Sans",system-ui,sans-serif;--fb:"DM Sans",system-ui,sans-serif;--hw:700}
+.w[data-font=receipt] .price,.w[data-font=receipt] .quiet{font-family:"DM Mono",ui-monospace,monospace}
+.w[data-shape=corner]{--r:4px;--rb:4px}
+.w[data-shape=soft]{--r:14px;--rb:12px}
+.w[data-shape=pill]{--r:22px;--rb:99px}
+.w .price{font:var(--hw) 1.15em/1.2 var(--fh);font-variant-numeric:tabular-nums}
+.w .price.big{font-size:1.6em}
+.w .bag{position:relative}
+.w .bag b{position:absolute;top:2px;right:0;min-width:20px;padding:0 5px;border-radius:10px;background:var(--act);color:var(--on);font-size:.75em;line-height:20px;text-align:center}
+.w .awning{display:none}
+.w[data-front=awning] .awning{display:block;flex:none;height:26px;background:repeating-linear-gradient(90deg,var(--act) 0 24px,var(--wash) 24px 48px);-webkit-mask:radial-gradient(circle at 12px 14px,#000 12px,transparent 12.5px) 0 0/24px 26px,linear-gradient(#000 0 0) 0 0/100% 14px no-repeat;mask:radial-gradient(circle at 12px 14px,#000 12px,transparent 12.5px) 0 0/24px 26px,linear-gradient(#000 0 0) 0 0/100% 14px no-repeat}
+.w[data-front=banner] .bar{padding-bottom:14px;background:var(--act);color:var(--on)}
+.w[data-front=banner] .bar .round{color:var(--on)}
+.w[data-front=banner] .bag b{background:var(--surface);color:var(--ink)}
+.w[data-front=banner] .pad{padding-top:18px}
+.p1{fill:var(--pic1)}.p2{fill:var(--pic2)}.p3{fill:var(--pic3)}
+.p2line{fill:none;stroke:var(--pic2);stroke-width:7;stroke-linecap:round}
+.p1line{fill:none;stroke:var(--pic1);stroke-width:4;stroke-linecap:round}
+.w .pic{display:grid;place-items:center;overflow:hidden;background:var(--panel);border-radius:var(--r);aspect-ratio:1}
+.w .pic svg{width:82%;display:block}
+.w[data-pictures=bare] .pic{background:none}
+.w[data-pictures=bare] .pic svg{width:100%}
+.w[data-pictures=round] .pic{border-radius:50%}
+.w[data-pictures=round] .pic svg{width:70%}
+.w .goods{display:grid;gap:18px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.w .good{display:grid;gap:8px;align-content:start;min-height:var(--row)}
+.w .good .about{display:grid;gap:2px}
+.w .good .name{font-weight:600;line-height:1.3}
+.w[data-window=tall] .goods{grid-template-columns:minmax(0,1fr)}
+.w[data-window=tall] .good .pic{aspect-ratio:4/3}
+.w[data-window=tall] .good .pic svg{width:58%}
+.w[data-window=tall] .good .about{grid-template-columns:1fr auto;align-items:baseline}
+.w[data-window=tall] .good .price{grid-area:1/2}
+.w[data-window=shelf] .goods{grid-template-columns:minmax(0,1fr);gap:0}
+.w[data-window=shelf] .good{grid-template-columns:76px 1fr;align-items:center;align-content:center;gap:14px;padding:10px 0;border-bottom:1.5px solid var(--line)}
+.w[data-window=shelf] .good .about{grid-template-columns:1fr auto;align-items:baseline}
+.w[data-window=shelf] .good .price{grid-area:1/2}
+.w .pic.wide{aspect-ratio:16/11}
+.w .pic.wide svg{width:54%}
+.w[data-pictures=round] .pic.wide{width:72%;aspect-ratio:1;margin:0 auto}
+.w[data-pictures=round] .pic.wide svg{width:70%}
+.w .pic.low{aspect-ratio:5/2}
+.w .pic.low svg{width:36%}
+.w[data-pictures=round] .pic.low{width:46%;aspect-ratio:1;margin:0 auto}
+.w .sides{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.w .step{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink)}
+.w .step b{min-width:20px;text-align:center}
+.w .buy{display:flex;align-items:center;gap:14px}
+.w .buy .btn{flex:1}
+.w[data-buy=dock] .buy{position:sticky;bottom:0;margin-top:auto;padding:12px 16px;border-top:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.w[data-buy=inline] .buy{flex-direction:column;align-items:stretch;padding:0 16px 22px}
+.w .lines{display:grid}
+.w .line{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.w .line .step{margin-top:6px}
+.w .total{display:grid;gap:6px}
