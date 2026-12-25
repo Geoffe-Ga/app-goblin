@@ -59,6 +59,13 @@ def find_differences(plugin: Path, lock: Lock) -> Iterator[str]:
                 != fingerprints[inner]
             ):
                 yield f"{where} differs from its source."
+    for name in sorted(lock.left_out):
+        if (plugin / "skills" / name).exists():
+            yield (
+                f"plugin/skills/{name} has the name of a skill at the source, and no "
+                "fingerprints. If it's a copy, remove the folder and run "
+                f"scripts/sync_skills.py --add {name}. If it's our own, rename it."
+            )
 
 
 def names_skill(text: str, name: str) -> bool:
