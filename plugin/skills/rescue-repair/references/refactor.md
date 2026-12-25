@@ -85,3 +85,7 @@ The visits often miss a part of a function, like what it says when a booking is 
 Each issue says how many ways through a function may be left. `rank` counts them. If the last few would only come off by hiding the same tangle in more places, stop where the code is clearest. Say so in the pull request, with the number you reached.
 
 If you find a bug, file an issue for it and leave it as it is. Somebody may count on what the app does today, and a fix is a change that visitors notice.
+
+## 6. When every issue is closed
+
+If `plan` said that more functions wait, start again at part 1 with a list and a yes of its own. Ask first whether that's worth it to them. Otherwise go on with [new features](../SKILL.md#7-go-on-to-new-features).

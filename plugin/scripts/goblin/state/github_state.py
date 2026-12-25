@@ -16,6 +16,8 @@ from goblin.state.steps import STEP_NAMES, Issues, Step
 
 STATE_FILE = "state.json"
 PAUSE_MARKER = "paused"
+# On every issue that only cleans up a rescued app, and on the epic around them.
+CLEAN_UP = "clean-up"
 DROPPED = frozenset({"not_planned", "duplicate"})
 # The line that create_issue in the GitHub helper puts in an issue.
 MARKED = re.compile(r"^<!-- goblin:[A-Za-z0-9.-]+ -->\r?$", re.MULTILINE)
@@ -44,7 +46,20 @@ def sum_up(work: list[Any]) -> Issues:
     """Say whether issues are missing, open or all closed."""
     if any(issue["state"] == "open" for issue in work):
         return "open"
-    return "closed" if work else "none"
+    # A clean-up of a rescued app builds nothing. Its next epic is still to come.
+    built = [issue for issue in work if not is_clean_up(issue)]
+    return "closed" if built else "none"
+
+
+def is_clean_up(issue: Any) -> bool:
+    """Say whether an issue only cleans up a rescued app."""
+    return any(label["name"] == CLEAN_UP for label in issue.get("labels") or ())
+
+
+def sum_up_clean_up(work: list[Any]) -> Issues:
+    """Say how far the clean-up of a rescued app is."""
+    states = {issue["state"] for issue in work if is_clean_up(issue)}
+    return "open" if "open" in states else "closed" if states else "none"
 
 
 def check_state_file(client: Client, repo: str, step: Step) -> str | None:

@@ -14,7 +14,7 @@ from goblin.github.client import Client, GitHubError, HelperError
 from goblin.github.issues import is_trusted
 from goblin.github.pages import read_all
 from goblin.github.repo import OutOfReachError
-from goblin.state.github_state import read_work, sum_up
+from goblin.state.github_state import read_work, sum_up, sum_up_clean_up
 from goblin.state.look import look_in_repo
 from goblin.state.resume import LISTED
 from goblin.state.steps import name_the_step
@@ -99,7 +99,8 @@ def read_app(client: Client, repo: str) -> dict[str, Any]:
     work = read_work(client, repo)
     issues = [each for each in work if each["state"] == "open" and not _is_epic(each)]
     pulls = read_all(client, f"/repos/{repo}/pulls", state="open")
-    step = name_the_step(replace(found, issues=sum_up(work)))
+    far = replace(found, issues=sum_up(work), clean_up=sum_up_clean_up(work))
+    step = name_the_step(far)
     paused = read_pause(client, repo) is not None
     stuck = [issue["number"] for issue in issues if _is_stuck(issue)]
     app = {
