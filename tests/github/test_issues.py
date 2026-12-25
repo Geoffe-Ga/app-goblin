@@ -203,6 +203,20 @@ def test_list_filters_by_state_and_label(
     assert [found["number"] for found in answer] == numbers
 
 
+@pytest.mark.parametrize("broken", [{"title": "No number"}, "odd"])
+def test_a_broken_item_in_the_list_is_a_clean_failure(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], broken: Any
+) -> None:
+    """One clear line, and not a traceback."""
+    set_issues(fake, [issue(1), broken])
+
+    assert github.main(["issue", "list", "o/r"], api=fake.url) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "GitHub answered 200: no number in it\n"
+
+
 @pytest.mark.parametrize(
     "options, changes",
     [
