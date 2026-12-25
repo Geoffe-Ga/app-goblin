@@ -33,8 +33,7 @@ def make_text(tmp_path: Path) -> Path:
 
 def options(text: Path, issue: int = 2) -> list[object]:
     """Return what the skill gives to open one."""
-    branch = f"lane/{issue}"
-    return [issue, "--branch", branch, "--title", "Blue", "--body-file", text]
+    return [issue, "--title", "Blue", "--body-file", text]
 
 
 def test_an_issue_goes_from_open_to_merged(

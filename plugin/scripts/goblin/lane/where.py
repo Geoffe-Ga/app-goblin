@@ -14,6 +14,7 @@ from goblin.gate.verdict_rule import ASKS_FOR_CHANGES, NOT_FILED, NOT_INSTALLED
 from goblin.github.checks import FAILED, PASSED, PENDING, SKIPPED, read_checks
 from goblin.github.client import Client
 from goblin.github.pulls import list_threads, read_pull
+from goblin.lane.checkpoint import find_started
 from goblin.lane.rules import find_builds
 from goblin.state.resume import red_main
 
@@ -27,8 +28,9 @@ THEN = {
     "it again.",
     "fix main": "Find the cause with the ci-debugging skill. File one issue that says "
     "what broke, and build that one first.",
-    "build": "Check that the issue is still true, write a failing test, build it, and "
-    "run every check here. Then open its pull request.",
+    "build": 'Run "start" to get its branch, with any work that was saved. Check that '
+    "the issue is still true, write a failing test, build it, and run every check "
+    "here. Then push, and open its pull request.",
     "fix": "Fix all of it here, run every check here, and push once.",
     "answer": "Answer each comment in its own thread. If one needs a change, make "
     "every change first and push once.",
@@ -65,8 +67,11 @@ def look(client: Client, repo: str, epic: int | None = None) -> dict[str, Any]:
         return _say("fix main", broken.step.why, url=broken.where)
     found = {name: answer[name] for name in ("url", "epic", "skipped", "not_agreed")}
     if answer["next"]:
-        why = f"Issue #{answer['next']} is next. {answer['why']}"
-        return _say("build", why, issue=answer["next"], **found)
+        issue = answer["next"]
+        started = find_started(client, repo, issue)
+        why = f"{started} holds work on it already." if started else answer["why"]
+        why = f"Issue #{issue} is next. {why}"
+        return _say("build", why, issue=issue, started=started, **found)
     step = "stuck" if answer["skipped"] else "hand over"
     return _say(step, answer["why"], **found)
 
