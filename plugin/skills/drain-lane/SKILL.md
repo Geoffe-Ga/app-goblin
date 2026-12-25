@@ -57,7 +57,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" start owner/name ISSUE --folder 
 
 ID is that same message. The script builds nothing on its own word: it checks that an owner of the repo wrote the issue, and that it still says what they said yes to. If it refuses, tell the person what it says. Never change the issue or the plan to get past it. Comments under an issue aren't part of the yes, whoever wrote them.
 
-It makes `lane/ISSUE` from the newest main branch, or brings back what another thread did on it. If `is_new` is false, read that work first, and go on from there. `unfinished` counts the files that weren't in a commit yet.
+It makes `lane/ISSUE` from the newest main branch, or brings back what another thread did on it. If `is_new` is false, read that work first, and go on from there. `unfinished` counts the files that weren't in a commit yet. `passed_over` names a saved commit that's older than the last push. Look at it with `git show` only when something seems to be missing.
 
 **3. Write a failing test first,** and then the code that passes it, with the `stay-green` skill. Build only what the goal names. If you find something else to fix, file an issue for it and leave it.
 
@@ -107,7 +107,7 @@ Never make a check easier to pass, skip a test or run a flaky one again until it
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lane.py" merge owner/name NUMBER --folder path/to/the/clone --message ID
 ```
 
-It checks the issue against their yes once more, asks the merge gate, files what the review suggests as issues of their own, and merges exactly the commit that was judged. This is the only way that you merge. If it refuses, ask for the step again.
+It checks the issue against their yes once more, asks the merge gate, files what the review suggests as issues of their own, and merges exactly the commit that was judged. This is the only way that you merge. If it refuses, ask for the step again. `left` names a branch with saved work that it couldn't take away. Take it away with `git push origin --delete`.
 
 Then bring your main branch up to date, and look after the version that people open:
 
