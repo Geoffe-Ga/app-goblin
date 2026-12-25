@@ -133,6 +133,14 @@ Some copies no longer match the skills at {source}.
 
 - `alpha`, copied from commit {first}
 
+To bring sgsg's copies up to date, run this beside a clone of it, then copy
+`reference/skills` over `.claude/skills` there and open a pull request:
+
+```
+python3 scripts/sync_skills.py --into ../start_green_stay_green/reference \
+--commit {newer}
+```
+
 A weekly check keeps"""
     assert look(bundled, capsys).startswith(expected)
 
@@ -170,7 +178,16 @@ def test_names_a_skill_that_sgsg_changed_itself(
 
     said = look(bundled, capsys)
 
-    assert "**Changed in sgsg, and not at the source**\n\n- `alpha`\n- `own`\n" in said
+    expected = """\
+**Changed in sgsg, and not at the source**
+
+- `alpha`
+- `own`
+
+Each of these was changed in sgsg itself. Bring the change to the source, so that \
+every copy gets it, or take the source's version there.
+"""
+    assert expected in said
     assert "Older in sgsg" not in said
     assert "sync_skills" not in said
 
@@ -341,15 +358,15 @@ def test_stops_without_a_key(
     assert capsys.readouterr().err == "No GitHub key. Set GH_TOKEN first.\n"
 
 
-def test_a_source_out_of_reach_is_a_failure(
-    bundled: Path, issues: FakeRepo, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("option", ["--source", "--sgsg"])
+def test_a_repo_out_of_reach_is_a_failure(
+    bundled: Path, issues: FakeRepo, capsys: pytest.CaptureFixture[str], option: str
 ) -> None:
-    """It never passes for a source that has nothing new."""
-    lock = read_lock(bundled) | {"source": str(bundled / "nowhere")}
-    write(bundled / "plugin/skills.lock.json", json.dumps(lock).encode())
+    """It never passes for one that has nothing new, and the message names it."""
+    nowhere = str(bundled / "nowhere")
+    given = ["--issue-in", "o/r", option, nowhere]
 
-    code = skill_drift.main(["--issue-in", "o/r"], root=bundled, api=issues.fake.url)
-
-    assert code == 1
-    assert capsys.readouterr().err.startswith("git fetch failed: ")
+    assert skill_drift.main(given, root=bundled, api=issues.fake.url) == 1
+    problem = f"Can't read {nowhere}: git fetch failed: "
+    assert capsys.readouterr().err.startswith(problem)
     assert not issues.fake.received
