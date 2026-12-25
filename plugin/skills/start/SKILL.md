@@ -51,10 +51,10 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 **A new app** may be a kind that can't be built yet. As soon as you know the kind, and before you plan further, run this:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" show web-app
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" show KIND
 ```
 
-Any kind will do, like `iphone-app` or `game`. Tell them what it says to say, in your own words, and wait for their answer.
+KIND is a short name you choose for what they want, in small letters and hyphens, like `web-app`, `iphone-app` or `game`. Never paste their own words there. Tell them what it says to say, in your own words, and wait for their answer.
 
 ## The person decides
 
