@@ -8,6 +8,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
+from typing import Any
 
 from goblin.decide.page import decisions_path, put_part, write_data
 from goblin.decide.sheet import ID, DecisionsError, list_titles
@@ -57,11 +58,29 @@ def load_defaults(app: Path) -> list[Default]:
         return []
     try:
         return [
-            Default(**each | {"matters_for": tuple(each["matters_for"])})
-            for each in json.loads(path.read_text(encoding="utf-8"))
+            _read_default(each) for each in json.loads(path.read_text(encoding="utf-8"))
         ]
     except (ValueError, KeyError, TypeError) as error:
         raise DecisionsError(f"{path} can't be read: {error!r}") from error
+
+
+def _read_default(held: dict[str, Any]) -> Default:
+    """Return one choice, if every part of it is what it should be.
+
+    Raises:
+        TypeError: A part is missing, or isn't made of words.
+    """
+    whole: dict[str, Any] = held | {"matters_for": tuple(held["matters_for"])}
+    default = Default(**whole)
+    parts = {each.name: getattr(default, each.name) for each in fields(default)}
+    names = [*parts.pop("matters_for")]
+    again = parts.pop("ask_again")
+    if not isinstance(again, dict):
+        raise TypeError(again)
+    words = [*names, *again, *again.values(), *parts.values()]
+    if not all(isinstance(each, str) for each in words):
+        raise TypeError(words)
+    return default
 
 
 def check_whole(default: Default) -> None:
