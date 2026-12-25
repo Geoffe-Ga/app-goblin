@@ -1,5 +1,6 @@
 """A risky change, or a change to the gate itself, waits for the person."""
 
+from inspect import unwrap
 from typing import Any
 
 import pytest
@@ -52,7 +53,8 @@ def kinds(name: str, *lines: str, old_name: str = "", clear: bool = True) -> set
 
 def test_the_gate_asks_both_rules() -> None:
     """They're the fifth and the sixth, as in the spec."""
-    assert [rule for _, rule in RULES[4:]] == [no_risky_change, leaves_the_gate_alone]
+    asked = [unwrap(rule) for _, rule in RULES[4:]]
+    assert asked == [no_risky_change, leaves_the_gate_alone]
 
 
 def test_an_ordinary_change_passes_both_rules(fake: FakeGitHub) -> None:

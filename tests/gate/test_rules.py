@@ -1,6 +1,7 @@
 """The issue, the checks and the conflicts each get a yes only when it's true."""
 
 import base64
+from inspect import unwrap
 from typing import Any
 
 import pytest
@@ -109,7 +110,7 @@ def line_comment(number: int, login: str, answers: int | None = None) -> dict[st
 
 def test_the_gate_asks_all_three() -> None:
     """They're the first, the second and the fourth, as in the spec."""
-    assert [RULES[place][1] for place in (0, 1, 3)] == [
+    assert [unwrap(RULES[place][1]) for place in (0, 1, 3)] == [
         closes_an_approved_issue,
         every_check_passed,
         nothing_is_in_the_way,

@@ -13,18 +13,25 @@ from goblin.gate.rules import (
     every_check_passed,
     nothing_is_in_the_way,
 )
+from goblin.gate.security_update import unless_security_update
 from goblin.gate.verdict_rule import the_review_agrees
 from goblin.github.client import Client, HelperError, pick
 
 RULES: tuple[tuple[str, Rule], ...] = (
-    ("It closes an approved issue.", closes_an_approved_issue),
+    (
+        "It closes an approved issue.",
+        unless_security_update(closes_an_approved_issue),
+    ),
     ("Every check passed on this commit.", every_check_passed),
     ("The newest review of this commit agrees.", the_review_agrees),
     (
         "It has no conflict, and every comment on the code has an answer.",
         nothing_is_in_the_way,
     ),
-    ("It makes no risky change that nobody agreed to.", no_risky_change),
+    (
+        "It makes no risky change that nobody agreed to.",
+        unless_security_update(no_risky_change),
+    ),
     ("It leaves the rules, the workflows and the gate alone.", leaves_the_gate_alone),
 )
 
