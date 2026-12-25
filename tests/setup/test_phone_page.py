@@ -35,6 +35,18 @@ def test_building_goes_on_without_a_token(phone: str) -> None:
     assert "(token.md)" in phone
 
 
+def test_a_yes_in_the_chat_is_for_one_change(phone: str) -> None:
+    """Without a reviewer, the person's look is the only one a change gets."""
+    assert "merge that one change" in phone
+    assert "as it stood when they read your summary" in phone
+
+
+def test_a_review_that_cannot_come_holds_nothing_up(phone: str) -> None:
+    """It stays pending on every pull request until there's a token."""
+    assert "`Claude review` stays pending" in phone
+    assert "Don't wait for it" in phone
+
+
 def test_the_token_page_leads_here() -> None:
     """Somebody without a computer reads that page first."""
     assert "(phone.md)" in (PAGES / "token.md").read_text(encoding="utf-8")

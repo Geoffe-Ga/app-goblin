@@ -36,17 +36,17 @@ def save_made(app: Path, made: date, today: date) -> Path:
     """Write down the day a token was made, in a clone of the app's repo.
 
     Raises:
-        SetupError: The day can't be right, or this isn't the app's folder.
+        SetupError: The day can't be right, or this isn't a clone.
         OSError: The file can't be written.
     """
     if not today - LASTS < made <= today:
         raise SetupError(
             f"{made} can't be right. A working token was made in the last year."
         )
-    folder = app / PLANNING_FOLDER
-    if not folder.is_dir():
-        raise SetupError(f"{app} has no {PLANNING_FOLDER} folder.")
-    page = folder / FILE
+    if not (app / ".git").exists():
+        raise SetupError(f"{app} isn't a clone of a repo.")
+    page = app / PLANNING_FOLDER / FILE
+    page.parent.mkdir(parents=True, exist_ok=True)
     page.write_text(json.dumps({MADE: made.isoformat()}) + "\n", encoding="utf-8")
     return page
 
