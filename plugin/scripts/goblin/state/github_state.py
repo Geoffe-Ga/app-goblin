@@ -5,16 +5,19 @@ approvals, so it can be out of date and never decides the step.
 """
 
 import json
+import re
 from http import HTTPStatus
 from typing import Any
 
 from goblin.github.client import Client, GitHubError
-from goblin.github.issues import TRUSTED, list_issues
+from goblin.github.issues import TRUSTED, is_trusted, list_issues
 from goblin.state.look import PLANNING_FOLDER, bytes_on_github
 from goblin.state.steps import STEP_NAMES, Issues, Step
 
 STATE_FILE = "state.json"
 DROPPED = frozenset({"not_planned", "duplicate"})
+# The line that create_issue in the GitHub helper puts in an issue.
+MARKED = re.compile(r"^<!-- goblin:[A-Za-z0-9.-]+ -->\r?$", re.MULTILINE)
 UNREADABLE = (
     f"{STATE_FILE} can't be read, so no approval in it counts. The step comes from "
     "GitHub."
@@ -66,8 +69,12 @@ def _explain(written: Any, step: Step) -> str:
 
 
 def _is_work(issue: dict[str, Any]) -> bool:
-    """Leave out dropped issues, and a stranger's, which nobody here agreed to."""
-    return (
-        issue["author_association"] in TRUSTED
-        and issue.get("state_reason") not in DROPPED
-    )
+    """Leave out dropped issues, and a stranger's, which nobody here agreed to.
+
+    A bot's issue needs the goblin's marker, because a bot also files findings that
+    still wait for a yes.
+    """
+    by_a_member = issue.get("author_association") in TRUSTED
+    marked = MARKED.search(issue.get("body") or "") is not None
+    agreed = by_a_member or (is_trusted(issue) and marked)
+    return agreed and issue.get("state_reason") not in DROPPED

@@ -12,7 +12,7 @@ from typing import Any
 
 from goblin.github.checks import FAILED, read_checks
 from goblin.github.client import Client, GitHubError, pick
-from goblin.github.issues import TRUSTED
+from goblin.github.issues import is_trusted
 from goblin.github.pages import read_all
 from goblin.state.steps import Step
 
@@ -101,7 +101,7 @@ def _open_pull(client: Client, repo: str) -> Task | None:
     pulls = [
         pull
         for pull in read_all(client, f"/repos/{repo}/pulls", state="open")
-        if pull["author_association"] in TRUSTED and not pull["draft"]
+        if is_trusted(pull) and not pull["draft"]
     ]
     if not pulls:
         return None
