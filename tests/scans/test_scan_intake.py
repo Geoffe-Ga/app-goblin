@@ -135,8 +135,12 @@ def test_a_hole_never_goes_into_a_public_repo(
 ) -> None:
     """The log is public too, so it says what it says in a quiet week."""
     path = str(scan(FLAW | {"hole": hole}))
+    made_up = str(FLAW["code"]).replace("sum", "max")
     set_privacy(fake, private=False)
 
+    assert scan_intake.main(["file", "--scan", command, path]) == 0
+    assert capsys.readouterr().out == "Nothing new to file.\n"
+    path = str(scan(FLAW | {"hole": hole, "code": made_up}))
     assert scan_intake.main(["file", "--scan", command, path]) == 0
     assert capsys.readouterr().out == "Nothing new to file.\n"
     assert not fake.changes()

@@ -27,6 +27,8 @@ jobs:
     permissions:
       contents: read
       issues: write
+      # Lets this job read Dependabot alerts, and no more. GitHub's page on workflow
+      # syntax lists it under "permissions".
       vulnerability-alerts: read
     steps:
       - name: Check out the main branch

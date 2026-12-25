@@ -67,14 +67,16 @@ def file_answer(client: Client, run: Run, options: argparse.Namespace) -> str:
     """File what's new in Claude's answer, and never a hole where anyone can read."""
     found = read_answer(options.path)
     drafts = draft_findings(run, found)
-    text = ""
-    if dropped := len(found) - len(drafts):
-        text = f" {dropped} dropped, because the code doesn't show it."
     if is_public(client, run):
         in_security = options.scan == "security"
         holes = {each.fingerprint for each in found if each.hole or in_security}
         drafts = [draft for draft in drafts if draft.fingerprint not in holes]
-    return file_worst(client, run.repo, drafts).text + text
+        # What was dropped may have been a hole, so the public log leaves it out.
+        return file_worst(client, run.repo, drafts).text
+    text = file_worst(client, run.repo, drafts).text
+    if dropped := len(found) - len(drafts):
+        text += f" {dropped} dropped, because the code doesn't show it."
+    return text
 
 
 def file_packages(client: Client, run: Run, _: argparse.Namespace) -> str:

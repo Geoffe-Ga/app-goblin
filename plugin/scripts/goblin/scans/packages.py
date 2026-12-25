@@ -15,8 +15,9 @@ from goblin.scans.finding import quoted, short_title
 
 NEXT_PAGE = re.compile(r'<([^>]+)>; rel="next"')
 OFF = (
-    "GitHub doesn't look for package warnings here. Turn on Dependabot alerts in the "
-    "repo's settings, under Advanced Security."
+    "GitHub won't show this repo's warnings about packages. Turn on Dependabot alerts "
+    "in the repo's settings, under Advanced Security. If they're on, check that the "
+    "workflow still has vulnerability-alerts: read."
 )
 NO_FIX = (
     "There's no version that fixes it yet. Ask for another package or a way around."
