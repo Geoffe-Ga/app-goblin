@@ -101,7 +101,7 @@ Put what you'll take into the next step in a JSON file, in the temporary folder.
 - **`guess`** is true for everything they didn't say, and for "you choose". A guess has no `sources`. If a line is half theirs and half yours, give your half a topic of its own.
 - **`sources`** is what the answer rests on: `from` is `chat`, `voice` or the name you gave the document or picture, and `said` is a few of the words, exactly as they are in the idea file. The script stops when they aren't in there. The person sees where each answer came from.
 
-**If two sources disagree,** like a plan with 10 customers and a person who says 1,000, that's one question for the person. The script stops when the numbers from two places differ. Two numbers about different things, like 4 tutors and 60 students, aren't a clash, so quote only the words that settle the topic. You have to notice the rest, so compare the words. Save what they say, add it as a source, and put `"holds": false` on the one they said no to. Never pick one yourself, not even the newest.
+**If two sources disagree,** like a plan with 10 customers and a person who says 1,000, that's one question for the person. The script stops when the numbers from two places differ. Two numbers about different things, like 4 tutors and 60 students, aren't a clash, so quote only the words that settle the topic. You have to notice the rest: a clash without numbers, and a person who says 10 now and said 20 before. So compare the words. Save what they say, add it as a source, and put `"holds": false` on the one they said no to. Never pick one yourself, not even the newest.
 
 If the app would hold sensitive data, add a topic for it, with which kind and what they chose:
 

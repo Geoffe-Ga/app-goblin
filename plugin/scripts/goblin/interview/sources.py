@@ -235,9 +235,10 @@ def _name_of(line: str) -> str | None:
 
 def _is_from(source: Source, name: str) -> bool:
     """Say whether a place is in this source, as "plan.pdf, line 5" is."""
-    if name.endswith(CUT):
+    start = name.removesuffix(CUT)
+    if start and start != name:
         # The idea file holds the start of a long name.
-        return source.place.startswith(name.removesuffix(CUT))
+        return source.place.startswith(start)
     return source.place == name or source.place.startswith(f"{name}, ")
 
 
@@ -249,7 +250,8 @@ def _plain(text: str) -> str:
 def _find_clash(sources: tuple[Source, ...]) -> tuple[Source, Source] | None:
     """Return two sources that hold and give different numbers.
 
-    Two numbers from the same place aren't a clash: "15 minutes" and "2 rooms".
+    Two numbers from the same place aren't compared, because "15 minutes" and
+    "2 rooms" can both be right. The skill has Claude look out for the rest.
     """
     hold = [source for source in sources if source.holds]
     for one, other in combinations(hold, 2):

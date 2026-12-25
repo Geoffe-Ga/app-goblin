@@ -196,6 +196,9 @@ def test_an_issue_without_one_of_the_six_parts_fails(
         ({"context": "See `./Makefile`."}, "Makefile"),
         ({"files": ["server/sign_in.py"]}, "server/sign_in.py"),
         ({"examples": "`pytest tests/test_x.py::test_y`"}, "tests/test_x.py"),
+        ({"format": "```bash\n./scripts/check-most.sh\n```"}, "scripts/check-most.sh"),
+        ({"format": "Run:\n\n```\n$ pytest tests/test_x.py\n```"}, "tests/test_x.py"),
+        ({"format": "- So:\n  ~~~sh\n  cat a/b.txt\n  ~~~"}, "a/b.txt"),
     ],
 )
 def test_an_issue_that_names_a_file_nobody_has_fails(
@@ -232,6 +235,8 @@ def test_a_file_from_an_issue_it_doesnt_wait_for_fails(
         "Use `server/main.py`, `./server/`, `server/bookings.py` and `page/`.",
         "Call `datetime.now` once, in `Python/3.12`.",
         "No code here: server/calender.py is only a word.",
+        "```ts\nimport { free } from ./booking.ts\n```\n\nThen `server/main.py`.",
+        "```bash\n# See server/calender.py\npython server/main.py\n```",
     ],
 )
 def test_other_code_isnt_taken_for_a_file(app: Path, words: str) -> None:
