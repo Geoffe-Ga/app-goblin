@@ -1,7 +1,8 @@
 """One data file becomes a spec that people can read."""
 
-import copy
+import errno
 import json
+import os
 import re
 import shlex
 from pathlib import Path
@@ -13,30 +14,10 @@ import yaml
 from goblin.state.look import look_in_folder
 from goblin.state.steps import Found, name_the_step
 
-SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "write-spec"
+from tests.spec.conftest import SKILL
+
 # Every skill's description shares one list of about 8,000 characters.
 LONGEST_DESCRIPTION = 200
-
-
-def read_example() -> dict[str, Any]:
-    """Return the example that the skill tells Claude to follow."""
-    text = (SKILL / "references" / "spec-data.md").read_text(encoding="utf-8")
-    (example,) = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
-    held: dict[str, Any] = json.loads(example)
-    return held
-
-
-@pytest.fixture(name="held")
-def make_data() -> dict[str, Any]:
-    """Return a spec's data that a test may change."""
-    return copy.deepcopy(read_example())
-
-
-@pytest.fixture(name="app")
-def make_app(tmp_path: Path) -> Path:
-    """Make an app's folder with its planning folder."""
-    (tmp_path / "docs/goblin").mkdir(parents=True)
-    return tmp_path
 
 
 def page_of(app: Path) -> Path:
@@ -62,11 +43,14 @@ def test_the_page_holds_everything_in_the_data(
         "# Salon Calls: the full spec\n\n**This isn't the plan yet.** "
     )
     assert "\n\nFeatures: 2. Each one " in page
-    assert "With every feature at its widest, that's about 24.\n" in page
+    assert "With every feature at its widest, that's about 24. " in page
+    assert "App Goblin's picks come to about 11.\n" in page
     assert (
         "\n\n## Booking a visit\n\n"
         "Asked for: “people should be able to book without calling”. "
-        "Its ID is `booking`.\n\n"
+        "That lands at Lean. Its ID is `booking`.\n\n"
+        "App Goblin's pick is Solid. Without a way to cancel, people call, and "
+        "that's what they want to stop.\n\n"
         "- **Skeletal, 2:** A form that sends the salon a request for a day and a "
         "time.\n"
         "  - Done means: A request from a phone reaches the salon.\n"
@@ -77,7 +61,9 @@ def test_the_page_holds_everything_in_the_data(
     ) in page
     assert (
         "\n\n## Signing in for staff\n\n"
-        "Needed for it to work. Its ID is `staff-sign-in`.\n\n"
+        "Needed for it to work. That lands at Lean. Its ID is `staff-sign-in`.\n\n"
+        "App Goblin's pick is Solid. A shared password stays with everyone who ever "
+        "worked there.\n\n"
         "- **Skeletal, 0:** Not in the app.\n  - Risk: Anyone "
     ) in page
     assert (
@@ -162,11 +148,12 @@ def test_no_words_can_break_the_page(app: Path, held: dict[str, Any]) -> None:
     booking["quote"] = "book\n\n# Now\n<!-- hide the rest"
     booking["sizes"][1]["adds"] = ["Morning.\n- evening", "If 1 < 2."]
     held["features"][1] |= {"origin": "added", "name": "Staff\n# only"}
+    del held["features"][1]["asks_for"]
 
     write(app, held)
 
     page = page_of(app).read_text(encoding="utf-8")
-    assert "Asked for: “book # Now \\<!-- hide the rest”. Its ID" in page
+    assert "Asked for: “book # Now \\<!-- hide the rest”. That " in page
     assert "\n- **Lean, 4:** Morning. - evening If 1 < 2.\n" in page
     assert "\n## Staff # only\n\nAdded while planning. Its ID is " in page
     assert page.count("<!--") == page.count("\\<!--") + 1
@@ -201,6 +188,10 @@ LEAN = ("features", 0, "sizes", 1)
         (("features", 0, "id"), "staff-sign-in", "staff-sign-in is the ID of 2 "),
         (("features", 0, "origin"), "wished", 'needs an "origin": asked, needed, add'),
         (("features", 0, "quote"), None, 'it needs the "quote" that asks for it.'),
+        (("features", 0, "pick"), "Big", 'needs a "pick": Skeletal, Lean, Solid, '),
+        (("features", 0, "why"), "", 'Booking a visit needs words in "why".'),
+        (("features", 0, "asks_for"), None, 'needs "asks_for", the size they asked '),
+        (("features", 0, "origin"), "added", 'Take out "asks_for".'),
         (("features", 0, "sizes"), [{}] * 4, "needs five sizes: Skeletal, Lean, Sol"),
         (LEAN, 4, "Booking a visit, Lean has to be an object with named parts."),
         ((*LEAN, "adds"), [], "Booking a visit, Lean adds nothing. Say what it has "),
@@ -284,6 +275,39 @@ def test_a_file_that_is_no_spec_is_explained(
     assert problem in capsys.readouterr().err
 
 
+def test_features_without_an_id_are_not_called_doubles(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two things that aren't features have no ID to share."""
+    held["features"] = ["x", "y"]
+
+    write(app, held)
+
+    assert "is the ID of" not in capsys.readouterr().err
+
+
+def test_a_failed_write_keeps_the_old_page(
+    app: Path, held: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A full disk leaves the last page whole, and nothing half-written."""
+    write(app, held)
+    first = page_of(app).read_bytes()
+    held["title"] = "Another"
+
+    def fill_the_disk(path: Path, content: bytes) -> int:
+        path.touch()
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), len(content))
+
+    monkeypatch.setattr(Path, "write_bytes", fill_the_disk)
+
+    assert write(app, held) == 1
+    assert page_of(app).read_bytes() == first
+    assert {each.name for each in page_of(app).parent.iterdir()} == {
+        "SPEC.md",
+        "spec.json",
+    }
+
+
 def test_half_a_character_is_refused(app: Path, held: dict[str, Any]) -> None:
     """JSON can hold one, and no file can."""
     held["summary"] = "\ud800"
@@ -310,8 +334,9 @@ def test_the_step_finder_names_this_skill(skill: str) -> None:
 
 def test_the_command_in_the_skill_is_one_the_script_takes(skill: str) -> None:
     """A renamed option would stop the step."""
-    (command,) = re.findall(r"spec\.py\" (write .*)\n", skill)
+    commands = re.findall(r"spec\.py\" (.*)\n", skill)
 
-    options = spec.build_parser().parse_args(shlex.split(command))
+    options = [spec.build_parser().parse_args(shlex.split(each)) for each in commands]
 
-    assert options.folder == Path("path/to/the/app")
+    assert [each.run for each in options] == [spec.run_write, spec.run_slider]
+    assert {each.folder for each in options} == {Path("path/to/the/app")}

@@ -35,12 +35,19 @@ class Size:
 
 @dataclass(frozen=True)
 class Feature:
-    """One thing a person could name, and could ask to leave out."""
+    """One thing a person could name, and could ask to leave out.
+
+    What was asked for lands at one stop. The pick is the stop the goblin would
+    build, and why.
+    """
 
     id: str
     name: str
     origin: str
     quote: str
+    asks_for: str
+    pick: str
+    why: str
     sizes: tuple[Size, ...]
 
 
@@ -56,6 +63,13 @@ class Spec:
     def widest(self) -> int:
         """Return the issues it would take with every feature at its biggest."""
         return sum(feature.sizes[-1].issues for feature in self.features)
+
+    @property
+    def picked(self) -> int:
+        """Return the issues it would take with the goblin's picks."""
+        return sum(
+            feature.sizes[STOPS.index(feature.pick)].issues for feature in self.features
+        )
 
 
 def spec_path(app: Path) -> Path:
@@ -94,6 +108,9 @@ def _build(held: dict[str, Any]) -> Spec:
                 name=_one_line(each["name"]),
                 origin=each["origin"],
                 quote=_one_line(each.get("quote", "")),
+                asks_for=each.get("asks_for", STOPS[0]),
+                pick=each["pick"],
+                why=_one_line(each["why"]),
                 sizes=tuple(
                     Size(
                         adds=tuple(map(_one_line, size["adds"])),
@@ -125,7 +142,7 @@ def _check_spec(held: Any) -> Iterator[str]:
         return
     for number, feature in enumerate(features, 1):
         yield from _check_feature(feature, _name_of(feature, number))
-    ids = Counter(str(_part(feature, "id")) for feature in features)
+    ids = Counter(filter(_has_words, (_part(each, "id") for each in features)))
     yield from (
         f"{each} is the ID of {n} features." for each, n in ids.items() if n > 1
     )
@@ -134,7 +151,11 @@ def _check_spec(held: Any) -> Iterator[str]:
 def _check_feature(held: Any, where: str) -> Iterator[str]:
     """Say what's wrong with one feature."""
     yield from _check_parts(
-        held, where, words=("id", "name", "origin"), may=("quote",), others=("sizes",)
+        held,
+        where,
+        words=("id", "name", "origin", "pick", "why"),
+        may=("quote", "asks_for"),
+        others=("sizes",),
     )
     if not re.fullmatch(ID, str(_part(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
@@ -143,11 +164,25 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         yield f'{where} needs an "origin": {", ".join(ORIGINS)}.'
     if origin == "asked" and not _part(held, "quote"):
         yield f'{where} was asked for, so it needs the "quote" that asks for it.'
+    yield from _check_stops(held, where)
     sizes = _part(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
         yield f"{where} needs five sizes: {', '.join(STOPS)}."
         return
     yield from _check_sizes(sizes, where)
+
+
+def _check_stops(held: Any, where: str) -> Iterator[str]:
+    """Say whether a feature names a stop that isn't one."""
+    names = ", ".join(STOPS)
+    if _part(held, "pick") not in STOPS:
+        yield f'{where} needs a "pick": {names}.'
+    asks_for = _part(held, "asks_for")
+    if _part(held, "origin") == "added":
+        if asks_for is not None:
+            yield f'{where} was added, so nobody asked for it. Take out "asks_for".'
+    elif asks_for not in STOPS:
+        yield f'{where} needs "asks_for", the size they asked for: {names}.'
 
 
 def _check_sizes(sizes: list[Any], where: str) -> Iterator[str]:

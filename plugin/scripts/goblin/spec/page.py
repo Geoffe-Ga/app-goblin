@@ -21,7 +21,7 @@ purpose. The scope slider trims it next, and nothing gets built before that.
 Features: {count}. Each one comes in five sizes, and a size holds everything in the \
 ones before it. The number beside a size is a guess at how many issues it takes in \
 all. An issue is one small piece of work. With every feature at its widest, that's \
-about {issues}.
+about {issues}. App Goblin's picks come to about {picked}.
 
 It builds on [the idea](IDEA.md) and [the decisions](DECISIONS.md)."""
 ORIGIN_WORDS = {
@@ -32,6 +32,11 @@ ORIGIN_WORDS = {
 NOTHING = "Not in the app."
 
 
+def page_path(app: Path) -> Path:
+    """Return where people read an app's spec."""
+    return spec_path(app).with_name("SPEC.md")
+
+
 def save_page(app: Path, spec: Spec) -> Path:
     """Write the page beside its data, and return where it is.
 
@@ -39,7 +44,7 @@ def save_page(app: Path, spec: Spec) -> Path:
         SpecError: The page there now wasn't made from data, or was changed since.
         OSError: A file can't be read or written.
     """
-    path = spec_path(app).with_name("SPEC.md")
+    path = page_path(app)
     if path.exists() and not is_as_made(path.read_bytes().decode("utf-8")):
         raise SpecError(
             f"{path} was written or changed by hand, so it wasn't replaced. Put what "
@@ -47,8 +52,11 @@ def save_page(app: Path, spec: Spec) -> Path:
         )
     # Half a page would look like one that was changed by hand.
     fresh = path.with_name(f".{path.name}.new")
-    fresh.write_bytes(write_page(spec).encode())
-    fresh.replace(path)
+    try:
+        fresh.write_bytes(write_page(spec).encode())
+        fresh.replace(path)
+    finally:
+        fresh.unlink(missing_ok=True)
     return path
 
 
@@ -60,12 +68,23 @@ def write_page(spec: Spec) -> str:
             summary=_plain(spec.summary),
             count=len(spec.features),
             issues=spec.widest,
+            picked=spec.picked,
         ),
     ]
     for feature in spec.features:
         parts += _write_feature(feature)
     page = "\n\n".join(parts)
     return f"{page}\n\n{LAST_LINE.format('spec.json', _fingerprint(page))}\n"
+
+
+def version_of(page: str) -> str:
+    """Return the fingerprint in a page's last line."""
+    return page.rsplit(" ", 2)[1]
+
+
+def say_pick(feature: Feature) -> str:
+    """Say which size the goblin would build, and why."""
+    return f"App Goblin's pick is {feature.pick}. {feature.why}"
 
 
 def is_as_made(text: str) -> bool:
@@ -78,7 +97,10 @@ def _write_feature(feature: Feature) -> Iterator[str]:
     """Yield the parts of the page about one feature."""
     origin = ORIGIN_WORDS[feature.origin].format(_plain(feature.quote))
     yield f"## {_plain(feature.name)}"
+    if feature.origin != "added":
+        origin += f" That lands at {feature.asks_for}."
     yield f"{origin} Its ID is `{feature.id}`."
+    yield _plain(say_pick(feature))
     yield "\n".join(
         line
         for stop, size in zip(STOPS, feature.sizes, strict=True)

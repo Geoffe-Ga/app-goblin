@@ -1,0 +1,159 @@
+"""The scope slider sizes exactly what the spec says."""
+
+import importlib.util
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+import spec
+
+BUILDER = Path(__file__).parents[2] / "plugin/skills/scope-slider/scripts/build.py"
+STOPS = ("Skeletal", "Lean", "Solid", "Thorough", "Bloated")
+IDEA = "# The idea\n\n> no more phone calls, pls \U0001f4de\n"
+
+
+@pytest.fixture(name="planned")
+def make_planned_app(app: Path, held: dict[str, Any]) -> Path:
+    """Make an app whose spec was written."""
+    added = json.loads(json.dumps(held["features"][0])) | {"id": "x", "origin": "added"}
+    del added["quote"], added["asks_for"]
+    held["features"].append(added | {"pick": "Skeletal"})
+    (app / "docs/goblin/IDEA.md").write_text(IDEA, encoding="utf-8")
+    save(app, held)
+    return app
+
+
+def save(app: Path, held: dict[str, Any]) -> None:
+    """Save the data and make its page."""
+    path = app / "docs/goblin/spec.json"
+    path.write_text(json.dumps(held), encoding="utf-8")
+    assert spec.main(["write", "--folder", str(app)]) == 0
+
+
+def make_sheet(app: Path) -> int:
+    """Make the slider's input beside the app."""
+    out = str(app.parent / "sheet.json")
+    return spec.main(["slider", "--folder", str(app), "--out", out])
+
+
+def read_sheet(app: Path) -> dict[str, Any]:
+    """Return the slider's input."""
+    sheet: dict[str, Any] = json.loads(
+        (app.parent / "sheet.json").read_text(encoding="utf-8")
+    )
+    return sheet
+
+
+def test_every_feature_and_size_matches_the_spec(
+    planned: Path, held: dict[str, Any]
+) -> None:
+    """The same IDs, names, words and numbers, in the same order."""
+    assert make_sheet(planned) == 0
+
+    sheet = read_sheet(planned)
+    assert len(sheet["features"]) == len(held["features"])
+    for shown, kept in zip(sheet["features"], held["features"], strict=True):
+        assert (shown["id"], shown["name"]) == (kept["id"], kept["name"])
+        assert shown.get("quote") == kept.get("quote")
+        assert kept["why"] in shown["basis"]
+        assert f"pick is {kept['pick']}. " in shown["basis"]
+        for level, size in zip(shown["levels"], kept["sizes"], strict=True):
+            assert level["size"] == size["issues"]
+            assert level.get("risk") == size.get("risk")
+            assert level["scope"].endswith(" ".join(size["adds"]) or "Not in the app.")
+
+
+def test_the_sheet_says_what_was_asked_and_how_big_it_is(planned: Path) -> None:
+    """The slider's words differ from the spec's, and the meaning doesn't."""
+    make_sheet(planned)
+
+    sheet = read_sheet(planned)
+    assert sheet["ask"] == IDEA
+    assert (sheet["id"], sheet["stage"]) == ("salon-calls-scope", "planned")
+    assert "starts at Bloated: about 39 issues." in sheet["summary"]
+    assert sheet["summary"].endswith("App Goblin's picks come to about 13.")
+    assert [(f["origin"], f["asked"], f["now"]) for f in sheet["features"]] == [
+        ("asked", 2, 5),
+        ("implied", 2, 5),
+        ("surfaced", 1, 5),
+    ]
+
+
+def test_each_size_says_that_it_holds_the_smaller_ones(planned: Path) -> None:
+    """A size that starts from nothing has nothing to hold."""
+    make_sheet(planned)
+
+    booking, staff, _ = read_sheet(planned)["features"]
+    starts = [level["scope"].partition(", and: ")[0] for level in booking["levels"]]
+    assert starts[1:] == [f"Everything in {stop}" for stop in STOPS[:-1]]
+    assert [level["scope"] for level in staff["levels"][:2]] == [
+        "Not in the app.",
+        "One shared sign-in for the salon.",
+    ]
+    assert staff["levels"][2]["scope"].startswith("Everything in Lean, and: Each ")
+
+
+def test_the_sliders_own_builder_takes_it(planned: Path) -> None:
+    """The real one, as the plugin ships it."""
+    make_sheet(planned)
+    found = importlib.util.spec_from_file_location("slider_builder", BUILDER)
+    assert found
+    assert found.loader
+    builder = importlib.util.module_from_spec(found)
+    found.loader.exec_module(builder)
+
+    assert builder.main([str(planned.parent / "sheet.json")]) == 0
+    page = (planned.parent / "sheet.html").read_text(encoding="utf-8")
+    assert "Salon Calls" in page
+
+
+def test_the_version_is_the_one_on_the_page(
+    planned: Path, held: dict[str, Any]
+) -> None:
+    """The brief brings it back, so choices about an older spec can be told apart."""
+    make_sheet(planned)
+    first = read_sheet(planned)["work"]
+    page = (planned / "docs/goblin/SPEC.md").read_text(encoding="utf-8")
+    assert f"fingerprint {first.rpartition(' ')[2]} -->\n" in page
+
+    held["summary"] = "Another page."
+    save(planned, held)
+    make_sheet(planned)
+
+    assert read_sheet(planned)["work"] != first
+
+
+def test_a_title_without_plain_letters_still_gets_an_id(
+    planned: Path, held: dict[str, Any]
+) -> None:
+    """The builder allows only small letters, digits and hyphens."""
+    for title, name in (("\u7f8e\u5bb9", "app"), ("-A" * 60, "a" + "-a" * 24)):
+        save(planned, held | {"title": title})
+        make_sheet(planned)
+        assert read_sheet(planned)["id"] == f"{name}-scope"
+
+
+def test_a_page_that_is_behind_stops_it(
+    planned: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """People size what they can read, so the page has to say the same."""
+    held["features"][0]["name"] = "Something new"
+    (planned / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
+    assert make_sheet(planned) == 1
+
+    (planned / "docs/goblin/SPEC.md").unlink()
+    assert make_sheet(planned) == 1
+
+    assert capsys.readouterr().err.count('Run "write" first') == 1 + 1
+    assert not (planned.parent / "sheet.json").exists()
+
+
+def test_a_missing_idea_stops_it(
+    planned: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The slider sets each size beside what was asked."""
+    (planned / "docs/goblin/IDEA.md").unlink()
+
+    assert make_sheet(planned) == 1
+    assert "IDEA.md, and the slider shows what was asked." in capsys.readouterr().err

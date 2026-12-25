@@ -1,0 +1,88 @@
+"""Turn a spec into the scope slider's input, so nobody types it again."""
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from goblin.spec.data import STOPS, Feature, Spec, SpecError, spec_path
+from goblin.spec.page import NOTHING, page_path, say_pick, version_of, write_page
+from goblin.state.look import PLANNING_FOLDER
+
+# The slider's own words for where a feature came from.
+ORIGINS = {"asked": "asked", "needed": "implied", "added": "surfaced"}
+LONGEST_NAME = 50
+
+
+def save_slider_input(app: Path, spec: Spec, out: Path) -> None:
+    """Write the file that the scope slider's builder reads.
+
+    Raises:
+        SpecError: The page isn't made from this data, or there's no idea file.
+        OSError: A file can't be read or written.
+    """
+    page = write_page(spec)
+    path = page_path(app)
+    if not path.is_file() or path.read_text(encoding="utf-8") != page:
+        raise SpecError(
+            f"{path} isn't made from {spec_path(app).name} as it is now. "
+            'Run "write" first, so they size what they can read.'
+        )
+    idea = path.with_name("IDEA.md")
+    if not idea.is_file():
+        raise SpecError(f"There's no {idea}, and the slider shows what was asked.")
+    held = export(spec, idea.read_text(encoding="utf-8"), version_of(page))
+    out.write_text(json.dumps(held, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def export(spec: Spec, idea: str, version: str) -> dict[str, Any]:
+    """Return the slider's input. It comes back with the version in the brief."""
+    return {
+        "id": _name_the_sheet(spec.title),
+        "title": spec.title,
+        "stage": "planned",
+        "source": f"The idea and the interview, from {PLANNING_FOLDER}/IDEA.md",
+        "work": f"The full spec in {PLANNING_FOLDER}/SPEC.md, version {version}",
+        "unit": "issues",
+        "ask": idea,
+        "summary": (
+            f"{spec.summary} The spec is wide on purpose, so every slider starts at "
+            f"{STOPS[-1]}: about {spec.widest} issues. App Goblin's picks come to "
+            f"about {spec.picked}."
+        ),
+        "unsure": ["Every size is a guess. Nothing is built yet."],
+        "features": [_export_feature(feature) for feature in spec.features],
+    }
+
+
+def _export_feature(feature: Feature) -> dict[str, Any]:
+    """Return one feature the way the slider reads it."""
+    held = {
+        "id": feature.id,
+        "name": feature.name,
+        "origin": ORIGINS[feature.origin],
+        "asked": STOPS.index(feature.asks_for) + 1,
+        "now": len(STOPS),
+        "basis": f"{say_pick(feature)} Each size is a guess, counted in issues.",
+        "levels": _export_sizes(feature),
+    }
+    return held | {"quote": feature.quote} if feature.quote else held
+
+
+def _export_sizes(feature: Feature) -> list[dict[str, Any]]:
+    """Return the five sizes. Each one says that it holds the smaller ones."""
+    levels = []
+    before = ""
+    for stop, size in zip(STOPS, feature.sizes, strict=True):
+        adds = " ".join(size.adds)
+        level = {"scope": f"{before}{adds}" if adds else NOTHING, "size": size.issues}
+        levels.append(level | {"risk": size.risk} if size.risk else level)
+        if adds:
+            before = f"Everything in {stop}, and: "
+    return levels
+
+
+def _name_the_sheet(title: str) -> str:
+    """Return an ID that stays the same, because the page saves choices under it."""
+    name = re.sub(r"[^a-z0-9]+", "-", title.lower())[:LONGEST_NAME].strip("-")
+    return f"{name or 'app'}-scope"
