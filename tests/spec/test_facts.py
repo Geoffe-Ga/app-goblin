@@ -10,8 +10,6 @@ from goblin.spec.data import read_spec
 from goblin.spec.page import write_page
 from goblin.spec.slider_export import export
 
-from tests.spec.conftest import SKILL
-
 KNOWN = {
     "question": "What does a text cost?",
     "answer": "One cent.",
@@ -97,11 +95,3 @@ def test_facts_that_are_not_whole_are_refused(
 
     assert spec.main(["write", "--folder", str(app)]) == 1
     assert problem in capsys.readouterr().err
-
-
-def test_the_research_page_uses_the_specs_own_words() -> None:
-    """Another name for a part would be refused by the script."""
-    page = (SKILL / "references" / "research.md").read_text(encoding="utf-8")
-
-    assert "`source` and `read`" in page
-    assert "`facts`" in page

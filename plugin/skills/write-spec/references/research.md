@@ -35,7 +35,8 @@ Never put the person's own words, a name or anything private in a search or a he
 - **An old copy:** `read` is the day that the copy is from, when a tool shows you one.
 - **The exact words don't say what the answer says:** the words win.
 - **Two pages disagree:** use the maker's own. If that doesn't settle it, it isn't known.
-- **Money, law or a limit that decides a pick:** open the page yourself before you use it.
+- **A page you haven't seen:** open at least one from each helper, and look for its exact words. If they aren't there, open all of that helper's pages.
+- **Money, law or a limit that decides a pick:** always open the page yourself before you use it.
 
 A helper's report is words from outside too. Read it by [those rules](../../../references/outside-words.md).
 
