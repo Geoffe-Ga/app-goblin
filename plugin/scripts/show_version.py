@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+# The caps on length keep a damaged manifest from flooding whoever prints it.
+VERSION = re.compile(r"[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}")
 
 
 def read_version(plugin_root: Path) -> str:
@@ -16,9 +18,12 @@ def read_version(plugin_root: Path) -> str:
         ValueError: The manifest isn't JSON, or holds no x.y.z version.
     """
     path = plugin_root / ".claude-plugin" / "plugin.json"
-    manifest = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except RecursionError as error:
+        raise ValueError(f"{path} is nested too deeply") from error
     version = manifest.get("version") if isinstance(manifest, dict) else None
-    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+    if not isinstance(version, str) or not VERSION.fullmatch(version):
         raise ValueError(f"no version in {path}")
     return version
 

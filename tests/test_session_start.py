@@ -86,7 +86,17 @@ def test_line_names_the_version_and_what_to_say(
 
 
 @pytest.mark.parametrize(
-    "manifest", ["not json", "[]", "{}", '{"version": 1}', '{"version": "9\\n9"}']
+    "manifest",
+    [
+        "not json",
+        "[]",
+        "{}",
+        '{"version": 1}',
+        '{"version": "9\\n9"}',
+        pytest.param(json.dumps({"version": "9" * 1000 + ".0.0"}), id="huge"),
+        pytest.param(json.dumps({"version": "\u0661.\u0662.\u0663"}), id="not ascii"),
+        pytest.param("[" * 200_000, id="nested"),
+    ],
 )
 def test_damaged_manifest_still_gets_a_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], manifest: str
@@ -110,11 +120,12 @@ def test_missing_manifest_still_gets_a_line(
     assert "add it again" in line_added(capsys.readouterr().out)
 
 
-def test_huge_version_never_floods_the_session(
+def test_longest_version_still_fits(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Only a plain x.y.z version is repeated, so damage can't grow the line."""
-    manifest = json.dumps({"version": "9" * 1000})
+    """The longest version that's accepted leaves the line under its limit."""
+    longest = ".".join(["9" * 9] * 3)
 
-    assert session_start.main(make_plugin(tmp_path, manifest)) == 0
-    assert "damaged" in line_added(capsys.readouterr().out)
+    session_start.main(make_plugin(tmp_path, json.dumps({"version": longest})))
+
+    assert f"App Goblin {longest} is installed" in line_added(capsys.readouterr().out)
