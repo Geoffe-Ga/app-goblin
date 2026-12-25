@@ -1,7 +1,9 @@
 """Say what's in a backup and what isn't, in words that a person can act on."""
 
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Any
 
 from goblin.rescue.files import Place
 from goblin.rescue.tables import Rows
@@ -15,6 +17,9 @@ Held = dict[str, list[str]]
 # The rows of each table in each file. None is a file that only its database reads.
 Counted = dict[str, Rows | None]
 
+# A path's kind, and its fingerprint or where the link goes.
+PAIR = 2
+NOT_A_BACKUP = "this isn't what a backup says about itself"
 NO_TABLES = "- No information from a database."
 COMPARE = (
     "Compare each count with what the builder shows. An export can stop early, and "
@@ -47,6 +52,42 @@ class Report:
 
     passed: bool
     text: str
+
+
+def read_contents(raw: bytes) -> Contents:
+    """Read what a backup says about itself.
+
+    Raises:
+        TypeError: It holds other kinds of values than a backup does.
+        ValueError: It can't be read at all.
+    """
+    said = Contents(**json.loads(raw))
+    held, rows = _values(said.held), _values(said.rows)
+    if not (
+        all(_is_words(each) and len(each) == PAIR for each in held)
+        and all(each is None or _is_counts(each) for each in rows)
+        and _is_words(said.missing)
+        and _is_words(said.without)
+    ):
+        raise TypeError(NOT_A_BACKUP)
+    return said
+
+
+def _values(held: Any) -> list[Any]:
+    """Return what's under each name, and refuse anything without names."""
+    if not isinstance(held, dict):
+        raise TypeError(NOT_A_BACKUP)
+    return list(held.values())
+
+
+def _is_words(held: Any) -> bool:
+    """Say whether something is a list of words."""
+    return isinstance(held, list) and all(isinstance(each, str) for each in held)
+
+
+def _is_counts(held: Any) -> bool:
+    """Say whether something is a number for each name."""
+    return isinstance(held, dict) and all(isinstance(n, int) for n in held.values())
 
 
 def write_report(contents: Contents, opening: str) -> Report:

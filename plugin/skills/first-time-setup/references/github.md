@@ -32,7 +32,7 @@ This lets Claude into the repos they choose, private ones included.
 - **What to press:** They pick their own account, choose the repos, read the list and press **Install**.
   - **Only select repositories** is the narrower choice. It fits an account that already holds other work.
   - **All repositories** covers every repo they have now and make later. On a new account with no repos it's the simple one, because there's nothing to select yet.
-- **How you check it:** Run `setup_status.py` again, with `--repo OWNER/NAME` as soon as there's a repo. In Duet that's the only way to see it.
+- **How you check it:** Run `setup_status.py` again, with `--repo OWNER/NAME` as soon as there's a repo. In Duet that's the only way to see it. For a public repo it can't tell, so a missing proof there isn't a failed install. Your first pull request shows it.
 
 If the repo is out of reach after that, the app is usually installed without it. At https://github.com/settings/installations they press **Configure** beside Claude, add the repo under **Repository access**, and press **Save**. They can also narrow the choice, pause the app or uninstall it there.
 

@@ -72,6 +72,12 @@
       "references/examples.md": "a4c64961d652d63b364e792d822c1a6d4716adb893f134f745e29b4c9e4dc420",
       "references/patterns-by-language.md": "7052e83c03b12d741db4d1e9d05c4ea61b606b22c6ad9c354cc4b3629cf69b0b"
     },
+    "spec-decomposition": {
+      "SKILL.md": "64682892820fb7df2c038c92ee28a986ac509cd93b24215613cc513b97718ecc",
+      "references/sequencing-patterns.md": "ec51f82f57a61b11ffe7144ca715c647070b24b9d3812dd4dc82d49598dd3011",
+      "references/templates.md": "2dadb1d02ce958f158fd1bcde1e01b07554eaee5a027cab4d145367a49c18709",
+      "references/without-the-helper.md": "c04e46bbe1634a001f6fe885ffa9e8fa9993a6a11e4b655bc541ae564fae78bc"
+    },
     "stay-green": {
       "SKILL.md": "5ec353ffd4097021c9bd818bee2f56964872f1fae82ef565b6b8e35c9dc0e656"
     },
@@ -104,7 +110,6 @@
     "quick-test",
     "review-diff",
     "skill-craft",
-    "spec-decomposition",
     "status",
     "triage-and-plan",
     "ultracode",

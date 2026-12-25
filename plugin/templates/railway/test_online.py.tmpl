@@ -97,6 +97,16 @@ def test_everything_else_goes_to_the_server(
     assert ask(online, path, method) == (200, b"the server")
 
 
+def test_each_answer_says_which_version_it_is(
+    online: Online, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a deploy, that tells the new version from the old one."""
+    monkeypatch.setattr("__PACKAGE__.online.VERSION", "1a2b3c4")
+
+    for path in ("/", "/openings"):
+        assert Headers(scope=answer(online, path)[0])["x-app-version"] == "1a2b3c4"
+
+
 def test_works_before_the_pages_are_built(tmp_path: Path) -> None:
     """The server's own tests don't need a build first."""
     assert ask(Online(server, tmp_path / "missing"), "/") == (200, b"the server")

@@ -12,6 +12,7 @@ from goblin.deploy.prepare import Settings
 from goblin.state.steps import Found, name_the_step
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "go-live" / "SKILL.md"
+A_COMMIT = re.compile(r"\b[A-Z_]+_COMMIT\b")
 COMMAND = re.compile(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/(\w+)\.py" (.*)')
 
 
@@ -46,7 +47,7 @@ def test_every_command_is_one_the_scripts_take(text: str) -> None:
 
     assert {script for script, _ in commands} == {*parsers}
     for script, words in commands:
-        parsers[script].parse_args(shlex.split(words))
+        parsers[script].parse_args(shlex.split(A_COMMIT.sub("0" * 40, words)))
 
 
 def test_the_example_of_a_server_is_one_the_script_takes(text: str) -> None:

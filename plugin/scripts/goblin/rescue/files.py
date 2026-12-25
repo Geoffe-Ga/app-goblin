@@ -131,10 +131,19 @@ def _files_in(folder: Path, app: App) -> Iterator[Path]:
 
     for root, folders, files in os.walk(folder, onerror=note):
         here = Path(root)
-        for name in sorted(OTHERS.intersection(folders)):
-            place = Place((here / name).relative_to(folder).as_posix())
-            app.unread.append(f"{place}, which holds other people's code or a build")
-        folders[:] = sorted(set(folders) - SKIPPED)
+        own = sorted(set(folders) - SKIPPED)
+        links = [name for name in own if (here / name).is_symlink()]
+        for names, why in (
+            (
+                OTHERS.intersection(folders),
+                "which holds other people's code or a build",
+            ),
+            (links, "which is a link to somewhere else"),
+        ):
+            for name in sorted(names):
+                place = Place((here / name).relative_to(folder).as_posix())
+                app.unread.append(f"{place}, {why}")
+        folders[:] = own
         yield from (here / name for name in sorted(files))
 
 

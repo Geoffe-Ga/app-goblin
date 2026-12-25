@@ -14,7 +14,7 @@ COMMAND = re.compile(
 # What a skill writes where the real thing goes.
 STAND_INS = (
     (r'"\$\(git [^)]*\)"|\bCOMMIT\b', "ab" * 20),
-    (r"\b(?:NUMBER|NNN|EPIC|JOB_ID|THREAD)\b(?=\s|$)", "7"),
+    (r"\b(?:(?:EPIC_)?NUMBER|NNN|EPIC|JOB_ID|THREAD)\b(?=\s|$)", "7"),
     (r"--body-file \S+", f"--body-file {__file__}"),
 )
 

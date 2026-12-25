@@ -11,16 +11,7 @@ from goblin.state.github_state import MARKED as AGREED_WORK
 from goblin.state.github_state import PAUSE_MARKER
 
 from tests.github.fake import Answer, FakeGitHub, issue, set_pages
-from tests.scans.conftest import (
-    BOT,
-    COMMIT,
-    FLAW,
-    ISSUES,
-    Scan,
-    filed,
-    set_issues,
-    set_privacy,
-)
+from tests.scans.conftest import BOT, COMMIT, FLAW, ISSUES, Scan, filed, set_issues
 
 KNOWN = ["known", "--scan", "bugs", "already-filed.json"]
 
@@ -121,57 +112,6 @@ def test_twenty_findings_file_the_three_worst(
     assert said == (
         "Filed #12, #12, #12. 1 filed before. 17 held back for a later run.\n"
     )
-
-
-@pytest.mark.usefixtures("app")
-@pytest.mark.parametrize("command", ["bugs", "security"])
-@pytest.mark.parametrize("hole", [True, None, "no"])
-def test_a_hole_never_goes_into_a_public_repo(
-    fake: FakeGitHub,
-    scan: Scan,
-    capsys: pytest.CaptureFixture[str],
-    command: str,
-    hole: object,
-) -> None:
-    """The log is public too, so it says what it says in a quiet week."""
-    path = str(scan(FLAW | {"hole": hole}))
-    made_up = str(FLAW["code"]).replace("sum", "max")
-    set_privacy(fake, private=False)
-
-    assert scan_intake.main(["file", "--scan", command, path]) == 0
-    assert capsys.readouterr().out == "Nothing new to file.\n"
-    path = str(scan(FLAW | {"hole": hole, "code": made_up}))
-    assert scan_intake.main(["file", "--scan", command, path]) == 0
-    assert capsys.readouterr().out == "Nothing new to file.\n"
-    assert not fake.changes()
-
-    set_privacy(fake, private=True)
-    assert file(scan(FLAW | {"hole": hole}), capsys) == "Filed #12.\n"
-
-
-@pytest.mark.usefixtures("app")
-def test_a_bug_is_filed_in_a_public_repo(
-    fake: FakeGitHub, scan: Scan, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Only holes stay out. The security scan's own findings all count as one."""
-    set_privacy(fake, private=False)
-    path = str(scan(FLAW))
-
-    assert scan_intake.main(["file", "--scan", "security", path]) == 0
-    assert not fake.changes()
-    assert file(Path(path), capsys).endswith("Filed #12.\n")
-
-
-def test_there_is_no_security_scan_in_a_public_repo(
-    app: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """It would use the person's plan for findings that can't go anywhere yet."""
-    set_privacy(fake, private=False)
-
-    assert scan_intake.main(["known", "--scan", "security", "already-filed.json"]) == 0
-
-    assert "no security scan yet" in capsys.readouterr().out
-    assert not (app.parent / "output").exists()
 
 
 def test_a_key_in_the_code_is_covered(

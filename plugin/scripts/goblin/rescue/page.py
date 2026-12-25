@@ -12,7 +12,9 @@ REGISTRY_NAMES = {"npm": "JavaScript", "pypi": "Python"}
 OPENING = """# What this app is made of
 
 This comes from reading the code. Nothing in the app was changed, and nothing was
-tried on a live site. Keys are listed by name and place, never with their value."""
+tried on a live site. Keys are listed by name and place, never with their value.
+
+It doesn't say which keys or tables are exposed. That takes a check of its own."""
 
 
 def write_page(found: Map) -> str:

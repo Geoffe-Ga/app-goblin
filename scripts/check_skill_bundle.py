@@ -16,9 +16,7 @@ from sync_skills import ROOT, Lock, SyncError, read_lock
 
 # Bundled skills already name these. The issue that brings each one in also
 # takes it off this list, or the check fails.
-ON_THE_WAY = {
-    "spec-decomposition": 134,
-}
+ON_THE_WAY: dict[str, int] = {}
 SKILL_CALL = re.compile(r"`/?([a-z0-9]+(?:-[a-z0-9]+)*)` skill\b")
 # Code in a sentence, like `make[kind](page)`. It can look like a link.
 CODE = re.compile(r"`[^`\n]+`")

@@ -38,6 +38,8 @@ Show them the summary and ask them to correct it, in the same message as your fi
 
 **If they tell you something private about a real person,** like "my son Theo has asthma", put `[a name was here]` in place of the name before you save anything. Do the same for an address, a birthday, and an illness of someone others could still recognize, like "my neighbor". The file can end up in a repo that others can read. Say what you left out, and save it as they wrote it only if they ask you to.
 
+**If they share a picture,** like a sketch or a screenshot, list its screens and ask about what you can't tell, as [the page on pictures](references/pictures.md) says. Take the job from another app, and never its look.
+
 **If you can't run code here,** write IDEA.md yourself in this form, and attach it so they can keep it:
 
 ```markdown
@@ -61,7 +63,10 @@ Up to two rounds, with five questions at most in each, and only what would chang
 1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle. That page also leads to a few questions for their kind of app, like a shop or a game.
 2. **Ask round one** in one message, under the summary. If their words settle everything, skip to the play-back.
 3. **Save what they answer** with the command from part 1, word for word. Put your questions in a third file and add `--asked questions.txt`, because a "yes" means nothing without them. The new summary covers the idea with their answers in it. Where they said "you choose", it says the choice is App Goblin's.
-4. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Save those answers too.
+4. **Try the idea on three [made-up people](references/sample-users.md)** with different needs. Where one gets stuck, you may have a question for round two. They're made up, so nothing they do is evidence.
+5. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Everything above the questions together stays under about six short lines, because they read it on a phone. Save those answers too.
+
+**As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing.
 
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 
