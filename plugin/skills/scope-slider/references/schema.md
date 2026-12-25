@@ -31,7 +31,19 @@
 | `unit` | no | Overrides the sheet's `unit`. Totals are kept per unit and never added together. |
 | `basis` | yes | One sentence on how the sizes were produced. Say which ones are measured. |
 | `refs` | no | `path:line`, issue or pull request references to start from. |
+| `needs` | no | The other features this one can't do without (see [Need](#need)). |
 | `levels` | yes | Exactly five, smallest first. |
+
+## Need
+
+A feature that is kept can depend on one that gets cut. The page then warns on both cards and offers both ways out, and the brief lists what is still broken.
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | yes | The other feature on this sheet. |
+| `from` | yes | The stop, 2 to 5, from which this feature needs it. |
+| `at` | yes | The smallest stop, 2 to 5, at which the other feature is enough. |
+| `why` | yes | One sentence on what goes wrong without it. |
 
 ## Level
 

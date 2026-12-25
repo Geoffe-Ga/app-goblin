@@ -74,20 +74,21 @@ def test_a_change_keeps_every_other_choice_and_note(scoped: Path) -> None:
     )
 
 
-def test_a_brief_with_the_pages_own_warning_reads_the_same(
+def test_a_brief_that_carries_the_pages_warning_reads_the_same(
     app: Path, brief: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The warning is worked out from the spec, never taken from the paste."""
     capsys.readouterr()
+    top, _, kept = brief.rpartition(
+        "## Keep exactly as they are\n\n- Printing: Bloated ("
+    )
     warning = (
         "## Cuts that break something kept\n\n"
         "Ask the reviewer which way out to take for each of these before you change "
-        "anything.\n\n- One at Lean needs two. Ways out: Set two to Lean, or not.\n\n"
+        "anything.\n\n"
+        "- One at Lean needs two. Ways out: Set two to Lean, or Set one to Skeletal.\n\n"
     )
-    text = brief.replace(
-        "## Keep exactly as they are", f"{warning}## Keep exactly as they are", 1
-    )
-    text = text.replace(warning, "", 1) if text.index(warning) < 500 else text
+    text = f"{top}{warning}## Keep exactly as they are\n\n- Printing: Bloated ({kept}"
 
     assert apply(app, text) == 0
     said = capsys.readouterr().out
