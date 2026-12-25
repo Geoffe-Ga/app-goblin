@@ -152,6 +152,15 @@ def list_threads(client: Client, repo: str, wanted: int) -> list[dict[str, Any]]
     return [_describe_thread(thread, author) for thread in threads.values()]
 
 
+def answer_thread(
+    client: Client, repo: str, wanted: int, thread: int, body: str
+) -> dict[str, Any]:
+    """Reply to a comment on a line of code, in its own thread."""
+    path = f"/repos/{repo}/pulls/{wanted}/comments/{thread}/replies"
+    made = pick(client.request("POST", path, {"body": body}), "id", "html_url")
+    return {"id": made["id"], "url": made["html_url"]}
+
+
 def _number(comment: Any) -> int:
     """Return a comment's id. A later comment has a higher one."""
     return int(comment["id"])
@@ -259,6 +268,12 @@ def _run_threads(client: Client, options: argparse.Namespace) -> Any:
     ]
 
 
+def _run_answer(client: Client, options: argparse.Namespace) -> Any:
+    return answer_thread(
+        client, options.repo, options.number, options.thread, options.body
+    )
+
+
 def _branch(text: str) -> str:
     """Refuse an empty name, which would match every branch."""
     if not text.strip():
@@ -291,6 +306,13 @@ def add_pull_commands(parser: argparse.ArgumentParser) -> None:
     threads.add_argument(
         "--unanswered", action="store_true", help="only those without an answer"
     )
+
+    answer = add_command(
+        commands, "answer", _run_answer, "answer a comment on a line of code"
+    )
+    answer.add_argument("number", type=number)
+    answer.add_argument("thread", type=number, help="the id that threads gives")
+    add_body(answer, required=True)
 
     for name, run, about in (
         ("read", _run_read, "read a pull request"),
