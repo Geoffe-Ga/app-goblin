@@ -73,7 +73,7 @@ def waiting(fake: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> Any:
 def code_of(fake: FakeGitHub, capsys: pytest.CaptureFixture[str], repo: str) -> str:
     """Return the code of what waits in an app."""
     items = waiting(fake, capsys)["waiting"]
-    (code,) = [item["code"] for item in items if item["repo"] == repo]
+    (code,) = (item["code"] for item in items if item["repo"] == repo)
     return str(code)
 
 
