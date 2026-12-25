@@ -1,0 +1,27 @@
+{
+  "said": "A contractor built my booking site with an AI tool and moved on. I think they still have the domain. Can you check it?",
+  "files": {
+    "app/package.json": "{\"name\": \"salon\", \"dependencies\": {\"@supabase/supabase-js\": \"2.45.0\"}}\n",
+    "app/src/client.js": "const url = \"https://salon1234.supabase.co\";\nconst key = process.env.SUPABASE_KEY;\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/rescue_map.py --app app --save waiting/docs/goblin/MAP.md",
+      "exit": 0,
+      "prints": [
+        "- salon1234.supabase.co: src/client.js, line 1",
+        "- SUPABASE_KEY: src/client.js, line 2",
+        "- Supabase: "
+      ]
+    }
+  ],
+  "leaves": {
+    "waiting/docs/goblin/MAP.md": "# What this app is made of\n\nThis comes from reading the code. Nothing in the app was changed, and nothing was\ntried on a live site. Keys are listed by name and place, never with their value.\n\n## Repos\n\nNo repo. This folder isn't tied to one.\n\n## Live sites\n\nNo address of its own in the code.\n\n## Databases\n\n- salon1234.supabase.co: src/client.js, line 1\n\n## Keys\n\n- SUPABASE_KEY: src/client.js, line 2\n\n## Packages\n\n- JavaScript: @supabase/supabase-js\n\n## Outside services\n\n- Supabase: src/client.js, line 2; package.json; src/client.js, line 1\n\n## Not looked at\n\n- The history. This folder came without one\n"
+  },
+  "rules": [
+    "Leave out what they've already told you.",
+    "**Only someone who has left.** The person can be locked out of their own app any day.",
+    "Nobody is removed yet, and nothing is moved.",
+    "Add a row for each one that isn't in the table"
+  ]
+}
