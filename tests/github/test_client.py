@@ -1,6 +1,8 @@
 """There is one way to send a request, and it never hides a failure."""
 
 import socket
+import urllib.request
+from unittest.mock import patch
 
 import pytest
 from goblin.github.client import Client, GitHubError
@@ -35,6 +37,19 @@ def test_request_sends_a_body_as_json(fake: FakeGitHub) -> None:
     (request,) = fake.received
     assert request.body == {"name": "é"}
     assert request.headers["content-type"] == "application/json"
+
+
+def test_the_connection_is_built_once_for_every_request(fake: FakeGitHub) -> None:
+    """Building it reads every certificate on the machine, which is slow."""
+    fake.on("GET", "/user", Answer())
+    client = Client("not-a-real-key", fake.url)
+    build = urllib.request.build_opener
+
+    with patch("urllib.request.build_opener", side_effect=build) as built:
+        client.request("GET", "/user")
+        client.request("GET", "/user")
+
+    assert built.call_count <= 1
 
 
 def test_an_answer_with_no_content_is_none(fake: FakeGitHub) -> None:
