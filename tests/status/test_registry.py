@@ -206,7 +206,7 @@ def test_a_repo_without_the_file_lists_no_apps(github: FakeGitHub) -> None:
 def test_a_list_that_cannot_be_read_is_never_an_empty_one(github: FakeGitHub) -> None:
     """No apps and no answer aren't the same thing."""
     client = Client("k", github.url)
-    github.on("GET", FILE, Answer(502, {"message": "Bad"}))
+    github.on("GET", f"{FILE}?ref=HEAD", Answer(502, {"message": "Bad"}))
     with pytest.raises(GitHubError, match="502: Bad"):
         read_apps(client)
 

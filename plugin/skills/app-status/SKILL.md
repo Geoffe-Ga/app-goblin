@@ -32,6 +32,28 @@ An app that can't be read is in `unreadable`, with the reason in `why`. If the l
 
 For any other failure, pass on the reason. Don't guess a line.
 
+## Take a yes for any app
+
+When something waits on a yes, or the person answers one here, list what waits:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" waiting
+```
+
+1. Show each item in `waiting`: the app, the step, and what its `files` say at those exact addresses. They're the version the yes will cover. What's in `ask_again` changed after it was shown, so go back to that app and show it again first.
+2. Wait for the person's own message in this chat.
+3. Store it, with the `code` of the item they said yes to and their message's id. If you can't see an id, use the message's time.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" yes CODE --message ID --from chat
+```
+
+If another app waits too, the script stops and names both. Ask which one they mean. Add `--named` only when their message says which app or step it's for, and never because you're fairly sure. For a yes to several, run it once for each.
+
+`--from` is where you read the yes. Name that place truthfully. Only the person's own message in chat counts.
+
+If GitHub refuses the save because the main branch is protected, record the yes in a clone with `approvals.py`, and send it in a pull request.
+
 ## Put an app on the list
 
 Setting up an app's repo ends with this. A person can also ask for it by name.
