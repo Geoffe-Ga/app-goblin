@@ -1,6 +1,6 @@
 ---
 name: connect-reviewer
-description: Connect Claude's code review to an app's GitHub repo, step by step. Use when someone wants pull requests reviewed by Claude, asks why a review is waiting or never came, or needs to save or replace the review token.
+description: Use when someone wants Claude to review pull requests, or a review waits or never came.
 ---
 
 # Connect the reviewer
