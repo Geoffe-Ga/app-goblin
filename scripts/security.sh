@@ -64,7 +64,7 @@ echo "=== Security Checks (Bandit) ==="
 if $VERBOSE; then
     echo "Running Bandit security scanner..."
 fi
-bandit -r app_goblin/ plugin/scripts/ scripts/sync_skills.py scripts/check_skill_bundle.py scripts/run_situations.py scripts/try_situations.py scripts/review/ || { echo "✗ Bandit found issues" >&2; exit 1; }
+bandit -r app_goblin/ plugin/scripts/ scripts/sync_skills.py scripts/check_skill_bundle.py scripts/run_situations.py scripts/try_situations.py scripts/check_trial_limits.py scripts/review/ || { echo "✗ Bandit found issues" >&2; exit 1; }
 
 echo "=== Security Checks (pip-audit) ==="
 

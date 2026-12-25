@@ -204,6 +204,21 @@ def allow_scripts(plugin: Path) -> list[str]:
     ]
 
 
+def limit_tools(plugin: Path) -> list[str]:
+    """Return the options that let Claude use the plugin and nothing else.
+
+    scripts/check_trial_limits.py tries them on the real Claude Code.
+    """
+    return [
+        *("--plugin-dir", str(plugin), "--add-dir", str(plugin)),
+        *("--permission-mode", "acceptEdits"),
+        *("--tools", "Bash,Read,Write,Edit,Glob,Grep,Skill"),
+        *("--allowedTools", *allow_scripts(plugin)),
+        # Or it could write over a script and run that. "//" is a full path.
+        *("--disallowedTools", f"Edit(/{plugin}/**)"),
+    ]
+
+
 def follow(situation: Situation, skill: Path, money: float) -> Answer:
     """Let Claude use the skill in a fresh copy of the folder.
 
@@ -221,14 +236,7 @@ def follow(situation: Situation, skill: Path, money: float) -> Answer:
             f"/{name}:{skill.name} {situation.said}",
             folder,
             money,
-            [
-                *("--plugin-dir", str(plugin), "--add-dir", str(plugin)),
-                *("--permission-mode", "acceptEdits"),
-                *("--tools", "Bash,Read,Write,Edit,Glob,Grep,Skill"),
-                *("--allowedTools", *allow_scripts(plugin)),
-                # Or it could write over a script and run that. "//" is a full path.
-                *("--disallowedTools", f"Edit(/{plugin}/**)"),
-            ],
+            limit_tools(plugin),
         )
 
 

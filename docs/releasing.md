@@ -30,6 +30,8 @@ This part is optional, and it isn't free. It shows whether Claude follows the sk
 
 Start with one skill and a dollar, then write the printed cost here.
 
+The workflow uses one fixed version of Claude Code. Before you raise it, install the new version on your own computer and run `python3 scripts/check_trial_limits.py`. It's free, and it shows that a trial can still use the plugin and nothing else.
+
 A model's answer varies from run to run. So a failure is something to read, not proof that the skill broke, and it doesn't stop a release.
 
 ## Undo a bad release
