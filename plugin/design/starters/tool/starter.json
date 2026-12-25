@@ -1,6 +1,12 @@
 {
   "name": "Tool",
   "covers": "A job to get done: tracking, working something out, planning.",
+  "look": "Black and white with one lime mark, and big numbers.",
+  "fits": [
+    "track", "log", "logg", "record", "spreadsheet", "staff", "job", "task",
+    "invoice", "invoic", "report", "list", "hour", "calculat", "plan", "plann",
+    "inventory", "remind"
+  ],
   "intro": "A starting point for an app that people use to get a job done: what's running, adding something, and what it adds up to. The samples track working hours. Pick one for each question. The phone puts your picks together as you go.",
   "fonts": "https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Public+Sans:wght@400;600&family=Zilla+Slab:wght@500;600&display=swap",
   "screens": [
