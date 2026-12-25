@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import skill_drift
+import sync_skills
 
 from tests.epic.fake_repo import FakeRepo
 from tests.test_skill_bundle import commit, git, read_lock, write
@@ -18,6 +19,14 @@ def change(source: Path, words: str = "newer") -> str:
     """Change alpha at the source, and return the commit."""
     write(source / ".claude/skills/alpha/SKILL.md", words.encode())
     return commit(source)
+
+
+def catch_up(source: Path, sgsg: Path) -> None:
+    """Copy the source's newest skills into sgsg."""
+    skills = sgsg / "reference/skills"
+    shutil.rmtree(skills)
+    shutil.copytree(source / ".claude/skills", skills)
+    commit(sgsg)
 
 
 def look(app: Path, capsys: pytest.CaptureFixture[str]) -> str:
@@ -46,7 +55,7 @@ def test_copies_of_the_newest_skills_are_in_step(
 
 
 def test_names_each_file_that_differs(
-    bundled: Path, source: Path, capsys: pytest.CaptureFixture[str]
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Changed, new and removed files are told apart, and so are whole skills."""
     capsys.readouterr()
@@ -56,11 +65,12 @@ def test_names_each_file_that_differs(
     shutil.rmtree(skills / "beta")
     write(skills / "gamma/SKILL.md", b"a third skill")
     newer = change(source)
+    catch_up(source, sgsg)
     write(source / "README.md", b"words")
     commit(source)
 
     expected = f"""\
-App Goblin's copies are older than the skills at {source}.
+Some copies no longer match the skills at {source}.
 
 **Changed at the source**
 
@@ -74,7 +84,7 @@ App Goblin's copies are older than the skills at {source}.
 
 - `gamma`
 
-To bring the copies up to date, run this and open a pull request:
+To bring App Goblin's copies up to date, run this and open a pull request:
 
 ```
 python3 scripts/sync_skills.py --commit {newer}
@@ -90,16 +100,85 @@ If you close it yourself, it stays closed until something else changes.
 
 
 def test_says_nothing_about_a_part_that_has_no_change(
-    bundled: Path, source: Path, capsys: pytest.CaptureFixture[str]
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """One changed skill gives one list, and no word about skills that are gone."""
     capsys.readouterr()
     change(source)
+    catch_up(source, sgsg)
 
     said = look(bundled, capsys)
 
     assert said.count("**") == 2
     assert "that's gone" not in said
+
+
+def test_names_an_older_copy_in_sgsg_with_its_commit(
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The newest commit that wrote those files is the one it came from."""
+    write(sgsg / "reference/skills/README.md", b"not a skill")
+    commit(sgsg)
+    first = git(source, "log", "-1", "--format=%h of %cs")
+    write(source / ".claude/skills/beta/more.md", b"another skill")
+    commit(source)
+    newer = change(source)
+    sync_skills.main(["--commit", newer], root=bundled)
+    capsys.readouterr()
+
+    expected = f"""\
+Some copies no longer match the skills at {source}.
+
+**Older in sgsg**
+
+- `alpha`, copied from commit {first}
+
+A weekly check keeps"""
+    assert look(bundled, capsys).startswith(expected)
+
+    catch_up(source, sgsg)
+    assert look(bundled, capsys) == IN_STEP
+
+
+def test_names_a_skill_that_sgsg_changed_itself(
+    bundled: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It matches no version at the source, and neither does one that sgsg made."""
+    capsys.readouterr()
+    write(sgsg / "reference/skills/alpha/SKILL.md", b"edited")
+    write(sgsg / "reference/skills/own/SKILL.md", b"made there")
+    commit(sgsg)
+
+    said = look(bundled, capsys)
+
+    assert "**Changed in sgsg, and not at the source**\n\n- `alpha`\n- `own`\n" in said
+    assert "Older in sgsg" not in said
+    assert "sync_skills" not in said
+
+
+def test_can_read_local_clones(
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Both repos can be read from this computer before a change is pushed."""
+    lock = read_lock(bundled) | {"source": "https://example.invalid/skills"}
+    write(bundled / "plugin/skills.lock.json", json.dumps(lock).encode())
+    capsys.readouterr()
+
+    given = ["--source", str(source), "--sgsg", str(sgsg)]
+    assert skill_drift.main(given, root=bundled) == 0
+    assert capsys.readouterr().out == IN_STEP
+
+
+def test_an_sgsg_without_skills_is_a_failure(
+    bundled: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """When its folder moves, the check says so and doesn't pass."""
+    capsys.readouterr()
+    git(sgsg, "mv", "reference", "moved")
+    commit(sgsg)
+
+    assert skill_drift.main([], root=bundled) == 1
+    assert capsys.readouterr().err == "There are no skills in reference/skills.\n"
 
 
 def test_a_file_name_cannot_work_as_markdown(
