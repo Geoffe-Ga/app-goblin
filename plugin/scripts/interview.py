@@ -3,12 +3,13 @@
     idea      add their words and a short summary to IDEA.md
     playback  put the answers in IDEA.md, for the person to check
     yes       store which message agreed to them, and open the next step
+    advice    say whether real people's data may go in, before the app goes live
 
 Their words are only ever added to, and new ones make an earlier yes void. They
 come from a file and not from the command line, so no shell can change them. The
 answers are the one part that a play-back writes again.
 
-Exit codes: 0 done, 1 it stopped, and why, 2 wrong command.
+Exit codes: 0 done, or yes, 1 it stopped, and why, 2 wrong command.
 """
 
 import argparse
@@ -26,10 +27,16 @@ from goblin.interview.answers import (
     read_answers,
     reopen,
 )
-from goblin.state.look import PLANNING_FOLDER
+from goblin.state.look import PLANNING_FOLDER, SENSITIVE, WAITS
 
 TITLE = b"# The idea\n"
 STEP = "interview"
+
+STILL_WAITS = "The answers in IDEA.md wait for a yes. Play them back first."
+NO_ADVICE = (
+    "No real person's data goes in yet. The app would hold sensitive data, and "
+    "they haven't had the advice. Made-up people are fine until then."
+)
 
 
 class IdeaError(Exception):
@@ -45,7 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
     idea = commands.add_parser("idea", help="add their words to IDEA.md")
     playback = commands.add_parser("playback", help="write the answers to check")
     agreed = commands.add_parser("yes", help="store which message said yes")
-    for command in (idea, playback, agreed):
+    advice = commands.add_parser("advice", help="ask before the app goes live")
+    for command in (idea, playback, agreed, advice):
         command.add_argument(
             "--folder", type=Path, required=True, help="the app's folder"
         )
@@ -220,7 +228,37 @@ def store_the_yes(options: argparse.Namespace) -> str:
     return "The interview is done. Every answer in IDEA.md is agreed."
 
 
-COMMANDS = {"idea": add_words, "playback": play_answers_back, "yes": store_the_yes}
+# What the last words about sensitive data mean for an app that's about to go live.
+GO_ON = {
+    "had": "They've had the advice.",
+    "not needed": "This kind needs no professional.",
+    "declined": "They chose to go on without advice. Say the risk once, and go on.",
+}
+
+
+def ask_for_advice(options: argparse.Namespace) -> str:
+    """Say whether real people's data may go in.
+
+    Raises:
+        IdeaError: It has to wait for the advice, or for a yes to the answers.
+    """
+    idea = read_idea(plan_file(options.folder))
+    if WAITS.search(idea):
+        raise IdeaError(STILL_WAITS)
+    found = SENSITIVE.search(idea)
+    if not found:
+        return "The interview found no sensitive data."
+    if found["advice"] not in GO_ON:
+        raise IdeaError(f"{NO_ADVICE}\n\n{found['words']}")
+    return f"{GO_ON[found['advice']]}\n\n{found['words']}"
+
+
+COMMANDS = {
+    "idea": add_words,
+    "playback": play_answers_back,
+    "yes": store_the_yes,
+    "advice": ask_for_advice,
+}
 
 
 def main(argv: list[str] | None = None) -> int:
