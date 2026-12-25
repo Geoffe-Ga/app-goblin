@@ -15,7 +15,7 @@ GITHUB = {"github.com", "ssh.github.com", "localhost", "127.0.0.1"}
 ELSEWHERE = "The clone reads from or pushes to another repo than {}."
 NO_BRANCH = "Switch to the branch of the issue first. Nothing goes straight to {}."
 LOOSE = "Commit everything first. Not in a commit:"
-NOT_READ = "Nothing went out, because it couldn't be checked: {}."
+NOT_READ = "Stopped, and nothing went to GitHub: {}."
 
 
 def git(clone: Path, *arguments: str, **settings: str) -> str:

@@ -1,6 +1,6 @@
 ---
 name: go-live
-description: Use when an app should go online, get a link or a new version, or launch.
+description: Use when an app should go online, get a link or a new version, launch, or be looked back on.
 ---
 
 # Go live
@@ -131,3 +131,7 @@ Before the first issue that keeps something in Postgres goes live, read [the pag
 ## The launch
 
 When the app is built and designed, or the person asks to open it to real people, read [the page on the launch](references/launch.md). Until that yes, the app stays a test version.
+
+## Looking back
+
+At the launch, the person picks a day to decide whether the app is worth more of their time. When a reminder or a `note` says that the day has come, read [the page on looking back](references/look-back.md).

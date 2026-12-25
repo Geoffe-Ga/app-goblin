@@ -1,4 +1,4 @@
-"""The page says what the text says, draws the path, and can be read by anybody."""
+"""Text always comes, and the page says the same in a way that anybody can read."""
 
 import json
 import re
@@ -74,6 +74,36 @@ def test_the_page_says_exactly_what_the_text_says(
     said = ["Your apps", text["summary"], *lines, *say_notes(NOW)]
     assert " ".join(words) == " ".join(said)
     assert not github.changes()
+
+
+def test_the_text_holds_every_fact_on_the_page(
+    github: FakeGitHub, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Whoever gets no page misses nothing but the drawing."""
+    title, *words = PageReader(draw(github, tmp_path)).words
+    text = capsys.readouterr().out
+
+    assert dashboard.main([], api=github.url, now=NOW) == 0
+    assert capsys.readouterr().out == text
+    assert title == "Your apps"
+    assert " ".join(text.replace("\n- ", "\n").split()) == " ".join(words)
+
+
+def test_the_text_reads_well_in_a_chat(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The sum comes first, then a bullet for each app, and how old it is."""
+    put_app(fake, "o/live", APPS["o/live"])
+    sign_in(fake, "o/live")
+
+    assert dashboard.main([], api=fake.url, now=NOW) == 0
+    path, read = say_notes(NOW)
+    assert capsys.readouterr().out == (
+        "1 app read.\n\n"
+        "- o/live: Use. Nothing is open. The main branch passes its checks. "
+        "Nothing waits on you.\n\n"
+        f"{path}\n\n{read}\n"
+    )
 
 
 def test_what_needs_the_person_stands_out(github: FakeGitHub, tmp_path: Path) -> None:
@@ -168,12 +198,16 @@ def test_the_goblin_goes_in_its_place_once_it_is_drawn(tmp_path: Path) -> None:
     assert PageReader(page).words == PageReader(without).words
 
 
-def test_an_empty_list_still_makes_a_page(fake: FakeGitHub, tmp_path: Path) -> None:
-    """Somebody with no app yet gets a page that says so."""
+def test_an_empty_list_still_gets_an_answer(
+    fake: FakeGitHub, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Somebody with no app yet hears that, in the text and on the page."""
     sign_in(fake)
 
     page = PageReader(draw(fake, tmp_path))
 
+    text = capsys.readouterr().out
+    assert text.startswith("There's no app on the list yet.\n\nThe path: ")
     assert page.words[1] == "There's no app on the list yet."
     assert not page.paths
 
@@ -195,15 +229,17 @@ def test_it_stops_when_the_list_cannot_be_read(
     assert not file.exists()
 
 
-def test_it_says_when_there_is_no_place_to_write(
+def test_the_text_comes_even_when_the_page_does_not(
     fake: FakeGitHub, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A folder that isn't there is named."""
+    """A folder that isn't there costs the drawing and nothing else."""
     sign_in(fake)
     file = tmp_path / "gone" / "apps.html"
 
     assert dashboard.main(["--page", str(file)], api=fake.url, now=NOW) == 1
-    assert "The page wasn't written: " in capsys.readouterr().err
+    said = capsys.readouterr()
+    assert "The page wasn't written: " in said.err
+    assert said.out.startswith("There's no app on the list yet.")
 
 
 def test_it_needs_a_key(

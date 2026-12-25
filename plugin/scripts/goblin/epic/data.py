@@ -94,6 +94,11 @@ class Epic:
     outcome: str
     issues: tuple[Issue, ...]
 
+    @property
+    def is_refactor(self) -> bool:
+        """Say whether it only cleans up code that's there."""
+        return all(issue.is_refactor for issue in self.issues)
+
 
 def epic_path(app: Path) -> Path:
     """Return where an app keeps its epics as data."""
@@ -177,7 +182,7 @@ def _build_issue(held: dict[str, Any], openers: tuple[str, str]) -> Issue:
         id=held["id"],
         title=one_line(held["title"]),
         plain=one_line(held["plain"]),
-        risks=tuple(map(_build_risk, held["risks"])),
+        risks=tuple(map(build_risk, held["risks"])),
         builds=tuple(held["builds"]),
         waits_for=tuple(
             each for each in dict.fromkeys(waits_for) if each != held["id"]
@@ -187,7 +192,7 @@ def _build_issue(held: dict[str, Any], openers: tuple[str, str]) -> Issue:
     )
 
 
-def _build_risk(held: dict[str, Any]) -> Risk:
+def build_risk(held: dict[str, Any]) -> Risk:
     """Turn data about one risky change into a risk."""
     words = {part: one_line(held[part]) for part in RISK}
     return Risk(kinds=tuple(dict.fromkeys(held["kinds"])), **words)
@@ -256,10 +261,10 @@ def _check_issue(held: Any, where: str, epic: Any) -> Iterator[str]:
         yield f'{where} needs "risks", a list. With nothing risky in it, it\'s empty.'
         return
     for number, risk in enumerate(risks, 1):
-        yield from _check_risk(risk, f"{where}, risk {number}")
+        yield from check_risk(risk, f"{where}, risk {number}")
 
 
-def _check_risk(held: Any, where: str) -> Iterator[str]:
+def check_risk(held: Any, where: str) -> Iterator[str]:
     """Say what's missing from what the person is told about one risky change."""
     yield from check_parts(held, where, words=RISK, others=("kinds",))
     yield from _check_text(held, where, RISK)

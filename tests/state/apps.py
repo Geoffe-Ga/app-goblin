@@ -52,6 +52,7 @@ def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
     put_checks_on_github(fake, "success")
     set_pages(fake, PULLS, [], query="state=open&")
     set_pages(fake, ISSUES, [], query=PAUSED)
+    set_pages(fake, ISSUES, [], query=OLDEST_FIRST)
     for query in (NEWEST_FIRST, NEWEST_FIRST + SINCE):
         set_pages(fake, f"{ISSUES}/comments", [], query=query)
     dated = {"commit": {"committer": {"date": "2026-12-20T00:00:00Z"}}}

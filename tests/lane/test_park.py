@@ -57,7 +57,7 @@ def test_after_three_failed_rounds_the_lane_goes_on(
     assert "agent-ready" in labels(filed, 2)
     (note,) = filed.said
     assert note["on"] == 2
-    assert "after three failed rounds" in note["body"]
+    assert "after 3 failed rounds" in note["body"]
     assert "Three shades failed." in note["body"]
     after = run("step")
     assert (after["step"], after["issue"]) == ("build", 5)
@@ -187,7 +187,21 @@ def test_a_paused_app_stays_paused(filed: FakeApp, run: Ask) -> None:
 
 def test_nothing_to_go_on_with_is_said(filed: FakeApp, run: Ask) -> None:
     """The label alone holds no work."""
-    assert "No draft holds work on #2" in run("unpark", 2, code=4)
+    assert "The lane put nothing aside for #2" in run("unpark", 2, code=4)
+
+
+def test_a_draft_of_the_persons_own_stays_one(
+    filed: FakeApp, run: Ask, tried: Path
+) -> None:
+    """The lane goes on with the one it put aside, and leaves theirs alone."""
+    theirs = filed.pull(2, draft=True)
+    assert "put nothing aside for #2" in run("unpark", 2, code=4)
+
+    filed.pull(2)
+    run("park", 102, "--because", "person", "--body-file", tried)
+
+    assert run("unpark", 2)["pull_request"] == 102
+    assert theirs.sent()["draft"] is True
 
 
 def test_a_label_taken_off_by_hand_works_too(

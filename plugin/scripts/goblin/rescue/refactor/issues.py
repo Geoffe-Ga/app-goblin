@@ -10,7 +10,7 @@ from goblin.gate.change import ChangedFile
 from goblin.gate.risk import find_risks
 from goblin.rescue.files import Place
 from goblin.rescue.refactor.guards import Spot
-from goblin.rescue.refactor.measure import EASY, Function
+from goblin.rescue.refactor.measure import EASY, OUTSIDE, Function
 from goblin.rescue.repair.behavior import HOME
 from goblin.rescue.repair.replay import RECORD
 
@@ -62,7 +62,8 @@ Take out one part at a time, and give it a name that says what it does: a functi
 each kind of request, an early answer in place of a deep `else`, a table in place of a \
 long row of `if`. Make no part that only moves the tangle somewhere else."""
 LIMITS = f"""\
-- Nothing in `{VISITS}` is changed or taken out. New visits may be added.
+- Nothing in `{VISITS}` is changed or taken out, and neither is any other test. New \
+ones may be added. If one has to change, this waits for the person.
 - Before you move a part that no visit goes through, add one that does.
 - If you find a bug, file an issue for it and leave it as it is. Somebody may count on \
 what the app does today."""
@@ -71,6 +72,20 @@ TEST_LIMITS = f"""\
 - A hole is never written down as right. If the function lets the wrong people in, \
 stop and tell the person.
 - Nothing in `{VISITS}` is changed or taken out."""
+
+TRIED = f"""\
+A copy of the app had it broken on purpose, and no visit in `{VISITS}` pointed at it: \
+each one went as before, or the copy didn't even start."""
+NOT_TRIED = f"""\
+Nothing here could break it on purpose, so nobody knows whether a visit in `{VISITS}` \
+goes through it. Break it by hand first, and make the visits. If one fails already, \
+say which one, and this issue is done."""
+FAILS = """\
+Put an error in the first line of the function, and the new test fails. Take it out \
+again, and it passes."""
+OUTSIDE_FAILS = """\
+Change what one part of that code does, and the new test fails. Change it back, and it \
+passes."""
 
 
 @dataclass(frozen=True)
@@ -83,8 +98,14 @@ class Step:
     of: int
 
 
-def write_test(name: str, spot: Spot) -> dict[str, Any]:
-    """Return the issue that has a function watched before it's touched."""
+def write_test(name: str, spot: Spot, was_tried: bool) -> dict[str, Any]:
+    """Return the issue that has a function watched before it's touched.
+
+    Args:
+        name: The issue's ID.
+        spot: The function.
+        was_tried: Whether a copy of the app had it broken on purpose.
+    """
     function, path = spot.function, _quote(spot.path)
     return {
         "id": name,
@@ -98,14 +119,12 @@ def write_test(name: str, spot: Spot) -> dict[str, Any]:
         "role": ROLE,
         "goal": f"A test fails when {_call(function)} in {path} breaks.",
         "context": f"It starts at line {function.line} and has {function.ways} ways "
-        f"through it. It was broken on purpose in a copy of the app, and every visit "
-        f"in `{VISITS}` went as before.\n\nIf a request can reach it, add a visit "
-        "there, with the `rescue-repair` skill. If it only runs on the page or on a "
-        "phone, write a test with the tool that the app has for that. Cover what "
-        "people do with it most, and what it says when something is wrong.",
+        f"through it. {TRIED if was_tried else NOT_TRIED}\n\nIf a request can reach "
+        "it, add a visit there, with the `rescue-repair` skill. If it only runs on the "
+        "page or on a phone, write a test with the tool that the app has for that. "
+        "Cover what people do with it most, and what it says when something is wrong.",
         "format": TEST_FORMAT,
-        "examples": "Put an error in the first line of the function, and the new test "
-        "fails. Take it out again, and it passes.",
+        "examples": OUTSIDE_FAILS if function.name == OUTSIDE else FAILS,
         "limits": TEST_LIMITS,
     }
 
@@ -133,8 +152,8 @@ def write_step(name: str, step: Step, guards: list[str], text: str) -> dict[str,
         f"has changed since.\n\n{_say_guards(guards)}\n\n{HOW}",
         "format": FORMAT,
         "examples": f"`rescue_refactor.py rank` counts {step.target} or less for "
-        f"{_call(function)}, and `rescue_repair.py check` says that the app does what "
-        "it did before.",
+        f"{_call(function)}, and `rescue_refactor.py check` says that the app does "
+        "what it did before, with every test still there.",
         "limits": LIMITS,
     }
 

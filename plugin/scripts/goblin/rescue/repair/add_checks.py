@@ -17,6 +17,7 @@ from typing import Any
 
 from goblin.github.checks import FAILED, PASSED, read_checks, read_log
 from goblin.github.client import Client
+from goblin.limits import fill_limits
 from goblin.rescue.repair.behavior import CHECK, HOME, read_record, write_record
 from goblin.rescue.repair.replay import STRANGER
 from goblin.safety.secrets import git
@@ -268,7 +269,7 @@ def _render(checks: Checks, file: str, title: str) -> str:
     }
     # One pass, so a value that looks like a blank is never filled in itself.
     blank = re.compile("|".join(map(re.escape, values)))
-    text = TEMPLATE.read_text(encoding="utf-8")
+    text = fill_limits(TEMPLATE.read_text(encoding="utf-8"))
     return blank.sub(lambda found: values[found[0]], text)
 
 

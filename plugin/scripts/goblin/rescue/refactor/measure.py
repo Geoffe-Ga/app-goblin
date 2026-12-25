@@ -88,7 +88,7 @@ def _read(text: str, ending: str) -> list[Function] | None:
             tree = ast.parse(text)
         starts = _find_lines(text)
         functions = [
-            _count(node, starts)
+            _count(node, text, starts)
             for node in ast.walk(tree)
             if isinstance(node, FUNCTIONS)
         ]
@@ -109,11 +109,14 @@ def _find_lines(text: str) -> list[int]:
 
 
 def _count(
-    node: ast.FunctionDef | ast.AsyncFunctionDef, starts: Sequence[int]
+    node: ast.FunctionDef | ast.AsyncFunctionDef, text: str, starts: Sequence[int]
 ) -> Function:
     """Return one Python function with the ways through it."""
     first = node.body[0]
-    body = starts[first.lineno - 1] + first.col_offset
+    start = starts[first.lineno - 1]
+    # Python counts the bytes before it, and a letter can take more than one.
+    line = text[start:].partition("\n")[0].encode("utf-8", errors="replace")
+    body = start + len(line[: first.col_offset].decode("utf-8", errors="replace"))
     ways = 1 + sum(_ways_in(node))
     return Function(node.name, node.lineno, node.end_lineno or node.lineno, ways, body)
 

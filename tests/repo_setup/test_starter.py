@@ -1,18 +1,20 @@
 """The starter goes into an empty repo, after both yeses, and replaces nothing."""
 
+import hashlib
 import os
 import re
 import stat
 import subprocess
 import sys
 import venv
+import zipfile
 from pathlib import Path
 
 import pytest
 import repo_setup
 from goblin.setup.choices import Choices, SetupError, save_page
 from goblin.setup.starter import (
-    GENERATOR,
+    ONLY_KNOWN,
     PACKAGES,
     Written,
     Yeses,
@@ -218,14 +220,30 @@ def test_the_generator_is_told_what_the_page_says() -> None:
     assert "--copyright-holder" not in alone
 
 
-def test_the_generator_is_one_exact_version() -> None:
-    """A name or a branch could mean something else tomorrow."""
-    place = "https://github.com/Geoffe-Ga/start_green_stay_green/archive/"
+def test_an_altered_package_is_refused(tmp_path: Path) -> None:
+    """The real pip says so, with a package made here and no network."""
+    wheel = tmp_path / "salon-1.0-py3-none-any.whl"
+    with zipfile.ZipFile(wheel, "w") as package:
+        package.writestr("salon.py", "")
+        about = "Metadata-Version: 2.1\nName: salon\nVersion: 1.0\n"
+        package.writestr("salon-1.0.dist-info/METADATA", about)
+        kind = "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+        package.writestr("salon-1.0.dist-info/WHEEL", kind)
+        package.writestr("salon-1.0.dist-info/RECORD", "")
+    fingerprint = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    packages = tmp_path / "packages.txt"
+    packages.write_text(f"salon==1.0 --hash=sha256:{fingerprint}\n", encoding="utf-8")
+    pip = [sys.executable, "-m", "pip", "--isolated", "install", "--no-index"]
+    pip += ["--find-links", str(tmp_path), *ONLY_KNOWN, "-r", str(packages)]
 
-    assert re.fullmatch(
-        rf"start-green-stay-green @ {re.escape(place)}[0-9a-f]{{40}}\.tar\.gz",
-        GENERATOR,
-    )
+    run([*pip, "--target", str(tmp_path / "as-released")], 1)
+    assert (tmp_path / "as-released" / "salon.py").exists()
+
+    with zipfile.ZipFile(wheel, "a") as package:
+        package.writestr("extra.py", "")
+    with pytest.raises(SetupError, match="isn't the one that was tested here"):
+        run([*pip, "--target", str(tmp_path / "altered")], 1)
+    assert not (tmp_path / "altered").exists()
 
 
 def test_the_starter_is_made_away_from_the_repo(
@@ -247,16 +265,15 @@ def test_the_starter_is_made_away_from_the_repo(
     files = make_starter(Choices("o/salon", "private", BOTH), pretend)
 
     assert files == {"src/a.py": b"1\n"}
-    [packages, generator, green] = [command for command, _ in commands]
+    [packages, green] = [command for command, _ in commands]
     assert packages[-5:] == [
         *("--require-hashes", "--only-binary", ":all:", "-r", str(PACKAGES))
     ]
-    assert generator[-3:] == ["--no-deps", "--no-build-isolation", GENERATOR]
     assert green[1] == "init"
     # Whatever runs the generator's code gets an empty home.
     homes = [home for _, home in commands]
     assert homes[0] is None
-    assert homes[1] == homes[2] != Path.home()
+    assert homes[1] not in {None, Path.home()}
     assert not Path(green[0]).exists()
 
 
@@ -266,6 +283,7 @@ def test_every_package_is_one_version_with_its_fingerprints() -> None:
     packages = [line for line in held if not line.startswith("#")]
 
     assert len(packages) > 9
+    assert any(line.startswith("start-green-stay-green==") for line in packages)
     for package in packages:
         version, *prints = re.split(r"\s+--hash=", package.strip())
         assert re.fullmatch(r"[a-z0-9-]+==[\w.]+( ; .+)?", version.strip()), version

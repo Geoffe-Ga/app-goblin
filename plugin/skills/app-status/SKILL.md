@@ -30,7 +30,13 @@ When the person asks for a page or a dashboard, or wants to see their apps side 
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/dashboard.py" --page apps.html
 ```
 
-It draws each app on its path, with the same words as the lines above. If you have a tool that publishes a page, publish the file as it is. It names their private apps, so keep it private unless they ask to share it. The page doesn't change by itself: it says when it was read, so make it again when they ask again.
+It prints the text and draws the same on the page, with each app on its path.
+
+1. **Always send the text,** as it was printed. Not every app can show a page, and the text holds every fact that's on it. Never send only a link.
+2. If you have a tool that publishes a page, publish the file as it is, and add its link. The page names their private apps, so keep it private unless they ask to share it.
+3. If you can't publish a page, leave out `--page`. The text is the whole answer. If the page wasn't written, the text still came, so send that and say why there's no page.
+
+The page doesn't change by itself. It says when it was read, so make it again when they ask again.
 
 ## If something is out of reach
 

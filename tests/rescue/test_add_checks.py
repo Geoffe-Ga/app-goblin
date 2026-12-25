@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 import rescue_repair
 import yaml
+from goblin.limits import CHECK_MINUTES
 from goblin.rescue.repair.add_checks import (
     Checks,
     ChecksError,
@@ -130,6 +131,7 @@ def test_the_workflow_runs_on_every_change_and_holds_no_key(kiln: Path) -> None:
     assert workflow["permissions"] == {"contents": "read"}
     steps = workflow["jobs"]["behavior"]["steps"]
     assert workflow["jobs"]["behavior"]["name"] == title
+    assert workflow["jobs"]["behavior"]["timeout-minutes"] == CHECK_MINUTES
     assert [step["run"] for step in steps if "run" in step] == [
         "npm ci",
         "python3 tests/behavior/check_behavior.py",

@@ -167,7 +167,7 @@ def no_risky_change(client: Client, pull: PullRequest) -> Answer:
     if not risks:
         return Answer(YES, CLEAR_OF_RISK)
     here = pull.repo.lower()
-    issues = [number for number, repo in closed_issues(client, pull) if repo == here]
+    issues = [number for number, repo in closed_issues(pull) if repo == here]
     agreed: frozenset[str] = frozenset()
     why = NOT_LISTED
     try:

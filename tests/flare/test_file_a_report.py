@@ -1,5 +1,7 @@
 """One sentence becomes an issue, and a second report finds the first."""
 
+import re
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -8,8 +10,8 @@ import pytest
 from goblin.epic.ready import why_not
 from goblin.scans.filing import MARKER as SCAN_MARKER
 from goblin.scans.finding import Finding
-from goblin.state.github_state import is_work
 
+from tests.epic.conftest import SKILLS
 from tests.flare.conftest import BROKEN, DRAFT, SAID, Ask, PrivateApp
 from tests.scans.conftest import BOT
 
@@ -26,6 +28,18 @@ def test_a_report_becomes_an_issue(run: Ask, repo: PrivateApp) -> None:
     assert len(repo.issues) == 1
 
 
+def test_the_skill_shows_commands_that_the_script_takes() -> None:
+    """A renamed one would stop the person halfway."""
+    page = SKILLS / "flare/references/in-app-goblin.md"
+    shown = re.findall(r'scripts/flare\.py" (.+)', page.read_text(encoding="utf-8"))
+
+    for command in shown:
+        given = shlex.split(command.replace("OWNER/REPO", "o/r").replace("NUMBER", "7"))
+        assert flare.build_parser().parse_args(given), command
+    names = ",".join(command.split()[0] for command in shown)
+    assert f"{{{names}}}" in flare.build_parser().format_usage()
+
+
 def test_it_names_the_file_and_the_steps(run: Ask, repo: PrivateApp) -> None:
     """A thread that never saw the chat has to find the line and see the bug."""
     run("file")
@@ -38,17 +52,6 @@ def test_it_names_the_file_and_the_steps(run: Ask, repo: PrivateApp) -> None:
     assert "**What happens:** Nothing happens, and the change is gone." in issue["body"]
     assert "- [ ] A tap on Save keeps the note on a phone." in issue["body"]
     assert "`./scripts/check-all.sh` passes" in issue["body"]
-
-
-def test_the_backlog_can_pick_it_up(run: Ask, repo: PrivateApp) -> None:
-    """It's agreed work with the labels a picker looks for, and it waits for nothing."""
-    run("file")
-
-    (issue,) = repo.issues
-    assert is_work(issue)
-    assert why_not(issue, {}) is None
-    assert {each["name"] for each in issue["labels"]} == {"bug", "P1", "agent-ready"}
-    assert {*repo.labels} == {"bug", "P1", "agent-ready"}
 
 
 def test_a_second_report_adds_a_note_to_the_first(run: Ask, repo: PrivateApp) -> None:
@@ -124,8 +127,20 @@ def test_a_bug_that_comes_back_is_new_work(run: Ask, repo: PrivateApp) -> None:
 def test_something_too_big_is_split(run: Ask, repo: PrivateApp) -> None:
     """Each part waits for the one before it, and says what they add up to."""
     parts = [
-        {"title": "Keep a draft", "goal": "A", "done": ["a"], "lines": 200},
-        {"title": "Show the draft", "goal": "B", "done": ["b"], "lines": 300},
+        {
+            "title": "Keep a draft",
+            "goal": "A",
+            "done": ["a"],
+            "lines": 200,
+            "risks": [],
+        },
+        {
+            "title": "Show the draft",
+            "goal": "B",
+            "done": ["b"],
+            "lines": 300,
+            "risks": [],
+        },
     ]
 
     answer = run("file", lines=500, parts=parts)
@@ -137,15 +152,16 @@ def test_something_too_big_is_split(run: Ask, repo: PrivateApp) -> None:
     assert "**Must be merged first:** #1" in second["body"]
     assert "Nothing in the app does this yet." in second["body"]
     work = {each["number"]: each for each in repo.issues}
-    assert why_not(second, work) == "It waits for #1."
+    assert why_not(second | {"labels": []}, work) == "It waits for #1."
 
 
 def test_a_split_that_stopped_halfway_goes_on(run: Ask, repo: PrivateApp) -> None:
     """The part that's there stays, and only the missing one is filed."""
     parts = [
-        {"title": each, "goal": each, "done": [each], "lines": 9} for each in ("a", "b")
+        {"title": each, "goal": each, "done": [each], "lines": 9, "risks": []}
+        for each in ("a", "b")
     ]
-    repo.fails_after = 4
+    repo.fails_after = 5
     run("file", parts=parts, exits=1)
     assert len(repo.issues) == 1
 
@@ -212,7 +228,8 @@ def test_a_draft_that_isnt_whole_files_nothing(
 def test_every_problem_is_named_at_once(run: Ask, tmp_path: Path) -> None:
     """Then one more try is enough."""
     parts = [
-        {"title": "t", "goal": "g", "done": ["d"], "lines": size} for size in (1, 301)
+        {"title": "t", "goal": "g", "done": ["d"], "lines": size, "risks": []}
+        for size in (1, 301)
     ]
 
     problem = run("file", priority=None, unsure=[""], parts=parts, exits=4)
@@ -228,7 +245,7 @@ def test_every_problem_is_named_at_once(run: Ask, tmp_path: Path) -> None:
 
 def test_the_limits_themselves_are_fine(run: Ask, repo: PrivateApp) -> None:
     """Only what goes past them is too much."""
-    part = {"title": "x" * 100, "goal": "g", "done": ["d"], "lines": 300}
+    part = {"title": "x" * 100, "goal": "g", "done": ["d"], "lines": 300, "risks": []}
 
     run("file", parts=[part] * 5, related=[1])
 

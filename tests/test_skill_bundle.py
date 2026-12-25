@@ -232,13 +232,31 @@ def test_can_read_a_local_clone_without_recording_it(
     assert read_lock(app)["source"] == "https://example.invalid/skills"
 
 
+def test_can_fill_another_folder_by_its_own_lock(app: Path, source: Path) -> None:
+    """sgsg keeps its copies in a folder of its own, made by this same script."""
+    reference = app / "reference"
+    lock: dict[str, Any] = read_lock(app) | {"skills": {"alpha": {}}}
+    write(reference / "skills.lock.json", json.dumps(lock).encode())
+    write(reference / "skills" / "own" / "SKILL.md", b"theirs")
+    plugin = snapshot(app / "plugin")
+
+    assert sync_skills.main(["--into", str(reference)], root=app) == 0
+
+    copies = snapshot(reference / "skills" / "alpha")
+    assert copies == snapshot(source / ".claude" / "skills" / "alpha")
+    assert (reference / "skills" / "own" / "SKILL.md").read_bytes() == b"theirs"
+    filled = json.loads((reference / "skills.lock.json").read_text(encoding="utf-8"))
+    assert filled["skills"]["alpha"].keys() == copies.keys()
+    assert snapshot(app / "plugin") == plugin
+
+
 @pytest.mark.parametrize(
     "arguments, problem",
     [
         (["--add", "alpha", "gamma"], "gamma isn't a skill at"),
         (["--add", "alpha", "not-a-skill"], "not-a-skill isn't a skill at"),
         (["--add", "alpha", "../beta"], "'../beta' isn't a skill name"),
-        (["--add", "alpha", "own"], "own is one of the plugin's own skills"),
+        (["--add", "alpha", "own"], "own is one of the folder's own skills"),
         (["--add", "alpha", "--commit", "main"], "'main' isn't a full commit"),
         (["--add", "alpha", "--commit", "0" * 40], "Can't get commit 0000"),
         (["--add", "alpha", "--source", "nowhere"], "Can't get commit"),

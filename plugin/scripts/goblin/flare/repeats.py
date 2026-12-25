@@ -6,7 +6,8 @@ from collections.abc import Iterable
 from typing import Any
 
 from goblin.epic.filer import MARKED as IN_THE_PLAN
-from goblin.flare.draft import BUG, Report, as_finding
+from goblin.flare.check import BUG
+from goblin.flare.draft import Report
 from goblin.github.issues import is_trusted
 from goblin.scans.filing import MARKED as BY_A_SCAN
 from goblin.scans.finding import quiet
@@ -36,7 +37,7 @@ def name_report(report: Report) -> str:
     A scan names a bug the same way, so either one finds the other's issue.
     """
     if report.kind == BUG:
-        return as_finding(report.whole.code[0]).fingerprint
+        return report.whole.code[0].as_finding.fingerprint
     words = " ".join(report.whole.title.lower().split())
     return hashlib.sha256(f"{report.kind}\n{words}".encode()).hexdigest()[:16]
 

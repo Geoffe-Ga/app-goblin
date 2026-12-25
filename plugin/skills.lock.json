@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "dceabf6ddb3c91c1e7f167a1cb4e0b394e000bfd",
+  "commit": "cad083a0d6b860bbd27576ab9398da3b6738df51",
   "skills": {
     "address-feedback": {
       "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
@@ -37,8 +37,9 @@
       "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
     },
     "flare": {
-      "SKILL.md": "0b88d5be097d9fad2099ba45bf70f661453c4c4babfda471cc089a8d605faa16",
+      "SKILL.md": "e73cb1cbd77a1e08dbf2ef9c5c960f008641873e1d58c19b1a9ca51f84f9d2ea",
       "references/decomposition.md": "515a189e7b44338a7179d1a6e5553348fa665ceaf5e0618b0f28ea1e8d2d1a7e",
+      "references/in-app-goblin.md": "5de2b718f86778a343204b7142987ea9633768f28c9cee3ce13b0421149b2ea9",
       "references/label-guide.md": "44106aaf908b4e887ec8d0a2c2bf8727a1512b03cb4e73eb5e6b25a9edf88252",
       "references/report-template.md": "cacc624c401237d94b6ab2a24ee0c0f05749b228cc18946c5eab16ee0ca9b6c3",
       "references/without-the-helper.md": "d39210a5280bc75c1d47ae4285950fbd979f3c1925a0cfa71da5131691a7180e"

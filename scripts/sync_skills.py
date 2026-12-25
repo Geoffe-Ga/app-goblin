@@ -1,11 +1,13 @@
-"""Copy the plugin's shared skills from one pinned commit of well-worn-tools.
+"""Copy the shared skills from one pinned commit of well-worn-tools.
 
 plugin/skills.lock.json lists the skills, the commit they come from and a
-SHA-256 for every file. Skills are changed at the source, never here.
+SHA-256 for every file. Skills are changed at the source, never here. sgsg keeps
+the same two things in its reference folder, and --into fills that one.
 
     python3 scripts/sync_skills.py                 # make the copies match the lock
     python3 scripts/sync_skills.py --commit SHA    # move every copy to a commit
     python3 scripts/sync_skills.py --add decide    # bundle one more skill
+    python3 scripts/sync_skills.py --into ../start_green_stay_green/reference
 """
 
 import argparse
@@ -162,28 +164,28 @@ def write_lock(path: Path, lock: Lock) -> None:
     path.write_text(json.dumps(asdict(lock), indent=2) + "\n", encoding="utf-8")
 
 
-def sync(plugin: Path, commit: str | None, added: list[str], source: str | None) -> int:
-    """Make the plugin's copies match the source, and return how many there are.
+def sync(folder: Path, commit: str | None, added: list[str], source: str | None) -> int:
+    """Make a folder's copies match the source, and return how many there are.
 
     Everything is read and checked before the first file is written.
     """
-    lock_path = plugin / "skills.lock.json"
+    lock_path = folder / "skills.lock.json"
     lock = read_lock(lock_path)
     check_names(added)
     for name in added:
-        if name not in lock.skills and (plugin / "skills" / name).exists():
-            raise SyncError(f"{name} is one of the plugin's own skills.")
+        if name not in lock.skills and (folder / "skills" / name).exists():
+            raise SyncError(f"{name} is one of the folder's own skills.")
     commit = commit or lock.commit
     names = sorted({*lock.skills, *added})
 
-    with tempfile.TemporaryDirectory() as folder:
-        repo = Path(folder)
+    with tempfile.TemporaryDirectory() as fetched:
+        repo = Path(fetched)
         fetch_commit(repo, source or lock.source, commit)
         skills = {name: read_skill(repo, commit, name) for name in names}
         left_out = sorted(list_skills(repo, commit) - {*names})
 
     for name, skill in skills.items():
-        write_skill(plugin / "skills" / name, skill)
+        write_skill(folder / "skills" / name, skill)
     fingerprints = {
         name: {
             inner: hashlib.sha256(file.content).hexdigest()
@@ -197,13 +199,16 @@ def sync(plugin: Path, commit: str | None, added: list[str], source: str | None)
 
 def main(arguments: list[str] | None = None, root: Path = ROOT) -> int:
     """Copy the skills, or say what stopped it."""
-    parser = argparse.ArgumentParser(description="Copy the plugin's shared skills.")
+    parser = argparse.ArgumentParser(description="Copy the shared skills.")
     parser.add_argument("--commit", help="move to this commit of the source")
     parser.add_argument("--add", nargs="+", default=[], help="skills to bundle too")
     parser.add_argument("--source", help="read a local clone in place of GitHub")
+    parser.add_argument(
+        "--into", type=Path, default=root / "plugin", help="fill this folder instead"
+    )
     options = parser.parse_args(arguments)
     try:
-        count = sync(root / "plugin", options.commit, options.add, options.source)
+        count = sync(options.into, options.commit, options.add, options.source)
     except (SyncError, OSError) as error:
         print(error, file=sys.stderr)
         return 1

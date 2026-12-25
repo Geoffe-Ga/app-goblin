@@ -9,7 +9,7 @@ from tests.github.fake import Answer, FakeGitHub
 
 COMMIT = "ab" * 20
 BASE = "ba" * 20
-PULL = PullRequest("o/r", 12, COMMIT)
+PULL = PullRequest("o/r", 12, COMMIT, "Make it blue\nCloses #7")
 PATH = "/repos/o/r/pulls/12"
 
 

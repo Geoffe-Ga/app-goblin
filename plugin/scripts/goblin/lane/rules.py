@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from goblin import limits
 from goblin.gate.rules import CLOSES, NOT_SAID
 from goblin.github.client import Client, HelperError
 from goblin.github.issues import is_trusted
@@ -77,11 +78,11 @@ def refuse_new_work(client: Client, repo: str, issue: int) -> None:
     """
     builds = find_builds(client, repo)
     others = [pull for pull in builds if pull["branch"] != branch_of(issue)]
-    if others:
+    if len(others) >= limits.LANES:
         number, built = others[0]["number"], others[0]["closes"][0]
         raise RefusedError(
-            f"Pull request #{number} is open and builds #{built}. Only one is built at "
-            "a time, so finish that one first."
+            f"Pull request #{number} is open and builds #{built}. The limit is "
+            f"{limits.LANES} at a time, so finish that one first."
         )
     if not builds and read_pause(client, repo):
         raise RefusedError(PAUSED)

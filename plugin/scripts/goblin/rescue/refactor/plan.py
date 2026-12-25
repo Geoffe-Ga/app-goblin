@@ -13,9 +13,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from goblin.approvals.store import has_yes
-from goblin.epic.data import Epic, epic_path, read_epics
+from goblin.epic.data import epic_path, read_epics
 from goblin.rescue.files import App
-from goblin.rescue.refactor.guards import Spot, find_guards
+from goblin.rescue.refactor.guards import Spot, can_break, find_guards
 from goblin.rescue.refactor.issues import NEW_TOOL, Step, write_step, write_test
 from goblin.rescue.refactor.measure import EASY
 from goblin.rescue.refactor.ranking import Ranking
@@ -74,7 +74,9 @@ class Planner:
 
     def _add_test(self, spot: Spot) -> str:
         """Add the issue that has a function watched, and return its ID."""
-        issue = write_test(self._next(), spot)
+        issue = write_test(
+            self._next(), spot, can_break(spot, self.app.texts[spot.path])
+        )
         self.issues.append(issue)
         if PurePosixPath(spot.path).suffix in SCRIPTS and not self._has_tool():
             if self.brings_tool:
@@ -157,15 +159,10 @@ def next_epic(folder: Path) -> tuple[list[dict[str, Any]], str]:
         return [], "E1"
     newest = read_epics(folder)[-1]
     held = json.loads(path.read_bytes())["epics"]
-    if _is_refactor(newest) and not has_yes(folder, STEP):
+    if newest.is_refactor and not has_yes(folder, STEP):
         held.pop()
     last = max((int(epic["id"][1:]) for epic in held), default=0)
     return held, f"E{last + 1}"
-
-
-def _is_refactor(epic: Epic) -> bool:
-    """Say whether an epic only cleans up."""
-    return all(issue.is_refactor for issue in epic.issues)
 
 
 def save_epic(

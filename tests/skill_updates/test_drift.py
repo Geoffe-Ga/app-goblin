@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import skill_drift
+import sync_skills
 
 from tests.epic.fake_repo import FakeRepo
 from tests.test_skill_bundle import commit, git, read_lock, write
@@ -18,6 +19,14 @@ def change(source: Path, words: str = "newer") -> str:
     """Change alpha at the source, and return the commit."""
     write(source / ".claude/skills/alpha/SKILL.md", words.encode())
     return commit(source)
+
+
+def catch_up(source: Path, sgsg: Path) -> None:
+    """Copy the source's newest skills into sgsg."""
+    skills = sgsg / "reference/skills"
+    shutil.rmtree(skills)
+    shutil.copytree(source / ".claude/skills", skills)
+    commit(sgsg)
 
 
 def look(app: Path, capsys: pytest.CaptureFixture[str]) -> str:
@@ -46,7 +55,7 @@ def test_copies_of_the_newest_skills_are_in_step(
 
 
 def test_names_each_file_that_differs(
-    bundled: Path, source: Path, capsys: pytest.CaptureFixture[str]
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Changed, new and removed files are told apart, and so are whole skills."""
     capsys.readouterr()
@@ -56,11 +65,12 @@ def test_names_each_file_that_differs(
     shutil.rmtree(skills / "beta")
     write(skills / "gamma/SKILL.md", b"a third skill")
     newer = change(source)
+    catch_up(source, sgsg)
     write(source / "README.md", b"words")
     commit(source)
 
     expected = f"""\
-App Goblin's copies are older than the skills at {source}.
+Some copies no longer match the skills at {source}.
 
 **Changed at the source**
 
@@ -74,7 +84,7 @@ App Goblin's copies are older than the skills at {source}.
 
 - `gamma`
 
-To bring the copies up to date, run this and open a pull request:
+To bring App Goblin's copies up to date, run this and open a pull request:
 
 ```
 python3 scripts/sync_skills.py --commit {newer}
@@ -90,16 +100,127 @@ If you close it yourself, it stays closed until something else changes.
 
 
 def test_says_nothing_about_a_part_that_has_no_change(
-    bundled: Path, source: Path, capsys: pytest.CaptureFixture[str]
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """One changed skill gives one list, and no word about skills that are gone."""
     capsys.readouterr()
     change(source)
+    catch_up(source, sgsg)
 
     said = look(bundled, capsys)
 
     assert said.count("**") == 2
     assert "that's gone" not in said
+
+
+def test_names_an_older_copy_in_sgsg_with_its_commit(
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The newest commit that wrote those files is the one it came from."""
+    write(sgsg / "reference/skills/README.md", b"not a skill")
+    commit(sgsg)
+    first = git(source, "log", "-1", "--format=%h of %cs")
+    write(source / ".claude/skills/beta/more.md", b"another skill")
+    commit(source)
+    newer = change(source)
+    sync_skills.main(["--commit", newer], root=bundled)
+    capsys.readouterr()
+
+    expected = f"""\
+Some copies no longer match the skills at {source}.
+
+**Older in sgsg**
+
+- `alpha`, copied from commit {first}
+
+To bring sgsg's copies up to date, run this beside a clone of it, then copy
+`reference/skills` over `.claude/skills` there and open a pull request:
+
+```
+python3 scripts/sync_skills.py --into ../start_green_stay_green/reference \
+--commit {newer}
+```
+
+A weekly check keeps"""
+    assert look(bundled, capsys).startswith(expected)
+
+    catch_up(source, sgsg)
+    assert look(bundled, capsys) == IN_STEP
+
+
+def test_knows_a_version_that_a_merge_made(
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two branches change one skill, so only their merge holds the whole of it."""
+    git(source, "checkout", "--quiet", "-b", "side")
+    write(source / ".claude/skills/alpha/side.md", b"side")
+    commit(source)
+    git(source, "checkout", "--quiet", "-")
+    change(source)
+    git(source, "merge", "--quiet", "--no-edit", "side")
+    merge = git(source, "log", "-1", "--format=%h of %cs")
+    catch_up(source, sgsg)
+    change(source, "newest")
+
+    said = look(bundled, capsys)
+
+    assert f"- `alpha`, copied from commit {merge}\n" in said
+
+
+def test_names_a_skill_that_sgsg_changed_itself(
+    bundled: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It matches no version at the source, and neither does one that sgsg made."""
+    capsys.readouterr()
+    write(sgsg / "reference/skills/alpha/SKILL.md", b"edited")
+    write(sgsg / "reference/skills/own/SKILL.md", b"made there")
+    commit(sgsg)
+
+    said = look(bundled, capsys)
+
+    expected = """\
+**Changed in sgsg, and not at the source**
+
+- `alpha`
+- `own`
+
+Each of these was changed in sgsg itself. Bring the change to the source, so that \
+every copy gets it, or take the source's version there.
+"""
+    assert expected in said
+    assert "Older in sgsg" not in said
+    assert "sync_skills" not in said
+
+
+def test_can_read_local_clones(
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Both repos can be read from this computer before a change is pushed."""
+    lock = read_lock(bundled) | {"source": "https://example.invalid/skills"}
+    write(bundled / "plugin/skills.lock.json", json.dumps(lock).encode())
+    capsys.readouterr()
+
+    given = ["--source", str(source), "--sgsg", str(sgsg)]
+    assert skill_drift.main(given, root=bundled) == 0
+    assert capsys.readouterr().out == IN_STEP
+
+    change(source)
+    assert skill_drift.main(given, root=bundled) == 0
+    said = capsys.readouterr().out
+    assert "- `alpha`: `SKILL.md`\n" in said
+    assert "- `alpha`, copied from commit " in said
+
+
+def test_an_sgsg_without_skills_is_a_failure(
+    bundled: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """When its folder moves, the check says so and doesn't pass."""
+    capsys.readouterr()
+    git(sgsg, "mv", "reference", "moved")
+    commit(sgsg)
+
+    assert skill_drift.main([], root=bundled) == 1
+    assert capsys.readouterr().err == "There are no skills in reference/skills.\n"
 
 
 def test_a_file_name_cannot_work_as_markdown(
@@ -214,6 +335,17 @@ def test_a_strangers_issue_is_not_the_one(
     assert report(bundled, issues, capsys) == "Opened issue #2."
 
 
+def test_an_issue_whose_words_were_cleared_is_not_the_one(
+    bundled: Path, source: Path, issues: FakeRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GitHub sends null for those. The check files a new issue and goes on."""
+    change(source)
+    report(bundled, issues, capsys)
+    issues.issues[0]["body"] = None
+
+    assert report(bundled, issues, capsys) == "Opened issue #2."
+
+
 def test_stops_without_a_key(
     bundled: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -226,15 +358,15 @@ def test_stops_without_a_key(
     assert capsys.readouterr().err == "No GitHub key. Set GH_TOKEN first.\n"
 
 
-def test_a_source_out_of_reach_is_a_failure(
-    bundled: Path, issues: FakeRepo, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("option", ["--source", "--sgsg"])
+def test_a_repo_out_of_reach_is_a_failure(
+    bundled: Path, issues: FakeRepo, capsys: pytest.CaptureFixture[str], option: str
 ) -> None:
-    """It never passes for a source that has nothing new."""
-    lock = read_lock(bundled) | {"source": str(bundled / "nowhere")}
-    write(bundled / "plugin/skills.lock.json", json.dumps(lock).encode())
+    """It never passes for one that has nothing new, and the message names it."""
+    nowhere = str(bundled / "nowhere")
+    given = ["--issue-in", "o/r", option, nowhere]
 
-    code = skill_drift.main(["--issue-in", "o/r"], root=bundled, api=issues.fake.url)
-
-    assert code == 1
-    assert capsys.readouterr().err.startswith("git fetch failed: ")
+    assert skill_drift.main(given, root=bundled, api=issues.fake.url) == 1
+    problem = f"Can't read {nowhere}: git fetch failed: "
+    assert capsys.readouterr().err.startswith(problem)
     assert not issues.fake.received
