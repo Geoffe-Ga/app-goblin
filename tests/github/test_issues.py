@@ -351,6 +351,7 @@ def test_trouble_reading_a_label_never_creates_it(
         ["read", "o/r", "0"],
         ["read", "o/r", "7/comments"],
         ["read", "o", "7"],
+        ["edit", "o/r", "7"],
         ["edit", "o/r", "7", "--body-file", "/no/such/file"],
         ["create", "o/r", "--title", "x", "--body-file", "BODY", "--marker", "a-->"],
         ["create", "o/r", "--title", "x", "--body-file", "BODY", "--marker", "a--b"],

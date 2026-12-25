@@ -488,6 +488,18 @@ def test_an_answer_to_a_missing_thread_fails(
     assert capsys.readouterr().err == "GitHub answered 404: Not Found\n"
 
 
+def test_an_edit_that_names_nothing_is_refused(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GitHub calls an empty edit a success, so a slip would go unseen."""
+    with pytest.raises(SystemExit) as caught:
+        github.main(["pull", "edit", "o/r", "7"], api=fake.url)
+
+    assert caught.value.code == 2
+    assert "name what to change" in capsys.readouterr().err
+    assert not fake.received
+
+
 def test_a_branch_name_cannot_be_empty(fake: FakeGitHub, text: str) -> None:
     """An empty name would match every branch."""
     with pytest.raises(SystemExit) as caught:

@@ -13,6 +13,7 @@ from goblin.github.repo import repo_name
 FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 WRONG_COMMIT = "write the full commit, 40 letters and digits"
 WRONG_NUMBER = "write a number from 1 up"
+NOTHING_NAMED = "name what to change"
 UNREADABLE = "can't read text from {}"
 
 # Does one job, and returns what to print as JSON.
@@ -56,6 +57,28 @@ def add_body(parser: argparse.ArgumentParser, *, required: bool) -> None:
         metavar="FILE",
         help="a file that holds the text, or - for standard input",
     )
+
+
+def named_changes(options: argparse.Namespace, **more: Any) -> dict[str, Any]:
+    """Return what an edit names, and stop before an edit that names nothing.
+
+    An empty edit works on GitHub, so a forgotten option would look like success.
+    """
+    named = {"title": options.title, "body": options.body} | more
+    changes = {name: value for name, value in named.items() if value is not None}
+    if not changes:
+        options.refuse(NOTHING_NAMED)
+    return changes
+
+
+def add_edit(commands: Any, run: Run, about: str) -> argparse.ArgumentParser:
+    """Add a command that changes the title or text of something numbered."""
+    edit = add_command(commands, "edit", run, about)
+    edit.add_argument("number", type=number)
+    edit.add_argument("--title")
+    add_body(edit, required=False)
+    edit.set_defaults(refuse=edit.error)
+    return edit
 
 
 def add_command(
