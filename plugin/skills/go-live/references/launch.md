@@ -52,6 +52,18 @@ It adds the file that takes the test mark away and opens sign-ups. Remove the ma
 
 Then give them the link, and say what happens next: they use it, and what's wrong becomes issues.
 
+## 5. Mark the day
+
+A first live app is worth showing. Offer a page they can share, with the link, what the app does and what they decided:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" page PATH_TO_REPO --name "APP NAME" --built "Book a visit in under a minute." --decided "No passwords, because my customers forget them." --out FILE
+```
+
+Repeat `--built` and `--decided`, with three to five short lines each. Take the decisions from `docs/goblin/DECISIONS.md` and write them the way the person would say them, with "I" and "my". Leave out names, numbers, addresses and anything they'd only tell you. The script refuses what it can recognize, and it can't recognize everything.
+
+Show it to the person first. Publish it only if you have a tool that makes pages and they want it, and leave sharing to them.
+
 ## Take it back
 
 If something goes badly wrong, delete `launched.txt` in a pull request. The app is a test version again, and nobody new can sign up. What people saved stays.

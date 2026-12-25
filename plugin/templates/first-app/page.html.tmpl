@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>__NAME__ is live</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #fffaf0;
+        --words: #2b2418;
+        --quiet: #6b5d45;
+        --line: #e6d9bd;
+        --button: #2b2418;
+        --on-button: #ffd84d;
+        --mark: #ffd84d;
+        --on-mark: #2b2418;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #1d1911;
+          --words: #f6eeda;
+          --quiet: #c3b594;
+          --line: #4a4029;
+          --button: #ffd84d;
+          --on-button: #2b2418;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--words);
+        font: 1.0625rem/1.6 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 38rem;
+        margin: 0 auto;
+        padding: clamp(2.5rem, 10vw, 5.5rem) 1.25rem 3rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2.25rem, 11vw, 4rem);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h1 mark {
+        padding: 0 0.15em;
+        border-radius: 0.12em;
+        background: var(--mark);
+        color: var(--on-mark);
+      }
+      .since {
+        margin: 1rem 0 2rem;
+        color: var(--quiet);
+      }
+      .open {
+        display: block;
+        padding: 1rem 1.25rem;
+        border-radius: 0.75rem;
+        background: var(--button);
+        color: var(--on-button);
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+      }
+      .open:hover {
+        text-decoration: underline;
+      }
+      .open:focus-visible {
+        outline: 3px solid var(--words);
+        outline-offset: 3px;
+      }
+      h2 {
+        margin: 3rem 0 0.5rem;
+        font-size: 1.375rem;
+        line-height: 1.25;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--line);
+      }
+      footer {
+        margin-top: 3rem;
+        color: var(--quiet);
+        font-size: 0.9375rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>__NAME__ is <mark>live</mark></h1>
+      <p class="since">__SINCE__</p>
+      <a class="open" href="__ADDRESS__">Open __NAME__</a>
+      <h2>What it does</h2>
+      <ul>
+__BUILT__
+      </ul>
+      <h2>What I decided</h2>
+      <ul>
+__DECIDED__
+      </ul>
+      <footer>Built with App Goblin.</footer>
+    </main>
+  </body>
+</html>
