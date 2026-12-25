@@ -188,6 +188,8 @@ class FakeApp(FakeRepo):
             return Answer(body=[each for each in pulls if each["state"] == "open"])
         if found := re.fullmatch(r"/commits/(\w+)/(check-runs|statuses)", inner):
             return self._checks(found[1], found[2], is_first)
+        if inner == "/issues/comments":
+            return Answer(body=self.said if is_first else [])
         if found := re.fullmatch(r"/issues/(\d+)/comments", inner):
             return Answer(body=self.answer_talk(int(found[1])) if is_first else [])
         if found := re.fullmatch(r"/git/matching-refs/(.+)", inner):
@@ -270,6 +272,7 @@ class FakeApp(FakeRepo):
             "author_association": "OWNER",
             "created_at": at,
             "updated_at": at,
+            "issue_url": f"https://api.github.com/repos/o/r/issues/{number}",
             "html_url": f"https://github.com/o/r/issues/{number}#issuecomment-1",
         }
         self.said.append(made)

@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from goblin.github.client import Client, GitHubError, pick
+from goblin.github.issues import MARKER, is_trusted
+from goblin.github.pages import read_all
 from goblin.safety.quote import show_hidden
 from goblin.safety.secrets import find_secrets
 from goblin.safety.trusted_read import NotOnMainError, read_from_main
@@ -24,6 +26,8 @@ HANDOFF_FILE = "HANDOFF.md"
 TITLE = "# Handoff note"
 LISTS = ("done", "open", "tried")
 NEXT = "next"
+# The hidden line that starts a note under an epic.
+COMMENT = MARKER.format("handoff")
 MOST_LINES = 10
 LONGEST_LINE = 300
 NOTHING = "Nothing."
@@ -123,17 +127,47 @@ def find_note(app: Path) -> str | None:
     return path.read_bytes().decode("utf-8", errors="replace")
 
 
-def find_note_on_main(client: Client, repo: str) -> str | None:
-    """Return the note on the repo's main branch, or None when there isn't one.
+def find_note_on_github(client: Client, repo: str) -> tuple[str, str] | None:
+    """Return the newest note in a repo and its place, or None when there isn't one.
+
+    A plan leaves its note on the main branch, and a thread that builds leaves it under
+    its epic.
 
     Raises:
         OutOfReachError: There is no such repo, or no access to it.
         GitHubError: GitHub failed.
+        IncompleteListError: Part of the comments is missing.
     """
+    path = f"{PLANNING_FOLDER}/{HANDOFF_FILE}"
     try:
-        return read_from_main(client, repo, f"{PLANNING_FOLDER}/{HANDOFF_FILE}")
+        on_main = read_from_main(client, repo, path)
     except NotOnMainError:
-        return None
+        on_main = None
+    comment = _find_comment(client, repo)
+    if comment and (
+        on_main is None or comment["created_at"] > _date(client, repo, path)
+    ):
+        epic = comment["issue_url"].rpartition("/")[-1]
+        text = comment["body"].removeprefix(COMMENT).lstrip()
+        return text, f"the handoff note on #{epic} in {repo}"
+    return None if on_main is None else (on_main, f"{HANDOFF_FILE} in {repo}")
+
+
+def _find_comment(client: Client, repo: str) -> dict[str, Any] | None:
+    """Return the newest note under an issue. A stranger's doesn't count."""
+    comments = read_all(client, f"/repos/{repo}/issues/comments")
+    notes = [
+        comment
+        for comment in sorted(comments, key=lambda each: str(each["created_at"]))
+        if is_trusted(comment) and (comment["body"] or "").startswith(COMMENT)
+    ]
+    return notes[-1] if notes else None
+
+
+def _date(client: Client, repo: str, path: str) -> str:
+    """Say when a file on the main branch changed last."""
+    found = client.request("GET", f"/repos/{repo}/commits?path={path}&per_page=1")
+    return str(found[0]["commit"]["committer"]["date"])
 
 
 def compare(client: Client, repo: str, text: str) -> list[str]:
