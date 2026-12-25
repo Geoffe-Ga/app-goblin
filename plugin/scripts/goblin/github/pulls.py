@@ -48,14 +48,15 @@ def describe(found: Any) -> dict[str, Any]:
 
 
 def read_pull(client: Client, repo: str, wanted: int) -> dict[str, Any]:
-    """Return one pull request, with its text and whether it can merge.
+    """Return one pull request, with its text, labels and whether it can merge.
 
     "mergeable" is None while GitHub is still working that out.
     """
     found = client.request("GET", f"/repos/{repo}/pulls/{wanted}")
-    more = pick(found, "body", "mergeable", "changed_files")
+    more = pick(found, "body", "labels", "mergeable", "changed_files")
     return describe(found) | {
         "body": more["body"] or "",
+        "labels": [label["name"] for label in more["labels"]],
         "mergeable": more["mergeable"],
         "files": more["changed_files"],
     }
