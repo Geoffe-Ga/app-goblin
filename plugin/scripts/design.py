@@ -1,11 +1,12 @@
-"""Keep the look a person picked.
+"""Check the samples before a person picks a look, and keep what they pick.
 
+    check   measure every sample on a design page, before anyone sees it
     save    add the picks they pasted to docs/goblin/DESIGN.md, word for word
 
 The picks come from a file and not from the command line, so no shell can
 change them. It only ever adds to the end. The newest picks count.
 
-Exit codes: 0 they're in the file, 1 they aren't, and why, 2 wrong command.
+Exit codes: 0 done, 1 not done or not ready to show, and why, 2 wrong command.
 """
 
 import argparse
@@ -13,15 +14,29 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from goblin.design.checks import find_problems
+from goblin.design.page import PageError, read_page
 from goblin.design.picks import PicksError, add_picks, check_whole, design_file
+
+PASSED = (
+    "Every color pair and every control in the page's data passes, in every mix of "
+    "the options.\n"
+    "Not checked: words over a picture or see-through, and the page around the samples."
+)
+FIX = "Fix each of these in the page, or leave that option out. Then check it again."
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Describe every command."""
-    parser = argparse.ArgumentParser(description="Keep the look a person picked.")
-    save = parser.add_subparsers(dest="command", required=True).add_parser(
-        "save", help="add the picks they pasted to DESIGN.md"
+    parser = argparse.ArgumentParser(
+        description="Check the samples of a look, and keep the one a person picks."
     )
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check", help="measure every sample on a page")
+    check.add_argument("page", type=Path, help="the page, as an HTML file")
+    check.set_defaults(run=check_samples)
+    save = commands.add_parser("save", help="add the picks they pasted to DESIGN.md")
+    save.set_defaults(run=save_picks)
     save.add_argument("--folder", type=Path, required=True, help="the app's folder")
     save.add_argument(
         "--picks", type=Path, required=True, help="a file with exactly what they pasted"
@@ -35,19 +50,35 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Save the picks, or say why they aren't kept."""
-    options = build_parser().parse_args(argv)
-    try:
-        path = design_file(options.folder)
-        block = options.picks.read_bytes()
-        check_whole(block)
-        added = add_picks(path, block, options.date)
-    except (PicksError, OSError) as error:
-        print(error, file=sys.stderr)
+def check_samples(options: argparse.Namespace) -> int:
+    """Name every sample that can't be read or pressed."""
+    problems = find_problems(read_page(options.page.read_text(encoding="utf-8")))
+    if problems:
+        print(*problems, FIX, sep="\n", file=sys.stderr)
         return 1
+    print(PASSED)
+    return 0
+
+
+def save_picks(options: argparse.Namespace) -> int:
+    """Add the picks to the app's design file."""
+    path = design_file(options.folder)
+    block = options.picks.read_bytes()
+    check_whole(block)
+    added = add_picks(path, block, options.date)
     print(f"Added to {path}" if added else f"{path} already ends with these picks.")
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one command, or say why it can't be done."""
+    options = build_parser().parse_args(argv)
+    try:
+        code: int = options.run(options)
+    except (PageError, PicksError, OSError, UnicodeDecodeError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return code
 
 
 if __name__ == "__main__":

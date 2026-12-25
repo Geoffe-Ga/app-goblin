@@ -9,7 +9,7 @@ description: >-
   decide), or for polishing one screen in a look that's already set.
 metadata:
   author: Geoff
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Decide Design
@@ -35,13 +35,22 @@ A design choice made from a description is a guess. Every option on the sheet mu
 
 ### Step 3: Build the sample book
 
-Build one self-contained HTML page. [references/page-architecture.md](references/page-architecture.md) describes how it is made. [assets/example-sample-book.html](assets/example-sample-book.html) is a full working example (Warmly, ten questions) to adapt; don't write it from scratch.
+Build one self-contained HTML page. [references/page-architecture.md](references/page-architecture.md) describes how it is made. [assets/example-sample-book.html](assets/example-sample-book.html) is a full working example (Fireside, a made-up journal app, ten questions) to adapt; don't write it from scratch.
 
 - The page wears the project's **own current** design system, so only the samples carry the new looks.
 - Every option card holds a live mini rendering of the product in that style, combined with the owner's other current picks.
 - A sticky phone mockup on wide screens (inline on phones) shows the whole home screen built from every pick so far.
+- Every colour and control size a sample uses comes from the page's `looks` data, never from the styles. That's what makes them checkable.
 - Picks and notes save in `localStorage`. **Copy for Claude** copies a markdown block: one line per element with its pick and build spec, the notes, and a "Keep while building" list of the non-negotiables from Step 1. The same text is always visible in a read-only box, for when the clipboard is blocked.
 - Preview fonts may load from Google Fonts on the sheet itself; the spec still says to self-host them if the product's CSP requires it.
+
+**Check every sample before the owner sees the page.** Words need a contrast of 4.5 to 1 with what's behind them, shapes that mean something need 3 to 1, and a control is at least 44px high. If `${CLAUDE_PLUGIN_ROOT}/scripts/design.py` exists (App Goblin ships it), run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/design.py" check <page>.html
+```
+
+It measures every mix of options and names each one that fails. Change that value and keep its character, or leave the option out, then run it again. Don't publish until it passes. Today's look is no exception: if it fails, show it fixed and tell the owner. Without the script, work out each pair in the `looks` data yourself.
 
 If an artifact or page-publishing tool is available, read its page rules, then publish the HTML as a plain single page. Otherwise open it locally and give the path. Tell the owner to pick, press **Copy for Claude** and paste the result back. Then end the turn. The picks exist only in their browser until they paste them.
 
@@ -87,7 +96,7 @@ Give each PR with its state, what changed in `DESIGN.md`, any value you had to a
 
 ## Examples
 
-### Example 1: Full overhaul (Warmly, December 2026)
+### Example 1: Full overhaul (Fireside, December 2026)
 
 The owner asked for "a font, more icons and images, centring, modern and beautiful". The sheet asked ten questions. They picked Instrument Serif and Sans, a wavy-underlined heading, hand-drawn icons, the "Letters" illustration, three square home tiles, pressed-paper buttons, tinted cards, plum, tender motion and an evening theme. The evening theme contradicted the PRD's "light only" rule, so the sheet flagged it and its issue carries the PRD amendment and waits for the owner. Before building, every PR was red on a new `cross-spawn` advisory; it was fixed first in its own PR. The foundation issue was piloted alone.
 
