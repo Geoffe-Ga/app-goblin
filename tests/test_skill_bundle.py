@@ -14,6 +14,15 @@ import sync_skills
 import yaml
 
 ROOT = Path(__file__).parent.parent
+MOVED_TO_THE_HELPER = {
+    "address-feedback",
+    "await-claude-review",
+    "ci-debugging",
+    "flare",
+    "git-workflow",
+    "scan-issue-writer",
+    "stay-green",
+}
 BUNDLED_AS_THEY_ARE = {
     "architectural-decisions",
     "comprehensive-pr-review",
@@ -119,11 +128,11 @@ def description(skill: Path) -> str:
     return str(yaml.safe_load(frontmatter)["description"])
 
 
-def test_the_plugin_carries_the_ten_skills_that_work_as_they_are() -> None:
+def test_the_plugin_carries_the_shared_skills() -> None:
     """They're in the lock and on disk."""
     lock = sync_skills.read_lock(ROOT / "plugin" / "skills.lock.json")
 
-    assert set(lock.skills) >= BUNDLED_AS_THEY_ARE
+    assert set(lock.skills) >= BUNDLED_AS_THEY_ARE | MOVED_TO_THE_HELPER
     assert all((ROOT / "plugin" / "skills" / name).is_dir() for name in lock.skills)
 
 
@@ -138,7 +147,7 @@ def test_only_copies_keep_scripts_in_their_own_folder() -> None:
     }
 
 
-@pytest.mark.parametrize("name", sorted(BUNDLED_AS_THEY_ARE))
+@pytest.mark.parametrize("name", sorted(BUNDLED_AS_THEY_ARE | MOVED_TO_THE_HELPER))
 def test_a_description_opens_on_its_trigger_words(name: str) -> None:
     """A long list of skills is cut from the end, so the triggers come first."""
     assert description(ROOT / "plugin" / "skills" / name).startswith("Use when ")
@@ -469,18 +478,19 @@ def test_a_skill_nobody_has_fails_too(
 
 
 def test_a_skill_on_its_way_may_be_named_until_it_arrives(
-    app: Path, capsys: pytest.CaptureFixture[str]
+    app: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Its place on the list ends when it's bundled, so the list only shrinks."""
+    monkeypatch.setattr(check_skill_bundle, "ON_THE_WAY", {"some-skill": 1})
     skills = app / "plugin" / "skills"
-    lock = read_lock(app) | {"left_out": ["stay-green"]}
+    lock = read_lock(app) | {"left_out": ["some-skill"]}
     write(app / "plugin" / "skills.lock.json", json.dumps(lock).encode())
-    write(skills / "own" / "SKILL.md", b"Then use stay-green.")
+    write(skills / "own" / "SKILL.md", b"Then use some-skill.")
     assert check_skill_bundle.main(root=app) == 0
 
-    write(skills / "stay-green" / "SKILL.md", b"Here now.")
+    write(skills / "some-skill" / "SKILL.md", b"Here now.")
     assert check_skill_bundle.main(root=app) == 1
-    assert "stay-green is bundled now" in capsys.readouterr().err
+    assert "some-skill is bundled now" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -523,6 +533,30 @@ def test_a_path_that_only_a_repo_has_is_refused(
         "plugin/skills/own/SKILL.md points to .claude/skills/own/scripts/here.py. "
         "An installed plugin isn't there.\n"
     )
+
+
+@pytest.mark.parametrize(
+    "line, command",
+    [
+        ("Then run `gh pr merge 12 --squash`.", "gh pr"),
+        ("gh issue create --title x", "gh issue"),
+        ("gh run view --job=5 --log", "gh run"),
+        ("gh api graphql -f query=@q", "gh api graphql"),
+        ("curl https://api.github.com/graphql", "api.github.com/graphql"),
+        ("gh api repos/o/r/issues -f title=x", ""),
+        ("Through pull requests, issues and a GraphQL schema of your own.", ""),
+    ],
+)
+def test_a_command_that_duet_refuses_fails_and_names_the_line(
+    app: Path, capsys: pytest.CaptureFixture[str], line: str, command: str
+) -> None:
+    """The skill would stop there, in the one place it's made for."""
+    page = app / "plugin" / "skills" / "own" / "references" / "more.md"
+    write(page, f"# More\n\n{line}\n".encode())
+
+    assert check_skill_bundle.main(root=app) == bool(command)
+    found = f"skills/own/references/more.md:3 has `{command}`, which Duet refuses."
+    assert (found in capsys.readouterr().err) == bool(command)
 
 
 def test_the_check_explains_a_missing_lock(
