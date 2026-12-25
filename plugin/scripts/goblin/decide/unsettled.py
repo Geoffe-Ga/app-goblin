@@ -8,7 +8,8 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from goblin.decide.block import Answer, Answers, name_the_pick
+from goblin.decide.block import Answer, Answers, describe, name_the_pick
+from goblin.decide.defaults import load_defaults
 from goblin.decide.record import load_answers, save
 from goblin.decide.sheet import (
     ID,
@@ -27,16 +28,25 @@ NONE = "none"
 
 @dataclass(frozen=True)
 class Asked:
-    """One decision, the sheet that asks it and the answer so far."""
+    """One decision, the sheet that asks it and the answer so far.
+
+    changed says which of the goblin's own choices it rests on and has changed.
+    """
 
     sheet: Sheet
     decision: Decision
     answer: Answer
+    changed: str = ""
 
     @property
     def name(self) -> str:
         """Return the name that only this decision has."""
         return f"{self.sheet.id}/{self.decision.id}"
+
+    @property
+    def is_settled(self) -> bool:
+        """Say whether they made this choice, and it still rests on the same things."""
+        return self.answer.is_settled and not self.changed
 
     def is_called(self, name: str) -> bool:
         """Say whether this name means it, with or without its sheet."""
@@ -49,8 +59,13 @@ def list_decisions(app: Path) -> list[Asked]:
     Raises:
         DecisionsError: A sheet or its answers can't be read.
     """
+    changed = {
+        name: f"{default.title} was {was} then, and is {default.choice} now"
+        for default in load_defaults(app)
+        for name, was in default.ask_again.items()
+    }
     return [
-        Asked(sheet, decision, answer)
+        Asked(sheet, decision, answer, changed.get(f"{sheet.id}/{decision.id}", ""))
         for sheet in list_sheets(app)
         for decision, answer in zip(
             sheet.decisions, load_answers(app, sheet), strict=True
@@ -65,8 +80,8 @@ def check_issue(app: Path, issue: str) -> str:
         DecisionsError: It can't, and this says what to ask first.
     """
     asked = list_decisions(app)
-    named = _read_names(issue, asked)
-    unsettled = [each for each in asked if not each.answer.is_settled]
+    named = _read_names(issue, asked, {each.id for each in load_defaults(app)})
+    unsettled = [each for each in asked if not each.is_settled]
     if not unsettled:
         return "It can start. Every decision is settled."
     if not named:
@@ -83,11 +98,15 @@ def check_issue(app: Path, issue: str) -> str:
     )
 
 
-def _read_names(issue: str, asked: list[Asked]) -> set[str]:
-    """Return the decisions an issue names, or "none" if it says so."""
+def _read_names(issue: str, asked: list[Asked], defaults: set[str]) -> set[str]:
+    """Return the decisions an issue names, or "none" if it says so.
+
+    It can name one of the goblin's own choices too. Those are always settled.
+    """
     lines = NEEDS.findall(issue)
     named = {name for line in lines for name in NAME.findall(line.lower())}
-    if lost := sorted(name for name in named - {NONE} if not _find(asked, name)):
+    known = {NONE, *defaults}
+    if lost := sorted(name for name in named - known if not _find(asked, name)):
         raise DecisionsError(f"No sheet asks about {', '.join(lost)}.")
     return named
 
@@ -123,6 +142,9 @@ def describe_unsettled(each: Asked) -> str:
     """Say what isn't settled, what holds for now and where the options are."""
     pick = name_the_pick(each.answer, each.decision)
     now = f"going with {pick} for now" if pick else "they gave no answer"
+    if each.changed:
+        chosen = describe(each.answer, each.decision)
+        now = f"they chose {chosen}, but {each.changed}"
     options = "; ".join(
         f"{label} ({option})" for option, label in each.decision.options.items()
     )
@@ -140,7 +162,7 @@ def settle(app: Path, name: str, choice: list[str], other: str, note: str) -> As
         DecisionsError: The name or the choice doesn't fit one decision.
         OSError: A file can't be read or written.
     """
-    asked = _find_one(app, name)
+    asked = find_one(list_decisions(app), name)
     sheet, decision, before = asked.sheet, asked.decision, asked.answer
     answer = Answer(
         id=decision.id,
@@ -152,13 +174,17 @@ def settle(app: Path, name: str, choice: list[str], other: str, note: str) -> As
     answers = [
         answer if each.id == answer.id else each for each in load_answers(app, sheet)
     ]
-    save(app, sheet, Answers(tuple(answers)))
-    return replace(asked, answer=answer)
+    save(app, sheet, Answers(tuple(answers)), asked=frozenset({decision.id}))
+    return replace(asked, answer=answer, changed="")
 
 
-def _find_one(app: Path, name: str) -> Asked:
-    """Return the only decision that a name can mean."""
-    found = _find(list_decisions(app), name)
+def find_one(asked: list[Asked], name: str) -> Asked:
+    """Return the only decision that a name can mean.
+
+    Raises:
+        DecisionsError: There's none, or more than one.
+    """
+    found = _find(asked, name)
     if not found:
         raise DecisionsError(f"No sheet asks about {name}.")
     if len(found) > 1:

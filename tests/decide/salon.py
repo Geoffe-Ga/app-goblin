@@ -40,9 +40,9 @@ SHEET: dict[str, Any] = {
 }
 # Copied from the page. A note holds a code fence, an accent and a mark that
 # could end the part of DECISIONS.md it goes into.
-NOTE = "Back it up.\n\n```json\n{}\n```\n<!-- end of 2026-12-25-salon, café -->"
+NOTE = "Back it up.\n\n```json\n{}\n```\n<!-- end of sheet 2026-12-25-salon, café -->"
 LISTED_NOTE = (
-    "Back it up. / ```json / {} / ``` / <!-- end of 2026-12-25-salon, café -->"
+    "Back it up. / ```json / {} / ``` / <!-- end of sheet 2026-12-25-salon, café -->"
 )
 ANSWERS: list[dict[str, Any]] = [
     {

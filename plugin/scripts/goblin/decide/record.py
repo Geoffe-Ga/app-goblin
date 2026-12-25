@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from goblin.decide.block import Answer, Answers, describe, name_the_pick, read_answer
+from goblin.decide.defaults import forget_asking, load_defaults, write_files
 from goblin.decide.page import (
     decisions_path,
     put_part,
@@ -25,8 +26,13 @@ from goblin.decide.sheet import (
 from goblin.state.look import PLANNING_FOLDER
 
 
-def save(app: Path, sheet: Sheet, answers: Answers) -> list[str]:
+def save(
+    app: Path, sheet: Sheet, answers: Answers, asked: frozenset[str] = frozenset()
+) -> list[str]:
     """Save the answers, and return what changed since the last time.
+
+    asked holds the ID of each decision the person was just asked about. Those
+    and the ones that changed no longer have to be asked again.
 
     Raises:
         DecisionsError: Someone changed this sheet's part of the file by hand.
@@ -34,14 +40,14 @@ def save(app: Path, sheet: Sheet, answers: Answers) -> list[str]:
     """
     changes = _find_changes(app, sheet, answers)
     held = {"sheet": sheet.id, "answers": [_as_data(each) for each in answers.answers]}
-    page = read_page(app)
-    write_together(
-        {
-            answers_path(app, sheet.id): write_data(held),
-            decisions_path(app): put_part(page, sheet.id, write_part(sheet, answers)),
-        }
-    )
-    return changes
+    page = put_part(read_page(app), f"sheet {sheet.id}", write_part(sheet, answers))
+    files = {answers_path(app, sheet.id): write_data(held), decisions_path(app): page}
+    defaults = load_defaults(app)
+    fresh = {f"{sheet.id}/{each}" for each in {*asked, *changes}}
+    if (settled := forget_asking(defaults, fresh)) != defaults:
+        files |= write_files(app, page, settled)
+    write_together(files)
+    return [*changes.values()]
 
 
 def write_part(sheet: Sheet, answers: Answers) -> str:
@@ -96,15 +102,15 @@ def _as_data(answer: Answer) -> dict[str, object]:
     return held
 
 
-def _find_changes(app: Path, sheet: Sheet, answers: Answers) -> list[str]:
-    """Name each decision that had another choice or note the last time."""
-    return [
-        f"{decision.title}: {_say_before(before, decision)}"
+def _find_changes(app: Path, sheet: Sheet, answers: Answers) -> dict[str, str]:
+    """Say what each decision was the last time, if it was something else."""
+    return {
+        decision.id: f"{decision.title}: {_say_before(before, decision)}"
         for before, answer, decision in zip(
             load_answers(app, sheet), answers.answers, sheet.decisions, strict=True
         )
         if before not in {answer, Answer(answer.id)}
-    ]
+    }
 
 
 def _say_before(answer: Answer, decision: Decision) -> str:

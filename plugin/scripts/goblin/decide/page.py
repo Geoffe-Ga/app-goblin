@@ -13,7 +13,7 @@ from goblin.decide.sheet import DecisionsError
 from goblin.state.look import PLANNING_FOLDER
 
 TITLE = "# Decisions\n"
-OPENING = "<!-- answers to {}, written by decisions.py -->"
+OPENING = "<!-- {}, written by decisions.py -->"
 CLOSING = "<!-- end of {}, fingerprint {} -->"
 
 
@@ -49,15 +49,15 @@ def write_together(files: dict[Path, str]) -> None:
             new.unlink(missing_ok=True)
 
 
-def put_part(text: str, sheet_id: str, part: str) -> str:
+def put_part(text: str, name: str, part: str) -> str:
     """Return the file with this part in it, in its old place if it had one.
 
     Raises:
         DecisionsError: The old part isn't as it was written.
     """
-    opening = OPENING.format(sheet_id)
-    fresh = f"{opening}\n\n{part}\n\n{CLOSING.format(sheet_id, _fingerprint(part))}"
-    marks = CLOSING.format(re.escape(sheet_id), "([0-9a-f]+)")
+    opening = OPENING.format(name)
+    fresh = f"{opening}\n\n{part}\n\n{CLOSING.format(name, _fingerprint(part))}"
+    marks = CLOSING.format(re.escape(name), "([0-9a-f]+)")
     old = re.search(
         rf"^{re.escape(opening)}\r?\n(.*?)\r?\n{marks}\r?$",
         text,
@@ -65,19 +65,19 @@ def put_part(text: str, sheet_id: str, part: str) -> str:
     )
     if old is None:
         if opening in text:
-            raise DecisionsError(_by_hand(sheet_id))
+            raise DecisionsError(_by_hand(name))
         ends = text[len(text.rstrip()) :].count("\n")
         gap = "\n" * max(0, 2 - ends)
         return f"{text}{gap}{fresh}\n"
     if _fingerprint(old[1]) != old[2]:
-        raise DecisionsError(_by_hand(sheet_id))
+        raise DecisionsError(_by_hand(name))
     return text[: old.start()] + fresh + text[old.end() :]
 
 
-def _by_hand(sheet_id: str) -> str:
+def _by_hand(name: str) -> str:
     """Say what to do about a part that someone changed."""
     return (
-        f"The part of DECISIONS.md about {sheet_id} was changed by hand, so it wasn't "
+        f"The part of DECISIONS.md about {name} was changed by hand, so it wasn't "
         "replaced. Ask what that change should mean, move its words outside the "
         "part, delete the part with both of its marks and run this again."
     )

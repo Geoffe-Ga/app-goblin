@@ -57,6 +57,15 @@ def list_sheets(app: Path) -> list[Sheet]:
     return [read_sheet(app, name) for name in names if not name.endswith(".answers")]
 
 
+def list_titles(app: Path) -> dict[str, str]:
+    """Return what each decision is about, under its name with its sheet."""
+    return {
+        f"{sheet.id}/{decision.id}": decision.title
+        for sheet in list_sheets(app)
+        for decision in sheet.decisions
+    }
+
+
 def read_sheet(app: Path, sheet_id: str) -> Sheet:
     """Return a sheet that was saved with the app.
 

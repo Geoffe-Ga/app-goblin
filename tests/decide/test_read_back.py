@@ -30,7 +30,7 @@ def test_every_answer_and_note_is_saved(
 
     quoted = "\n".join(f"> {line}".rstrip() for line in NOTE.split("\n"))
     page = page_of(app).read_text(encoding="utf-8")
-    assert page.startswith("# Decisions\n\n<!-- answers to 2026-12-25-salon, ")
+    assert page.startswith("# Decisions\n\n<!-- sheet 2026-12-25-salon, ")
     assert (
         "## Salon Calls\n\n"
         "The options and the case for each are in "
@@ -206,7 +206,7 @@ def test_new_answers_replace_the_old_ones(
     assert apply(app, text) == 0
 
     held = page.read_bytes()
-    assert held.startswith(b"# Ours\r\n\r\n| Date | Choice |\r\n\r\n\r\n<!-- answers")
+    assert held.startswith(b"# Ours\r\n\r\n| Date | Choice |\r\n\r\n\r\n<!-- sheet")
     assert held.endswith(b" -->\nWritten later, no last line")
     assert held.count(b"## Salon Calls") == 1
     assert b"**SQLite file**" in held
@@ -231,7 +231,10 @@ def test_saving_the_same_answers_changes_nothing(
 
 @pytest.mark.parametrize(
     ("old", "new"),
-    [("**Postgres**", "**Postgres 18**"), ("<!-- end of 2026-12-25-salon", "<!-- x")],
+    [
+        ("**Postgres**", "**Postgres 18**"),
+        ("<!-- end of sheet 2026-12-25-salon", "<!-- x"),
+    ],
 )
 def test_a_part_changed_by_hand_is_left_alone(
     app: Path, capsys: pytest.CaptureFixture[str], old: str, new: str
