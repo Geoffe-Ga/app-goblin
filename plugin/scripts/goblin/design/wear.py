@@ -25,7 +25,8 @@ OPTIONS = {
         "The buttons and the spacing in docs/goblin/kit.json.",
     ),
 }
-# One link for each, so that a font Google doesn't have can't stop the others.
+# One link for each font and weight, so that one that Google doesn't have can't
+# stop the others.
 OWN_FONTS = "own fonts"
 GOOGLE = "https://fonts.googleapis.com/css2?family="
 
@@ -50,6 +51,8 @@ def wear(kit: Kit, held: dict[str, Any], styles: str) -> tuple[dict[str, Any], s
     ]
     keep = [*held["keep"], *_voice(kit.voice)]
     fonts = [GOOGLE + quote_plus(kit.letters[name]) for name in names]
+    if kit.letters["headings"]:
+        fonts.append(f"{fonts[0]}:wght@{kit.letters['headings weight']}")
     changed = {"questions": questions, "looks": looks, "keep": keep, OWN_FONTS: fonts}
     return held | changed, styles + _styles(kit)
 

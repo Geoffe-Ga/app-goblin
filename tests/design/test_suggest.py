@@ -21,6 +21,31 @@ IDEAS = {
 }
 
 
+# Every word that a kind looks for, the way people write it.
+EXAMPLES = {
+    "shop": """A shop, for shopping. Stores sell what they sold and buy what they
+        bought: orders, products and prices in a basket or a cart. At checkout
+        people pay, and once it's paid we ship it. Shipping and delivery take a
+        day, we deliver from stock, and refunds are easy.""",
+    "booking": """Book an appointment. Reserve a table or keep on reserving,
+        schedule a visit, and see what's scheduled. A slot for a lesson, a class
+        or two classes in the clinic or salon. The calendar shows who cancels and
+        what was cancelled.""",
+    "community": """Members of clubs, neighbors or neighbours, in groups. They
+        post, chat, keep chatting, talk, share and go on sharing. Comment, make
+        friends, meet, join events, reply. One gets replies from communities or a
+        community of volunteers.""",
+    "tool": """Track and log. I logged a record in a spreadsheet. Staff have jobs,
+        tasks and an invoice each. Invoicing, reports, lists, hours. Calculate or
+        keep calculating, plan, go on planning. One inventory or two inventories,
+        and reminders.""",
+    "content": """Read articles, a story or stories, recipes, a podcast, episodes
+        and videos. She watches, they watch and listen. A newsletter or a blog, with
+        blogging. Publish it, and he publishes too: guides, courses, essays. Write,
+        go on writing, it's written.""",
+}
+
+
 def idea(answers: dict[str, str], heading: str = ANSWERED) -> str:
     """Return an IDEA.md with these answers in it."""
     lines = (
@@ -53,6 +78,19 @@ def test_what_comes_first_beats_what_is_said_more_often() -> None:
     assert (best.kind, best.score, best.answers) == ("booking", 6, ["A2"])
 
 
+@pytest.mark.parametrize(
+    ("text", "score"),
+    [
+        ("Sell mugs.", 3),
+        ("Sell mugs, sell plates, SELL.", 3),
+        ("Sell and ship mugs.", 6),
+    ],
+)
+def test_each_word_counts_once_in_an_answer(text: str, score: int) -> None:
+    """Saying it again doesn't make it more so. A second word does."""
+    assert suggest(idea({FIRST: text}))[0].score == score
+
+
 def test_what_it_must_never_do_points_nowhere() -> None:
     """An app that never sells anything isn't a shop."""
     told = {FIRST: "Make people smile.", "What it must never do": "Sell or ship."}
@@ -68,6 +106,7 @@ def test_what_it_must_never_do_points_nowhere() -> None:
         ("A classic look.", "booking"),
         ("Login with a logo.", "tool"),
         ("Get ready.", "content"),
+        ("Take a plane.", "tool"),
     ],
 )
 def test_a_word_that_only_starts_the_same_points_nowhere(text: str, kind: str) -> None:
@@ -79,12 +118,13 @@ def test_a_word_that_only_starts_the_same_points_nowhere(text: str, kind: str) -
 
 @pytest.mark.parametrize("kind", kinds())
 def test_every_word_to_look_for_is_plain(kind: str) -> None:
-    """A word with room for no ending would never be found."""
+    """A word with a typo in it would never be found."""
     held = json.loads((STARTERS / kind / "starter.json").read_text("utf-8"))
 
     assert all(re.fullmatch(r"[a-z]{3,}", word) for word in held["fits"])
     assert len(held["fits"]) == len({*held["fits"]})
-    assert re.fullmatch(ENDING, "")
+    for word in held["fits"]:
+        assert re.search(rf"\b{word}{ENDING}\b", EXAMPLES[kind], re.IGNORECASE), word
 
 
 @pytest.mark.parametrize(

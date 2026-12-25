@@ -15,8 +15,9 @@ from goblin.design.starters import STARTERS, kinds, read_starter
 from goblin.interview.answers import AGREED, NEXT_PART
 
 LINE = re.compile(r"- \*\*(A\d+)\. ([^*:]+):\*\* (.+)")
-# "book" is there for books, booked and booking, and "list" isn't for listen.
-ENDING = r"(?:e?s|e?d|ing|e?rs?|e|ors?|ions?)?"
+# "book" is there for books, booked and booking, but "list" isn't for listen, and
+# "plan" isn't for plane.
+ENDING = r"(?:s|e?d|ing|e?rs?|ors?|ions?)?"
 WEIGHTS = {"What it must do first": 3, "Who it's for": 1, "What done looks like": 1}
 # The one with the least character of its own, for when nothing points anywhere.
 PLAINEST = "tool"
