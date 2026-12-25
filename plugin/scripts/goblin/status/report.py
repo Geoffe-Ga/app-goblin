@@ -1,0 +1,122 @@
+"""Say in one line how an app is doing.
+
+A line holds names, numbers and the goblin's own words. Titles stay out of it,
+because they're words from outside.
+"""
+
+from collections.abc import Iterable
+from dataclasses import replace
+from http import HTTPStatus
+from typing import Any
+
+from goblin.github.checks import FAILED, NONE, PASSED, PENDING, read_checks
+from goblin.github.client import Client, GitHubError
+from goblin.github.issues import is_trusted
+from goblin.github.pages import read_all
+from goblin.state.github_state import read_work, sum_up
+from goblin.state.look import look_in_repo
+from goblin.state.resume import LISTED
+from goblin.state.steps import name_the_step
+
+# The person's part in each step. The goblin does the other steps by itself.
+THEIR_PART = {
+    "Rescue": "a yes before anything in it changes",
+    "Idea": "what you want to build",
+    "Interview": "your answers",
+    "Decide": "your picks on the decision sheet",
+    "Scope": "your stops on the scope slider",
+    "Repo": "a yes to set up its repo",
+    "Epic": "a yes to the list of issues",
+    "Look": "your picks for the design",
+    "Launch": "a try on your phone, then a yes",
+}
+# The label on an issue that was put aside after three failed tries.
+STUCK = "blocked"
+MAIN = {
+    PASSED: "The main branch passes its checks.",
+    FAILED: "The main branch fails its checks.",
+    PENDING: "The main branch's checks are still running.",
+    NONE: "No check has run on the main branch.",
+}
+# GitHub's two ways to say that a branch has no commit yet.
+NO_COMMIT = (HTTPStatus.CONFLICT, HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+def report(client: Client, repos: Iterable[str]) -> list[dict[str, Any]]:
+    """Describe each app, with the ones that need the person first.
+
+    Raises:
+        HelperError: An app can't be read, so it can't be called quiet either.
+    """
+    apps = [read_app(client, repo) for repo in repos]
+    return sorted(
+        apps, key=lambda app: (app["main"] != FAILED, not app["waits_on_you"])
+    )
+
+
+def read_app(client: Client, repo: str) -> dict[str, Any]:
+    """Return an app's step, what's open, what's broken and what waits.
+
+    Raises:
+        OutOfReachError: There is no such repo, or no access to it.
+        HelperError: GitHub failed, or part of a list is missing.
+    """
+    found = look_in_repo(client, repo)
+    work = read_work(client, repo)
+    issues = [each for each in work if each["state"] == "open" and not _is_epic(each)]
+    pulls = read_all(client, f"/repos/{repo}/pulls", state="open")
+    step = name_the_step(replace(found, issues=sum_up(work)))
+    app = {
+        "repo": repo,
+        "number": step.number,
+        "step": step.step,
+        "open": {"issues": len(issues), "pulls": len([*filter(is_trusted, pulls)])},
+        "main": _main_branch(client, repo),
+        "waits_on_you": _waits(step.step, issues),
+    }
+    return app | {"line": _in_words(app)}
+
+
+def _is_epic(issue: Any) -> bool:
+    """Say whether an issue only groups others, which are counted by themselves."""
+    children = (issue.get("sub_issues_summary") or {}).get("total")
+    return bool(children or LISTED.search(issue.get("body") or ""))
+
+
+def _waits(step: str, issues: list[Any]) -> list[str]:
+    """Name what can't go on without the person."""
+    waits = [THEIR_PART[step]] if step in THEIR_PART else []
+    if stuck := [f"#{issue['number']}" for issue in issues if _is_stuck(issue)]:
+        kind = "issue" if len(stuck) == 1 else "issues"
+        waits.append(f"{kind} {', '.join(stuck)}, stuck after three tries")
+    return waits
+
+
+def _is_stuck(issue: Any) -> bool:
+    """Say whether an issue carries the label for that."""
+    return STUCK in {label["name"].lower() for label in issue["labels"]}
+
+
+def _main_branch(client: Client, repo: str) -> str:
+    """Return the state of the newest commit on the main branch."""
+    try:
+        return str(read_checks(client, repo, "HEAD")["state"])
+    except GitHubError as error:
+        if error.status in NO_COMMIT:
+            return NONE
+        raise
+
+
+def _in_words(app: dict[str, Any]) -> str:
+    """Put an app in one line."""
+    counts = [
+        f"{count} {kind}{'' if count == 1 else 's'}"
+        for kind, count in zip(
+            ("issue", "pull request"), app["open"].values(), strict=True
+        )
+        if count
+    ]
+    is_open = f"Open: {' and '.join(counts)}." if counts else "Nothing is open."
+    waits = "; ".join(app["waits_on_you"])
+    waiting = f"Waits on you: {waits}." if waits else "Nothing waits on you."
+    return f"{app['repo']}: {app['step']}. {is_open} {MAIN[app['main']]} {waiting}"

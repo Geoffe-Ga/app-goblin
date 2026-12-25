@@ -7,7 +7,7 @@ Whatever else the person wrote in the block is handed back, so it isn't lost.
 import json
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from goblin.decide.sheet import ID, LATER, OTHER, Decision, DecisionsError, Sheet
@@ -30,13 +30,23 @@ class DamagedBlockError(DecisionsError):
 
 @dataclass(frozen=True)
 class Answer:
-    """What a person chose for one decision, and what they wrote beside it."""
+    """What a person chose for one decision, and what they wrote beside it.
+
+    The page calls it "deferred" when they pressed "Ask me later". The goblin's
+    pick is in for_now then, and the choice isn't settled.
+    """
 
     id: str
-    status: str
-    choice: tuple[str, ...]
-    other: str
-    notes: str
+    status: str = "open"
+    choice: tuple[str, ...] = ()
+    other: str = ""
+    notes: str = ""
+    for_now: tuple[str, ...] = ()
+
+    @property
+    def is_settled(self) -> bool:
+        """Say whether the person made this choice."""
+        return self.status == "decided"
 
 
 @dataclass(frozen=True)
@@ -114,12 +124,17 @@ def read_block(text: str, sheet: Sheet) -> Answers:
 def describe(answer: Answer, decision: Decision) -> str:
     """Return the choice in words, the way the page's list writes it."""
     labels = decision.options | {
-        LATER: "Decide later",
+        LATER: f"Ask me later ({name_the_pick(answer, decision)} for now)",
         OTHER: f"Other: {answer.other or '(blank)'}",
     }
     return (
         "; ".join(labels.get(each, each).strip() for each in answer.choice) or NO_PICK
     )
+
+
+def name_the_pick(answer: Answer, decision: Decision) -> str:
+    """Return what the goblin goes with until the person decides."""
+    return " and ".join(decision.options.get(each, each) for each in answer.for_now)
 
 
 def _lines_of(text: str) -> list[str]:
@@ -187,7 +202,7 @@ def _read_data(data: _Data, end: int, sheet: Sheet) -> Iterator[Answer]:
     known = {decision.id: decision for decision in sheet.decisions}
     found: dict[str, Answer] = {}
     for each in _load_answers(data, sheet.id):
-        answer = _read_answer(each, data)
+        answer = _read_entry(each, data)
         line = data.line_of(f'"id": "{answer.id}"')
         if answer.id not in known:
             raise DamagedBlockError(line, f"the sheet doesn't ask about {answer.id}.")
@@ -219,26 +234,38 @@ def _load_answers(data: _Data, sheet_id: str) -> list[Any]:
     return answers
 
 
-def _read_answer(held: Any, data: _Data) -> Answer:
-    """Turn one entry of the data into an answer."""
+def _read_entry(held: Any, data: _Data) -> Answer:
+    """Turn one entry of the data into an answer, or name its line."""
     try:
-        answer = Answer(
-            id=held["id"],
-            status=held["status"],
-            choice=tuple(held["choice"]),
-            other=held["other"],
-            notes=held["notes"],
-        )
+        return read_answer(held)
     except (KeyError, TypeError) as error:
+        problem = "part of this answer is missing or isn't made of words."
         raise DamagedBlockError(
-            data.line_of(f'"id": "{_id_in(held)}"'), "part of this answer is missing."
+            data.line_of(f'"id": "{_id_in(held)}"'), problem
         ) from error
-    words = (answer.id, answer.status, *answer.choice, answer.other, answer.notes)
-    if isinstance(held["choice"], str) or not all(isinstance(w, str) for w in words):
-        raise DamagedBlockError(
-            data.line_of(f'"id": "{answer.id}"'), "this answer isn't made of words."
-        )
-    return answer
+
+
+def read_answer(held: Any) -> Answer:
+    """Return an answer from the data that a page writes.
+
+    Raises:
+        KeyError: A part is missing.
+        TypeError: It isn't made of words.
+    """
+    words = [held[each] for each in ("id", "status", "other", "notes")]
+    lists = [held["choice"], held.get("for_now", [])]
+    if not all(isinstance(each, list) for each in lists):
+        raise TypeError(lists)
+    if not all(isinstance(each, str) for each in (*words, *lists[0], *lists[1])):
+        raise TypeError(words)
+    return Answer(
+        id=held["id"],
+        status=held["status"],
+        choice=tuple(held["choice"]),
+        other=held["other"],
+        notes=held["notes"],
+        for_now=tuple(lists[1]),
+    )
 
 
 def _id_in(held: Any) -> object:
@@ -249,13 +276,16 @@ def _id_in(held: Any) -> object:
 def _find_problem(answer: Answer, decision: Decision) -> str | None:
     """Say what a page couldn't have written, if there's anything."""
     unknown = [
-        each for each in answer.choice if each not in {*decision.options, LATER, OTHER}
+        *sorted({*answer.choice} - {*decision.options, LATER, OTHER}),
+        *sorted({*answer.for_now} - {*decision.options}),
     ]
+    alone = not decision.multi or LATER in answer.choice
     if unknown:
         return f"{unknown[0]} isn't one of its options."
-    alone = not decision.multi or LATER in answer.choice
     if alone and len(answer.choice) > 1:
         return "it has more than one choice."
+    if (LATER in answer.choice) != bool(answer.for_now):
+        return "the pick for now doesn't fit the choice."
     if answer.status != _status_of(answer):
         return f'"{answer.status}" doesn\'t fit the choice.'
     return None
@@ -275,4 +305,4 @@ def _keep_both(answer: Answer, seen: _Listed | None) -> Answer:
     if seen is None or not seen.note or seen.note == in_data.strip():
         return answer
     notes = "\n\n".join(filter(None, (answer.notes, seen.note)))
-    return Answer(answer.id, answer.status, answer.choice, answer.other, notes)
+    return replace(answer, notes=notes)

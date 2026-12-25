@@ -28,7 +28,7 @@ The example questions show the tone. Put their own app into the ones you ask: "W
 
 **Round one** covers the open topics, in the order of the table. Send one message with one to five numbered questions, and say that "you choose" is a fine answer. Six open topics still means five questions: fold two into one, or leave the smallest for round two.
 
-**Round two** is only for what the first answers opened up or left unclear, again with five at most. If nothing is left that would change the build, skip it.
+**Round two** is only for what's still open, and for what the first answers brought up, again with five at most. If nothing is left that would change the build, skip it.
 
 **After round two, stop asking.** For anything still open, or answered with "you choose", take the simplest choice that's easy to change later, and say in the play-back that it's your guess.
 
