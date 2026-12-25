@@ -1,9 +1,11 @@
 """Turn the scoped plan into epics and issues.
 
     write --folder APP   check epic.json, and make a page for each epic and issue
+    show --folder APP    print the list that needs a yes, just before you show it
 
 APP is a clone of the app's repo, because issues name files that are really there.
-The data is docs/goblin/epic.json, and the pages go to docs/goblin/epic.
+The data is docs/goblin/epic.json. The pages go to docs/goblin/epic, the list for the
+person to EPIC.md, and the risky changes on it to RISKS.md.
 
 Exit codes: 0 done, 1 nothing was written, and why, 2 wrong command.
 """
@@ -13,9 +15,11 @@ import sys
 from itertools import chain
 from pathlib import Path
 
+from goblin.approvals.source import ApprovalError
 from goblin.epic.checks import check_files, check_order, check_scope
 from goblin.epic.data import Epic, read_epics, refuse
-from goblin.epic.page import save_pages
+from goblin.epic.page import make_pages, pages_folder, save_pages
+from goblin.epic.preview import make_list, show
 from goblin.scope.choices import Scope, read_scope
 from goblin.scope.pages import count
 from goblin.spec.data import SpecError, read_spec
@@ -31,13 +35,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Turn the scoped plan into epics and issues."
     )
-    writing = parser.add_subparsers(required=True).add_parser(
+    commands = parser.add_subparsers(required=True)
+    writing = commands.add_parser(
         "write", help="check epic.json, and make a page for each epic and issue"
     )
-    writing.add_argument(
-        "--folder", type=Path, required=True, help="a clone of the app's repo"
-    )
     writing.set_defaults(run=run_write)
+    showing = commands.add_parser("show", help="print the list that needs a yes")
+    showing.set_defaults(run=run_show)
+    for command in (writing, showing):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="a clone of the app's repo"
+        )
     return parser
 
 
@@ -45,12 +53,22 @@ def run_write(options: argparse.Namespace) -> str:
     """Write the pages, and return what to tell the person."""
     app = options.folder
     epics, scope = read_plan(app)
-    folder = save_pages(app, epics, scope)
+    save_pages(app, _make_all(app, epics, scope))
     issues = sum(len(epic.issues) for epic in epics)
     return (
-        f"Wrote {count(issues)} in {len(epics)} epics, in {folder}. The scope guessed "
-        f"{scope.issues}. The first one is {epics[0].issues[0].id}."
+        f"Wrote {count(issues)} in {len(epics)} epics, in {pages_folder(app)}. The "
+        f"scope guessed {scope.issues}. The first one is {epics[0].issues[0].id}."
     )
+
+
+def run_show(options: argparse.Namespace) -> str:
+    """Return the list for the person, once its fingerprint was taken."""
+    return show(options.folder, _make_all(options.folder, *read_plan(options.folder)))
+
+
+def _make_all(app: Path, epics: tuple[Epic, ...], scope: Scope) -> dict[Path, str]:
+    """Return every page there is about the epics, by its place in the app."""
+    return make_pages(app, epics, scope) | make_list(app, epics, scope.spec.title)
 
 
 def read_plan(app: Path) -> tuple[tuple[Epic, ...], Scope]:
@@ -76,7 +94,7 @@ def main(arguments: list[str] | None = None) -> int:
     options = build_parser().parse_args(arguments)
     try:
         print(options.run(options))
-    except (SpecError, OSError, UnicodeError) as error:
+    except (SpecError, ApprovalError, OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

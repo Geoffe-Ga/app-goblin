@@ -14,9 +14,31 @@ from goblin.spec.words import check_lines, check_parts, has_words, one_line, par
 # A thread that never saw the chat reads an issue cold, so each one has all six.
 PARTS = ("role", "goal", "context", "format", "examples", "limits")
 LISTS = ("builds", "after", "files", "makes")
+RISK = ("change", "worst", "undo")
+# What the person has to know about before they say yes, in the spec's words.
+KINDS = (
+    "sign-in",
+    "permissions",
+    "payments",
+    "personal data",
+    "deleting data",
+    "database changes",
+    "secrets",
+    "new packages",
+)
 EPIC_ID = re.compile(r"E[1-9][0-9]*")
 ISSUE_ID = re.compile(r"(E[1-9][0-9]*)\.[1-9][0-9]*")
 LONGEST_TITLE = 100
+
+
+@dataclass(frozen=True)
+class Risk:
+    """One risky change: what it does to the app, and how bad it could get."""
+
+    kinds: tuple[str, ...]
+    change: str
+    worst: str
+    undo: str
 
 
 @dataclass(frozen=True)
@@ -24,11 +46,14 @@ class Issue:
     """One small pull request's worth of work.
 
     It builds features from the scope, waits for earlier issues, reads or changes
-    files that are there by then, and makes new ones.
+    files that are there by then, and makes new ones. The person reads what it does
+    in plain words, and each risky change in it, before anything gets built.
     """
 
     id: str
     title: str
+    plain: str
+    risks: tuple[Risk, ...]
     builds: tuple[str, ...]
     waits_for: tuple[str, ...]
     files: tuple[str, ...]
@@ -107,6 +132,8 @@ def _build_issue(held: dict[str, Any], openers: tuple[str, str]) -> Issue:
     return Issue(
         id=held["id"],
         title=one_line(held["title"]),
+        plain=one_line(held["plain"]),
+        risks=tuple(map(_build_risk, held["risks"])),
         builds=tuple(held["builds"]),
         waits_for=tuple(
             each for each in dict.fromkeys(waits_for) if each != held["id"]
@@ -114,6 +141,12 @@ def _build_issue(held: dict[str, Any], openers: tuple[str, str]) -> Issue:
         parts={part: held[part].strip() for part in PARTS},
         **lists,
     )
+
+
+def _build_risk(held: dict[str, Any]) -> Risk:
+    """Turn data about one risky change into a risk."""
+    words = {part: one_line(held[part]) for part in RISK}
+    return Risk(kinds=tuple(dict.fromkeys(held["kinds"])), **words)
 
 
 def _check(held: Any) -> Iterator[str]:
@@ -159,7 +192,8 @@ def _issues_of(epic: Any) -> list[Any]:
 
 def _check_issue(held: Any, where: str, epic: Any) -> Iterator[str]:
     """Say what's wrong with one issue."""
-    yield from check_parts(held, where, words=("title", *PARTS), others=("id", *LISTS))
+    words = ("title", "plain", *PARTS)
+    yield from check_parts(held, where, words=words, others=("id", "risks", *LISTS))
     found = ISSUE_ID.fullmatch(str(part_of(held, "id")))
     if not found or found[1] != epic:
         yield f"{where} needs an ID that starts with its epic's, like E1.2 in E1."
@@ -167,7 +201,24 @@ def _check_issue(held: Any, where: str, epic: Any) -> Iterator[str]:
         yield from check_lines(part_of(held, part, []), part, where)
     if not part_of(held, "builds"):
         yield f'{where} needs "builds", the IDs of the features it\'s for.'
-    yield from _check_text(held, where, ("title", *PARTS))
+    yield from _check_text(held, where, words)
+    if "`" in str(part_of(held, "plain")):
+        yield f'{where} has code in "plain". Say it the way the person would.'
+    risks = part_of(held, "risks")
+    if not isinstance(risks, list):
+        yield f'{where} needs "risks", a list. With nothing risky in it, it\'s empty.'
+        return
+    for number, risk in enumerate(risks, 1):
+        yield from _check_risk(risk, f"{where}, risk {number}")
+
+
+def _check_risk(held: Any, where: str) -> Iterator[str]:
+    """Say what's missing from what the person is told about one risky change."""
+    yield from check_parts(held, where, words=RISK, others=("kinds",))
+    yield from _check_text(held, where, RISK)
+    kinds = part_of(held, "kinds")
+    if not isinstance(kinds, list) or not kinds or not {*map(str, kinds)} <= {*KINDS}:
+        yield f'{where} needs "kinds", one or more of these: {", ".join(KINDS)}.'
 
 
 def _check_text(held: Any, where: str, parts: tuple[str, ...]) -> Iterator[str]:

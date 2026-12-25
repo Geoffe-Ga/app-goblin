@@ -31,8 +31,20 @@ def pages_folder(app: Path) -> Path:
     return epic_path(app).with_name("epic")
 
 
-def save_pages(app: Path, epics: tuple[Epic, ...], scope: Scope) -> Path:
-    """Write a page for each epic and issue, and take away the ones that are gone.
+def make_pages(app: Path, epics: tuple[Epic, ...], scope: Scope) -> dict[Path, str]:
+    """Return a page for each epic and each issue, by its place in the app."""
+    folder = pages_folder(app)
+    pages = {}
+    for epic in epics:
+        pages[folder / f"{epic.id}.md"] = finish(epic.title, write_epic(epic))
+        for issue in epic.issues:
+            words = write_issue(issue, epic, scope, app)
+            pages[folder / f"{issue.id}.md"] = finish(issue.title, words)
+    return pages
+
+
+def save_pages(app: Path, pages: dict[Path, str]) -> None:
+    """Write every page, and take away the ones about issues that are gone.
 
     Raises:
         SpecError: Someone changed one of the pages by hand.
@@ -40,20 +52,13 @@ def save_pages(app: Path, epics: tuple[Epic, ...], scope: Scope) -> Path:
     """
     folder = pages_folder(app)
     folder.mkdir(exist_ok=True)
-    pages = {}
-    for epic in epics:
-        pages[folder / f"{epic.id}.md"] = _finish(epic.title, write_epic(epic))
-        for issue in epic.issues:
-            words = write_issue(issue, epic, scope, app)
-            pages[folder / f"{issue.id}.md"] = _finish(issue.title, words)
     there = sorted(folder.glob("*.md"))
-    for path in there:
+    for path in dict.fromkeys([*pages, *there]):
         check_page(path, "epic.json")
     write_together(pages)
     for path in there:
         if path not in pages:
             path.unlink()
-    return folder
 
 
 def write_epic(epic: Epic) -> str:
@@ -98,7 +103,7 @@ def write_issue(
     )
 
 
-def _finish(title: str, words: str) -> str:
+def finish(title: str, words: str) -> str:
     """Put a page together the way every made page is."""
     return finish_page([f"# {plain(title)}", words], "epic.json", "file_epic.py")
 

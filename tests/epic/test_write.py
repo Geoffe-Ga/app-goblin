@@ -81,6 +81,14 @@ def test_an_issue_says_all_a_stranger_needs(app: Path) -> None:
     ) in page
 
 
+def test_a_feature_at_its_biggest_leaves_nothing_out(app: Path) -> None:
+    """An empty list of cuts would only raise a question."""
+    set_scope(app, booking="Bloated")
+    write(app)
+
+    assert "Not in this version" not in read(app, "E1.1")
+
+
 def test_the_first_issue_waits_for_nothing_and_opens_the_epic(app: Path) -> None:
     """Every later issue of the epic waits for the skeleton."""
     write(app)
