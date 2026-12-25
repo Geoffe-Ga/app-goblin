@@ -44,10 +44,10 @@ def labeled(name: str) -> dict[str, Any]:
     return OPEN | {"labels": [{"name": name}]}
 
 
-def test_five_apps_in_five_states_are_all_right(
+def test_the_most_urgent_app_comes_first(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The ones that need the person come first."""
+    """A red main branch, then stuck work, then a question, then the rest."""
     five = {
         "o/bakery": App(LAUNCHED, (DONE,)),
         "o/choir": App(SCOPED, (DONE, OPEN, OPEN), ({"number": 9},)),
@@ -62,9 +62,9 @@ def test_five_apps_in_five_states_are_all_right(
     assert [app["line"] for app in show(fake, capsys)] == [
         "o/salon: Use. Nothing is open. The main branch fails its checks. "
         "Nothing waits on you.",
-        f"o/garden: Interview. {QUIET} Waits on you: your answers.",
         "o/library: Build. Open: 2 issues. The main branch passes its checks. "
         "Waits on you: issue #1, stuck after three tries.",
+        f"o/garden: Interview. {QUIET} Waits on you: your answers.",
         f"o/bakery: Use. {QUIET} Nothing waits on you.",
         "o/choir: Build. Open: 2 issues and 1 pull request. "
         "The main branch passes its checks. Nothing waits on you.",
@@ -88,6 +88,7 @@ def test_the_facts_come_beside_the_line(
         "step": "Build",
         "paused": False,
         "open": {"issues": 3, "pulls": 0},
+        "stuck": [1, 3],
         "main": "passed",
         "waits_on_you": ["issues #1, #3, stuck after three tries"],
     }
