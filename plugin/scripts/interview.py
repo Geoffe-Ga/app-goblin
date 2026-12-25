@@ -4,6 +4,7 @@
     playback  put the answers in IDEA.md, for the person to check
     yes       store which message agreed to them, and open the next step
     advice    say whether real people's data may go in, before the app goes live
+    document  show what a document says, and prove which line an answer is from
 
 Their words are only ever added to, and new ones make an earlier yes void. They
 come from a file and not from the command line, so no shell can change them. The
@@ -17,6 +18,7 @@ import json
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.approvals.store import ask, check, record
@@ -26,6 +28,13 @@ from goblin.interview.answers import (
     play_back,
     read_answers,
     reopen,
+)
+from goblin.interview.documents import (
+    DocumentError,
+    check_found,
+    describe,
+    read_document,
+    show,
 )
 from goblin.state.look import ANSWERS, PLANNING_FOLDER, SENSITIVE, WAITS
 
@@ -84,7 +93,22 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="where you read it. Only the person's own message in chat counts.",
     )
+    add_document_command(commands)
     return parser
+
+
+def add_document_command(commands: Any) -> None:
+    """Describe the command that reads a document. It writes nothing."""
+    document = commands.add_parser("document", help="read a document they shared")
+    document.add_argument(
+        "--file", type=Path, required=True, help="the document, as plain text"
+    )
+    document.add_argument(
+        "--name", help="what the person calls it, like plan.pdf (default: the file)"
+    )
+    document.add_argument(
+        "--found", type=Path, help="a JSON file with the answers you found in it"
+    )
 
 
 def idea_file(folder: Path) -> Path:
@@ -198,13 +222,23 @@ def write_idea(path: Path, idea: str) -> None:
     draft.replace(path)
 
 
+def read_json(path: Path) -> Any:
+    """Return what a JSON file holds.
+
+    Raises:
+        AnswersError: It isn't JSON.
+        OSError: It can't be read.
+    """
+    try:
+        return json.loads(path.read_bytes())
+    except ValueError as error:
+        raise AnswersError(f"{path} isn't JSON: {error}.") from error
+
+
 def play_answers_back(options: argparse.Namespace) -> str:
     """Write the answers, note their version, and return what to show."""
     path = plan_file(options.folder)
-    try:
-        answers = read_answers(json.loads(options.answers.read_bytes()))
-    except ValueError as error:
-        raise AnswersError(f"{options.answers} isn't JSON: {error}.") from error
+    answers = read_answers(read_json(options.answers))
     idea, lines = play_back(read_idea(path), answers)
     write_idea(path, idea)
     ask(options.folder, STEP)
@@ -256,11 +290,22 @@ def ask_for_advice(options: argparse.Namespace) -> str:
     return f"{GO_ON[found['advice']]}\n\n{found['words']}"
 
 
+def use_a_document(options: argparse.Namespace) -> str:
+    """Show a document line by line, or prove where its answers come from."""
+    document = read_document(
+        options.name or options.file.name, options.file.read_bytes()
+    )
+    if not options.found:
+        return show(document)
+    return describe(document, check_found(document, read_json(options.found)))
+
+
 COMMANDS = {
     "idea": add_words,
     "playback": play_answers_back,
     "yes": store_the_yes,
     "advice": ask_for_advice,
+    "document": use_a_document,
 }
 
 
@@ -269,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     options = build_parser().parse_args(argv)
     try:
         print(COMMANDS[options.command](options))
-    except (IdeaError, AnswersError, ApprovalError, OSError) as error:
+    except (IdeaError, AnswersError, ApprovalError, DocumentError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
