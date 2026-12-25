@@ -13,6 +13,13 @@ from goblin.epic.data import Epic, Issue
 from goblin.scope.choices import Choice, Scope
 
 CODE = re.compile(r"`([^`\n]+)`")
+# A block of code: its fence, its language and its lines.
+BLOCK = re.compile(
+    r"^[ \t]*(`{3,}|~{3,})[ \t]*([\w-]*)[^\n]*\n(.*?)^[ \t]*\1",
+    re.MULTILINE | re.DOTALL,
+)
+# Commands name files in the repo. Sample code names what it imports, for example.
+COMMANDS = frozenset({"", "bash", "console", "sh", "shell", "zsh"})
 # A path inside the repo. An address on the web or on the app's server isn't one.
 PATH = re.compile(r"(?:\./)?(?:[\w.-]+/)+[\w.-]*|\./[\w.-]+")
 SCRIPT = re.compile(r"(?:\./|scripts/).+")
@@ -97,14 +104,23 @@ def _named(issue: Issue) -> Iterator[str]:
     """Yield each file an issue lists, and each one its words name as code."""
     yield from map(_clean, issue.files)
     for part in issue.parts.values():
-        for code in CODE.findall(part):
-            for word in code.split():
-                # What follows a colon is a line or the name of a test.
-                path = word.partition(":")[0]
-                if PATH.fullmatch(path) and (
-                    SCRIPT.fullmatch(path) or WITH_AN_ENDING.fullmatch(path)
-                ):
-                    yield _clean(path)
+        for word in chain.from_iterable(map(str.split, _find_code(part))):
+            # What follows a colon is a line or the name of a test.
+            path = word.partition(":")[0]
+            if PATH.fullmatch(path) and (
+                SCRIPT.fullmatch(path) or WITH_AN_ENDING.fullmatch(path)
+            ):
+                yield _clean(path)
+
+
+def _find_code(part: str) -> Iterator[str]:
+    """Yield what's written as code, and each command in a block of them."""
+    yield from CODE.findall(BLOCK.sub("", part))
+    for _, language, lines in BLOCK.findall(part):
+        if language.lower() in COMMANDS:
+            for line in lines.splitlines():
+                if not line.lstrip().startswith("#"):
+                    yield line
 
 
 def _clean(name: str) -> str:
