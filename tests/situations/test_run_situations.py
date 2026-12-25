@@ -187,6 +187,24 @@ def test_a_file_that_the_skill_leaves_behind_can_be_recorded(app: Path) -> None:
     assert run_situations.main([], app) == 0
 
 
+def test_a_few_parts_can_stand_for_a_whole_file(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A long page can be reworded without a new recording, but not lose a part."""
+    command = f"{HELLO} --name Mallory"
+    wanted = with_run(command=command, prints=["Hello Mallory"])
+    record(app, wanted | {"leaves": {"notes/old/plan.md": ["mine", "now"]}})
+    assert run_situations.main([], app) == 0
+
+    parts = {"notes/old/plan.md": ["mine", "ours"], "new.md": ["x"]}
+    record(app, wanted | {"leaves": parts})
+    assert run_situations.main([], app) == 1
+    assert capsys.readouterr().err.splitlines()[1:] == [
+        "  new.md isn't as recorded.",
+        '  notes/old/plan.md doesn\'t hold "ours".',
+    ]
+
+
 def test_a_replay_never_sees_a_key(
     app: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -283,6 +301,22 @@ def test_a_situation_for_a_skill_that_is_gone_fails(
         (
             GREET_ADA | {"leaves": {"plan.md": 1}},
             '"leaves" must be a text for each path.',
+        ),
+        (
+            GREET_ADA | {"leaves": ["plan.md"]},
+            '"leaves" must be a text for each path.',
+        ),
+        (
+            GREET_ADA | {"leaves": {"plan.md": []}},
+            "plan.md has an empty list, which checks nothing.",
+        ),
+        (
+            GREET_ADA | {"leaves": {"plan.md": ["x", ""]}},
+            '"plan.md" must be a list of texts.',
+        ),
+        (
+            GREET_ADA | {"leaves": {"../plan.md": ["x"]}},
+            "../plan.md is outside the folder.",
         ),
         (GREET_ADA | {"rules": "Wave."}, '"rules" must be a list of texts.'),
         (GREET_ADA | {"rules": [""]}, '"rules" must be a list of texts.'),

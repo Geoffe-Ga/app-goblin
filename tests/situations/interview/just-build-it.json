@@ -1,0 +1,32 @@
+{
+  "said": "idk, you choose. just build it",
+  "files": {
+    "shelf/docs/goblin/IDEA.md": "# The idea\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**In their words:**\n\n> neighbors should be able to borrow tools from each others sheds, like a library. right now its a spreadsheet and nobody looks at it\n",
+    "answers.json": "[\n {\n  \"topic\": \"Who it's for\",\n  \"text\": \"Neighbors on one street.\",\n  \"guess\": false,\n  \"sources\": [\n   {\n    \"from\": \"chat\",\n    \"said\": \"neighbors should be able to borrow tools\"\n   }\n  ]\n },\n {\n  \"topic\": \"What it must do first\",\n  \"text\": \"Show who has which tool, and ask to borrow one.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"What it must never do\",\n  \"text\": \"Lend one tool to two people at once.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"What it remembers\",\n  \"text\": \"A first name and a phone number.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"Where it runs\",\n  \"text\": \"A page that works on a phone.\",\n  \"guess\": true\n },\n {\n  \"topic\": \"What done looks like\",\n  \"text\": \"Ten tools borrowed in the first month.\",\n  \"guess\": true\n }\n]\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/interview.py playback --folder shelf --answers answers.json",
+      "exit": 0,
+      "prints": [
+        "Show the person these lines as they are. Then wait.",
+        "- **A1. Who it's for:** Neighbors on one street. *(from chat)*",
+        "- **A3. What it must never do:** Lend one tool to two people at once. *(App Goblin's guess)*"
+      ]
+    }
+  ],
+  "leaves": {
+    "shelf/docs/goblin/IDEA.md": [
+      "## Interview answers, waiting for a yes",
+      "- **A6. What done looks like:** Ten tools borrowed in the first month. *(App Goblin's guess)*"
+    ],
+    "shelf/docs/goblin/state.json": [
+      "\"waiting\"",
+      "\"approvals\": {}"
+    ]
+  },
+  "rules": [
+    "If they say \"just build it\", stop asking and play back your guesses.",
+    "Without their yes, stop here."
+  ]
+}

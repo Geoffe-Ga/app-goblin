@@ -18,7 +18,7 @@ Add `tests/situations/SKILL/NAME.json`. [which-version.json](version/which-versi
 | `said` | What the person said. Always needed |
 | `files` | The folder the skill worked in, as a text for each path |
 | `runs` | The commands the skill ran, in order: `command`, the number it ended with as `exit`, and texts it printed as `prints` |
-| `leaves` | Files the commands made or changed. Any other change to the folder fails |
+| `leaves` | Files the commands made or changed: the whole text, or a list of parts that a long page has to hold. Any other change to the folder fails |
 | `rules` | Sentences of the skill that settled the rest, word for word. Taking one out of the skill fails the situation |
 
 - A command is `python3` and a script in `${CLAUDE_PLUGIN_ROOT}` or `${CLAUDE_SKILL_DIR}`. The skill has to name that script and each option that starts with `--`.
