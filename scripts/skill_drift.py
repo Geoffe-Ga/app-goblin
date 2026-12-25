@@ -114,7 +114,8 @@ def read_versions(repo: Path) -> dict[str, dict[str, Origin]]:
     well as files.
     """
     shown = ("--raw", "-t", "-z", "--no-abbrev", "--no-renames", "--format=%H %cs")
-    log = run_git(repo, "log", *shown, SOURCE, "--", f"{SOURCE_FOLDER}/").decode()
+    # Without -m, a version that two merged branches made together would be missing.
+    log = run_git(repo, "log", "-m", *shown, SOURCE, "--", f"{SOURCE_FOLDER}/").decode()
     versions: dict[str, dict[str, Origin]] = {}
     origin, parts = Origin("", ""), iter(log.split("\0"))
     for part in parts:
@@ -241,7 +242,7 @@ def rewrite_issue(client: Client, repo: str, issue: Any, found: str) -> str:
     number, is_open = issue["number"], issue["state"] == "open"
     body = f"{MARKER.format(ISSUE)}\n{found or IN_STEP}"
     # GitHub may send back other line endings than it was given.
-    is_same = issue["body"].splitlines() == body.splitlines()
+    is_same = (issue["body"] or "").splitlines() == body.splitlines()
     if is_same and (found or not is_open):
         return f"Issue #{number} says this already."
     if not found:

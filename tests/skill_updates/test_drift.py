@@ -140,6 +140,25 @@ A weekly check keeps"""
     assert look(bundled, capsys) == IN_STEP
 
 
+def test_knows_a_version_that_a_merge_made(
+    bundled: Path, source: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two branches change one skill, so only their merge holds the whole of it."""
+    git(source, "checkout", "--quiet", "-b", "side")
+    write(source / ".claude/skills/alpha/side.md", b"side")
+    commit(source)
+    git(source, "checkout", "--quiet", "-")
+    change(source)
+    git(source, "merge", "--quiet", "--no-edit", "side")
+    merge = git(source, "log", "-1", "--format=%h of %cs")
+    catch_up(source, sgsg)
+    change(source, "newest")
+
+    said = look(bundled, capsys)
+
+    assert f"- `alpha`, copied from commit {merge}\n" in said
+
+
 def test_names_a_skill_that_sgsg_changed_itself(
     bundled: Path, sgsg: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -167,6 +186,12 @@ def test_can_read_local_clones(
     given = ["--source", str(source), "--sgsg", str(sgsg)]
     assert skill_drift.main(given, root=bundled) == 0
     assert capsys.readouterr().out == IN_STEP
+
+    change(source)
+    assert skill_drift.main(given, root=bundled) == 0
+    said = capsys.readouterr().out
+    assert "- `alpha`: `SKILL.md`\n" in said
+    assert "- `alpha`, copied from commit " in said
 
 
 def test_an_sgsg_without_skills_is_a_failure(
@@ -289,6 +314,17 @@ def test_a_strangers_issue_is_not_the_one(
     """Anyone can copy the hidden marker into an issue, and it counts for nothing."""
     issues.add(MARKER, author_association="NONE")
     change(source)
+
+    assert report(bundled, issues, capsys) == "Opened issue #2."
+
+
+def test_an_issue_whose_words_were_cleared_is_not_the_one(
+    bundled: Path, source: Path, issues: FakeRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GitHub sends null for those. The check files a new issue and goes on."""
+    change(source)
+    report(bundled, issues, capsys)
+    issues.issues[0]["body"] = None
 
     assert report(bundled, issues, capsys) == "Opened issue #2."
 
