@@ -2,9 +2,21 @@
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
   "commit": "fb960399d716c98eac917e46690e70ed828d3d6b",
   "skills": {
+    "address-feedback": {
+      "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
+      "references/without-the-helper.md": "6959fd2eab01ec39d13b2d2f584c58c4937ffcf31cedb078b101662ee064ba9e"
+    },
     "architectural-decisions": {
       "SKILL.md": "33b0e4bc9903972fe5f4609053e5911e309504752cab220b25383cd6b8a97867",
       "references/examples.md": "513b3b0885a36b6d048777c05194b54eee81bf28c7f2f201eb8625f469a7a6e9"
+    },
+    "await-claude-review": {
+      "SKILL.md": "9fdbd6e01ef81ff4e8927aaf5d6b9adb9896d7d44e0f94a8a6c3ee3546eac3f8",
+      "references/without-the-helper.md": "41ec2b89dac01bf50e79f457ced5d07282610dc8e73fe19b6ad714a18e21e0f2"
+    },
+    "ci-debugging": {
+      "SKILL.md": "910edbe2510117ad48013a6b730f47fd84ac6a4f6bff586747194de1600cc879",
+      "references/without-the-helper.md": "d8f7d28ada956ffba805e58e1789abdd26ac809cd14e73d6c49a1d1145aa5078"
     },
     "comprehensive-pr-review": {
       "SKILL.md": "3f4a7d947c2f18c38f5f88262236e70114070001ed14ee45f856a422da25457a"
@@ -23,12 +35,30 @@
     "file-naming-conventions": {
       "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
     },
+    "flare": {
+      "SKILL.md": "0b88d5be097d9fad2099ba45bf70f661453c4c4babfda471cc089a8d605faa16",
+      "references/decomposition.md": "515a189e7b44338a7179d1a6e5553348fa665ceaf5e0618b0f28ea1e8d2d1a7e",
+      "references/label-guide.md": "44106aaf908b4e887ec8d0a2c2bf8727a1512b03cb4e73eb5e6b25a9edf88252",
+      "references/report-template.md": "cacc624c401237d94b6ab2a24ee0c0f05749b228cc18946c5eab16ee0ca9b6c3",
+      "references/without-the-helper.md": "d39210a5280bc75c1d47ae4285950fbd979f3c1925a0cfa71da5131691a7180e"
+    },
+    "git-workflow": {
+      "SKILL.md": "485672ee0cc49e2cf74453ce12894936882dd0735d039221c3795fc672bd840e",
+      "references/templates.md": "78f16362aa22a9f954e9e567c833e8c1151d2c1f32639c106ab5ad3a8ad8021b",
+      "references/without-the-helper.md": "30228a2c1cb378bc7976b3f15332dc281ff00f52842bec6fcde09e8fb6ed573a"
+    },
     "max-quality-no-shortcuts": {
       "SKILL.md": "4e57fa6c1e923a6a6e6bd0e8f868719be0b284a94e7adae82defda0c2f1e3c68",
       "references/fix-examples.md": "3e4bfccd73fe13630a9a8d360e98f078b4ae513752c2181ddc25069f3fa6cbb3"
     },
     "prompt-engineering": {
       "SKILL.md": "78ac5e5dbd2d6993fed9ef18aa251d8a3ac85f855b3c321bb7e246e60758131c"
+    },
+    "scan-issue-writer": {
+      "SKILL.md": "ca0cc59efc1d025e1a85403c0b07afedac9712e5b74ee67c9d5ac45896dc18f1",
+      "references/issue-body-template.md": "40aac7152a4d586c35168e2d5279bd65dae2b392fb2012360a105037de649432",
+      "references/without-the-helper.md": "2b8261b6449941fd1a4e9708af23994f7a35e30b8d3d93a207ca731921a84f0f",
+      "scripts/verify_scan_citations.py": "cebdf6d9eb245b2f32ae7bc756600ff94750d5b84416be22c7386dfe419563b2"
     },
     "scope-slider": {
       "SKILL.md": "3eb604d4233fbb490185613883fa71b8637515f5eb6f2c80b0758dd5fc11feff",
@@ -42,6 +72,9 @@
       "references/examples.md": "a4c64961d652d63b364e792d822c1a6d4716adb893f134f745e29b4c9e4dc420",
       "references/patterns-by-language.md": "7052e83c03b12d741db4d1e9d05c4ea61b606b22c6ad9c354cc4b3629cf69b0b"
     },
+    "stay-green": {
+      "SKILL.md": "5ec353ffd4097021c9bd818bee2f56964872f1fae82ef565b6b8e35c9dc0e656"
+    },
     "testing": {
       "SKILL.md": "0fa1e4a1c2e9dd4480ceedaa4433b9d82257a7974c6b95698301f32fcc7de5c4",
       "references/examples.md": "479241a9c2dce278f833c3eefb47b4fd1fdc82e4f67245920cfb80b98c262eec",
@@ -52,12 +85,9 @@
     }
   },
   "left_out": [
-    "address-feedback",
     "apple-to-android-port-spec",
-    "await-claude-review",
     "backlog-grooming",
     "bug-squashing-methodology",
-    "ci-debugging",
     "collect-skills",
     "concurrency",
     "continue-epic",
@@ -67,19 +97,15 @@
     "distribute-skills",
     "documentation",
     "error-handling",
-    "flare",
     "frontend-aesthetics",
-    "git-workflow",
     "graph",
     "mutation-testing",
     "preflight",
     "quick-test",
     "review-diff",
-    "scan-issue-writer",
     "skill-craft",
     "spec-decomposition",
     "status",
-    "stay-green",
     "triage-and-plan",
     "ultracode",
     "user-facing-error-messages",
