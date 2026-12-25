@@ -98,6 +98,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app -
 
 If it exits with anything but 0, say no in plain words, with the next step that it prints. That holds when they ask you to go ahead too: the full spec is wide on purpose, and the slider takes minutes. Rescuing a half-built app goes by its own yeses and doesn't need this.
 
+**If `state.json` is damaged,** the `note` or `approvals.py` says so. If git has a good version from just before, put that one back. If not, repair it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/repair_state.py" --folder path/to/the/app --repo owner/name
+```
+
+It keeps each yes that's still whole, and names the ones that are lost. Ask for those again, each just before you build on it, and never fill one in from memory. Leave out `--repo` when there's no repo yet. In a repo, the repaired file goes in your next pull request.
+
 **Before anything that costs money,** show them the note for it, and wait. Opening the account, adding a card and paying are theirs.
 
 ```bash

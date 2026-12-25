@@ -7,7 +7,7 @@ the person never saw. The pointer isn't the yes. That's the person's own message
 import hashlib
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +32,8 @@ COVERS: dict[str, tuple[str, ...]] = {
 POINTER = "chat:"
 FILE_NAME = re.compile(r"\w[\w.-]*(?:/\w[\w.-]*)*", re.ASCII)
 WAITING, APPROVALS = "waiting", "approvals"
+# The step is worked out each time, so one that's written down can only be behind.
+STEP = "step"
 
 Shown = dict[str, str]
 
@@ -119,6 +121,34 @@ def check(
     return sorted(shown)
 
 
+def mend(app: Path) -> frozenset[str] | None:
+    """Take out what's damaged in the state file, and keep what still holds.
+
+    Only a repair asks for this. Nothing else writes over a damaged file.
+
+    Returns:
+        The steps whose yes is still on record, or None if nothing was damaged.
+
+    Raises:
+        ApprovalError: The app has no folder for its plan.
+        OSError: The file can't be read or written.
+    """
+    folder = _planning_folder(app)
+    try:
+        state = _read_state(folder)
+    except ApprovalError:
+        state = {WAITING: {}, APPROVALS: {}}
+    else:
+        whole = state
+        state = {name: held for name, held in state.items() if name != STEP}
+        state[WAITING] = _sound(state[WAITING], _shown)
+        state[APPROVALS] = _sound(state[APPROVALS], _shown, _message)
+        if state == whole:
+            return None
+    _write_state(folder, state)
+    return frozenset(state[APPROVALS])
+
+
 def fingerprint(held: bytes) -> str:
     """Return a short stand-in for a file, which any edited word changes.
 
@@ -173,6 +203,22 @@ def _message(entry: dict[str, Any]) -> str:
     if where or not MESSAGE.fullmatch(message):
         raise _damaged()
     return message
+
+
+def _sound(
+    entries: dict[str, Any], *readers: Callable[[Any], object]
+) -> dict[str, Any]:
+    """Return the entries that every reader accepts."""
+
+    def holds(entry: Any) -> bool:
+        try:
+            for read in readers:
+                read(entry)
+        except ApprovalError:
+            return False
+        return True
+
+    return {step: entry for step, entry in entries.items() if holds(entry)}
 
 
 def _read_state(folder: Path) -> dict[str, Any]:
