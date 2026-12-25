@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your apps</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#fffaf0, #1a160f);
+        --card: light-dark(#ffffff, #27211a);
+        --words: light-dark(#2b2418, #f6eeda);
+        --quiet: light-dark(#6b5d45, #c3b594);
+        --edge: light-dark(#93825f, #8d7f61);
+        --mark: light-dark(#ffd84d, #ffd84d);
+        --on-mark: light-dark(#2b2418, #2b2418);
+        --done: light-dark(#6b5d45, #c3b594);
+        --alarm: light-dark(#a3261a, #ffa394);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--words);
+        font: 1.0625rem/1.5 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      header {
+        background: var(--mark);
+        color: var(--on-mark);
+      }
+      .top,
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 1.75rem 1.25rem;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+      }
+      .goblin {
+        flex: none;
+        width: 5rem;
+        height: 5rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 9vw, 3rem);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+      }
+      .sum {
+        margin: 0.5rem 0 0;
+        font-weight: 600;
+      }
+      .app {
+        margin: 0 0 1rem;
+        padding: 1.25rem;
+        border: 1px solid var(--edge);
+        border-radius: 1rem;
+        background: var(--card);
+      }
+      .app p {
+        margin: 0.25rem 0 0;
+      }
+      h2 {
+        margin: 0;
+        color: var(--quiet);
+        font-size: 1.0625rem;
+        font-weight: 600;
+      }
+      .app .step {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .path {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        height: 1.25rem;
+        margin: 0.5rem 0 0.75rem;
+      }
+      .path i {
+        flex: 1;
+        height: 0.5rem;
+        border: 1px solid var(--edge);
+        border-radius: 1rem;
+      }
+      .path .done {
+        border-color: var(--done);
+        background: var(--done);
+      }
+      .path .here {
+        flex: 1.75;
+        height: 1.25rem;
+        border: 2px solid var(--words);
+        background: var(--mark);
+      }
+      .app .broken {
+        color: var(--alarm);
+        font-weight: 700;
+      }
+      .app .yours {
+        margin-top: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-radius: 0.75rem;
+        background: var(--mark);
+        color: var(--on-mark);
+        font-weight: 700;
+      }
+      .unread {
+        border-style: dashed;
+      }
+      footer {
+        color: var(--quiet);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        __GOBLIN__
+        <div>
+          <h1>Your apps</h1>
+          <p class="sum">__SUMMARY__</p>
+        </div>
+      </div>
+    </header>
+    <main>
+__APPS__
+      <footer>
+__NOTES__
+      </footer>
+    </main>
+  </body>
+</html>
