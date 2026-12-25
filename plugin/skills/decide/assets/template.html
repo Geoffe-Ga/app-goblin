@@ -131,8 +131,8 @@ a { color: var(--accent); }
 .summary { margin: 0; max-width: 68ch; }
 .section { display: grid; gap: 10px; min-width: 0; }
 .section > h3 { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.lean { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--rec-soft); color: var(--fg); font-size: 14px; max-width: 74ch; }
-.lean strong { color: var(--rec); }
+.pick { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--rec-soft); color: var(--fg); font-size: 14px; max-width: 74ch; }
+.pick strong { color: var(--rec); }
 
 /* Options */
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
@@ -156,8 +156,9 @@ a { color: var(--accent); }
 .pc li::before { font-family: var(--font-mono); font-weight: 700; }
 .pc .pro::before { content: "+"; color: var(--sev-low); }
 .pc .con::before { content: "−"; color: var(--sev-high); }
-.option-extra { display: flex; flex-wrap: wrap; gap: 8px 12px; }
-.option-extra .option { padding: 10px 12px; flex: 1 1 220px; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.quick .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.quick-hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 74ch; }
 .other-input {
   font: inherit; font-size: 14px; width: 100%; padding: 6px 8px; border-radius: 6px;
   border: 1px solid var(--line); background: var(--bg); color: var(--fg);
@@ -256,7 +257,7 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   var KEY = "decide:" + DATA.id;
   var DEFER = "__defer";
   var OTHER = "__other";
-  var STATUS_LABEL = { open: "Open", decided: "Decided", deferred: "Later" };
+  var STATUS_LABEL = { open: "Open", decided: "Decided", deferred: "Ask me later" };
   var state = {};
 
   function h(tag, attrs) {
@@ -282,6 +283,13 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   function answer(id) {
     if (!state[id]) state[id] = { choice: [], other: "", notes: "" };
     return state[id];
+  }
+  // What Claude would choose. A question with several answers can have several.
+  function picksOf(d) { return [].concat(d.recommended || []); }
+  function usesPick(d) {
+    var choice = answer(d.id).choice;
+    var picks = picksOf(d);
+    return choice.length === picks.length && picks.every(function (id) { return choice.indexOf(id) !== -1; });
   }
   function statusOf(d) {
     var a = answer(d.id);
@@ -310,10 +318,14 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
   }
 
   function optionLabel(d, id) {
-    if (id === DEFER) return "Decide later";
+    if (id === DEFER) return "Ask me later (" + labelsOf(d, picksOf(d)) + " for now)";
     if (id === OTHER) return "Other";
     var o = d.options.find(function (x) { return x.id === id; });
     return o ? o.label : id;
+  }
+
+  function labelsOf(d, ids) {
+    return ids.map(function (id) { return optionLabel(d, id); }).join(" and ");
   }
 
   function exportText() {
@@ -326,7 +338,10 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       });
       lines.push((i + 1) + ". **" + d.title + "** (`" + d.id + "`): " + (picks.length ? picks.join("; ") : "no answer"));
       if (a.notes.trim()) lines.push("   - Notes: " + a.notes.trim().replace(/\n+/g, " / "));
-      out.push({ id: d.id, status: statusOf(d), choice: a.choice.slice(), other: a.other.trim(), notes: a.notes.trim() });
+      var status = statusOf(d);
+      var entry = { id: d.id, status: status, choice: a.choice.slice(), other: a.other.trim(), notes: a.notes.trim() };
+      if (status === "deferred") entry.for_now = picksOf(d);
+      out.push(entry);
     });
     lines.push("", "```json", JSON.stringify({ sheet: DATA.id, answers: out }, null, 2), "```");
     return lines.join("\n");
@@ -342,6 +357,11 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       chip.textContent = STATUS_LABEL[st];
       document.getElementById("dot-" + d.id).dataset.status = st;
       var a = answer(d.id);
+      document.querySelectorAll('input[name="choice-' + d.id + '"]').forEach(function (box) {
+        box.checked = a.choice.indexOf(box.value) !== -1;
+      });
+      document.getElementById("pick-" + d.id).setAttribute("aria-pressed", String(usesPick(d)));
+      document.getElementById("later-" + d.id).setAttribute("aria-pressed", String(st === "deferred"));
       document.querySelectorAll('[data-col^="' + d.id + '::"]').forEach(function (cell) {
         var col = cell.getAttribute("data-col").split("::")[1];
         cell.classList.toggle("sel", a.choice.indexOf(col) !== -1);
@@ -353,25 +373,14 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
     document.getElementById("export").value = exportText();
   }
 
-  function onChoice(d, value, checked, multi) {
-    var a = answer(d.id);
-    if (!multi) {
-      a.choice = checked ? [value] : [];
-    } else if (value === DEFER) {
-      a.choice = checked ? [DEFER] : [];
-      if (checked) {
-        document.querySelectorAll('input[name="choice-' + d.id + '"]').forEach(function (box) {
-          if (box.value !== DEFER) box.checked = false;
-        });
-      }
-    } else {
-      a.choice = a.choice.filter(function (c) { return c !== DEFER && c !== value; });
-      if (checked) a.choice.push(value);
-      var deferBox = document.getElementById("opt-" + d.id + "-" + DEFER);
-      if (deferBox) deferBox.checked = false;
-    }
+  function choose(d, choice) {
+    answer(d.id).choice = choice;
     save();
     refresh();
+  }
+  function onChoice(d, value, checked, multi) {
+    var kept = multi ? answer(d.id).choice.filter(function (c) { return c !== DEFER && c !== value; }) : [];
+    choose(d, checked ? kept.concat(value) : kept);
   }
 
   function choiceInput(d, value, multi) {
@@ -409,32 +418,40 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       options.appendChild(h("label", { class: "option", for: "opt-" + d.id + "-" + o.id },
         h("div", { class: "option-top" }, choiceInput(d, o.id, multi),
           h("span", { class: "option-label", text: o.label }),
-          d.recommended === o.id ? h("span", { class: "badge", text: "Claude's lean" }) : null),
+          picksOf(d).indexOf(o.id) !== -1 ? h("span", { class: "badge", text: "Claude's pick" }) : null),
         o.summary ? h("p", { class: "option-summary", text: o.summary }) : null,
         pc.childNodes.length ? pc : null));
     });
     return options;
   }
 
-  function renderExtra(d, multi) {
+  // The same two ways out, in the same place, on every card.
+  function renderQuick(d) {
+    return h("div", { class: "section" },
+      h("div", { class: "quick" },
+        h("button", { class: "btn", type: "button", id: "pick-" + d.id, "aria-describedby": "h-" + d.id,
+          onclick: function () { choose(d, usesPick(d) ? [] : picksOf(d)); } }, "Use your pick"),
+        h("button", { class: "btn", type: "button", id: "later-" + d.id, "aria-describedby": "h-" + d.id + " hint-" + d.id,
+          onclick: function () { choose(d, statusOf(d) === "deferred" ? [] : [DEFER]); } }, "Ask me later")),
+      h("p", { class: "quick-hint", id: "hint-" + d.id, text: "Ask me later: Claude goes with its pick for now, and asks you again before "
+        + (d.needed_for || "any work that depends on it") + "." }));
+  }
+
+  function renderOther(d, multi) {
     var other = h("input", {
       class: "other-input", type: "text", id: "other-" + d.id, value: answer(d.id).other,
       placeholder: "Describe another approach", "aria-label": "Other approach for " + d.title,
       oninput: function (e) {
         answer(d.id).other = e.target.value;
         var box = document.getElementById("opt-" + d.id + "-" + OTHER);
-        if (e.target.value.trim() && !box.checked) { box.checked = true; onChoice(d, OTHER, true, multi); return; }
+        if (e.target.value.trim() && !box.checked) { onChoice(d, OTHER, true, multi); return; }
         save();
         refresh();
       }
     });
-    return h("div", { class: "option-extra" },
-      h("label", { class: "option", for: "opt-" + d.id + "-" + OTHER },
-        h("div", { class: "option-top" }, choiceInput(d, OTHER, multi), h("span", { class: "option-label", text: "Something else" })),
-        other),
-      h("label", { class: "option", for: "opt-" + d.id + "-" + DEFER },
-        h("div", { class: "option-top" }, choiceInput(d, DEFER, multi), h("span", { class: "option-label", text: "Decide later" })),
-        h("p", { class: "option-summary", text: "Park it. Claude won't build on an answer here." })));
+    return h("label", { class: "option", for: "opt-" + d.id + "-" + OTHER },
+      h("div", { class: "option-top" }, choiceInput(d, OTHER, multi), h("span", { class: "option-label", text: "Something else" })),
+      other);
   }
 
   function renderEvidence(d) {
@@ -475,9 +492,8 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       oninput: function (e) { answer(d.id).notes = e.target.value; save(); refresh(); }
     });
     notes.value = answer(d.id).notes;
-    var lean = d.recommended && d.recommendation_reason
-      ? h("p", { class: "lean" }, h("strong", { text: "Claude's lean: " + optionLabel(d, d.recommended) + ". " }), d.recommendation_reason)
-      : null;
+    var pick = h("p", { class: "pick" },
+      h("strong", { text: "Claude's pick: " + labelsOf(d, picksOf(d)) + ". " }), d.recommendation_reason);
     return h("article", { class: "decision", id: "d-" + d.id, "aria-labelledby": "h-" + d.id },
       h("div", { class: "d-head" },
         h("span", { class: "eyebrow", text: "D-" + String(i + 1).padStart(2, "0") }),
@@ -487,7 +503,7 @@ details.restore textarea { margin-top: 8px; min-height: 100px; }
       d.summary ? h("p", { class: "summary", text: d.summary }) : null,
       h("div", { class: "section" },
         h("h3", { text: multi ? "Choices · pick any" : "Choices · pick one" }),
-        lean, renderOptions(d, multi), renderExtra(d, multi)),
+        pick, renderQuick(d), renderOptions(d, multi), renderOther(d, multi)),
       renderEvidence(d),
       h("div", { class: "section" }, h("h3", null, h("label", { for: "notes-" + d.id, text: "Notes" })), notes));
   }

@@ -168,6 +168,21 @@ def _check_examples(examples: object, where: str, problems: list[str]) -> None:
             problems.append(f"{spot}: 'url' must start with https://")
 
 
+def _check_pick(d: dict[str, Any], option_ids: set[str], where: str, problems: list[str]) -> None:
+    """Check Claude's own pick, which every card offers as "Use your pick"."""
+    pick = d.get("recommended")
+    if not pick:
+        problems.append(f"{where}: missing 'recommended'; every card offers it as \"Use your pick\"")
+        return
+    if isinstance(pick, list) and not d.get("multi"):
+        problems.append(f"{where}: 'recommended' can be a list only when 'multi' is true")
+    unknown = [each for each in (pick if isinstance(pick, list) else [pick]) if each not in option_ids]
+    if unknown:
+        problems.append(f"{where}: 'recommended' names {unknown}, not one of its option ids")
+    if not d.get("recommendation_reason"):
+        problems.append(f"{where}: 'recommended' needs a 'recommendation_reason'")
+
+
 def _check_decision(d: object, i: int, seen: set[str], problems: list[str]) -> None:
     """Validate one decision and record its id in seen to catch duplicates."""
     where = f"decisions[{i}]"
@@ -184,14 +199,10 @@ def _check_decision(d: object, i: int, seen: set[str], problems: list[str]) -> N
         where = f"decisions[{i}] ({did})"
     for key in ("title", "summary"):
         _check_text(d, key, where, problems, required=True)
-    for key in ("question", "recommendation_reason"):
+    for key in ("question", "recommendation_reason", "needed_for"):
         _check_text(d, key, where, problems, required=False)
     option_ids = _check_options(d, where, problems)
-    rec = d.get("recommended")
-    if rec is not None and rec not in option_ids:
-        problems.append(f"{where}: 'recommended' is '{rec}', which is not one of its option ids")
-    if rec is not None and not d.get("recommendation_reason"):
-        problems.append(f"{where}: 'recommended' needs a 'recommendation_reason'")
+    _check_pick(d, option_ids, where, problems)
     _check_matrix(d.get("tradeoffs"), "dimension", option_ids, f"{where}.tradeoffs", problems)
     _check_matrix(d.get("costs"), "item", option_ids, f"{where}.costs", problems)
     _check_risks(d.get("risks"), option_ids, where, problems)
