@@ -4,16 +4,9 @@ import re
 from pathlib import Path
 
 import pytest
+from goblin.interview.answers import TOPICS
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview"
-TOPICS = [
-    "Who it's for",
-    "What it must do first",
-    "What it must never do",
-    "What it remembers",
-    "Where it runs",
-    "What done looks like",
-]
 MOST_IN_A_ROUND = 5
 LONGEST_QUESTION = 30
 # Words that a person who doesn't code would have to look up.
@@ -53,7 +46,7 @@ def test_every_topic_has_a_question(parts: dict[str, str]) -> None:
     """The spec names six things to cover."""
     table = rows(parts["Find what's still open"])
 
-    assert [row[0] for row in table] == TOPICS
+    assert tuple(row[0] for row in table) == TOPICS
     assert all(re.fullmatch(r'".+\?"', row[2]) for row in table)
 
 
