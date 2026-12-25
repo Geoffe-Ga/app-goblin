@@ -95,15 +95,18 @@ def test_trouble_at_github_is_not_blamed_on_access(
     assert capsys.readouterr().err == "GitHub answered 502: Bad gateway\n"
 
 
+@pytest.mark.parametrize(
+    "body, missing",
+    [({"full_name": "o/r"}, "default_branch"), ([], "full_name"), (None, "full_name")],
+)
 def test_an_answer_with_a_part_missing_is_a_failure(
-    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], body: object, missing: str
 ) -> None:
     """An unexpected answer is reported, not guessed at."""
-    fake.on("GET", "/repos/o/r", Answer(body={"full_name": "o/r"}))
-    fake.on("GET", FIRST_COMMIT, Answer(body=[]))
+    fake.on("GET", "/repos/o/r", Answer(body=body))
 
     assert github.main(["repo", "o/r"], api=fake.url) == 1
-    assert capsys.readouterr().err == "GitHub answered 200: no default_branch in it\n"
+    assert capsys.readouterr().err == f"GitHub answered 200: no {missing} in it\n"
 
 
 @pytest.mark.parametrize(
@@ -118,7 +121,7 @@ def test_only_owner_slash_name_is_accepted(
 
     assert caught.value.code == 2
     assert "owner/name" in capsys.readouterr().err
-    assert fake.received == []
+    assert not fake.received
 
 
 def test_the_second_key_name_works_too(
@@ -144,7 +147,7 @@ def test_no_key_is_explained(
     assert github.main(["repo", "o/r"], api=fake.url) == 1
 
     assert "GH_TOKEN" in capsys.readouterr().err
-    assert fake.received == []
+    assert not fake.received
 
 
 def test_script_runs_from_any_folder(tmp_path: Path) -> None:

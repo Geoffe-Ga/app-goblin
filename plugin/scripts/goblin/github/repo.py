@@ -39,19 +39,23 @@ def look_at_repo(client: Client, repo: str) -> dict[str, Any]:
     """
     try:
         found = client.request("GET", f"/repos/{repo}")
-        empty = _is_empty(client, repo)
+        return _facts(found) | {"empty": _is_empty(client, repo)}
     except GitHubError as error:
         if error.status in NO_ACCESS:
             raise OutOfReachError(repo, error) from error
         raise
+
+
+def _facts(found: Any) -> dict[str, Any]:
+    """Pick the useful parts of GitHub's description of a repo."""
+    parts = found if isinstance(found, dict) else {}
     try:
         return {
-            "repo": found["full_name"],
-            "default_branch": found["default_branch"],
-            "private": found["private"],
-            "empty": empty,
+            "repo": parts["full_name"],
+            "default_branch": parts["default_branch"],
+            "private": parts["private"],
         }
-    except (KeyError, TypeError) as error:
+    except KeyError as error:
         missing = error.args[0]
         raise GitHubError(HTTPStatus.OK, f"no {missing} in it") from error
 

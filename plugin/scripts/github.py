@@ -16,8 +16,9 @@ def build_parser() -> argparse.ArgumentParser:
     """Describe every command."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    repo = commands.add_parser("repo", help="say whether a repo is there or empty")
-    repo.add_argument("repo", type=repo_name, help="owner/name")
+    commands.add_parser(
+        "repo", help="say whether a repo is there or empty"
+    ).add_argument("repo", type=repo_name, help="owner/name")
     return parser
 
 
