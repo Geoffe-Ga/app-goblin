@@ -1,22 +1,18 @@
 """One yes covers the whole list, and only as it was shown."""
 
-import re
 from pathlib import Path
 from typing import Any
 
 import approvals
 import file_epic
 import pytest
+from goblin.approvals.risks import read_list
+from goblin.epic.preview import NOTHING
 
 from tests.epic.conftest import change, issue, planning, write
 
 COVERED = ("--file", "EPIC.md", "--file", "RISKS.md", "--file", "epic.json")
 HELD = ("--message", "msg_01AbCdEf")
-# How the merge gate reads a line of RISKS.md.
-GATE = re.compile(
-    r"- \*\*Issue (?P<issue>#[1-9][0-9]*|[A-Za-z0-9.-]+) \((?P<kinds>[^)]+)\):\*\* "
-    r"(?P<change>\S.*?) At worst: (?P<worst>\S.*?) Undo: (?P<undo>\S.*)"
-)
 
 
 def show(app: Path) -> int:
@@ -78,16 +74,14 @@ def test_the_gate_can_read_every_risky_change(app: Path) -> None:
     """It holds one that isn't there, so a line it can't read would stop the build."""
     write(app)
 
-    lines = [
-        line for line in read(app, "RISKS.md").splitlines() if line.startswith("- ")
+    page = read(app, "RISKS.md")
+    assert [*read_list(page)] == [
+        ("E1.2", ["personal data", "database changes"]),
+        ("E2.1", ["sign-in"]),
     ]
-    found = [GATE.fullmatch(line) for line in lines]
-    assert [each and (each["issue"], each["kinds"]) for each in found] == [
-        ("E1.2", "personal data, database changes"),
-        ("E2.1", "sign-in"),
-    ]
+    lines = [line for line in page.splitlines() if line.startswith("- ")]
     assert all(line in read(app, "EPIC.md") for line in lines)
-    assert "a kind that isn't listed for the issue it closes" in read(app, "RISKS.md")
+    assert "a kind that isn't listed for the issue it closes" in page
 
 
 def test_an_epic_with_nothing_risky_says_so(app: Path) -> None:
@@ -96,9 +90,8 @@ def test_an_epic_with_nothing_risky_says_so(app: Path) -> None:
     change(app, lambda held: issue(held, "E2.1").update(risks=[]))
     write(app)
 
-    said = "Nothing in this epic is risky."
-    assert said in read(app, "RISKS.md").splitlines()
-    assert f"read these first\n\n{said}\n\n## E1. " in read(app, "EPIC.md")
+    assert not [*read_list(read(app, "RISKS.md"))]
+    assert f"read these first\n\n{NOTHING}\n\n## E1. " in read(app, "EPIC.md")
 
 
 def test_one_yes_covers_the_list_as_it_was_shown(app: Path) -> None:
