@@ -26,7 +26,10 @@ BROKE_OFF = ("The review ended without a verdict", "Reviewing this commit")
 
 INSTALL = "Install the reviewer's files, then merge them into the main branch."
 TURN_ON = "Turn on the Claude review workflow at https://github.com/{repo}/actions."
-OPEN_ONE = "Open a pull request and let its checks pass. That starts the first review."
+OPEN_ONE = (
+    "Open a pull request, let its checks pass, and keep it open until its review "
+    "ends. A review needs one that's still open."
+)
 WAIT = "A review is running. Look again in a few minutes."
 CONNECT_IT = (
     "Save the token at https://github.com/{repo}/settings/secrets/actions/new, "
@@ -36,6 +39,10 @@ CONNECT_IT = (
 READ_LOG = (
     "The last review broke off. Its log says why. The usual causes are a token "
     "that was cut short or has expired, and a Claude limit that ran out."
+)
+REPEAT_BY_HAND = (
+    "GitHub doesn't let this session repeat a review. Open the run and press "
+    "Re-run all jobs, or push a small change to an open pull request."
 )
 CONNECTED = "The reviewer is connected. Nothing is left to do."
 
@@ -73,13 +80,19 @@ def review_runs(client: Client, repo: str) -> list[dict[str, Any]]:
 
 
 def what_it_said(client: Client, repo: str, run: dict[str, Any]) -> str:
-    """Return the text a run left on its commit, or nothing."""
+    """Return the text a run left on its commit, or nothing.
+
+    A repeated run keeps its address, so what it left the first time is passed
+    over. A repeat leaves nothing when its pull request has closed.
+    """
     commit = run["display_title"].split()[-1]
     path = f"/repos/{repo}/commits/{commit}/statuses?per_page=100"
     texts = (
         str(status["description"])
         for status in client.request("GET", path)
-        if status["context"] == STATUS_NAME and status["target_url"] == run["html_url"]
+        if status["context"] == STATUS_NAME
+        and status["target_url"] == run["html_url"]
+        and status["created_at"] >= run["run_started_at"]
     )
     return next(texts, "")
 
@@ -134,7 +147,12 @@ def try_again(client: Client, repo: str, state: State) -> State:
     """Run the last review again when it stopped before a verdict."""
     if state.run_id is None:
         return state
-    client.request("POST", f"/repos/{repo}/actions/runs/{state.run_id}/rerun")
+    try:
+        client.request("POST", f"/repos/{repo}/actions/runs/{state.run_id}/rerun")
+    except GitHubError as error:
+        if error.status == HTTPStatus.FORBIDDEN:
+            return State(False, "repeat by hand", REPEAT_BY_HAND, state.run)
+        raise
     return State(False, "wait", WAIT, state.run)
 
 
