@@ -35,7 +35,9 @@ def check_packages(app: App, packages: Mapping[str, Places], fetch: Fetch) -> Re
     result = Result()
     fetch = _give_up_when_silent(fetch)
     for registry, versions in (("npm", read_npm(app)), ("pypi", read_pypi(app))):
-        places = packages.get(registry, {})
+        places: Places = {}
+        for name, found in packages.get(registry, {}).items():
+            places.setdefault(versions.aliases.get(name, name), []).extend(found)
         lookup = Lookup(registry, versions, fetch, result)
         good = sum(lookup.check(name, places[name]) for name in sorted(places))
         if good:
