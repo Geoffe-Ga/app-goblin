@@ -40,13 +40,19 @@ def run(**changes: Any) -> dict[str, Any]:
         "status": "completed",
         "conclusion": "success",
         "html_url": RUN_URL,
+        "run_started_at": "2026-01-01T00:01:00Z",
     } | changes
 
 
 def reviewed(fake: FakeGitHub, said: str, **changes: Any) -> None:
     """Pretend one review ran and left this text on its commit."""
-    status = {"context": "Claude review", "description": said, "target_url": RUN_URL}
-    other = {"context": "CI", "description": "Looks good", "target_url": RUN_URL}
+    status = {
+        "context": "Claude review",
+        "description": said,
+        "target_url": RUN_URL,
+        "created_at": "2026-01-01T00:02:00Z",
+    }
+    other = status | {"context": "CI", "description": "Looks good"}
     fake.on("GET", RUNS, Answer(body={"workflow_runs": [run(**changes)]}))
     fake.on("GET", STATUSES, Answer(body=[other, status]))
 
@@ -198,6 +204,48 @@ def test_the_last_review_can_be_tried_again(
     assert [r.path for r in fake.received if r.method == "POST"] == [
         "/repos/o/r/actions/runs/12/rerun"
     ]
+
+
+def test_a_repeat_that_reviewed_nothing_asks_for_a_pull_request(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its pull request had closed, so the old answer says nothing about the token."""
+    reviewed(
+        fake,
+        "Waiting for the reviewer to be connected",
+        run_started_at="2026-01-01T00:03:00Z",
+    )
+
+    answer = ask(fake, capsys)
+
+    assert answer["step"] == "open a pull request"
+    assert "still open" in answer["next"]
+
+
+def test_a_repeat_that_github_refuses_is_left_to_the_person(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Duet's own GitHub key may not repeat a run."""
+    reviewed(fake, "Waiting for the reviewer to be connected")
+    path = "/repos/o/r/actions/runs/12/rerun"
+    fake.on("POST", path, Answer(403, {"message": "Not permitted"}))
+
+    answer = ask(fake, capsys, "--try-again")
+
+    assert (answer["connected"], answer["step"]) == (False, "repeat by hand")
+    assert answer["run"] == RUN_URL
+
+
+def test_another_failure_to_repeat_is_reported(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only a refusal has a way round it."""
+    reviewed(fake, "Waiting for the reviewer to be connected")
+    path = "/repos/o/r/actions/runs/12/rerun"
+    fake.on("POST", path, Answer(500, {"message": "Oops"}))
+
+    assert reviewer_status.main(["o/r", "--try-again"], api=fake.url) == 1
+    assert "Oops" in capsys.readouterr().err
 
 
 def test_a_working_reviewer_is_not_run_again(

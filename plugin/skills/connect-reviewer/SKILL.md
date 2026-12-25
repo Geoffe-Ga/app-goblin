@@ -19,9 +19,10 @@ It answers with `connected`, the missing `step` and what to do `next`. Go by the
 |---|---|
 | `install` | You do this one. See "Install the files" below. |
 | `turn on` | GitHub switched the workflow off. Ask the person to turn it on at the address in the answer. |
-| `open a pull request` | You do this one. Any small change will do, and its checks must pass first. |
+| `open a pull request` | You do this one. Any small change will do. Its checks must pass first, and it stays open until the reviewer is connected. |
 | `token` | The person does this one. See "Save the token" below. |
 | `read the log` | Read the log of the run in the answer, and say what stopped it in plain words. |
+| `repeat by hand` | GitHub refused to repeat the review from here. Push a small change to the open pull request, or ask the person to open the run and press **Re-run all jobs**. |
 | `wait` | A review is running. Look again when it ends. |
 | `done` | Say it's connected. Nothing is left. |
 
@@ -46,7 +47,7 @@ Tell the person first what it does: each review uses some of their Claude plan, 
 3. Open `https://github.com/OWNER/REPO/settings/secrets/actions/new`.
 4. Name it `CLAUDE_CODE_OAUTH_TOKEN`, paste the token as the secret, and press **Add secret**.
 
-Then prove it, with no new pull request needed:
+Then prove it on the pull request that's still open:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewer_status.py" OWNER/REPO --try-again
