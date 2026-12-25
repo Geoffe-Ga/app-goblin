@@ -1,0 +1,291 @@
+{
+  "name": "Shop",
+  "covers": "Things people look through, pick and pay for.",
+  "intro": "A starting point for an app that sells things: a shop window, one thing up close, and the basket. Pick one sample for each question. The phone puts your picks together as you go.",
+  "fonts": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;600;700&family=Figtree:wght@400;600&family=Instrument+Sans:wght@400;600&family=Young+Serif&display=swap",
+  "screens": [
+    {
+      "id": "browse",
+      "name": "Window"
+    },
+    {
+      "id": "item",
+      "name": "One thing"
+    },
+    {
+      "id": "basket",
+      "name": "Basket"
+    }
+  ],
+  "questions": [
+    {
+      "id": "font",
+      "name": "Letters",
+      "ask": "What should its voice look like?",
+      "why": "The letters say more about a shop than its logo does. All of these are free to use.",
+      "sample": "words",
+      "screen": "browse",
+      "options": [
+        {
+          "id": "signwriter",
+          "name": "Painted sign",
+          "about": "Big, wide and a little uneven, like a hand-painted sign.",
+          "spec": "Headings and prices in Bricolage Grotesque 800, the rest in Instrument Sans 400 and 600."
+        },
+        {
+          "id": "storefront",
+          "name": "Old storefront",
+          "about": "A round, dark serif from over a bakery door.",
+          "spec": "Headings and prices in Young Serif 400, the rest in Figtree 400 and 600."
+        },
+        {
+          "id": "receipt",
+          "name": "Till receipt",
+          "about": "Plain letters, with prices and small print like a receipt.",
+          "spec": "Headings in DM Sans 700, prices and small print in DM Mono 400 and 500, the rest in DM Sans 400 and 600."
+        },
+        {
+          "id": "device",
+          "name": "The device's own",
+          "about": "No fonts to load. It looks at home on every phone.",
+          "spec": "The system-ui font stack for everything, headings at 700. No font files."
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "name": "Colors",
+      "ask": "Which colors should it wear?",
+      "why": "One strong color for what people press, and quiet ones around it, so the things for sale stand out.",
+      "sample": "piece",
+      "screen": "browse",
+      "options": [
+        {
+          "id": "tomato",
+          "name": "Tomato",
+          "about": "Warm white and tomato red, with a little butter yellow.",
+          "spec": "A warm white page, with tomato red only for what people press."
+        },
+        {
+          "id": "bottle",
+          "name": "Bottle green",
+          "about": "Cream paper and dark green, like a grocer's apron.",
+          "spec": "A cream page, with bottle green only for what people press."
+        },
+        {
+          "id": "harbor",
+          "name": "Harbor blue",
+          "about": "Cool white and a bright blue, with a yellow buoy.",
+          "spec": "A cool white page, with bright blue only for what people press."
+        }
+      ]
+    },
+    {
+      "id": "front",
+      "name": "Shop front",
+      "ask": "What do people see at the top?",
+      "why": "It's the first thing on the first screen, so it's how people know they're in the right place.",
+      "sample": "words",
+      "screen": "browse",
+      "options": [
+        {
+          "id": "awning",
+          "name": "Striped awning",
+          "about": "Stripes over the door, on the first screen only.",
+          "spec": "A 26px awning above the top bar of the first screen: 24px stripes in act and wash, with a round scallop under each."
+        },
+        {
+          "id": "plain",
+          "name": "Just the name",
+          "about": "Your name and the basket. Nothing else.",
+          "spec": "A plain top bar: the name on the left, search and basket on the right."
+        },
+        {
+          "id": "banner",
+          "name": "Full color",
+          "about": "The top bar filled with the main color, on every screen.",
+          "spec": "The top bar filled with act on every screen, with its words and icons in on."
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "Shop window",
+      "ask": "How should things be laid out?",
+      "why": "Two in a row shows more at once. One in a row sells each thing harder.",
+      "sample": "browse",
+      "screen": "browse",
+      "options": [
+        {
+          "id": "pair",
+          "name": "Two in a row",
+          "about": "A picture over its name and price.",
+          "spec": "A grid of two columns, 12px apart. Each thing has a square picture, then its name, price and one detail."
+        },
+        {
+          "id": "tall",
+          "name": "One in a row",
+          "about": "Big pictures, one after another.",
+          "spec": "One column. Each thing has a 4 by 3 picture, then its name and price on one line, and one detail."
+        },
+        {
+          "id": "shelf",
+          "name": "A list",
+          "about": "Small pictures on the left. Best for a long list.",
+          "spec": "One column of rows with a line between. A 76px picture, then the name and price on one line, and one detail."
+        }
+      ]
+    },
+    {
+      "id": "pictures",
+      "name": "Pictures",
+      "ask": "How should pictures sit on the page?",
+      "why": "It has to work for every picture you'll ever add, the bad ones too.",
+      "sample": "browse",
+      "screen": "browse",
+      "options": [
+        {
+          "id": "panel",
+          "name": "On a panel",
+          "about": "Each on the same soft color, so mixed pictures look alike.",
+          "spec": "Pictures sit on a panel in the panel color, with room around them. Cut out their backgrounds."
+        },
+        {
+          "id": "bare",
+          "name": "Straight on the page",
+          "about": "No edges. It needs pictures with a clean background.",
+          "spec": "Pictures sit on the page with no panel. Every picture needs its background cut out."
+        },
+        {
+          "id": "round",
+          "name": "In a circle",
+          "about": "Friendly, and good for small things.",
+          "spec": "Pictures sit in a circle in the panel color."
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "name": "Buttons and corners",
+      "ask": "How should the things people press look?",
+      "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+      "sample": "piece",
+      "screen": "item",
+      "options": [
+        {
+          "id": "corner",
+          "name": "Square corners",
+          "about": "Barely rounded. Plain and sure of itself.",
+          "spec": "Radius 4px on buttons, chips and pictures."
+        },
+        {
+          "id": "soft",
+          "name": "Soft corners",
+          "about": "Rounded a little, like most apps people know.",
+          "spec": "Radius 12px on buttons and chips, 14px on cards and pictures."
+        },
+        {
+          "id": "pill",
+          "name": "Round ends",
+          "about": "Buttons and chips like pebbles.",
+          "spec": "Radius 99px on buttons and chips, 22px on cards and pictures."
+        }
+      ]
+    },
+    {
+      "id": "buy",
+      "name": "Add to basket",
+      "ask": "Where should the buy button be?",
+      "why": "It's the most important button in the app.",
+      "sample": "buying",
+      "screen": "item",
+      "options": [
+        {
+          "id": "dock",
+          "name": "Always in reach",
+          "about": "Stays at the bottom of the screen, with the price beside it.",
+          "spec": "A bar that sticks to the bottom of the screen, with the price on the left and the button filling the rest."
+        },
+        {
+          "id": "inline",
+          "name": "After the details",
+          "about": "People reach it once they've read about the thing.",
+          "spec": "The price and a full-width button after the details. It scrolls with the page."
+        }
+      ]
+    },
+    {
+      "id": "theme",
+      "name": "Light and dark",
+      "ask": "Should it have a dark look too?",
+      "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+      "sample": "piece",
+      "screen": "browse",
+      "options": [
+        {
+          "id": "light",
+          "name": "Light only",
+          "about": "One look, day and night.",
+          "spec": "One light theme, whatever the device is set to."
+        },
+        {
+          "id": "dark",
+          "name": "Follow the device",
+          "about": "Light by day, and this one when the device is set to dark.",
+          "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "when": {},
+      "colors": {"paper": "#fffdf8", "surface": "#ffffff", "wash": "#fde3d6", "panel": "#fbe9dc", "ink": "#261a16", "muted": "#6a5850", "line": "#8f7a71", "act": "#c2371b", "on": "#ffffff", "pic1": "#f0b195", "pic2": "#d9573a", "pic3": "#f7d36b"},
+      "sizes": {"button": 48, "tap": 44, "row": 64}
+    },
+    {
+      "when": {"color": "bottle"},
+      "colors": {"paper": "#f8f4e8", "surface": "#fffdf6", "wash": "#dce8d9", "panel": "#e6eada", "ink": "#17241d", "muted": "#505e4e", "line": "#717f6e", "act": "#1d5a41", "on": "#ffffff", "pic1": "#93b99e", "pic2": "#2f7555", "pic3": "#e8c468"}
+    },
+    {
+      "when": {"color": "harbor"},
+      "colors": {"paper": "#f4f7fd", "surface": "#ffffff", "wash": "#d9e4ff", "panel": "#e3eafb", "ink": "#131b33", "muted": "#515c79", "line": "#7280a0", "act": "#2746c9", "on": "#ffffff", "pic1": "#9db4f2", "pic2": "#3d5be0", "pic3": "#ffc94d"}
+    },
+    {
+      "when": {"theme": "dark"},
+      "colors": {"paper": "#1c1412", "surface": "#2a1f1b", "wash": "#4a2a20", "panel": "#36261f", "ink": "#fbeee8", "muted": "#cfb6ac", "line": "#98796d", "act": "#ff9478", "on": "#2b0d05", "pic1": "#a85a42", "pic2": "#f07a5c", "pic3": "#e9c25c"}
+    },
+    {
+      "when": {"theme": "dark", "color": "bottle"},
+      "colors": {"paper": "#101a15", "surface": "#19271f", "wash": "#25432f", "panel": "#203228", "ink": "#ecf4ea", "muted": "#afc3b2", "line": "#71917d", "act": "#8ad6a9", "on": "#06281a", "pic1": "#4c7f62", "pic2": "#86c49f", "pic3": "#dcb85c"}
+    },
+    {
+      "when": {"theme": "dark", "color": "harbor"},
+      "colors": {"paper": "#0f1424", "surface": "#19213a", "wash": "#273768", "panel": "#1e2949", "ink": "#eaf0ff", "muted": "#aebad9", "line": "#7386b8", "act": "#a3b9ff", "on": "#0a1a52", "pic1": "#4a62b8", "pic2": "#8ba3f5", "pic3": "#f3c257"}
+    }
+  ],
+  "text": [
+    ["ink", "paper"],
+    ["ink", "surface"],
+    ["ink", "wash"],
+    ["ink", "panel"],
+    ["muted", "paper"],
+    ["muted", "surface"],
+    ["act", "paper"],
+    ["on", "act"]
+  ],
+  "shapes": [
+    ["line", "paper"],
+    ["line", "surface"],
+    ["act", "paper"],
+    ["act", "wash"]
+  ],
+  "controls": {"btn": "button", "box": "button", "round": "tap", "chip": "tap", "link": "tap", "good": "row"},
+  "keep": [
+    "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+    "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+    "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+    "The app serves its own font files, and works without them.",
+    "The price is always beside the thing it belongs to, and the total with delivery shows before anyone pays."
+  ]
+}

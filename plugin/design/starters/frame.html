@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{app}} design choices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{fonts}}">
+<style>
+/* The page around the samples: a plain gallery wall, so only the samples have a look. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f1ee,#171816);--fg:light-dark(#1d1e1b,#f0f1ea);--dim:light-dark(#565850,#b6b8ad);
+--card:light-dark(#fff,#22241f);--edge:light-dark(#7d8075,#85897b);--hair:light-dark(#d9dad3,#393c34);
+--key:light-dark(#1d1e1b,#f6d84c);--onkey:light-dark(#fff,#1d1e1b);--glow:light-dark(#fbeeae,#3f3a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+.main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "aside" "qs" "out";gap:36px;max-width:1360px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 96px}
+.intro{grid-area:intro}.aside{grid-area:aside}.qs{grid-area:qs;display:grid;gap:60px}.out{grid-area:out}
+@media(min-width:1040px){.main{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"intro aside" "qs aside" "out aside";column-gap:56px}.aside{position:sticky;top:20px;align-self:start}}
+h1{margin:0 0 12px;font-size:clamp(2rem,4.4vw,3rem);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;max-width:38em;font-size:1.125rem}
+.small{margin:10px 0 0;color:var(--dim);font-size:1rem}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.idx a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);color:var(--fg);text-decoration:none;font-size:1rem}
+.idx b{font-weight:600}.idx span{color:var(--dim)}
+.idx a.done{background:var(--glow)}.idx a.done span{color:var(--fg)}
+.idx a:focus-visible,.key:focus-visible,.opt:has(input:focus-visible),.note input:focus-visible,textarea:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;float:left;width:100%}
+.qn{margin:0;font-size:1.6rem;line-height:1.2;letter-spacing:-.01em}
+.why{clear:both;margin:6px 0 18px;color:var(--dim);max-width:44em}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}
+.opt{display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--hair);border-radius:12px;background:var(--card);cursor:pointer}
+.opt:hover{border-color:var(--edge)}
+.opt:has(input:checked){border-color:var(--fg);box-shadow:0 0 0 1.5px var(--fg);background:var(--glow)}
+.ol{display:flex;align-items:center;gap:10px;min-height:28px;font-weight:600;font-size:1.05rem}
+.ol input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--key)}
+.tag{margin-left:auto;padding:1px 8px;border:1.5px solid var(--edge);border-radius:6px;color:var(--dim);font-size:.8rem;white-space:nowrap}
+.opt:has(input:checked) .tag{color:var(--fg)}
+.od{color:var(--dim);font-size:.95rem;line-height:1.45}
+.opt:has(input:checked) .od{color:var(--fg)}
+.pv{display:block;height:296px;margin-top:auto;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--hair)}
+.pv>.w{min-height:100%;zoom:.76}
+.note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.note label{color:var(--dim);font-size:1rem}
+.note input{flex:1 1 260px;min-height:44px;padding:8px 12px;font-size:16px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card)}
+.key{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border:1.5px solid var(--key);border-radius:8px;background:var(--key);color:var(--onkey);font-weight:600;text-decoration:none;cursor:pointer}
+.key.plain{background:var(--card);color:var(--fg);border-color:var(--edge)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.tabs .key{padding:6px 14px}
+.phone{width:min(100%,384px);margin:0 auto;padding:10px;border-radius:46px;background:#1d1e1b;box-shadow:0 0 0 1.5px var(--edge)}
+.phone>.w{height:min(700px,calc(100svh - 230px));min-height:520px;overflow:auto;border-radius:36px;scrollbar-width:none}
+.cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;margin-top:16px;color:var(--dim)}
+.out h2{margin:0 0 6px;font-size:1.6rem}
+.out label{display:block;margin-top:16px;color:var(--dim);font-size:1rem}
+textarea{width:100%;min-height:96px;margin-top:8px;padding:14px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:16px}
+#spec{min-height:320px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.msg{min-height:1.6em;color:var(--dim)}
+</style>
+<style id="samples">
+/* What every starting point shares. Colors and control sizes come from the "looks" data, and from nowhere else. */
+.w{--r:12px;--rb:12px;--fh:system-ui,sans-serif;--fb:system-ui,sans-serif;--hw:700;
+position:relative;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--fb);text-align:start;overflow-wrap:break-word}
+.w p,.w ul{margin:0;padding:0;list-style:none}
+.w .bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.w .brand{margin-right:auto;font:var(--hw) 1.15em/1.2 var(--fh)}
+.w .pad{display:grid;gap:14px;padding:6px 16px 22px}
+.w .h{font:var(--hw) 1.7em/1.12 var(--fh);text-wrap:balance}
+.w .h3{font:var(--hw) 1.05em/1.3 var(--fh)}
+.w .quiet{color:var(--muted);font-size:.9em;line-height:1.4}
+.w .num{font-variant-numeric:tabular-nums}
+.w .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--button);padding:8px 20px;border:1.5px solid var(--act);border-radius:var(--rb);background:var(--act);color:var(--on);font:600 1em/1.2 var(--fb);text-align:center}
+.w .btn.second{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.w .btn.wide{width:100%}
+.w .round{display:inline-grid;place-items:center;flex:none;min-width:44px;min-height:var(--tap);border-radius:var(--rb);color:var(--ink)}
+.w .chips{display:flex;flex-wrap:wrap;gap:8px}
+.w .chip{display:inline-flex;align-items:center;min-height:var(--tap);padding:4px 14px;border:1.5px solid var(--line);border-radius:var(--rb);background:var(--surface);color:var(--ink);font-size:.92em}
+.w .chip.on{border-color:var(--act);background:var(--wash);color:var(--ink);font-weight:600}
+.w .link{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--act);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.w .field{display:grid;gap:4px}
+.w .box{display:flex;align-items:center;gap:8px;min-height:var(--button);padding:8px 14px;border:1.5px solid var(--line);border-radius:min(var(--rb),20px);background:var(--surface);color:var(--ink)}
+.w .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+{{styles}}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 9.5h17l-1.8 9.3a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9.5l3-5.5M16 9.5l-3-5.5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></symbol>
+</svg>
+{{screens}}
+<main class="main">
+  <header class="intro">
+    <h1>How should {{app}} look?</h1>
+    <p class="lede" id="lede"></p>
+    <p class="small">The words, prices and pictures in the samples are made up. Every color pair and button size in them was measured, in light and in dark.</p>
+    <ul class="idx" id="idx"></ul>
+  </header>
+  <aside class="aside" aria-label="Preview of your picks">
+    <div class="tabs" id="tabs" role="group" aria-label="Screen to preview"></div>
+    <div class="phone"><div class="w" id="phone" aria-hidden="true"></div></div>
+    <div class="cap"><span id="count" aria-live="polite"></span><a class="key" href="#out">Copy for Claude</a></div>
+  </aside>
+  <div class="qs" id="qs"></div>
+  <section class="out" id="out" aria-labelledby="out-h">
+    <h2 id="out-h">Your picks, ready for Claude</h2>
+    <p class="small">Copy this and paste it to Claude. Where you didn't pick, the suggested look counts.</p>
+    <label for="overall">Anything else Claude should know?</label>
+    <textarea id="overall" placeholder="For example: our customers are often in a hurry"></textarea>
+    <div class="row"><button class="key" id="copy" type="button">Copy for Claude</button><button class="key plain" id="reset" type="button">Start over</button><span class="msg" id="msg" role="status"></span></div>
+    <label for="spec">What will be copied</label>
+    <textarea id="spec" readonly></textarea>
+  </section>
+</main>
+<script type="application/json" id="looks">
+{{looks}}
+</script>
+<script type="application/json" id="questions">
+{{questions}}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DATA=JSON.parse($('looks').textContent),PAGE=JSON.parse($('questions').textContent),Q=PAGE.questions;
+// The first option of each question is the suggested one.
+const START=Object.fromEntries(Q.map(q=>[q.id,q.options[0].id]));
+const KEY='design-'+PAGE.kind+'-'+PAGE.app;
+const EMPTY=()=>({picks:{},notes:{},overall:''});
+let state=EMPTY(),screen=PAGE.screens[0].id;
+try{state=Object.assign(state,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const current=()=>({...START,...state.picks});
+const chosen=(q,picks)=>q.options.find(o=>o.id===picks[q.id])||q.options[0];
+
+// A look holds when every option in its "when" is picked. A later look wins.
+const merged=(picks,part)=>Object.assign({},...DATA.looks.filter(l=>Object.entries(l.when||{}).every(([k,v])=>picks[k]===v)).map(l=>l[part]));
+const dress=(el,picks,shown)=>{
+ Object.entries(picks).forEach(([k,v])=>el.setAttribute('data-'+k,v));
+ Object.entries(merged(picks,'colors')).forEach(([k,v])=>el.style.setProperty('--'+k,v));
+ Object.entries(merged(picks,'sizes')).forEach(([k,v])=>el.style.setProperty('--'+k,v+'px'));
+ el.innerHTML=$('screen-'+shown).innerHTML;
+};
+const make=(tag,values={},...inside)=>{const el=Object.assign(document.createElement(tag),values);el.append(...inside);return el};
+
+const list=(picks,part,unit='')=>Object.entries(merged(picks,part)).map(([k,v])=>`${k} ${v}${unit}`).join(', ');
+// The exact values come from the data that was measured, so nobody types them again.
+const values=(q,picks)=>{
+ if(q.id==='color')return `   Colors in light: ${list({...picks,theme:'light'},'colors')}\n`;
+ if(q.id==='theme'&&picks.theme==='dark')return `   Colors in dark: ${list(picks,'colors')}\n`;
+ return '';
+};
+function spec(){
+ const picks=current(),day=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+ let text=`# ${PAGE.app} design overhaul: my picks\n\nPicked on ${day} in the ${PAGE.app} design choices page. Please write these picks into DESIGN.md and build them.\n\n`;
+ Q.forEach((q,i)=>{
+  const o=chosen(q,picks),note=(state.notes[q.id]||'').trim();
+  text+=`${i+1}. ${q.name}: ${o.name}${q.id in state.picks?'':' (not picked, use the suggested one)'}\n   ${o.spec}\n${values(q,picks)}`;
+  if(note)text+=`   My note: ${note}\n`;
+ });
+ if(state.overall.trim())text+=`\nAlso: ${state.overall.trim()}\n`;
+ return text+`\nKeep while building:\n${[...PAGE.keep,`Smallest height of what people press: ${list(picks,'sizes','px')}.`].map(k=>`- ${k}\n`).join('')}`;
+}
+
+function render(){
+ const picks=current();
+ dress($('phone'),picks,screen);
+ $('tabs').querySelectorAll('button').forEach(b=>{const on=b.value===screen;b.setAttribute('aria-pressed',on);b.classList.toggle('plain',!on)});
+ Q.forEach(q=>{
+  q.options.forEach(o=>{
+   dress($(`sample-${q.id}-${o.id}`),{...picks,[q.id]:o.id},q.sample);
+   $(`${q.id}-${o.id}`).checked=state.picks[q.id]===o.id;
+  });
+  const note=$('note-'+q.id);if(document.activeElement!==note)note.value=state.notes[q.id]||'';
+ });
+ $('count').textContent=`${Object.keys(state.picks).length} of ${Q.length} picked`;
+ $('idx').replaceChildren(...Q.map(q=>{
+  const done=q.id in state.picks;
+  return make('li',{},make('a',{href:'#q-'+q.id,className:done?'done':''},make('b',{textContent:q.name}),make('span',{textContent:done?chosen(q,picks).name:'Not picked'})));
+ }));
+ if(document.activeElement!==$('overall'))$('overall').value=state.overall;
+ $('spec').value=spec();
+}
+
+$('lede').textContent=PAGE.intro;
+$('tabs').append(...PAGE.screens.map(s=>make('button',{type:'button',className:'key',value:s.id,textContent:s.name,onclick(){screen=s.id;render()}})));
+$('qs').append(...Q.map(q=>{
+ const cards=q.options.map((o,i)=>{
+  const radio=make('input',{type:'radio',name:q.id,id:`${q.id}-${o.id}`,value:o.id,onchange(){state.picks[q.id]=o.id;screen=q.screen;save();render()}});
+  const sample=make('span',{className:'w',id:`sample-${q.id}-${o.id}`});sample.setAttribute('aria-hidden','true');
+  const top=make('span',{className:'ol'},radio,o.name);if(!i)top.append(make('span',{className:'tag',textContent:'Suggested'}));
+  return make('label',{className:'opt',htmlFor:radio.id},top,make('span',{className:'od',textContent:o.about}),make('span',{className:'pv'},sample));
+ });
+ const note=make('input',{type:'text',id:'note-'+q.id,autocomplete:'off',oninput(){state.notes[q.id]=note.value;save();$('spec').value=spec()}});
+ return make('section',{id:'q-'+q.id},
+  make('fieldset',{},make('legend',{},make('h2',{className:'qn',textContent:q.ask})),make('p',{className:'why',textContent:q.why}),make('div',{className:'opts'},...cards)),
+  make('div',{className:'note'},make('label',{htmlFor:note.id,textContent:`Note on ${q.name.toLowerCase()} (optional)`}),note));
+}));
+$('overall').oninput=()=>{state.overall=$('overall').value;save();$('spec').value=spec()};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(spec());$('msg').textContent='Copied. Paste it to Claude.'}
+ catch(e){$('spec').focus();$('spec').select();$('msg').textContent='The text below is selected: press Ctrl+C or ⌘C, or hold it and choose Copy.'}
+};
+$('reset').onclick=()=>{state=EMPTY();save();render();$('msg').textContent='Cleared. Every sample is back to the suggested look.'};
+render();
+}
+</script>
+</body>
+</html>

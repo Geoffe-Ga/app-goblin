@@ -116,7 +116,8 @@ def _build(held: dict[str, Any]) -> Spec:
                 name=one_line(each["name"]),
                 origin=each["origin"],
                 quote=one_line(each.get("quote", "")),
-                asks_for=each.get("asks_for", STOPS[0]),
+                # Nobody asked for an added one, so its ask lands at the smallest.
+                asks_for=STOPS[0] if each["origin"] == "added" else each["asks_for"],
                 pick=each["pick"],
                 why=one_line(each["why"]),
                 carries_out=tuple(each.get("carries_out", ())),
@@ -151,10 +152,22 @@ def _check_spec(held: Any) -> Iterator[str]:
         return
     for number, feature in enumerate(features, 1):
         yield from _check_feature(feature, _name_of(feature, number))
-    ids = Counter(filter(has_words, (part_of(each, "id") for each in features)))
     yield from (
-        f"{each} is the ID of {n} features." for each, n in ids.items() if n > 1
+        f"{each} is the ID of {n} features." for each, n in _twice(features, "id")
     )
+    # The choices from the slider come back under the names people see.
+    yield from (
+        f"{n} features are called {each}. Give each its own name."
+        for each, n in _twice(features, "name")
+    )
+
+
+def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:
+    """Yield the words that more than one feature has in a part, and how many do."""
+    held = filter(has_words, (part_of(each, part) for each in features))
+    for words, times in Counter(map(one_line, held)).items():
+        if times > 1:
+            yield words, times
 
 
 def _check_feature(held: Any, where: str) -> Iterator[str]:
