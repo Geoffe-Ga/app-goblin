@@ -4,6 +4,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from goblin.approvals.report_yes import RISK
 from goblin.epic.page import CHECKS, LIMITS
 from goblin.epic.preview import write_risk
 from goblin.epic.ready import FIRST
@@ -27,8 +28,6 @@ FIRST_LOOK = (
     "Check that this is still true before you build it. If the code has changed since, "
     "say so here and close it."
 )
-# What stands in front of a kind of risk, where the plan names an issue.
-RISK = "Risk"
 NOTHING_THERE = "Nothing in the app does this yet."
 
 

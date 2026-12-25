@@ -84,7 +84,8 @@ def test_a_risky_change_comes_before_the_question(run: Ask, repo: PrivateApp) ->
 
     assert asked["say"] == (
         f"Building it changes these things, so read them first:\n\n{SHOWN}\n\n"
-        f'{QUESTION} "Build it now" is your yes to this change too.'
+        f'{QUESTION} "Build it now" is your yes to this change too, and to '
+        "others of the same kind in this work."
     )
     assert f"### What could go wrong\n\n{SHOWN}" in repo.issues[0]["body"]
 
@@ -127,7 +128,7 @@ def test_every_risk_of_a_split_report_is_in_one_question(
 
     assert asked["issues"] == [1, 2]
     assert asked["say"].count(SHOWN) == 2
-    assert asked["say"].endswith("is your yes to these changes too.")
+    assert "is your yes to these changes too, and to others" in asked["say"]
     answer = run("answer", 2, "now", "--version", asked["version"], *IN_CHAT)
     assert (answer["build"], answer["issues"]) == (1, [1, 2])
     assert all("**Their answer:** now" in each["body"] for each in repo.issues)

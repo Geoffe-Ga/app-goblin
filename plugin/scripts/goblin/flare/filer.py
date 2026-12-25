@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from goblin.approvals.report_yes import WAITS, without_answer
 from goblin.epic.filer import LABELS as PLAN_LABELS
 from goblin.epic.filer import READY
 from goblin.epic.ready import BLOCKED
-from goblin.flare.answer import WAITS, Asked, find_asked, without_answer
+from goblin.flare.answer import Asked, find_asked
 from goblin.flare.draft import FlareError, Report
 from goblin.flare.page import Around, write_issue, write_note, write_title
 from goblin.flare.repeats import describe_first, find_same, name_report
