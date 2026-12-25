@@ -54,11 +54,15 @@ def list_issues(client: Client, repo: str) -> list[Any]:
 
     Asking for the open ones alone could lose one: when an issue closes while
     the list is read, the ones after it move up a place.
+
+    Raises:
+        GitHubError: An item in the list has no number.
     """
     path = f"/repos/{repo}/issues"
     found = read_all(client, path, state="all", sort="created", direction="asc")
-    issues = [item for item in found if "pull_request" not in item]
-    return sorted(issues, key=lambda item: int(item["number"]))
+    # Sort first: pick also makes sure that each item can be looked into.
+    in_order = sorted(found, key=lambda item: int(pick(item, "number")["number"]))
+    return [item for item in in_order if "pull_request" not in item]
 
 
 def read_issue(client: Client, repo: str, wanted: int) -> Any:
