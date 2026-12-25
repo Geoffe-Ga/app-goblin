@@ -27,12 +27,13 @@ from goblin.interview.answers import (
     read_answers,
     reopen,
 )
-from goblin.state.look import PLANNING_FOLDER, SENSITIVE, WAITS
+from goblin.state.look import ANSWERS, PLANNING_FOLDER, SENSITIVE, WAITS
 
 TITLE = b"# The idea\n"
 STEP = "interview"
 
 STILL_WAITS = "The answers in IDEA.md wait for a yes. Play them back first."
+NOT_DONE = "The interview isn't done, so nobody knows yet what the app would hold."
 NO_ADVICE = (
     "No real person's data goes in yet. The app would hold sensitive data, and "
     "they haven't had the advice. Made-up people are fine until then."
@@ -240,11 +241,13 @@ def ask_for_advice(options: argparse.Namespace) -> str:
     """Say whether real people's data may go in.
 
     Raises:
-        IdeaError: It has to wait for the advice, or for a yes to the answers.
+        IdeaError: It has to wait for the interview, a yes to it, or the advice.
     """
     idea = read_idea(plan_file(options.folder))
     if WAITS.search(idea):
         raise IdeaError(STILL_WAITS)
+    if not ANSWERS.search(idea):
+        raise IdeaError(NOT_DONE)
     found = SENSITIVE.search(idea)
     if not found:
         return "The interview found no sensitive data."

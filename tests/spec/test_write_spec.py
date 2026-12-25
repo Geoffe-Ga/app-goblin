@@ -48,7 +48,8 @@ def test_the_page_holds_everything_in_the_data(
     assert (
         "\n\n## Booking a visit\n\n"
         "Asked for: “people should be able to book without calling”. "
-        "Lean is enough for that. Its ID is `booking`.\n\n"
+        "Lean is enough for that. Its ID is `booking`. "
+        "It carries out `A1`, `A2`, `A4`, `A6`.\n\n"
         "App Goblin's pick is Solid. Without a way to cancel, people call, and "
         "that's what they want to stop.\n\n"
         "- **Skeletal, 2:** A form that sends the salon a request for a day and a "
@@ -61,7 +62,8 @@ def test_the_page_holds_everything_in_the_data(
     ) in page
     assert (
         "\n\n## Signing in for staff\n\n"
-        "Needed for it to work. Lean is enough for that. Its ID is `staff-sign-in`.\n\n"
+        "Needed for it to work. Lean is enough for that. Its ID is "
+        "`staff-sign-in`. It carries out `A3`, `A5`, `database`.\n\n"
         "App Goblin's pick is Solid. A shared password stays with everyone who ever "
         "worked there.\n\n"
         "- **Skeletal, 0:** Not in the app.\n  - Risk: Anyone "
@@ -192,11 +194,12 @@ LEAN = ("features", 0, "sizes", 1)
         (("features", 0, "why"), "", 'Booking a visit needs words in "why".'),
         (("features", 0, "asks_for"), None, 'needs "asks_for", the size they asked '),
         (("features", 0, "origin"), "added", 'Take out "asks_for".'),
+        (("features", 0, "carries_out"), "A1", 'needs "carries_out" to be a list of '),
         (("features", 0, "sizes"), [{}] * 4, "needs five sizes: Skeletal, Lean, Sol"),
         (LEAN, 4, "Booking a visit, Lean has to be an object with named parts."),
         ((*LEAN, "adds"), [], "Booking a visit, Lean adds nothing. Say what it has "),
-        ((*LEAN, "adds"), "All", 'Lean needs "adds" to be a list of sentences.'),
-        ((*LEAN, "done"), ["", "x"], 'Lean needs "done" to be a list of sentences.'),
+        ((*LEAN, "adds"), "All", 'Lean needs "adds" to be a list of words.'),
+        ((*LEAN, "done"), ["", "x"], 'Lean needs "done" to be a list of words.'),
         ((*LEAN, "risk"), "", 'Booking a visit, Lean needs words in "risk".'),
         ((*LEAN, "dne"), ["x"], 'Lean has a part called "dne", and nothing reads '),
         ((*LEAN, "issues"), 1, 'Lean needs "issues", a whole number of 2 or more.'),
@@ -338,5 +341,20 @@ def test_the_command_in_the_skill_is_one_the_script_takes(skill: str) -> None:
 
     options = [spec.build_parser().parse_args(shlex.split(each)) for each in commands]
 
-    assert [each.run for each in options] == [spec.run_write, spec.run_slider]
+    assert [each.run for each in options] == [
+        spec.run_write,
+        spec.run_trace,
+        spec.run_slider,
+    ]
     assert {each.folder for each in options} == {Path("path/to/the/app")}
+
+
+def test_two_features_cannot_share_a_name(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The slider gives the choices back by name."""
+    for feature in held["features"]:
+        feature["name"] = "Booking  a visit"
+
+    assert write(app, held) == 1
+    assert "- 2 features are called Booking a visit. " in capsys.readouterr().err

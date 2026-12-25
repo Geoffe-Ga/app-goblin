@@ -15,7 +15,7 @@ Not sure which step this is? Use the `start` skill first.
 
 Read `docs/goblin/IDEA.md` with the interview's answers in it, and `docs/goblin/DECISIONS.md`. The spec builds on both, and changes neither. If two of them disagree, ask the person which one holds.
 
-If `docs/goblin/spec.json` is there already, change that one. Never start over.
+If `docs/goblin/spec.json` is there already, change that one. Never start over. One from an older version of this skill can lack parts that the script now asks for: fill in the ones it names, and leave the rest as it is.
 
 ## 2. Look up what you don't know
 
@@ -29,7 +29,7 @@ A feature is something the person could name, and could ask to leave out. List e
 - **Needed:** they didn't say it, and the app isn't safe or usable without it.
 - **Added:** you'd suggest it.
 
-Put the ones that matter most first.
+Put the ones that matter most first, and name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
@@ -61,6 +61,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" write --folder path/to/the/app
 
 It makes `docs/goblin/SPEC.md`. If it exits with anything but 0, nothing was written: fix each line it names in `spec.json`.
 
+Then prove that nothing they settled was left out:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" trace --folder path/to/the/app
+```
+
+It names each answer and decision that no feature carries out. Give it a real place, and never point at a feature that doesn't do it.
+
 **Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
 
 Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
@@ -82,3 +90,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" slider --folder path/to/the/app 
 ```
 
 Put that file outside the app's folder. Then use the `scope-slider` skill from its step 5, with this file as the sheet.
+
+## 8. Save the choices
+
+They paste back a brief that starts with `<!-- scope-slider-choices`. Save it to a file exactly as it came, and run this in place of that skill's step 7:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app --brief brief.md
+```
+
+`SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
+
+Read them everything it prints. A note of theirs can ask for more or less than a size holds, so settle each one before you go on. Then show both pages and ask for the `scope` yes, the way the `start` skill says. Nothing gets built before that.

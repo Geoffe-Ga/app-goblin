@@ -1,21 +1,26 @@
 """Turn an app's spec from data into a page.
 
     write --folder APP               make SPEC.md from spec.json, in docs/goblin
+    trace --folder APP               find answers and decisions with no feature
     slider --folder APP --out FILE   make the scope slider's input from the same data
+    ready --folder APP --message ID  say whether anything may be built from it yet
 
 APP is the app's repo, or the folder where its planning files wait. The page is
 always made from the data. One that someone changed by hand isn't replaced.
 
-Exit codes: 0 written, 1 nothing was written, and why, 2 wrong command.
+Exit codes: 0 done, 1 stopped, and why, 2 wrong command.
 """
 
 import argparse
 import sys
 from pathlib import Path
 
+from goblin.decide.sheet import DecisionsError
 from goblin.spec.data import SpecError, read_spec
 from goblin.spec.page import save_page
 from goblin.spec.slider_export import save_slider_input
+from goblin.spec.status import check_ready
+from goblin.spec.trace import trace
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,12 +31,19 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(required=True)
     writing = commands.add_parser("write", help="make SPEC.md from spec.json")
     writing.set_defaults(run=run_write)
+    tracing = commands.add_parser(
+        "trace", help="list the answers and decisions that no feature carries out"
+    )
+    tracing.set_defaults(run=run_trace)
     sizing = commands.add_parser("slider", help="make the scope slider's input")
     sizing.add_argument(
         "--out", type=Path, required=True, help="a new file outside the app's folder"
     )
     sizing.set_defaults(run=run_slider)
-    for command in (writing, sizing):
+    going = commands.add_parser("ready", help="say whether building may start")
+    going.add_argument("--message", help="their yes to the scope, by its id or time")
+    going.set_defaults(run=run_ready)
+    for command in (writing, tracing, sizing, going):
         command.add_argument(
             "--folder", type=Path, required=True, help="the app's repo or folder"
         )
@@ -42,16 +54,31 @@ def run_write(options: argparse.Namespace) -> str:
     """Make the page, and return what to tell the person."""
     spec = read_spec(options.folder)
     page = save_page(options.folder, spec)
-    return (
+    said = (
         f"Wrote {page}. Features: {len(spec.features)}. "
         f"Issues at the widest: about {spec.widest}."
     )
+    if page.with_name("SCOPE.md").exists():
+        said += " It holds every size again, so make the slider and ask for the scope."
+    return said
+
+
+def run_trace(options: argparse.Namespace) -> str:
+    """Return the proof that nothing they settled was left out."""
+    return trace(options.folder, read_spec(options.folder))
 
 
 def run_slider(options: argparse.Namespace) -> str:
     """Make the scope slider's input, and return what to do with it."""
-    save_slider_input(options.folder, read_spec(options.folder), options.out)
+    spec = read_spec(options.folder)
+    trace(options.folder, spec)
+    save_slider_input(options.folder, spec, options.out)
     return f"Wrote {options.out}. Give it to the scope slider's build.py."
+
+
+def run_ready(options: argparse.Namespace) -> str:
+    """Return the go-ahead for the steps after the scope."""
+    return check_ready(options.folder, options.message)
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -59,7 +86,7 @@ def main(arguments: list[str] | None = None) -> int:
     options = build_parser().parse_args(arguments)
     try:
         print(options.run(options))
-    except (SpecError, OSError, UnicodeError) as error:
+    except (SpecError, DecisionsError, OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

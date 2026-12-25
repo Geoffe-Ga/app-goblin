@@ -41,7 +41,7 @@ class Feature:
     """One thing a person could name, and could ask to leave out.
 
     What was asked for lands at one stop. The pick is the stop the goblin would
-    build, and why.
+    build, and why. It carries out answers and decisions, each named by its ID.
     """
 
     id: str
@@ -51,6 +51,7 @@ class Feature:
     asks_for: str
     pick: str
     why: str
+    carries_out: tuple[str, ...]
     sizes: tuple[Size, ...]
 
 
@@ -115,9 +116,11 @@ def _build(held: dict[str, Any]) -> Spec:
                 name=one_line(each["name"]),
                 origin=each["origin"],
                 quote=one_line(each.get("quote", "")),
-                asks_for=each.get("asks_for", STOPS[0]),
+                # Nobody asked for an added one, so its ask lands at the smallest.
+                asks_for=STOPS[0] if each["origin"] == "added" else each["asks_for"],
                 pick=each["pick"],
                 why=one_line(each["why"]),
+                carries_out=tuple(each.get("carries_out", ())),
                 sizes=tuple(
                     Size(
                         adds=tuple(map(one_line, size["adds"])),
@@ -149,10 +152,22 @@ def _check_spec(held: Any) -> Iterator[str]:
         return
     for number, feature in enumerate(features, 1):
         yield from _check_feature(feature, _name_of(feature, number))
-    ids = Counter(filter(has_words, (part_of(each, "id") for each in features)))
     yield from (
-        f"{each} is the ID of {n} features." for each, n in ids.items() if n > 1
+        f"{each} is the ID of {n} features." for each, n in _twice(features, "id")
     )
+    # The choices from the slider come back under the names people see.
+    yield from (
+        f"{n} features are called {each}. Give each its own name."
+        for each, n in _twice(features, "name")
+    )
+
+
+def _twice(features: list[Any], part: str) -> Iterator[tuple[str, int]]:
+    """Yield the words that more than one feature has in a part, and how many do."""
+    held = filter(has_words, (part_of(each, part) for each in features))
+    for words, times in Counter(map(one_line, held)).items():
+        if times > 1:
+            yield words, times
 
 
 def _check_feature(held: Any, where: str) -> Iterator[str]:
@@ -162,7 +177,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
         where,
         words=("name", "why"),
         may=("quote",),
-        others=("id", "origin", "asks_for", "pick", "sizes"),
+        others=("id", "origin", "asks_for", "pick", "carries_out", "sizes"),
     )
     if not re.fullmatch(ID, str(part_of(held, "id"))):
         yield f"{where} needs an ID of small letters, digits and hyphens."
@@ -172,6 +187,7 @@ def _check_feature(held: Any, where: str) -> Iterator[str]:
     if origin == "asked" and not part_of(held, "quote"):
         yield f'{where} was asked for, so it needs the "quote" that asks for it.'
     yield from _check_stops(held, where)
+    yield from check_lines(part_of(held, "carries_out", []), "carries_out", where)
     sizes = part_of(held, "sizes")
     if not isinstance(sizes, list) or len(sizes) != len(STOPS):
         yield f"{where} needs five sizes: {', '.join(STOPS)}."

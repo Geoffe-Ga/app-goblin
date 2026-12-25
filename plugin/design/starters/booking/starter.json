@@ -1,0 +1,297 @@
+{
+  "name": "Booking",
+  "covers": "A time that people reserve: a visit, a lesson, a table or a room.",
+  "intro": "A starting point for an app that takes bookings: what's on offer, the free times, a last check, and what's booked. Pick one sample for each question. The phone puts your picks together as you go.",
+  "fonts": "https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Fraunces:opsz,wght@9..144,500&family=Nunito:wght@400;600;800&family=Outfit:wght@400;500;600&display=swap",
+  "screens": [
+    {
+      "id": "services",
+      "name": "Offers"
+    },
+    {
+      "id": "time",
+      "name": "Times"
+    },
+    {
+      "id": "check",
+      "name": "Check"
+    },
+    {
+      "id": "booked",
+      "name": "Booked"
+    }
+  ],
+  "questions": [
+    {
+      "id": "font",
+      "name": "Letters",
+      "ask": "What should its voice look like?",
+      "why": "People book when they trust you. Letters that are easy to read help with that. All of these are free to use.",
+      "sample": "words",
+      "screen": "time",
+      "options": [
+        {
+          "id": "airy",
+          "name": "Light and airy",
+          "about": "Round, open letters with plenty of room.",
+          "spec": "Outfit for everything: headings 500, words 400, buttons 600."
+        },
+        {
+          "id": "letter",
+          "name": "A kind letter",
+          "about": "A soft serif for headings, like good stationery.",
+          "spec": "Headings in Fraunces 500, the rest in Figtree 400 and 600."
+        },
+        {
+          "id": "friendly",
+          "name": "Friendly",
+          "about": "Rounded ends on every letter. Good with children and pets.",
+          "spec": "Nunito for everything: headings 800, words 400, buttons 600."
+        },
+        {
+          "id": "device",
+          "name": "The device's own",
+          "about": "No fonts to load. It looks at home on every phone.",
+          "spec": "The system-ui font stack for everything, headings at 700. No font files."
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "name": "Colors",
+      "ask": "Which colors should it wear?",
+      "why": "Calm ones suit an app where people plan their day. One color marks the time they picked.",
+      "sample": "piece",
+      "screen": "time",
+      "options": [
+        {
+          "id": "lagoon",
+          "name": "Lagoon",
+          "about": "Deep teal on morning mist, with a peach sun.",
+          "spec": "A misty page, with deep teal only for what people press or picked."
+        },
+        {
+          "id": "plum",
+          "name": "Plum",
+          "about": "Soft violet and plum, with a gold sun.",
+          "spec": "A pale violet page, with plum only for what people press or picked."
+        },
+        {
+          "id": "clay",
+          "name": "Clay",
+          "about": "Warm sand and burnt clay, with a yellow sun.",
+          "spec": "A sand page, with burnt clay only for what people press or picked."
+        }
+      ]
+    },
+    {
+      "id": "days",
+      "name": "Choosing a day",
+      "ask": "How should people find a day?",
+      "why": "A strip of days suits bookings a few days ahead. A month suits plans made further out.",
+      "sample": "days",
+      "screen": "time",
+      "options": [
+        {
+          "id": "strip",
+          "name": "This week",
+          "about": "Five days in a row. A swipe shows the next ones.",
+          "spec": "A row of five days, with the weekday over the date. It swipes to the next days."
+        },
+        {
+          "id": "month",
+          "name": "The whole month",
+          "about": "A calendar, with the full days crossed out.",
+          "spec": "A month in seven columns. Days without a free time are crossed out and can't be pressed."
+        }
+      ]
+    },
+    {
+      "id": "times",
+      "name": "Choosing a time",
+      "ask": "How should free times be shown?",
+      "why": "Only free times show, so nobody presses one that's gone.",
+      "sample": "times",
+      "screen": "time",
+      "options": [
+        {
+          "id": "grid",
+          "name": "A simple grid",
+          "about": "All the times together, three in a row.",
+          "spec": "A grid of three columns with only the free times."
+        },
+        {
+          "id": "parts",
+          "name": "Morning and afternoon",
+          "about": "The same grid, with a heading for each part of the day.",
+          "spec": "A grid of three columns under a heading for each part of the day that has free times."
+        },
+        {
+          "id": "list",
+          "name": "A list with details",
+          "about": "One in a row, with when they'll be done.",
+          "spec": "One column of rows: the time on the left, and when it will be done on the right."
+        }
+      ]
+    },
+    {
+      "id": "sky",
+      "name": "The day at a glance",
+      "ask": "Should the day have a picture?",
+      "why": "It shows how early or late the picked time is, before anyone reads the numbers.",
+      "sample": "days",
+      "screen": "time",
+      "options": [
+        {
+          "id": "arc",
+          "name": "A sun over hills",
+          "about": "The sun moves along its path to the time they pick.",
+          "spec": "A 300 by 96 drawing above the times: two hills, a dotted path for the sun, and the sun where the picked time falls between opening and closing."
+        },
+        {
+          "id": "bar",
+          "name": "A row of hours",
+          "about": "One small bar for each open hour, with theirs filled in.",
+          "spec": "A row of bars above the times, one for each open hour, with the picked hour filled with act."
+        },
+        {
+          "id": "none",
+          "name": "No picture",
+          "about": "Just the times.",
+          "spec": "Nothing above the times."
+        }
+      ]
+    },
+    {
+      "id": "cards",
+      "name": "Cards",
+      "ask": "What should hold each thing together?",
+      "why": "Cards hold the offers, the last check and each booking.",
+      "sample": "piece",
+      "screen": "booked",
+      "options": [
+        {
+          "id": "lifted",
+          "name": "A soft shadow",
+          "about": "Each card floats a little above the page.",
+          "spec": "Cards in the surface color with a soft shadow and no edge."
+        },
+        {
+          "id": "lined",
+          "name": "A thin line",
+          "about": "Flat, with a clear edge.",
+          "spec": "Cards in the surface color with a 1.5px edge in line, and no shadow."
+        },
+        {
+          "id": "tinted",
+          "name": "A pale color",
+          "about": "Flat, filled with a pale version of the main color.",
+          "spec": "Cards filled with wash, with no edge and no shadow. All their words are in ink."
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "name": "Buttons and corners",
+      "ask": "How should the things people press look?",
+      "why": "This goes for every button, chip and picture. They all stay big enough for a thumb.",
+      "sample": "piece",
+      "screen": "check",
+      "options": [
+        {
+          "id": "pill",
+          "name": "Round ends",
+          "about": "Buttons and chips like pebbles.",
+          "spec": "Radius 99px on buttons and chips, 24px on cards and pictures."
+        },
+        {
+          "id": "corner",
+          "name": "Square corners",
+          "about": "Barely rounded. Plain and sure of itself.",
+          "spec": "Radius 4px on buttons, chips and pictures."
+        },
+        {
+          "id": "soft",
+          "name": "Soft corners",
+          "about": "Rounded a little, like most apps people know.",
+          "spec": "Radius 12px on buttons and chips, 14px on cards and pictures."
+        }
+      ]
+    },
+    {
+      "id": "theme",
+      "name": "Light and dark",
+      "ask": "Should it have a dark look too?",
+      "why": "People who use a phone at night often set it to dark. Every color here has a partner for both.",
+      "sample": "piece",
+      "screen": "time",
+      "options": [
+        {
+          "id": "light",
+          "name": "Light only",
+          "about": "One look, day and night.",
+          "spec": "One light theme, whatever the device is set to."
+        },
+        {
+          "id": "dark",
+          "name": "Follow the device",
+          "about": "Light by day, and this one when the device is set to dark.",
+          "spec": "Two themes that follow prefers-color-scheme, with the colors below for dark."
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "when": {},
+      "colors": {"paper": "#eff6f6", "surface": "#ffffff", "wash": "#cfe8e7", "panel": "#dcefee", "ink": "#12292b", "muted": "#48605f", "line": "#6b8688", "act": "#0f6a70", "on": "#ffffff", "pic1": "#a5d4d0", "pic2": "#5fa9aa", "pic3": "#f5b98a"},
+      "sizes": {"button": 50, "tap": 44, "row": 72}
+    },
+    {
+      "when": {"color": "plum"},
+      "colors": {"paper": "#f8f4fa", "surface": "#ffffff", "wash": "#eadcf1", "panel": "#f0e5f5", "ink": "#291a30", "muted": "#635370", "line": "#8a7695", "act": "#74398f", "on": "#ffffff", "pic1": "#d6bbe2", "pic2": "#a678bb", "pic3": "#eab54a"}
+    },
+    {
+      "when": {"color": "clay"},
+      "colors": {"paper": "#faf4ec", "surface": "#ffffff", "wash": "#f3dcc7", "panel": "#f6e8da", "ink": "#2c1f16", "muted": "#695545", "line": "#8f765d", "act": "#9a4a1c", "on": "#ffffff", "pic1": "#e9bf9d", "pic2": "#cf8a5c", "pic3": "#f0bd3f"}
+    },
+    {
+      "when": {"theme": "dark"},
+      "colors": {"paper": "#0d1b1d", "surface": "#16292c", "wash": "#1d4548", "panel": "#183437", "ink": "#e3f2f1", "muted": "#a6c1c1", "line": "#688c8f", "act": "#7fd3d2", "on": "#042d30", "pic1": "#28585b", "pic2": "#3d8284", "pic3": "#f2b186"}
+    },
+    {
+      "when": {"theme": "dark", "color": "plum"},
+      "colors": {"paper": "#1b1220", "surface": "#2a1d31", "wash": "#463053", "panel": "#372640", "ink": "#f4eaf8", "muted": "#c5b2cf", "line": "#8d7599", "act": "#dba9f0", "on": "#331043", "pic1": "#5a3d69", "pic2": "#8d62a3", "pic3": "#ecbf62"}
+    },
+    {
+      "when": {"theme": "dark", "color": "clay"},
+      "colors": {"paper": "#1d1510", "surface": "#2c2019", "wash": "#4c3222", "panel": "#3b291e", "ink": "#f8ece2", "muted": "#ccb5a3", "line": "#937965", "act": "#f5aa7c", "on": "#361504", "pic1": "#6b4530", "pic2": "#b06f47", "pic3": "#efc25a"}
+    }
+  ],
+  "text": [
+    ["ink", "paper"],
+    ["ink", "surface"],
+    ["ink", "wash"],
+    ["muted", "paper"],
+    ["muted", "surface"],
+    ["act", "surface"],
+    ["act", "wash"],
+    ["on", "act"]
+  ],
+  "shapes": [
+    ["line", "paper"],
+    ["line", "surface"],
+    ["act", "paper"],
+    ["act", "surface"],
+    ["ink", "wash"]
+  ],
+  "controls": {"btn": "button", "box": "button", "slot": "button", "round": "tap", "day": "tap", "offer": "row"},
+  "keep": [
+    "Every pair of words and background keeps a contrast of 4.5 to 1, and every edge or icon that means something 3 to 1, in each theme.",
+    "Colors and sizes live in one file of tokens. Nothing else names a raw color.",
+    "Icons and pictures sit beside words and never replace them, unless the button has a label for screen readers.",
+    "The app serves its own font files, and works without them.",
+    "Before the last button, people see the day, the time, how long it takes, the price and until when they can change it.",
+    "Times show in the place's own time zone, and say so when the person's device is in another one."
+  ]
+}

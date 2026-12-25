@@ -1,27 +1,30 @@
 """The scope slider sizes exactly what the spec says."""
 
+import errno
 import importlib.util
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
 import spec
 
+from tests.spec.conftest import ANSWERS
+
 BUILDER = Path(__file__).parents[2] / "plugin/skills/scope-slider/scripts/build.py"
 STOPS = ("Skeletal", "Lean", "Solid", "Thorough", "Bloated")
-IDEA = "# The idea\n\n> no more phone calls, pls \U0001f4de\n"
 
 
 @pytest.fixture(name="planned")
-def make_planned_app(app: Path, held: dict[str, Any]) -> Path:
+def make_planned_app(settled: Path, held: dict[str, Any]) -> Path:
     """Make an app whose spec was written."""
-    added = json.loads(json.dumps(held["features"][0])) | {"id": "x", "origin": "added"}
-    del added["quote"], added["asks_for"]
+    added = json.loads(json.dumps(held["features"][0]))
+    added |= {"id": "x", "name": "Extra", "origin": "added"}
+    del added["quote"], added["asks_for"], added["carries_out"]
     held["features"].append(added | {"pick": "Skeletal"})
-    (app / "docs/goblin/IDEA.md").write_text(IDEA, encoding="utf-8")
-    save(app, held)
-    return app
+    save(settled, held)
+    return settled
 
 
 def save(app: Path, held: dict[str, Any]) -> None:
@@ -31,9 +34,9 @@ def save(app: Path, held: dict[str, Any]) -> None:
     assert spec.main(["write", "--folder", str(app)]) == 0
 
 
-def make_sheet(app: Path) -> int:
-    """Make the slider's input beside the app."""
-    out = str(app.parent / "sheet.json")
+def make_sheet(app: Path, name: str = "sheet.json") -> int:
+    """Make the slider's input beside the app, or where the name leads."""
+    out = str(app.parent / name)
     return spec.main(["slider", "--folder", str(app), "--out", out])
 
 
@@ -69,7 +72,7 @@ def test_the_sheet_says_what_was_asked_and_how_big_it_is(planned: Path) -> None:
     make_sheet(planned)
 
     sheet = read_sheet(planned)
-    assert sheet["ask"] == IDEA
+    assert sheet["ask"] == ANSWERS
     assert (sheet["id"], sheet["stage"]) == ("salon-calls-scope", "planned")
     assert "starts at Bloated: about 39 issues." in sheet["summary"]
     assert sheet["summary"].endswith("App Goblin's picks come to about 13.")
@@ -149,11 +152,48 @@ def test_a_page_that_is_behind_stops_it(
     assert not (planned.parent / "sheet.json").exists()
 
 
-def test_a_missing_idea_stops_it(
-    planned: Path, capsys: pytest.CaptureFixture[str]
+def test_an_answer_without_a_feature_stops_it(
+    planned: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The slider sets each size beside what was asked."""
-    (planned / "docs/goblin/IDEA.md").unlink()
+    """The person can only size what's in the spec."""
+    held["features"][0]["carries_out"].remove("A2")
+    save(planned, held)
 
     assert make_sheet(planned) == 1
-    assert "IDEA.md, and the slider shows what was asked." in capsys.readouterr().err
+    assert "No feature carries out A2. " in capsys.readouterr().err
+    assert not (planned.parent / "sheet.json").exists()
+
+
+@pytest.mark.parametrize(
+    "name", ["salon/docs/goblin/spec.json", "salon/sheet.json", "other/../salon/x"]
+)
+def test_the_sheet_never_lands_in_the_apps_folder(
+    planned: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    """It could replace the spec's own data."""
+    kept = {path: path.read_bytes() for path in planned.rglob("*") if path.is_file()}
+
+    assert make_sheet(planned, name) == 1
+
+    assert "is in the app's folder" in capsys.readouterr().err
+    assert kept == {
+        path: path.read_bytes() for path in planned.rglob("*") if path.is_file()
+    }
+
+
+def test_a_failed_write_keeps_the_last_sheet(
+    planned: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A full disk leaves nothing half-written."""
+    make_sheet(planned)
+    first = read_sheet(planned)
+
+    def fill_the_disk(path: Path, content: bytes) -> int:
+        path.touch()
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), len(content))
+
+    monkeypatch.setattr(Path, "write_bytes", fill_the_disk)
+
+    assert make_sheet(planned) == 1
+    assert read_sheet(planned) == first
+    assert {path.name for path in planned.parent.iterdir()} == {"salon", "sheet.json"}
