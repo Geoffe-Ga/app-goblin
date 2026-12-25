@@ -258,6 +258,23 @@ def test_a_working_reviewer_is_not_run_again(
     assert [r for r in fake.received if r.method == "POST"] == []
 
 
+def test_a_rate_limit_is_neither_lack_of_access_nor_a_step(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Waiting helps, so the person isn't sent to do something."""
+    limit = Answer(403, {"message": "API rate limit exceeded"})
+    reviewed(fake, "Waiting for the reviewer to be connected")
+    fake.on("POST", "/repos/o/r/actions/runs/12/rerun", limit)
+
+    assert reviewer_status.main(["o/r", "--try-again"], api=fake.url) == 1
+
+    fake.on("GET", "/repos/o/r", limit)
+
+    assert reviewer_status.main(["o/r"], api=fake.url) == 1
+    said = "GitHub answered 403: API rate limit exceeded\n"
+    assert capsys.readouterr().err == said * 2
+
+
 def test_a_repo_out_of_reach_is_not_a_missing_step(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:

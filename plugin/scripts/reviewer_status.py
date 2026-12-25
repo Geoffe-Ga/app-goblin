@@ -12,7 +12,7 @@ from http import HTTPStatus
 from typing import Any, NamedTuple
 
 from goblin.github.client import API, Client, GitHubError
-from goblin.github.repo import NO_ACCESS, OutOfReachError, repo_name
+from goblin.github.repo import OutOfReachError, is_no_access, repo_name
 
 WORKFLOW = "claude-review.yml"
 REVIEW_TITLE = re.compile(r"Review of ([0-9a-f]{40})")
@@ -132,7 +132,7 @@ def look(client: Client, repo: str) -> State:
     try:
         client.request("GET", f"/repos/{repo}")
     except GitHubError as error:
-        if error.status in NO_ACCESS:
+        if is_no_access(error):
             raise OutOfReachError(repo, error) from error
         raise
     state = workflow_state(client, repo)
@@ -150,7 +150,7 @@ def try_again(client: Client, repo: str, state: State) -> State:
     try:
         client.request("POST", f"/repos/{repo}/actions/runs/{state.run_id}/rerun")
     except GitHubError as error:
-        if error.status == HTTPStatus.FORBIDDEN:
+        if error.status == HTTPStatus.FORBIDDEN and not error.rate_limited:
             return State(False, "repeat by hand", REPEAT_BY_HAND, state.run)
         raise
     return State(False, "wait", WAIT, state.run)
