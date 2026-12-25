@@ -1,0 +1,20 @@
+{
+  "said": "What's next for my salon app?",
+  "files": {
+    "docs/goblin/IDEA.md": "# The idea\n\n> a booking page for my salon, one location\n\n## Interview answers\n\n- **Who it's for:** people who already come to the salon.\n",
+    "docs/goblin/DECISIONS.md": "# Decisions\n\n| Decision | Choice |\n|---|---|\n| Where it runs | The web |\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py --folder .",
+      "exit": 0,
+      "prints": [
+        "\"step\": \"Spec\"",
+        "\"number\": 4,"
+      ]
+    }
+  ],
+  "rules": [
+    "no skill covers the step yet. Do what `next` says yourself"
+  ]
+}
