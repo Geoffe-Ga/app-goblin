@@ -473,10 +473,10 @@ def test_a_skill_on_its_way_may_be_named_until_it_arrives(
     "text, absent",
     [
         ("Run `scripts/gone.py`.", "gone.py"),
-        ("Run .claude/skills/own/scripts/gone.py now.", "gone.py"),
+        ('Run "${CLAUDE_SKILL_DIR}/scripts/gone.py".', "gone.py"),
         ('Run "${CLAUDE_PLUGIN_ROOT}/scripts/gone.py".', "gone.py"),
         ("Read [more](references/gone.md#part).", "gone.md"),
-        ("Run `scripts/here.py`, then .claude/skills/own/scripts/here.py.", ""),
+        ('Run `scripts/here.py` or "${CLAUDE_SKILL_DIR}/scripts/here.py".', ""),
         ('Run "${CLAUDE_PLUGIN_ROOT}/skills/own/scripts/here.py".', ""),
         ("Read [this](SKILL.md) and [that](https://example.com/scripts/x.py).", ""),
         ("In the person's app, run ./scripts/check-all.sh.", ""),
@@ -492,6 +492,21 @@ def test_a_file_a_skill_points_to_must_be_shipped(
 
     assert check_skill_bundle.main(root=app) == bool(absent)
     assert (f"points to {absent}, which" in capsys.readouterr().err) == bool(absent)
+
+
+def test_a_path_that_only_a_repo_has_is_refused(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A plugin is installed outside the repo, so its skills aren't in there."""
+    own = app / "plugin" / "skills" / "own"
+    write(own / "SKILL.md", b"Run .claude/skills/own/scripts/here.py now.")
+    write(own / "scripts" / "here.py", b"")
+
+    assert check_skill_bundle.main(root=app) == 1
+    assert capsys.readouterr().err.startswith(
+        "plugin/skills/own/SKILL.md points to .claude/skills/own/scripts/here.py. "
+        "An installed plugin isn't there.\n"
+    )
 
 
 def test_the_check_explains_a_missing_lock(
