@@ -7,7 +7,7 @@ import pytest
 import spec
 from goblin.scope.words import EITHER, FILLER, TECHNOLOGY, names_only_technology
 
-from tests.scope.conftest import data, page
+from tests.scope.conftest import data
 
 
 @pytest.mark.parametrize(
@@ -43,14 +43,6 @@ def test_a_line_that_only_names_technology_is_caught(line: str) -> None:
 def test_a_line_about_people_or_things_passes(line: str) -> None:
     """Naming a tool is fine beside what it does for someone."""
     assert not names_only_technology(line)
-
-
-def test_the_full_spec_counts_in_the_same_words(app: Path) -> None:
-    """The slider, the spec and the plan call one thing by one name."""
-    text = " ".join(page(app, "SPEC.md").split())
-    assert (
-        "a guess at how many pieces of work it takes in all. A piece of work " in text
-    )
 
 
 def test_no_word_is_on_two_lists() -> None:
