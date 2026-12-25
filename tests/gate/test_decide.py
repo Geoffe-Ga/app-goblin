@@ -9,18 +9,15 @@ from goblin.gate import decide as gate
 from goblin.gate.parts import NO, NOT_CHECKED, YES, Answer, PullRequest, Rule
 from goblin.github.client import Client, GitHubError
 
+from tests.gate.pull import COMMIT, PATH, PULL, set_pull
 from tests.github.fake import Answer as Reply
 from tests.github.fake import FakeGitHub
-
-COMMIT = "ab" * 20
-PULL = "/repos/o/r/pulls/12"
 
 
 @pytest.fixture(name="client")
 def client_for(fake: FakeGitHub) -> Client:
     """Reach a pretend GitHub that has pull request 12."""
-    fake.on("GET", PULL, Reply(body={"head": {"sha": COMMIT}}))
-    return Client("not-a-real-key", fake.url)
+    return set_pull(fake)
 
 
 def saying(word: str) -> Rule:
@@ -51,9 +48,7 @@ def test_the_script_names_all_six_rules_and_the_commit(
 
 def test_a_rule_that_is_not_built_is_not_checked(client: Client) -> None:
     """A gap in the gate stops a merge, and says that it's a gap."""
-    pull = PullRequest("o/r", 12, COMMIT)
-
-    assert gate.not_built(client, pull) == Answer(NOT_CHECKED, gate.NOT_BUILT)
+    assert gate.not_built(client, PULL) == Answer(NOT_CHECKED, gate.NOT_BUILT)
 
 
 def test_six_times_yes_is_safe(client: Client) -> None:
@@ -106,7 +101,7 @@ def test_each_rule_is_asked_about_the_same_commit(client: Client) -> None:
 
     gate.decide(client, "o/r", 12, [("A rule.", remembers)] * 6)
 
-    assert asked == [PullRequest("o/r", 12, COMMIT)] * 6
+    assert asked == [PULL] * 6
 
 
 def test_the_script_succeeds_only_when_it_is_safe(
@@ -148,7 +143,7 @@ def test_an_answer_without_a_commit_is_refused(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str], found: Any
 ) -> None:
     """There's nothing to judge without one exact commit."""
-    fake.on("GET", PULL, Reply(body=found))
+    fake.on("GET", PATH, Reply(body=found))
 
     assert merge_gate.main(["o/r", "12"], api=fake.url) == 1
     assert capsys.readouterr().out == ""
