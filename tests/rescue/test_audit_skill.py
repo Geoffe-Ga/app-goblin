@@ -61,7 +61,7 @@ def test_an_account_that_only_a_former_helper_holds_comes_first(text: str) -> No
 
     assert order == [
         "Only someone who has left.",
-        "Not known.",
+        "Not known,",
         "Someone who has left, and the person too.",
         "Only people who should.",
     ]
