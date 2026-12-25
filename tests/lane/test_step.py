@@ -172,16 +172,16 @@ def test_github_still_looking_for_conflicts_is_a_reason_to_wait(
     assert (answer["step"], "still looking" in answer["why"]) == ("wait", True)
 
 
-@pytest.mark.parametrize(
-    "changes",
-    [
-        {"draft": True},
-        {"author_association": "NONE"},
-        {"head": {"ref": "blue", "sha": "ab" * 20, "repo": {"full_name": "x/r"}}},
-        {"head": {"ref": "blue", "sha": "ab" * 20, "repo": None}},
-        {"body": "Mentions `Closes #2`"},
-    ],
-)
+NOT_THE_LANES: list[dict[str, Any]] = [
+    {"draft": True},
+    {"author_association": "NONE"},
+    {"head": {"ref": "blue", "sha": "ab" * 20, "repo": {"full_name": "x/r"}}},
+    {"head": {"ref": "blue", "sha": "ab" * 20, "repo": None}},
+    {"body": "Mentions `Closes #2`"},
+]
+
+
+@pytest.mark.parametrize("changes", NOT_THE_LANES)
 def test_a_pull_request_that_isnt_the_lanes_is_left_alone(
     filed: FakeApp, run: Ask, changes: dict[str, Any]
 ) -> None:

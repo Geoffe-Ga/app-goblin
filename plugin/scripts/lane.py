@@ -22,7 +22,8 @@ from check_pr_text import find_problems
 from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_body, add_command, number
 from goblin.github.repo import find_cause
-from goblin.lane.pulls import RefusedError, merge_through_gate, open_for
+from goblin.lane.pulls import merge_through_gate, open_for
+from goblin.lane.rules import RefusedError
 from goblin.lane.where import look
 
 

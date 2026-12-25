@@ -14,7 +14,7 @@ from goblin.gate.verdict_rule import ASKS_FOR_CHANGES, NOT_FILED, NOT_INSTALLED
 from goblin.github.checks import FAILED, PENDING, SKIPPED, read_checks
 from goblin.github.client import Client
 from goblin.github.pulls import list_threads, read_pull
-from goblin.lane.pulls import find_builds
+from goblin.lane.rules import find_builds
 from goblin.state.resume import red_main
 
 # The review shows its verdict as a check too, and rule 3 reads the verdict itself.
