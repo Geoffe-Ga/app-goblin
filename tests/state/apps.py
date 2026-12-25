@@ -1,0 +1,81 @@
+"""Made-up apps, in a folder or on the pretend GitHub, and a way to ask about them."""
+
+import base64
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+import where_was_i
+
+from tests.github.fake import Answer, FakeGitHub, set_pages
+
+FOLDER = "/repos/o/r/contents/docs/goblin"
+TOP = "/repos/o/r/git/trees/HEAD"
+TREE = f"{TOP}?recursive=1"
+ISSUES = "/repos/o/r/issues"
+OLDEST_FIRST = "state=all&sort=created&direction=asc&"
+
+IDEA = "# The idea\n\nA booking page for my salon.\n"
+INTERVIEWED = IDEA + "\n## Interview answers\n\n- One location.\n"
+DECIDED = {"IDEA.md": INTERVIEWED, "DECISIONS.md": "x"}
+SCOPED = DECIDED | {"SPEC.md": "x", "SCOPE.md": "x"}
+
+
+def fill(folder: Path, files: dict[str, str]) -> Path:
+    """Write planning files into a folder."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8")
+    return folder
+
+
+def put_on_github(fake: FakeGitHub, files: dict[str, str]) -> None:
+    """Pretend that a repo holds these planning files."""
+    repo = {"full_name": "o/r", "default_branch": "main", "private": True}
+    fake.on("GET", "/repos/o/r", Answer(body=repo))
+    fake.on("GET", "/repos/o/r/commits?per_page=1", Answer(body=[{"sha": "ab"}]))
+    listed = [
+        {"name": name, "type": "file", "size": len(text)}
+        for name, text in files.items()
+    ]
+    fake.on("GET", FOLDER, Answer(body=listed))
+    tree = [
+        {"path": f"docs/goblin/{name}", "type": "blob", "sha": "ab"} for name in files
+    ]
+    fake.on("GET", TREE, Answer(body={"tree": tree}))
+    fake.on("GET", TOP, Answer(body={"tree": []}))
+    put_file_on_github(fake, "IDEA.md", files.get("IDEA.md", ""))
+
+
+def put_file_on_github(fake: FakeGitHub, name: str, text: str) -> None:
+    """Pretend that docs/goblin holds a file with this text."""
+    # GitHub breaks long text into lines, as this does.
+    content = base64.encodebytes(text.encode()).decode()
+    fake.on("GET", f"{FOLDER}/{name}", Answer(body={"content": content}))
+
+
+def ask(
+    capsys: pytest.CaptureFixture[str], *arguments: str, api: str = ""
+) -> dict[str, Any]:
+    """Run the script and return its answer."""
+    assert where_was_i.main(list(arguments), api=api) == 0
+    answer: dict[str, Any] = json.loads(capsys.readouterr().out)
+    return answer
+
+
+def refuse(capsys: pytest.CaptureFixture[str], fake: FakeGitHub) -> str:
+    """Ask about a repo that can't be read, and return what the script says."""
+    assert where_was_i.main(["--repo", "o/r"], api=fake.url) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    return captured.err
+
+
+def put_issues_on_github(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None:
+    """Pretend that a repo has these issues, written by its owner."""
+    listed = [
+        {"id": number, "number": number, "author_association": "OWNER"} | issue
+        for number, issue in enumerate(issues, start=1)
+    ]
+    set_pages(fake, ISSUES, listed, query=OLDEST_FIRST)

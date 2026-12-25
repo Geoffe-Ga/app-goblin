@@ -1,0 +1,69 @@
+"""Read what GitHub knows about the work, and what the goblin wrote down.
+
+GitHub outranks the goblin's own state file. That file holds only pointers and
+approvals, so it can be out of date and never decides the step.
+"""
+
+import json
+from http import HTTPStatus
+from typing import Any
+
+from goblin.github.client import Client, GitHubError
+from goblin.github.issues import TRUSTED, list_issues
+from goblin.state.look import PLANNING_FOLDER, bytes_on_github
+from goblin.state.steps import STEP_NAMES, Issues, Step
+
+STATE_FILE = "state.json"
+DROPPED = frozenset({"not_planned", "duplicate"})
+UNREADABLE = (
+    f"{STATE_FILE} can't be read, so no approval in it counts. The step comes from "
+    "GitHub."
+)
+
+
+def read_issues(client: Client, repo: str) -> Issues:
+    """Say whether the repo's own issues are missing, open or all closed.
+
+    Raises:
+        GitHubError: GitHub failed.
+        IncompleteListError: Part of the list is missing.
+    """
+    states = {issue["state"] for issue in list_issues(client, repo) if _is_work(issue)}
+    if "open" in states:
+        return "open"
+    return "closed" if states else "none"
+
+
+def check_state_file(client: Client, repo: str, step: Step) -> str | None:
+    """Return what to tell the person when the state file is damaged or behind.
+
+    Raises:
+        GitHubError: GitHub failed.
+    """
+    address = f"/repos/{repo}/contents/{PLANNING_FOLDER}/{STATE_FILE}"
+    try:
+        written = json.loads(bytes_on_github(client, address)).get("step", step.step)
+    except GitHubError as error:
+        if error.status == HTTPStatus.NOT_FOUND:
+            return None
+        if error.status == HTTPStatus.OK:
+            return UNREADABLE
+        raise
+    except (ValueError, AttributeError, RecursionError):
+        return UNREADABLE
+    return None if written == step.step else _explain(written, step)
+
+
+def _explain(written: Any, step: Step) -> str:
+    """Say what the file claims. It can hold anybody's words, so only names pass."""
+    if not any(written == name for name in STEP_NAMES):
+        return UNREADABLE
+    return f"{STATE_FILE} says {written}. GitHub shows {step.step}, and GitHub counts."
+
+
+def _is_work(issue: dict[str, Any]) -> bool:
+    """Leave out dropped issues, and a stranger's, which nobody here agreed to."""
+    return (
+        issue["author_association"] in TRUSTED
+        and issue.get("state_reason") not in DROPPED
+    )

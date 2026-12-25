@@ -1,12 +1,15 @@
 """Name the step an app is on, from its planning files.
 
 The path is the table in docs/goblin/SPEC.md. Files alone can tell the first
-seven steps apart. Later ones depend on issues and pull requests. A half-built
+seven steps apart. The later ones depend on the issues on GitHub. A half-built
 app has a start of its own.
 """
 
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
+from typing import Literal
+
+Issues = Literal["unread", "none", "open", "closed"]
 
 
 @dataclass(frozen=True)
@@ -17,14 +20,15 @@ class Found:
     interview_done: bool = False
     has_repo: bool = False
     half_built: bool = False
+    issues: Issues = "unread"
 
 
 @dataclass(frozen=True)
 class Step:
     """One step of the path, the fact that puts an app there, and what to do.
 
-    The skill is the one that does the step. It may not be written yet. The
-    rescue has no number, because it comes before the path.
+    The skill is the one that does the step. It may not be written yet. Two steps
+    have no number in the spec: the rescue, and the launch.
     """
 
     number: int | None
@@ -121,17 +125,70 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             "repo-setup",
         ),
     ),
+    (
+        lambda found: found.issues == "unread",
+        Step(
+            7,
+            "Epic",
+            "The scope is set and there's a repo. Files can't show what's been filed.",
+            "Look at the repo's issues on GitHub. If there are none, plan the epic and "
+            "ask for a yes. If there are some, carry on with them.",
+            "file-epic",
+        ),
+    ),
+    (
+        lambda found: found.issues == "none",
+        Step(
+            7,
+            "Epic",
+            "The repo is ready and has no issues yet.",
+            "Plan the epic, show the whole list, and file it after a yes.",
+            "file-epic",
+        ),
+    ),
+    (
+        lambda found: found.issues == "open",
+        Step(
+            8,
+            "Build",
+            "Issues are open.",
+            "Build the next issue in the epic's order, one pull request at a time.",
+            "drain-lane",
+        ),
+    ),
+    (
+        _without("DESIGN.md"),
+        Step(
+            9,
+            "Look",
+            "Every issue is closed and there's no DESIGN.md yet.",
+            "Show live samples of each design option, and wait for their picks and a "
+            "yes.",
+            "decide-design",
+        ),
+    ),
+    (
+        _without("LAUNCH.md"),
+        Step(
+            None,
+            "Launch",
+            "The app is built and designed, and there's no LAUNCH.md yet.",
+            "Have them try the live app on a phone with made-up data, then ask for a "
+            "yes.",
+            "go-live",
+        ),
+    ),
 )
-_AFTER_THE_REPO = Step(
-    7,
-    "Epic",
-    "The scope is set and there's a repo. Files can't show what's been filed.",
-    "Look at the repo's issues on GitHub. If there are none, plan the epic and ask "
-    "for a yes. If there are some, carry on with them.",
-    "file-epic",
+_LIVE = Step(
+    10,
+    "Use",
+    "The app is launched and no issue is open.",
+    "Ask how it's going in real use, and turn what's wrong into issues.",
+    "flare",
 )
+STEP_NAMES = frozenset(step.step for _, step in _PATH) | {_LIVE.step}
 
 
 def name_the_step(found: Found) -> Step:
     """Return the first step that isn't finished."""
-    return next((step for matches, step in _PATH if matches(found)), _AFTER_THE_REPO)
+    return next((step for matches, step in _PATH if matches(found)), _LIVE)
