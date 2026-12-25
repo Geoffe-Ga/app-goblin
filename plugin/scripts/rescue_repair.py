@@ -8,6 +8,9 @@
     rescue_repair.py prove-checks OWNER/REPO --planted COMMIT --clean COMMIT
     rescue_repair.py agree --folder WAITING --yes ID --but 4
     rescue_repair.py key 1 --app FOLDER --folder WAITING --yes ID --backup FILE.zip
+    rescue_repair.py begin 2 --app FOLDER --folder WAITING --yes ID --backup FILE.zip
+    rescue_repair.py finish 2 --app FOLDER --folder WAITING --yes ID --plan plan.json
+    rescue_repair.py drop 2 --folder WAITING
 
 `record` writes what the app does today into its tests, once the backup is proved.
 A hole goes into holes.json in the waiting folder, and never into the app. `check`
@@ -22,14 +25,17 @@ whether it was caught.
 key that leaked, and with --done STEP it checks that step and goes on. Turning the
 old key off takes a yes of its own, which approvals.py keeps as old-key.
 
+`begin` says how to close any other leak, just before its change. `finish` runs the
+check that found it again, and says how to undo the change. `drop` gives up on one.
+
 Exit codes: 0 done, or nothing changed. 1 not done, or something changed, and why.
 2 wrong command.
 """
 
 import argparse
-import json
 import os
 import sys
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +47,7 @@ from goblin.rescue.backup import BackupError, prove
 from goblin.rescue.checks.plan import PlanError
 from goblin.rescue.checks.result import Leak
 from goblin.rescue.files import read_app
-from goblin.rescue.repair import behavior, ledger
+from goblin.rescue.repair import behavior, closing, ledger
 from goblin.rescue.repair.add_checks import (
     Checks,
     ChecksError,
@@ -49,15 +55,15 @@ from goblin.rescue.repair.add_checks import (
     plant,
     prove_checks,
 )
-from goblin.rescue.repair.behavior import HOME, BehaviorError, Found
+from goblin.rescue.repair.behavior import HOLES, HOME, BehaviorError, Found, save_holes
+from goblin.rescue.repair.closing import DOORS, Job
 from goblin.rescue.repair.keys import MOVE, RETIRE, STEPS, finish, read_key
 from goblin.rescue.repair.ledger import LedgerError
 from goblin.rescue.repair.replay import CopyError
+from goblin.safety.registries import Fetch, fetch_json
 from goblin.safety.secrets import GitError
-from goblin.state.look import PLANNING_FOLDER
 from install_review import CannotInstallError, Settings, install
 
-HOLES = "holes.json"
 INSIDE = (
     "Keep the waiting folder outside the app's folder. What goes in there says where "
     "the holes are, and the app's repo may be public."
@@ -66,10 +72,10 @@ SAME = "The app does what it did before."
 DIFFERENT = "The app does something else than before:"
 REVIEWER = "The reviewer's files, which work once they're on the main branch:"
 NO_REVIEWER = "The reviewer wasn't added, and nothing of it was written: {}."
-YES = "the message that said yes to the list, which you read in chat"
 NEEDS_BOTH = (
     "Give the person's yes to the list with --yes, and the backup with --backup."
 )
+NEEDS_PLAN = "Give the plan with --plan. This leak was found by trying the app."
 NO_KEY = "No GitHub key. Set GH_TOKEN first."
 
 
@@ -110,13 +116,7 @@ def run_record(options: argparse.Namespace) -> str:
         raise NotReadyError(INSIDE)
     prove_backup(options.backup)
     found = behavior.record(options.app, options.plan.read_text(encoding="utf-8"))
-    home = options.folder / PLANNING_FOLDER
-    home.mkdir(parents=True, exist_ok=True)
-    holes = [
-        {"who": hole.who, "request": str(hole.request), "what": what}
-        for hole, what in found.holes.items()
-    ]
-    (home / HOLES).write_text(json.dumps(holes, indent=2) + "\n", encoding="utf-8")
+    save_holes(options.folder, found)
     return describe(found)
 
 
@@ -220,42 +220,66 @@ def find_key(options: argparse.Namespace, known: dict[str, Any]) -> Leak:
     return leak
 
 
+def run_begin(options: argparse.Namespace) -> str:
+    """Say how to close a leak, once everything is ready for the change."""
+    leak = ledger.find_agreed(options.folder, options.number, options.yes)
+    prove_backup(options.backup)
+    job = Job(options.app, options.folder, options.number)
+    return closing.begin(job, leak, options.main_branch)
+
+
+def run_finish(options: argparse.Namespace) -> str:
+    """Say whether a leak is closed, and how to undo the change."""
+    leak = ledger.find_agreed(options.folder, options.number, options.yes)
+    if leak.kind in DOORS and not options.plan:
+        raise NotReadyError(NEEDS_PLAN)
+    plan = options.plan.read_text(encoding="utf-8") if options.plan else ""
+    job = Job(options.app, options.folder, options.number, plan, options.undo)
+    return closing.finish(job, leak, options.fetch)
+
+
+def run_drop(options: argparse.Namespace) -> str:
+    """Give up on a leak for now."""
+    return closing.drop(options.folder, options.number)
+
+
+# What each option means, wherever it's used.
+OPTIONS: dict[str, dict[str, Any]] = {
+    "--app": {"type": Path, "help": "the app's code"},
+    "--folder": {"type": Path, "help": "where the app's plan waits"},
+    "--backup": {"type": Path, "help": "the backup, which gets proved first"},
+    "--plan": {"type": Path, "help": "what to try on a copy of the app, as JSON"},
+    "--yes": {
+        "metavar": "ID",
+        "help": "the message that said yes to the list, which you read in chat",
+    },
+    "--main-branch": {"default": "main", "help": "the branch that people use"},
+}
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
     parser = argparse.ArgumentParser(
         description="Close the leaks of a half-built app without breaking it."
     )
     commands = parser.add_subparsers(required=True)
-    recording = commands.add_parser("record", help="write down what the app does")
-    recording.add_argument("--plan", type=Path, required=True, help="what to try")
-    recording.add_argument(
-        "--folder", type=Path, required=True, help="where the app's plan waits"
+    needs = ("--app", "--plan", "--folder", "--backup")
+    add_command(commands, "record", run_record, needs)
+    add_command(commands, "check", run_check, ("--app",))
+    adding = add_command(
+        commands,
+        "add-checks",
+        run_add_checks,
+        ("--app", "--backup"),
+        ("--main-branch",),
     )
-    recording.set_defaults(run=run_record)
-    checking = commands.add_parser("check", help="say what the app does differently")
-    checking.set_defaults(run=run_check)
-    adding = commands.add_parser("add-checks", help="check and review every change")
-    adding.add_argument("--app-name", required=True, help="what the app is called")
-    adding.add_argument("--python", default="3.13", help="the version that it needs")
-    adding.add_argument(
-        "--install",
-        action="append",
-        default=[],
-        metavar="COMMAND",
-        help="what a fresh computer needs first, like npm ci",
-    )
-    adding.add_argument(
-        "--also",
-        action="append",
-        default=[],
-        metavar="COMMAND",
-        help="a check that the app has already, like npm test",
-    )
-    adding.set_defaults(run=run_add_checks)
-    planting = commands.add_parser("plant", help="add a check that has to fail")
-    planting.set_defaults(run=run_plant)
-    agreeing = commands.add_parser("agree", help="keep which leaks the yes covers")
-    agreeing.add_argument("--yes", required=True, metavar="ID", help=YES)
+    describe_checks(adding)
+    add_command(commands, "plant", run_plant, ("--app",), ("--main-branch",))
+    proving = add_command(commands, "prove-checks", run_prove_checks)
+    proving.add_argument("repo", type=repo_name, help="owner/name")
+    for name in ("--planted", "--clean"):
+        proving.add_argument(name, type=full_commit, required=True, help="a commit")
+    agreeing = add_command(commands, "agree", run_agree, ("--folder", "--yes"))
     agreeing.add_argument(
         "--but",
         type=number,
@@ -264,60 +288,79 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NUMBER",
         help="a number that the person left out",
     )
-    agreeing.set_defaults(run=run_agree)
-    replacing = commands.add_parser("key", help="replace a key in the right order")
-    replacing.add_argument("number", type=number, help="its number on the list")
-    replacing.add_argument("--yes", metavar="ID", help=YES)
-    replacing.add_argument("--backup", type=Path, help="it gets proved first")
-    replacing.add_argument("--done", choices=STEPS, help="the step that's finished")
-    replacing.add_argument(
+    needs = ("--app", "--folder", "--yes", "--backup")
+    replacing = add_command(commands, "key", run_key, needs[:2], needs[2:])
+    describe_key(replacing)
+    beginning = add_command(commands, "begin", run_begin, needs, ("--main-branch",))
+    finishing = add_command(commands, "finish", run_finish, needs[:3], ("--plan",))
+    finishing.add_argument(
+        "--undo", default="", help="how to undo what a revert doesn't bring back"
+    )
+    dropping = add_command(commands, "drop", run_drop, ("--folder",))
+    for command in (replacing, beginning, finishing, dropping):
+        command.add_argument("number", type=number, help="its number on the list")
+    return parser
+
+
+def add_command(
+    commands: Any,
+    name: str,
+    run: Callable[[argparse.Namespace], str],
+    needs: Iterable[str] = (),
+    takes: Iterable[str] = (),
+) -> argparse.ArgumentParser:
+    """Add a command, with the options it needs and those it can take."""
+    command: argparse.ArgumentParser = commands.add_parser(name, help=run.__doc__)
+    for option in needs:
+        command.add_argument(option, required=True, **OPTIONS[option])
+    for option in takes:
+        command.add_argument(option, **OPTIONS[option])
+    command.set_defaults(run=run)
+    return command
+
+
+def describe_checks(command: argparse.ArgumentParser) -> None:
+    """Add what differs from one app's checks to the next."""
+    command.add_argument("--app-name", required=True, help="what the app is called")
+    command.add_argument("--python", default="3.13", help="the version that it needs")
+    for name, what in (
+        ("--install", "what a fresh computer needs first, like npm ci"),
+        ("--also", "a check that the app has already, like npm test"),
+    ):
+        command.add_argument(
+            name, action="append", default=[], metavar="COMMAND", help=what
+        )
+
+
+def describe_key(command: argparse.ArgumentParser) -> None:
+    """Add what's special about one key, and the step that's finished."""
+    command.add_argument("--done", choices=STEPS, help="the step that's finished")
+    command.add_argument(
         "--message", metavar="ID", help="their answer about turning the old key off"
     )
-    replacing.add_argument(
+    command.add_argument(
         "--misused",
         action=argparse.BooleanOptionalAction,
         help="someone is misusing it right now",
     )
-    replacing.add_argument(
+    command.add_argument(
         "--unused",
         action=argparse.BooleanOptionalAction,
         help="the person says nothing uses it any more",
     )
-    replacing.add_argument(
+    command.add_argument(
         "--phones",
         action=argparse.BooleanOptionalAction,
         help="whether people have a phone app of it",
     )
-    replacing.set_defaults(run=run_key)
-    for command in (agreeing, replacing):
-        command.add_argument(
-            "--folder", type=Path, required=True, help="where the app's plan waits"
-        )
-    for command in (recording, checking, adding, planting, replacing):
-        command.add_argument("--app", type=Path, required=True, help="the app's code")
-    for command in (recording, adding):
-        command.add_argument(
-            "--backup", type=Path, required=True, help="it gets proved first"
-        )
-    for command in (adding, planting):
-        command.add_argument(
-            "--main-branch", default="main", help="the branch that people use"
-        )
-    proving = commands.add_parser("prove-checks", help="ask GitHub what it stopped")
-    proving.add_argument("repo", type=repo_name, help="owner/name")
-    proving.add_argument(
-        "--planted", type=full_commit, required=True, help="the commit that must fail"
-    )
-    proving.add_argument(
-        "--clean", type=full_commit, required=True, help="the commit before it"
-    )
-    proving.set_defaults(run=run_prove_checks)
-    return parser
 
 
-def main(argv: list[str] | None = None, api: str = API) -> int:
+def main(
+    argv: list[str] | None = None, api: str = API, fetch: Fetch = fetch_json
+) -> int:
     """Run one command, or say why it stopped."""
-    options = build_parser().parse_args(argv, argparse.Namespace(api=api))
+    given = argparse.Namespace(api=api, fetch=fetch)
+    options = build_parser().parse_args(argv, given)
     try:
         print(options.run(options))
     except STOPS as error:

@@ -75,6 +75,8 @@ Show the whole list, with the first one said in a sentence of your own. Recommen
 
 **Nothing is closed before that yes.** The one exception is a key that someone is misusing, which the skill's part on keys covers.
 
+Then the `rescue-repair` skill closes them, one at a time and each with a way back.
+
 ## 6. Write the report
 
 Write it once the leaks are closed, or when the person decides to stop. Name the pull request that closed each number on the list:

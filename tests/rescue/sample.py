@@ -172,6 +172,48 @@ def say_yes(waiting: Path) -> str:
     return "msg_1"
 
 
+# How a repair closes each planted door, by its number on the whole list: what the
+# server's code says today, and what it says once the door is closed.
+CLOSED = {
+    2: (
+        """return 200, rows("select id, name, phone, role from members")""",
+        """if user and user["role"] == "admin":
+                        return 200, rows("select id, name, phone, role from members")
+                    return 401, {"error": "only an admin can see this"}""",
+    ),
+    3: (
+        """return 200, rows("select * from messages")""",
+        """if user is None:
+                        return 401, {"error": "sign in first"}
+                    own = "select * from messages where member_id = ?"
+                    return 200, rows(own, user["id"])""",
+    ),
+    4: (
+        """if user:
+                    DB.execute("update classes set cancelled = 1""",
+        """if user and user["role"] == "admin":
+                    DB.execute("update classes set cancelled = 1""",
+    ),
+    5: (
+        "if found:",
+        """if found and found[0]["member_id"] == user["id"]:""",
+    ),
+}
+
+
+def close_door(app: Path, number: int) -> None:
+    """Change the server's code the way a repair would."""
+    reword(app, "server/main.py", *CLOSED[number])
+
+
+def reword(app: Path, name: str, before: str, after: str) -> None:
+    """Change one place in an app's code."""
+    path = app / name
+    text = path.read_text(encoding="utf-8")
+    assert text.count(before) == 1
+    path.write_text(text.replace(before, after), encoding="utf-8")
+
+
 @contextmanager
 def run_backend(app: Path) -> Iterator[Backend]:
     """Run a built app's backend on this computer, with fresh data."""

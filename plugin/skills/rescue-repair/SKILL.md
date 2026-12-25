@@ -143,3 +143,40 @@ Ask about one key at a time. An answer that said yes to something else doesn't c
 If they'd rather wait, wait. Say once that whoever has the old key can use it until then.
 
 **When someone is misusing a key,** like charges that nobody knows, that key can't wait for the list, the backup or the new key. Add `--misused`, leave out `--yes` and `--backup`, and the order starts with turning it off. Recommend that, say what stops, and let them decide. Their yes is kept the same way as above. Once the key is off, the steps after it need the yes to the list and the backup again. If it turns out that nobody is misusing it, `--no-misused` puts the usual order back.
+
+## 4. Close the other leaks, one at a time
+
+Go down the list. Each leak gets one small change, one pull request and one way back.
+
+1. **Start from the newest main branch,** on a branch of its own like `rescue/members-list`, and say which leak comes next:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" begin 2 --app path/to/the/code --folder path/to/the/waiting/folder --yes MESSAGE_ID --backup path/to/the/waiting/folder/2026-12-24-kiln-club.zip
+```
+
+2. **Read what it could break, and ask the person** when that touches something they know and you don't, like a helper who needs the list.
+3. **Make that one change and commit it.** Clean up nothing else on the way, however much it needs it.
+4. **Ask whether it's closed:**
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" finish 2 --app path/to/the/code --folder path/to/the/waiting/folder --yes MESSAGE_ID --plan path/to/the/waiting/folder/plan.json
+```
+
+It repeats the visits, runs the check that found the leak once more, and stops if a leak that the person left out is gone too. Then it adds the lock to the tests, so commit `tests/behavior` as well.
+
+5. **Open the pull request,** with its text from `${CLAUDE_PLUGIN_ROOT}/templates/pull_request.md`. Take the way back from what the script printed. If anyone can read the repo, say what people will notice, and not where the hole was.
+6. **After the merge, look at the live app** the way a visitor would: its front page and the thing that people use most. If something broke, undo it first and find out why afterwards.
+
+A change that isn't only code, like a rule in the database, has a way back of its own. Write that before you make the change, and give it to `finish` with `--undo "..."`. Leaks that were found by reading the packages need no `--plan`.
+
+If a leak turns out to need more than one small change, stop and tell the person what it takes. To set one aside and go on with another:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" drop 2 --folder path/to/the/waiting/folder
+```
+
+## 5. Say what's done
+
+Write the report as the last part of the audit's page on leaks shows, with the pull request that closed each number. A key counts as closed once the old one is turned off. Read the person what's still open, and what nobody checked.
+
+Never call the app secure. Say what was closed, and that its checks run on every change from now on.
