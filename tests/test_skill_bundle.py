@@ -21,6 +21,7 @@ MOVED_TO_THE_HELPER = {
     "flare",
     "git-workflow",
     "scan-issue-writer",
+    "spec-decomposition",
     "stay-green",
 }
 BUNDLED_AS_THEY_ARE = {
