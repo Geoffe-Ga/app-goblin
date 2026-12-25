@@ -15,6 +15,11 @@
       "references/schema.md": "32a2570e8b04968844e68e73cf49405c4fcfb2ea7ee56ef4e2230ede56b8ffb4",
       "scripts/build.py": "ff5c385a22ee66067827217915a948ab64790c9694e9f7cbc8df5462e0ddb8be"
     },
+    "decide-design": {
+      "SKILL.md": "c587da8d823afec8fa41a1f8cf2dc8fc486971fb3465fed85a94197e0bb77c96",
+      "assets/example-sample-book.html": "33d040c988986cc46442a9051e582bbb37a6efb320654ccecbd70e7bc1b93537",
+      "references/page-architecture.md": "5242d2c03a803e883eb935ecc6b4bf73c83269d380a171db395c8a5fa6b7e3d3"
+    },
     "file-naming-conventions": {
       "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
     },
@@ -58,7 +63,6 @@
     "continue-epic",
     "cve-remediation",
     "de-slopify",
-    "decide-design",
     "discord-ralph-recap",
     "distribute-skills",
     "documentation",
