@@ -17,6 +17,8 @@ TARGETS = {
     "verdict.py.tmpl": "scripts/review/verdict.py",
 }
 ONE_LINE = re.compile(r"[^\x00-\x1f\x7f\"\\]{1,100}")
+ON = re.compile(r"(['\"]?)on\1\s*:")
+ENTRY = re.compile(r"(?=[\s-])(?P<space>\s*)(?:-\s+)?['\"]?(?P<name>[^\s'\":]+)")
 BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,99}")
 
 BAD_APP_NAME = "the app's name must be one line with no quotes"
@@ -63,6 +65,32 @@ def render(settings: Settings) -> dict[str, str]:
     }
 
 
+def top_entries(block: list[str]) -> set[str]:
+    """Return the names at the top level of the YAML block these lines open with."""
+    entries = []
+    for line in filter(str.strip, block):
+        entry = ENTRY.match(line)
+        if entry is None:
+            break
+        entries.append((entry["space"], entry["name"]))
+    # Deeper lines are settings of an entry, such as a trigger's branches.
+    return {name for space, name in entries if space == entries[0][0]}
+
+
+def triggers(workflow: str) -> set[str]:
+    """Return what starts a workflow, however its `on` is written.
+
+    That's a word, a list or a map. Python's own library can't read YAML.
+    """
+    lines = [re.sub(r"(^|\s)#.*", "", line) for line in workflow.splitlines()]
+    start = next((n for n, line in enumerate(lines) if ON.match(line)), None)
+    if start is None:
+        return set()
+    if beside := ON.sub("", lines[start]).strip():
+        return set(re.findall(r"\w+", beside))
+    return top_entries(lines[start + 1 :])
+
+
 def has_checks(repo: Path, name: str) -> bool:
     """Tell whether a workflow with this name runs on pull requests."""
     title = re.compile(rf"^name:\s*(['\"]?){re.escape(name)}\1\s*(#.*)?$", re.MULTILINE)
@@ -70,7 +98,9 @@ def has_checks(repo: Path, name: str) -> bool:
         path.read_text(encoding="utf-8", errors="replace")
         for path in (repo / ".github" / "workflows").glob("*.y*ml")
     )
-    return any(title.search(text) and "pull_request" in text for text in texts)
+    return any(
+        title.search(text) and "pull_request" in triggers(text) for text in texts
+    )
 
 
 def check_repo(repo: Path, ci_workflow: str) -> None:
