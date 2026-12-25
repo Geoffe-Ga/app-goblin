@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__SCOPE_TITLE__</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--__SCOPE_FONTS__-->
@@ -17,9 +22,9 @@
   --accent-soft: #e2ebf5;
   --rec: #8a5d0c;
   --rec-soft: #f5ead2;
-  --sev-low: #3c7a55;
-  --sev-med: #9c6410;
-  --sev-high: #ad3434;
+  --sev-low: #2f6b48;
+  --sev-med: #85540c;
+  --sev-high: #a32f2f;
   --font-display: "Spectral", Georgia, "Times New Roman", serif;
   --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -47,7 +52,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; background: var(--bg); color: var(--fg);
+  margin: 0; overflow-wrap: anywhere; background: var(--bg); color: var(--fg);
   font-family: var(--font-body); font-size: 15px; line-height: 1.55;
 }
 h1, h2, h3, p { margin: 0; }
@@ -63,7 +68,7 @@ h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; t
   text-transform: uppercase; color: var(--muted);
 }
 .muted { color: var(--muted); }
-.small { font-size: 13px; overflow-wrap: anywhere; }
+.small { font-size: 13px; }
 .prose { max-width: 68ch; }
 
 .bar {
@@ -85,7 +90,7 @@ h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; t
 .scale { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .scale b, .scale span { display: block; }
 @media (min-width: 768px) { .scale { grid-template-columns: repeat(5, 1fr); gap: 16px; } }
-details > summary { cursor: pointer; font-weight: 600; }
+details > summary { cursor: pointer; font-weight: 600; padding-block: 4px; }
 .ask {
   margin: 8px 0 0; padding: 12px; max-height: 320px; overflow: auto; background: var(--sunken);
   border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--font-mono);
@@ -120,8 +125,8 @@ input[type="range"] {
   -webkit-appearance: none; appearance: none; display: block; height: 30px; cursor: pointer; background: transparent;
   width: calc(80% + var(--thumb)); margin: 0 0 0 calc(10% - var(--thumb) / 2);
 }
-input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
-input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--muted); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--muted); }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -9px;
   border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
@@ -142,7 +147,9 @@ input[type="range"]::-moz-range-thumb {
 .stop .size { font-variant-numeric: tabular-nums; }
 .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 22px; }
 .tags .chip { font-size: 10px; padding: 1px 6px; }
-@media (max-width: 639px) { .stop { font-size: 11px; } }
+@media (max-width: 639px) { .stop { font-size: 11px; } .tags .chip { padding: 1px 3px; } }
+.step { min-width: 44px; min-height: 44px; }
+.step[aria-disabled="true"] { cursor: default; color: var(--muted); background: var(--sunken); }
 
 .detail { display: grid; gap: 6px; }
 .risk { padding: 8px 12px; border-radius: 8px; background: var(--sunken); border-left: 4px solid var(--sev-med); font-size: 14px; }
@@ -151,21 +158,24 @@ input[type="range"]::-moz-range-thumb {
 .refs { font-family: var(--font-mono); }
 .field {
   font: inherit; font-size: 14px; width: 100%; padding: 8px 12px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  border: 1px solid var(--muted); background: var(--bg); color: var(--fg);
 }
+::placeholder { color: var(--muted); opacity: 1; }
 textarea.field { min-height: 84px; resize: vertical; }
 
 .handback { border-color: var(--accent); }
 .handback h2 { font-size: 22px; }
 .table-scroll { overflow-x: auto; }
-table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; font-size: 14px; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--line); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .toast { font-size: 13px; color: var(--accent); min-height: 1.4em; }
 .export { font: 12px/1.5 var(--font-mono); min-height: 220px; background: var(--sunken); }
 </style>
+</head>
+<body>
 
-<div class="bar">
+<div class="bar" id="bar" role="region" aria-label="Your choices so far">
   <div class="wrap gutter bar-inner">
     <div class="bar-title" id="bar-title"></div>
     <span class="running" id="running" role="status"></span>
@@ -189,7 +199,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     <pre class="ask" id="ask"></pre>
   </details>
   <section class="unsure" id="unsure" hidden>
-    <h3 class="eyebrow">Where the estimates are weakest</h3>
+    <h2 class="eyebrow">Where the estimates are weakest</h2>
     <ul id="unsure-list"></ul>
   </section>
 </header>
@@ -198,7 +208,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   <div class="features" id="features"></div>
   <section class="card handback" aria-labelledby="handback-h">
     <h2 id="handback-h">Send your choices to Claude</h2>
-    <div class="table-scroll"><table id="totals"></table></div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Estimated size"><table id="totals"></table></div>
     <div>
       <label class="eyebrow" for="notes">Anything else Claude should know</label>
       <textarea class="field" id="notes"></textarea>
@@ -221,6 +231,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
   var DATA = JSON.parse(document.getElementById("scope-data").textContent);
   var KEY = "scope-slider:" + DATA.id;
   var MINUS = "\u2212";
+  var BY_HAND = "The text below is selected: press Ctrl+C or \u2318C, or hold it and choose Copy.";
   var SCALE = [
     { name: "Skeletal", means: "Not present, or the barest version that runs." },
     { name: "Lean", means: "The main path only, as simply as it can be done." },
@@ -422,6 +433,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
         broken.map(function (b) { return "- " + breakText(b) + " Ways out: " + waysOut(b).map(wayText).join(", or ") + "."; }).join("\n"));
     }
     if (kept.length) parts.push("## Keep exactly as they are\n\n" + kept.map(keepLine).join("\n"));
+    // These are above too: what would change, and that nobody chose it yet.
     var open = untouched();
     if (open.length) {
       parts.push("## Not touched by the reviewer\n\n" +
@@ -453,6 +465,11 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       $("totals").appendChild(tr);
     });
     $("export").value = exportText();
+    clearTheBar();
+  }
+  // The bar stays at the top, so what gets the focus has to stop below it.
+  function clearTheBar() {
+    document.documentElement.style.scrollPaddingTop = $("bar").offsetHeight + 16 + "px";
   }
   function changed() { save(); refresh(); }
 
@@ -475,6 +492,13 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     stops.forEach(function (b) { stopRow.appendChild(b); });
     var rel = h("span", { class: "chip" });
     var open = h("span", { class: "chip", "data-tone": "open", text: "Not chosen yet" });
+    // A button that is switched off would lose the focus, so at either end it only says so.
+    function step(by, word, sign) {
+      return h("button", { class: "btn step", type: "button", "aria-label": word + ": " + f.name, text: sign + " " + word,
+        onclick: function () { if (SCALE[target(f) + by - 1]) move(target(f) + by); } });
+    }
+    var smaller = step(-1, "Smaller", MINUS);
+    var bigger = step(1, "Bigger", "+");
     // It goes away with the press, so the focus moves to the slider.
     var keep = h("button", { class: "btn", type: "button", onclick: function () { move(target(f)); input.focus(); } });
     var delta = h("span", { class: "delta" });
@@ -490,7 +514,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
         h("span", { class: "chip", "data-tone": f.origin, text: ORIGIN[f.origin].chip }), rel, open, delta),
       f.quote ? h("p", { class: "small muted", text: "The ask says: \u201c" + f.quote + "\u201d" }) : null,
       h("div", { class: "slider" }, input, stopRow),
-      h("div", { class: "actions" }, keep),
+      h("div", { class: "actions" }, smaller, bigger, keep),
       h("div", { class: "detail" }, scope, risk, warnings,
         h("p", { class: "small muted", text: "Size in " + unitOf(f) + ". " + f.basis }),
         f.refs && f.refs.length ? h("p", { class: "small muted refs", text: f.refs.join(" \u00b7 ") }) : null),
@@ -504,9 +528,11 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
       stops.forEach(function (b, i) { b.classList.toggle("on", i + 1 === t); });
       card.classList.toggle("moved", t !== f.now);
       open.hidden = isChosen(f);
-      keep.parentNode.hidden = isChosen(f);
+      keep.hidden = isChosen(f);
+      smaller.setAttribute("aria-disabled", String(t === 1));
+      bigger.setAttribute("aria-disabled", String(t === SCALE.length));
       keep.textContent = "Keep " + SCALE[t - 1].name;
-      keep.setAttribute("aria-label", "Keep " + f.name + " at " + SCALE[t - 1].name);
+      keep.setAttribute("aria-label", "Keep " + SCALE[t - 1].name + ": " + f.name);
       rel.dataset.tone = relation(f).tone;
       rel.textContent = relation(f).text;
       delta.dataset.dir = level.size < before ? "down" : level.size > before ? "up" : "";
@@ -537,7 +563,7 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     var ok = false;
     try { ok = document.execCommand("copy"); } catch (e) { /* not available here */ }
     flash(ok ? "Copied. Paste it into your Claude session."
-      : "Copying was blocked. The text is selected: press Ctrl+C or \u2318C.");
+      : "Copying was blocked. " + BY_HAND);
   }
   function copy() {
     // A sandboxed frame has an opaque origin, where the async clipboard is always
@@ -577,8 +603,11 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     changed();
   });
   $("reset").addEventListener("click", function () { state.stops = Object.create(null); changed(); });
+  window.addEventListener("resize", clearTheBar);
   $("copy-top").addEventListener("click", copy);
   $("copy-bottom").addEventListener("click", copy);
   refresh();
 })();
 </script>
+</body>
+</html>
