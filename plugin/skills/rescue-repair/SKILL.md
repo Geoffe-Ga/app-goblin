@@ -9,6 +9,14 @@ Close what the audit found, while people keep using the app. **Every change is s
 
 Start only when the audit's list has the person's yes. If there's no list yet, use the `rescue-audit` skill first.
 
+Read the message with their yes yourself, because it can leave numbers out. Keep what it covers:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" agree --folder path/to/the/waiting/folder --yes MESSAGE_ID --but 4
+```
+
+`--but` is a number that they left out. Give it once for each, or not at all. **A leak that isn't covered waits.** If they add one later, that message is only for that one: run `agree` again with the first yes, and without its number.
+
 Work in a clone of the app's repo, on a branch, and never on the main branch or the live site.
 
 ## 1. Write down what the app does today
@@ -101,3 +109,37 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" prove-checks OWNER/REPO
 If it ends with anything but 0, the app has no gate yet. Do what it says, and close no leak before it passes.
 
 The person merges the first pull request themselves, because it changes what decides about every later one. Then use the `connect-reviewer` skill for the one step that only they can do.
+
+## 3. Replace each key that leaked
+
+Taking a key out of the code doesn't make it safe, because copies of it are out there. It needs a new key, and the order decides whether anyone notices: the new key first, then the website and the server, then the phone app, and only then the old key is turned off. The history comes last.
+
+Start with the first key on the list, and ask what comes next:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" key 1 --app path/to/the/code --folder path/to/the/waiting/folder --yes MESSAGE_ID --backup path/to/the/waiting/folder/2026-12-24-kiln-club.zip
+```
+
+It says what to do, how to undo it and what follows. Do that one step, or ask the person to, and then run it again with `--done` and the step's name. It checks what it can: a key hasn't moved while the code still holds it, or while the app does something else than before.
+
+- **The person makes, saves and turns off every key,** at the service it belongs to. Never ask for one, and never repeat one that you see.
+- **`--phones`** when people have a phone app that isn't in this code, and **`--no-phones`** when there's a folder for one and it was never released. Ask, if you don't know.
+- **`--unused`** when the person says that nothing uses the key any more. Then it needs no new one. `--no-unused` takes that back.
+
+**Turning the old key off can't be undone,** so it needs a yes of its own, and the yes to the list isn't it. When its turn comes, the script writes `OLD_KEY_1.md` in the waiting folder, which says who would be cut off. Show the person that page, with the number of old phone versions from the store, and ask its one question. When they say yes, keep that answer:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record old-key --folder path/to/the/waiting/folder --message ANSWER_ID --from chat
+```
+
+Only then ask them to turn the key off at its service. Once it's off:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_repair.py" key 1 --app path/to/the/code --folder path/to/the/waiting/folder --yes MESSAGE_ID --backup path/to/the/waiting/folder/2026-12-24-kiln-club.zip --done retire --message ANSWER_ID
+```
+
+Ask about one key at a time. An answer that said yes to something else doesn't count, and neither does one from before the page changed.
+
+If they'd rather wait, wait. Say once that whoever has the old key can use it until then.
+
+**When someone is misusing a key,** like charges that nobody knows, that key can't wait for the list, the backup or the new key. Add `--misused`, leave out `--yes` and `--backup`, and the order starts with turning it off. Recommend that, say what stops, and let them decide. Their yes is kept the same way as above. Once the key is off, the steps after it need the yes to the list and the backup again. If it turns out that nobody is misusing it, `--no-misused` puts the usual order back.
