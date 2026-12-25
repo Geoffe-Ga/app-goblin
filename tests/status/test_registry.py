@@ -10,25 +10,9 @@ from goblin.github.client import Client, GitHubError
 from goblin.status.registry import ListOutOfReachError, read_apps
 
 from tests.github.fake import Answer, FakeGitHub, Received
+from tests.status.apps import FILE, HOME, put_list, put_repo
 
-HOME = "/repos/o/app-goblin-apps"
-FILE = f"{HOME}/contents/apps.json"
 BLOCKED = Answer(403, {"message": "Not enabled for this session"})
-
-
-def put_repo(fake: FakeGitHub, repo: str, *, private: bool = True) -> None:
-    """Pretend that a repo is there. GitHub finds it by a name in small letters too."""
-    address = f"/repos/{repo.lower()}"
-    facts = {"full_name": repo, "default_branch": "main", "private": private}
-    fake.on("GET", address, Answer(body=facts))
-    fake.on("GET", f"{address}/commits?per_page=1", Answer(body=[{"sha": "ab"}]))
-
-
-def put_list(fake: FakeGitHub, text: str) -> None:
-    """Pretend that the list of apps holds this text."""
-    # GitHub breaks long text into lines, as this does.
-    content = base64.encodebytes(text.encode()).decode()
-    fake.on("GET", FILE, Answer(body={"content": content, "sha": "old"}))
 
 
 @pytest.fixture(name="github")
