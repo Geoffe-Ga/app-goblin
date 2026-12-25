@@ -2,6 +2,11 @@
 
 from dataclasses import dataclass, field
 
+from goblin.rescue.files import Place
+
+# Enough to look something up. A key used in forty files doesn't need forty.
+SHOWN = 3
+
 
 @dataclass(frozen=True)
 class Leak:
@@ -20,3 +25,11 @@ class Result:
     leaks: list[Leak] = field(default_factory=list)
     fine: list[str] = field(default_factory=list)
     unsure: list[str] = field(default_factory=list)
+
+
+def name_places(places: list[Place]) -> str:
+    """Name the first few places, and count the rest."""
+    different = list(dict.fromkeys(map(str, places)))
+    left = len(different) - SHOWN
+    more = [f"and {left} more"] if left > 0 else []
+    return "; ".join([*different[:SHOWN], *more])
