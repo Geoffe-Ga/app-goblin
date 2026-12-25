@@ -38,6 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--summary", type=Path, required=True, help="a file with a sentence or two"
     )
     idea.add_argument(
+        "--asked", type=Path, help="a file with the questions these words answer"
+    )
+    idea.add_argument(
         "--date",
         type=date.fromisoformat,
         required=True,
@@ -76,16 +79,28 @@ def read_input(path: Path) -> bytes:
     return held
 
 
-def entry(words: bytes, summary: bytes, said_on: date) -> bytes:
+def quote(words: bytes) -> bytes:
+    """Put a quote mark in front of each line, and leave it alone after that.
+
+    A line break at the very end closes the last line. It doesn't start another.
+    """
+    lines = words.removesuffix(b"\n").split(b"\n")
+    return b"".join(b"> " + line + b"\n" for line in lines)
+
+
+def entry(
+    words: bytes, summary: bytes, said_on: date, asked: bytes | None = None
+) -> bytes:
     """Return one dated part of the idea file.
 
-    Each line of the words gets a quote mark in front and is left alone after
-    it. The summary becomes one line, so it can't bring a heading in.
+    The questions and the words are quoted, and the summary becomes one line.
+    So none of them can bring a heading in.
     """
     heading = f"## {said_on:%B} {said_on.day}, {said_on.year}\n".encode()
     in_short = b"**In short:** " + b" ".join(summary.split()) + b"\n"
-    quote = b"".join(b"> " + line + b"\n" for line in words.split(b"\n"))
-    return b"\n".join((heading, in_short, b"**In their words:**\n", quote))
+    questions = (b"**App Goblin asked:**\n", quote(asked)) if asked else ()
+    said = (b"**In their words:**\n", quote(words))
+    return b"\n".join((heading, in_short, *questions, *said))
 
 
 def add_to(path: Path, part: bytes) -> None:
@@ -104,7 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         path = idea_file(options.folder)
         words, summary = read_input(options.words), read_input(options.summary)
-        add_to(path, entry(words, summary, options.date))
+        asked = read_input(options.asked) if options.asked else None
+        add_to(path, entry(words, summary, options.date, asked))
     except (IdeaError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
