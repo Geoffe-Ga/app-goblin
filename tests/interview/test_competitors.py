@@ -1,0 +1,86 @@
+"""What's said about another product can be checked."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview"
+LINK = re.compile(r"\[[^\]]+\]\((https://[^)\s]+)\)")
+
+
+@pytest.fixture(name="page")
+def read_page() -> str:
+    """Return the page about similar products."""
+    return (SKILL / "references" / "competitors.md").read_text(encoding="utf-8")
+
+
+@pytest.fixture(name="shown")
+def read_shown(page: str) -> str:
+    """Return the message that the example would send."""
+    example = page.split("\n## An example\n")[1]
+    return "\n".join(line for line in example.splitlines() if line.startswith(">"))
+
+
+def test_the_skill_looks_as_early_as_it_can() -> None:
+    """Nobody should answer five questions about something they can have today."""
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    asking = skill.split("\n## 2. Ask about it\n")[1].split("\n## 3.")[0]
+
+    assert "before round one if you can" in asking
+    assert "](references/competitors.md)" in asking
+
+
+def test_every_product_has_a_link_and_the_message_has_a_date(shown: str) -> None:
+    """Prices change, so a claim without a day is worth little."""
+    products = [line for line in shown.splitlines() if line.startswith("> - ")]
+
+    assert 2 <= len(products) <= 4
+    assert all(LINK.search(product) for product in products)
+    assert re.search(r"\b[A-Z][a-z]+ \d{1,2}\b", shown)
+
+
+def test_the_examples_products_are_invented(page: str) -> None:
+    """A real one would be an old claim that nobody opened again."""
+    assert all(
+        address.split("/")[2].endswith(".example") for address in LINK.findall(page)
+    )
+    assert "The names and links here are invented." in page
+
+
+def test_a_claim_needs_a_page_that_was_opened(page: str) -> None:
+    """A search result is written to be clicked, and memory gets old."""
+    assert "open the product's own page before you say anything about it" in page
+    assert "**No link, no claim.**" in page
+
+
+def test_nothing_found_says_where_it_looked(page: str) -> None:
+    """Not finding anything is different from there being nothing."""
+    rule = page.split("\n## Nothing found\n")[1].split("\n## ")[0]
+
+    assert "with where you looked" in rule
+    assert "Never say that nothing like it exists." in rule
+
+
+def test_a_search_doesnt_carry_their_name_or_the_new_part(page: str) -> None:
+    """A search box belongs to someone else."""
+    (rule,) = re.findall(r"^.*Never put in their name.*$", page, re.MULTILINE)
+
+    assert "the part of the idea that's new" in rule
+
+
+def test_an_app_that_does_the_whole_job_comes_first(page: str) -> None:
+    """Building nothing can be the best end, and it's theirs to choose."""
+    (rule,) = re.findall(
+        r"^\*\*If one of them does the whole job.*$", page, re.MULTILINE
+    )
+
+    assert "before any more questions" in rule
+    assert "save their answer and stop there" in rule
+    assert "don't bring it up again" in rule
+
+
+def test_one_question_at_most(page: str, shown: str) -> None:
+    """The five in a round are for the app."""
+    assert "ask at most one question about it" in page
+    assert shown.count("?") <= 1

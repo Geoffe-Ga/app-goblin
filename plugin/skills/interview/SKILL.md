@@ -61,6 +61,8 @@ Up to two rounds, with five questions at most in each, and only what would chang
 3. **Save what they answer** with the command from part 1, word for word. Put your questions in a third file and add `--asked questions.txt`, because a "yes" means nothing without them. The new summary covers the idea with their answers in it. Where they said "you choose", it says the choice is App Goblin's.
 4. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Save those answers too.
 
+**As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing.
+
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 
 ## 3. Play it back
