@@ -326,14 +326,18 @@ def _ask_colors(colors: list[str], counted: Counter[str]) -> Iterator[str]:
 
 
 def _ask_letters(brand: Brand) -> Iterator[str]:
-    """Ask about the letters, and about the right to use them in an app."""
-    names = [*brand.headings, *brand.letters]
-    if not names:
+    """Ask about the letters, and about the right to use them in an app.
+
+    A question never repeats a font's name. The name is from outside, and here it
+    would read as the goblin's own words.
+    """
+    fonts = len(brand.headings) + len(brand.letters)
+    if not fonts:
         yield "What are your letters like: plain, with feet, rounded, or handwritten?"
         return
-    if not brand.headings and len(names) > 1:
-        yield f"Which letters are for headings: {' or '.join(names)}?"
+    if not brand.headings and fonts > 1:
+        yield "Which of the fonts I found is for headings?"
     yield (
-        f"Do you have a license to use {' and '.join(names)} in an app? "
+        "Do you have a license to use the fonts I found in an app? "
         "If not, I'll look for free ones that look alike."
     )

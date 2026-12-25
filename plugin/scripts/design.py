@@ -34,6 +34,7 @@ STARTED = (
     "Its samples pass the check as they are. Put the app's own words and today's look "
     "in, then check it again."
 )
+SHARED = "the files they shared"
 FIX = "Fix each of these in the page, or leave that option out. Then check it again."
 
 
@@ -102,10 +103,11 @@ def describe_brand(brand: Brand) -> Iterator[str]:
             )
     yield f"Black, white and grays: {', '.join(brand.grays) or 'none'}"
     yield "\n# Letters"
-    yield f"Headings: {', '.join(brand.headings) or 'nothing found'}"
-    yield f"The rest: {', '.join(brand.letters) or 'nothing found'}"
+    fonts = [f"Headings: {name}" for name in brand.headings]
+    fonts += [f"The rest: {name}" for name in brand.letters]
+    yield quote("\n".join(fonts), SHARED).text
     yield "\n# How it sounds"
-    yield quote("\n".join(brand.sentences[:5]), "the files they shared").text
+    yield quote("\n".join(brand.sentences[:5]), SHARED).text
     yield "\n# Ask the person"
     yield from (f"{place}. {it}" for place, it in enumerate(brand.questions, 1))
 
