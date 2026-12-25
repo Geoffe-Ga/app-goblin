@@ -80,7 +80,11 @@ Also: <overall note>
 
 Keep while building:
 - <each non-negotiable from the grounding step>
+
+End of my picks.
 ```
+
+The last line shows that nothing was cut off on the way. Keep its words as they are.
 
 An element that wasn't picked says "(not picked, keep today)". The **Copy for Claude** button calls `navigator.clipboard.writeText` from its click handler. If that fails, it selects the read-only textarea and says to press Ctrl+C or ⌘C.
 

@@ -9,10 +9,27 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM python:3.13-slim
+#db+ # The tools that back up the database before a change to it. Keep this version
+#db+ # at or above the one that Railway runs the database with.
+#db+ FROM postgres:18-trixie AS database-tools
+#db+ WORKDIR /usr/lib/postgresql/18/bin
+#db+ RUN mkdir -p /tools/bin /tools/lib \
+#db+   && cp psql pg_dump pg_restore /tools/bin \
+#db+   && ldd /tools/bin/* | grep -o '/[^ ]*\.so[^ ]*' | sort -u \
+#db+   | xargs cp --dereference --target-directory=/tools/lib
+#db+
+FROM python:3.13-slim-trixie
 WORKDIR /srv
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --requirement requirements.txt
+#db+ # Add only the libraries that this image doesn't have yet.
+#db+ COPY --from=database-tools /tools /tools
+#db+ RUN cp /tools/bin/* /usr/local/bin/ \
+#db+   && for lib in /tools/lib/*; do \
+#db+     ldconfig -p | grep -q "$(basename "$lib") " || cp "$lib" /usr/local/lib/; \
+#db+   done \
+#db+   && ldconfig && rm -r /tools && pg_dump --version
+#db+ COPY scripts/change_database.py ./scripts/
 COPY __PACKAGE__ ./__PACKAGE__
 COPY --from=pages /build/dist ./dist
 

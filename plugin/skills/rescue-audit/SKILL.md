@@ -10,6 +10,8 @@ description: >-
 
 Find out what a half-built app is made of and who holds it. **Change nothing in the app, its accounts or its live site.** People may be using it right now.
 
+**Stop at any point** when you see health or children's information, stored card numbers, or signs that someone already got in. [When to stop](references/stop.md) says who the person should look for and what to keep.
+
 ## 1. Ask two questions
 
 Send both in one message, and nothing else yet. Leave out what they've already told you.
