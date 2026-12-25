@@ -79,16 +79,16 @@ def test_a_brief_that_carries_the_pages_warning_reads_the_same(
 ) -> None:
     """The warning is worked out from the spec, never taken from the paste."""
     capsys.readouterr()
-    top, _, kept = brief.rpartition(
-        "## Keep exactly as they are\n\n- Printing: Bloated ("
-    )
+    heading = "## Keep exactly as they are\n\n- Printing: Bloated ("
+    top, _, kept = brief.rpartition(heading)
     warning = (
         "## Cuts that break something kept\n\n"
         "Ask the reviewer which way out to take for each of these before you change "
         "anything.\n\n"
-        "- One at Lean needs two. Ways out: Set two to Lean, or Set one to Skeletal.\n\n"
+        "- One at Lean needs two. Ways out: Set two to Lean, or Set one to Skeletal."
+        "\n\n"
     )
-    text = f"{top}{warning}## Keep exactly as they are\n\n- Printing: Bloated ({kept}"
+    text = f"{top}{warning}{heading}{kept}"
 
     assert apply(app, text) == 0
     said = capsys.readouterr().out

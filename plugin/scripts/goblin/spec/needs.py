@@ -60,7 +60,10 @@ def check_needed(features: list[Any]) -> Iterator[str]:
                 part_of(need, "at_least"),
                 picks[there],
             ):
-                yield f"Your picks don't fit: {here} at {picks[here]} needs more of {there}."
+                yield (
+                    f"Your picks don't fit: {here} at {picks[here]} needs more of "
+                    f"{there}."
+                )
 
 
 def is_missing(since: Any, size: Any, at_least: Any, other: Any) -> bool:
