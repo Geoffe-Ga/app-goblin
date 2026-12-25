@@ -55,17 +55,16 @@ def test_an_attack_that_never_ran_shows(app: Path, held: Any) -> None:
 
 
 def test_the_slider_waits_for_every_attack(
-    app: Path, held: Any, capsys: pytest.CaptureFixture[str]
+    settled: Path, held: Any, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The page can be made before, because the attackers read it."""
     del held["gaps"]
-    path = app / "docs/goblin/spec.json"
+    path = settled / "docs/goblin/spec.json"
     path.write_text(json.dumps(held), encoding="utf-8")
-    (app / "docs/goblin/IDEA.md").write_text("An idea", encoding="utf-8")
-    out = app.parent / "sheet.json"
-    slider = ["slider", "--folder", str(app), "--out", str(out)]
+    out = settled.parent / "sheet.json"
+    slider = ["slider", "--folder", str(settled), "--out", str(out)]
 
-    assert spec.main(["write", "--folder", str(app)]) == 0
+    assert spec.main(["write", "--folder", str(settled)]) == 0
     assert spec.main(slider) == 1
 
     said = capsys.readouterr().err
@@ -78,8 +77,8 @@ def test_the_slider_waits_for_every_attack(
     [
         ([], "Gaps has to be an object with named parts."),
         ({"speed": []}, 'Gaps has a part called "speed", and nothing reads that.'),
-        ({"security": "None"}, 'Gaps needs "security" to be a list of sentences.'),
-        ({"facts": [""]}, 'Gaps needs "facts" to be a list of sentences.'),
+        ({"security": "None"}, 'Gaps needs "security" to be a list of words.'),
+        ({"facts": [""]}, 'Gaps needs "facts" to be a list of words.'),
     ],
 )
 def test_gaps_that_are_not_whole_are_refused(

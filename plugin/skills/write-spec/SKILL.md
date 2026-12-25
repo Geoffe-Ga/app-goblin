@@ -29,7 +29,7 @@ A feature is something the person could name, and could ask to leave out. List e
 - **Needed:** they didn't say it, and the app isn't safe or usable without it.
 - **Added:** you'd suggest it.
 
-Put the ones that matter most first.
+Put the ones that matter most first, and name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
@@ -60,6 +60,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" write --folder path/to/the/app
 ```
 
 It makes `docs/goblin/SPEC.md`. If it exits with anything but 0, nothing was written: fix each line it names in `spec.json`.
+
+Then prove that nothing they settled was left out:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" trace --folder path/to/the/app
+```
+
+It names each answer and decision that no feature carries out. Give it a real place, and never point at a feature that doesn't do it.
 
 **Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
 
