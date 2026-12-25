@@ -64,7 +64,7 @@ def test_the_scope_page_lists_sizes_risks_and_notes(app: Path, brief: str) -> No
         "| Skeletal, App Goblin's pick | 0 |\n"
         "| Printing | Bloated, App Goblin's pick | 3 |\n"
         "| **Total, about** |  | **8** |\n\n"
-        "Where it says App Goblin's pick, nobody touched that slider. A yes to this "
+        'Where it says "App Goblin\'s pick", nobody touched that slider. A yes to this '
         "page covers those sizes too.\n\n"
         "## What these sizes leave open\n\n"
         "- The song list at Lean: Two songs with one title look the same.\n\n"

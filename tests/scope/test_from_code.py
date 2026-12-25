@@ -124,7 +124,7 @@ def test_an_untouched_size_is_no_choice_there_either(
     apply(club, choices)
 
     assert "| Payments | Lean, as it is today | 2 |" in page(club, "SCOPE.md")
-    assert "Where it says as it is today, " in page(club, "SCOPE.md")
+    assert 'Where it says "as it is today", ' in page(club, "SCOPE.md")
     assert "so what's left to build is about 6 pieces of work." in page(
         club, "SCOPE.md"
     )
