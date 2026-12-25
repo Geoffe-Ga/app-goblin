@@ -32,7 +32,7 @@ Say the step in a sentence, with why it's needed. The first time a word like thi
 | `GitHub account` | Theirs | They make the account, then connect it to Claude. Use the first two sections of [the GitHub steps](references/github.md). |
 | `Claude GitHub App` | Theirs | They install it and choose the repos. Use the section on the app in [the GitHub steps](references/github.md). |
 | `Repo` | Yours, after a yes | See "Ask before you make the repo" below. |
-| `First pull request` | You open it, they merge it | Go by `next`. |
+| `First pull request` | You open it, they merge it | For a new app, the `repo-setup` skill opens it. Once it's open, ask for the merge as [the page on that](references/first-pull-request.md) says. |
 | `Review token` | Shared | Use the `connect-reviewer` skill. |
 | `Railway` | Later | Setup is finished. Say so, and carry on with the app. |
 
