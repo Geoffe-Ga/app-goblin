@@ -100,7 +100,8 @@ def test_an_issue_names_the_visits_that_protect_it(kiln: Path) -> None:
     assert visits == [f"{v['who']}: {v['request']}" for v in record["visits"]]
     assert "- **Must be merged first:** nothing, because this one comes first\n" in text
     assert (
-        "- Nothing in `tests/behavior/behavior.json` is changed or taken out." in text
+        "- Nothing in `tests/behavior/behavior.json` is changed or taken out, and"
+        in text
     )
     assert "none may be changed.\n" in text
     # There's no spec yet, and nothing here is a skeleton.

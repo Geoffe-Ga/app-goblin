@@ -62,7 +62,8 @@ Take out one part at a time, and give it a name that says what it does: a functi
 each kind of request, an early answer in place of a deep `else`, a table in place of a \
 long row of `if`. Make no part that only moves the tangle somewhere else."""
 LIMITS = f"""\
-- Nothing in `{VISITS}` is changed or taken out. New visits may be added.
+- Nothing in `{VISITS}` is changed or taken out, and neither is any other test. New \
+ones may be added. If one has to change, this waits for the person.
 - Before you move a part that no visit goes through, add one that does.
 - If you find a bug, file an issue for it and leave it as it is. Somebody may count on \
 what the app does today."""
@@ -133,8 +134,8 @@ def write_step(name: str, step: Step, guards: list[str], text: str) -> dict[str,
         f"has changed since.\n\n{_say_guards(guards)}\n\n{HOW}",
         "format": FORMAT,
         "examples": f"`rescue_refactor.py rank` counts {step.target} or less for "
-        f"{_call(function)}, and `rescue_repair.py check` says that the app does what "
-        "it did before.",
+        f"{_call(function)}, and `rescue_refactor.py check` says that the app does "
+        "what it did before, with every test still there.",
         "limits": LIMITS,
     }
 
