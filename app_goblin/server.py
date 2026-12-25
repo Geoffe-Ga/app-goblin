@@ -25,6 +25,10 @@ from app_goblin import __version__
 from app_goblin.limits import RateLimit
 from app_goblin.steps import next_step
 
+# Below ERROR, the library logs names that a caller sent. The level belongs to
+# the whole process, so it's set once, here.
+logging.getLogger("mcp").setLevel(logging.ERROR)
+
 # Questions are a few hundred bytes. The library would accept 4 MB.
 MAX_REQUEST_BYTES = 64 * 1024
 
@@ -106,8 +110,6 @@ def slow_down(limit: RateLimit) -> ServerMiddleware[Any]:
 
 def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
     """Build the web app: the tools at /mcp and a health check at /health."""
-    # Below ERROR, the library logs names that a caller sent.
-    logging.getLogger("mcp").setLevel(logging.ERROR)
     server = MCPServer(
         "App Goblin",
         version=__version__,
