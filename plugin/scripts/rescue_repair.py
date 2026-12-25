@@ -6,6 +6,8 @@
     rescue_repair.py add-checks --app FOLDER --backup FILE.zip --app-name NAME
     rescue_repair.py plant --app FOLDER
     rescue_repair.py prove-checks OWNER/REPO --planted COMMIT --clean COMMIT
+    rescue_repair.py agree --folder WAITING --yes ID --but 4
+    rescue_repair.py key 1 --app FOLDER --folder WAITING --yes ID --backup FILE.zip
 
 `record` writes what the app does today into its tests, once the backup is proved.
 A hole goes into holes.json in the waiting folder, and never into the app. `check`
@@ -16,6 +18,10 @@ computer, with the made-up data that the plan names.
 the app has. `plant` adds one that has to fail, and `prove-checks` asks GitHub
 whether it was caught.
 
+`agree` keeps which leaks the person's yes covers. `key` says what comes next for a
+key that leaked, and with --done STEP it checks that step and goes on. Turning the
+old key off takes a yes of its own, which approvals.py keeps as old-key.
+
 Exit codes: 0 done, or nothing changed. 1 not done, or something changed, and why.
 2 wrong command.
 """
@@ -25,13 +31,17 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
+from goblin.approvals.source import ApprovalError
 from goblin.github.client import API, Client, HelperError
-from goblin.github.commands import full_commit
+from goblin.github.commands import full_commit, number
 from goblin.github.repo import repo_name
 from goblin.rescue.backup import BackupError, prove
 from goblin.rescue.checks.plan import PlanError
-from goblin.rescue.repair import behavior
+from goblin.rescue.checks.result import Leak
+from goblin.rescue.files import read_app
+from goblin.rescue.repair import behavior, ledger
 from goblin.rescue.repair.add_checks import (
     Checks,
     ChecksError,
@@ -40,6 +50,8 @@ from goblin.rescue.repair.add_checks import (
     prove_checks,
 )
 from goblin.rescue.repair.behavior import HOME, BehaviorError, Found
+from goblin.rescue.repair.keys import MOVE, RETIRE, STEPS, finish, read_key
+from goblin.rescue.repair.ledger import LedgerError
 from goblin.rescue.repair.replay import CopyError
 from goblin.safety.secrets import GitError
 from goblin.state.look import PLANNING_FOLDER
@@ -54,6 +66,10 @@ SAME = "The app does what it did before."
 DIFFERENT = "The app does something else than before:"
 REVIEWER = "The reviewer's files, which work once they're on the main branch:"
 NO_REVIEWER = "The reviewer wasn't added, and nothing of it was written: {}."
+YES = "the message that said yes to the list, which you read in chat"
+NEEDS_BOTH = (
+    "Give the person's yes to the list with --yes, and the backup with --backup."
+)
 NO_KEY = "No GitHub key. Set GH_TOKEN first."
 
 
@@ -62,12 +78,14 @@ class NotReadyError(Exception):
 
 
 STOPS = (
+    ApprovalError,
     BackupError,
     BehaviorError,
     ChecksError,
     CopyError,
     GitError,
     HelperError,
+    LedgerError,
     NotReadyError,
     PlanError,
     OSError,
@@ -156,6 +174,52 @@ def run_prove_checks(options: argparse.Namespace) -> str:
     return prove_checks(client, options.repo, options.planted, options.clean)
 
 
+def run_agree(options: argparse.Namespace) -> str:
+    """Keep which leaks the person's yes covers."""
+    return ledger.agree(options.folder, options.yes, options.but)
+
+
+def run_key(options: argparse.Namespace) -> str:
+    """Say what comes next for a key, once the step before it is done."""
+    known = ledger.read_repair(options.folder, options.number)
+    said = {name: getattr(options, name) for name in ("misused", "unused", "phones")}
+    known |= {name: answer for name, answer in said.items() if answer is not None}
+    leak = find_key(options, known)
+    key = read_key(options.number, leak, read_app(options.app), known)
+    if options.done:
+        page = key.page()
+        key = finish(key, options.done, options.app, options.message)
+        if options.done == MOVE:
+            run_check(options)
+        if options.done == RETIRE:
+            ledger.check_old_key(options.folder, key.number, page, options.message)
+            known[ledger.TURNED_OFF] = options.message
+        known[ledger.DONE] = [*key.done]
+    ledger.write_repair(options.folder, options.number, known)
+    if key.next == RETIRE:
+        ledger.show_old_key(options.folder, key.number, key.page())
+    return key.describe()
+
+
+def find_key(options: argparse.Namespace, known: dict[str, Any]) -> Leak:
+    """Return the key on the list, once it may be worked on.
+
+    Raises:
+        ApprovalError: The yes to the list doesn't count.
+        LedgerError: The yes doesn't cover this key.
+        NotReadyError: The yes or the backup is missing.
+    """
+    if known.get("misused") and RETIRE not in known.get(ledger.DONE, []):
+        # Turning it off can't wait for the whole list, or for a backup. It has a yes
+        # of its own, and every step after it needs both again.
+        return ledger.find_leak(options.folder, options.number)
+    if not (options.yes and options.backup):
+        raise NotReadyError(NEEDS_BOTH)
+    leak = ledger.find_agreed(options.folder, options.number, options.yes)
+    prove_backup(options.backup)
+    return leak
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
     parser = argparse.ArgumentParser(
@@ -190,7 +254,46 @@ def build_parser() -> argparse.ArgumentParser:
     adding.set_defaults(run=run_add_checks)
     planting = commands.add_parser("plant", help="add a check that has to fail")
     planting.set_defaults(run=run_plant)
-    for command in (recording, checking, adding, planting):
+    agreeing = commands.add_parser("agree", help="keep which leaks the yes covers")
+    agreeing.add_argument("--yes", required=True, metavar="ID", help=YES)
+    agreeing.add_argument(
+        "--but",
+        type=number,
+        action="append",
+        default=[],
+        metavar="NUMBER",
+        help="a number that the person left out",
+    )
+    agreeing.set_defaults(run=run_agree)
+    replacing = commands.add_parser("key", help="replace a key in the right order")
+    replacing.add_argument("number", type=number, help="its number on the list")
+    replacing.add_argument("--yes", metavar="ID", help=YES)
+    replacing.add_argument("--backup", type=Path, help="it gets proved first")
+    replacing.add_argument("--done", choices=STEPS, help="the step that's finished")
+    replacing.add_argument(
+        "--message", metavar="ID", help="their answer about turning the old key off"
+    )
+    replacing.add_argument(
+        "--misused",
+        action=argparse.BooleanOptionalAction,
+        help="someone is misusing it right now",
+    )
+    replacing.add_argument(
+        "--unused",
+        action=argparse.BooleanOptionalAction,
+        help="the person says nothing uses it any more",
+    )
+    replacing.add_argument(
+        "--phones",
+        action=argparse.BooleanOptionalAction,
+        help="whether people have a phone app of it",
+    )
+    replacing.set_defaults(run=run_key)
+    for command in (agreeing, replacing):
+        command.add_argument(
+            "--folder", type=Path, required=True, help="where the app's plan waits"
+        )
+    for command in (recording, checking, adding, planting, replacing):
         command.add_argument("--app", type=Path, required=True, help="the app's code")
     for command in (recording, adding):
         command.add_argument(

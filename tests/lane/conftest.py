@@ -12,6 +12,7 @@ from tests.epic.conftest import agree, file, make_app
 from tests.github.conftest import fake_github, key
 from tests.github.fake import FakeGitHub
 from tests.lane.fake_app import OWNER, FakeApp
+from tests.safety.test_secrets import Repo
 
 __all__ = ["fake_github", "key", "make_app"]
 
@@ -49,3 +50,19 @@ def make_run(filed: FakeApp, capsys: pytest.CaptureFixture[str]) -> Ask:
         return json.loads(said.out) if code == 0 else said.err
 
     return run
+
+
+@pytest.fixture(name="clone")
+def make_clone(tmp_path: Path) -> Repo:
+    """Clone a repo that lies in a folder, and switch to the branch of issue 2."""
+    there = tmp_path / "github/o/r.git"
+    there.mkdir(parents=True)
+    Repo(there).git("config", "core.bare", "true")
+    here = tmp_path / "clone"
+    here.mkdir()
+    clone = Repo(here)
+    clone.git("remote", "add", "origin", str(there))
+    clone.commit(README_md="Hello\n")
+    clone.git("push", "--quiet", "origin", "main")
+    clone.git("switch", "--quiet", "--create", "lane/2")
+    return clone
