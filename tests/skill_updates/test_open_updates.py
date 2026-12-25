@@ -58,7 +58,7 @@ def test_opens_one_pull_request_with_the_new_files(
     expected = f"""\
 <!-- goblin:skill-update alpha {version} -->
 
-These skills have changed at their [source]({ADDRESS}). This updates the copies here.
+These skills differ from the newest ones at their [source]({ADDRESS}).
 
 **alpha**: `SKILL.md`, `references/more.md` (new), `scripts/run.sh` (removed)
 

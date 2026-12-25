@@ -7,6 +7,8 @@
 It needs a key in GH_TOKEN. A repo has at most one of these pull requests open.
 When the source changes again, that one gets another commit and a new description.
 Once somebody closes a pull request, the versions in it aren't offered again.
+A skill that the repo edited itself is never changed. Its pull request shows both
+versions, and names each file that needs a decision.
 """
 
 import argparse
@@ -17,24 +19,33 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote as escape
 
 from goblin.github.client import API, Client, HelperError
 from goblin.github.pages import read_all
 from goblin.github.pulls import open_pull
-from sync_skills import ROOT, SyncError, read_lock
+from sync_skills import ROOT, SOURCE_FOLDER, SyncError, read_lock
 
+from .merge import Sides, show_edits
 from .repos import REPOS, Listed, read_repos
 from .target import Snapshot, Target
-from .versions import Source, Update, find_updates, open_source, read_contents
+from .versions import Source, Update, find_updates, list_files, open_source, read_blob
 
 BRANCHES = "skill-updates/"
 MARK = "<!-- goblin:skill-update "
-OPENING = (
-    "These skills have changed at their [source]({}). This updates the copies here."
+OPENING = "These skills differ from the newest ones at their [source]({})."
+KEPT = (
+    "**{name}** was edited in this repo, so all of it stays as it is. "
+    "The source's version differs in {changed}. To take that one, copy its files over "
+    "yours on this branch. To keep yours, change nothing."
 )
 CLOSING = (
     "Nothing outside `.claude/skills` changes. Merge this to take the new versions. "
     "Close it to keep the ones you have, and you won't be offered these again."
+)
+SETTLED = (
+    "Merge or close this once you've decided. You won't be asked about these versions "
+    "again."
 )
 
 
@@ -54,20 +65,53 @@ def mark(update: Update) -> str:
 
 def write_title(updates: list[Update]) -> str:
     """Name the skill, or count them."""
+    is_choice = all(update.edited for update in updates)
     if len(updates) == 1:
-        return f"chore(skills): update {updates[0].name} from its source"
+        name = updates[0].name
+        if is_choice:
+            return f"chore(skills): choose between two versions of {name}"
+        return f"chore(skills): update {name} from its source"
+    if is_choice:
+        return f"chore(skills): choose between two versions of {len(updates)} skills"
     return f"chore(skills): update {len(updates)} skills from their source"
 
 
-def write_body(updates: list[Update], address: str) -> str:
+def write_body(updates: list[Update], edits: list[Sides], address: str) -> str:
     """Say what changes in each skill, in the words of the source's commits."""
     parts = ["\n".join(map(mark, updates)), OPENING.format(address)]
     for update in updates:
-        lines = [f"**{update.name}**: {', '.join(update.notes)}"]
-        if update.subjects:
-            lines += ["", *(f"- {subject}" for subject in update.subjects)]
-        parts.append("\n".join(lines))
-    return "\n\n".join([*parts, CLOSING])
+        if not update.edited:
+            lines = [f"**{update.name}**: {', '.join(update.notes)}"]
+            if update.subjects:
+                lines += ["", *(f"- {subject}" for subject in update.subjects)]
+            parts.append("\n".join(lines))
+    if edits:
+        parts.append("## For you to decide")
+    for update in updates:
+        if update.edited:
+            changed = ", ".join(update.notes)
+            parts.append(KEPT.format(name=update.name, changed=changed))
+    closing = SETTLED if all(update.edited for update in updates) else CLOSING
+    return "\n\n".join([*parts, *show_edits(edits), closing])
+
+
+def read_edits(
+    target: Target, source: Source, trunk: Snapshot, updates: list[Update]
+) -> list[Sides]:
+    """Fetch both versions of every file that the repo edited itself."""
+    edits = []
+    for path in (path for update in updates for path in update.edited):
+        newest = list_files(source, path.split("/")[2]).get(path)
+        place = f"/{escape(path)}"
+        sides = Sides(
+            name=path.removeprefix(f"{SOURCE_FOLDER}/"),
+            yours=target.read_file(trunk.files[path].blob),
+            theirs=read_blob(source, newest.blob) if newest else None,
+            your_address=f"https://github.com/{target.repo}/blob/{trunk.commit}{place}",
+            their_address=f"{source.address}/blob/{source.commit}{place}",
+        )
+        edits.append(sides)
+    return edits
 
 
 def list_ours(target: Target) -> list[Any]:
@@ -94,12 +138,12 @@ def read_marks(pull: Any) -> set[str]:
 def was_turned_down(update: Update, pulls: Iterable[Any]) -> bool:
     """Say whether somebody closed a pull request that offered this version.
 
-    A merged one doesn't count. If the repo differs from that version again, the
-    source went back to it.
+    A merged one counts only for a skill that the repo edited, because that was a
+    choice to keep the edit. For any other skill, the source went back to a version.
     """
     return any(
         pull["state"] != "open"
-        and not pull["merged_at"]
+        and (update.edited or not pull["merged_at"])
         and mark(update) in read_marks(pull)
         for pull in pulls
     )
@@ -120,7 +164,8 @@ def fill_branch(
 ) -> bool:
     """Put what's offered on a branch, in one commit, if it isn't there yet.
 
-    A branch that's there is built on, so nothing that somebody added is lost.
+    A branch that's there is built on, so nothing that somebody added is lost. A new
+    one always gets a commit, because GitHub opens no pull request without one.
     """
     there = target.find_branch(branch)
     base = there or trunk
@@ -130,9 +175,11 @@ def fill_branch(
         for update in find_updates(source, base, names)
         for path, file in update.files.items()
     }
-    if not files:
+    if there and not files:
         return False
-    contents = read_contents(source, files.values())
+    contents = {
+        file.blob: read_blob(source, file.blob) for file in files.values() if file
+    }
     commit = target.add_commit(base, files, contents, offer.title)
     target.move_branch(branch, commit, exists=there is not None)
     return True
@@ -170,7 +217,9 @@ def serve(target: Target, source: Source, skills: Iterable[str], *, send: bool) 
     names = ", ".join(update.name for update in updates)
     if not send:
         return f"would offer {names}."
-    offer = Offer(updates, write_title(updates), write_body(updates, source.address))
+    edits = read_edits(target, source, trunk, updates)
+    body = write_body(updates, edits, source.address)
+    offer = Offer(updates, write_title(updates), body)
     pull = next((pull for pull in pulls if pull["state"] == "open"), None)
     return f"{send_offer(target, source, trunk, offer, pull)} with {names}."
 

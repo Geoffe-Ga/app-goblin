@@ -16,6 +16,7 @@ from skill_drift import (
 )
 from sync_skills import SCRIPT_FILE, SKILL_FILE, SOURCE_FOLDER, SyncError, run_git
 
+from .merge import find_edited
 from .target import File, Snapshot
 
 MOST_SUBJECTS = 10
@@ -26,6 +27,7 @@ class Source:
     """A fetched copy of the source, with every version its skills had."""
 
     address: str
+    commit: str
     repo: Path
     folders: dict[str, str]
     versions: dict[str, dict[str, Origin]]
@@ -36,7 +38,8 @@ class Update:
     """What it takes to bring one skill up to date in one repo.
 
     version is git's hash of the skill's folder at the source, which names exactly
-    these files. A file that's None goes away.
+    these files. A file that's None goes away. When the repo edited some of the
+    files itself, those are named, and no file changes.
     """
 
     name: str
@@ -44,6 +47,7 @@ class Update:
     files: dict[str, File | None]
     notes: tuple[str, ...]
     subjects: tuple[str, ...]
+    edited: tuple[str, ...]
 
 
 @contextmanager
@@ -55,8 +59,9 @@ def open_source(place: str, address: str) -> Iterator[Source]:
     with tempfile.TemporaryDirectory() as folder:
         repo = Path(folder)
         fetch_source(repo, place)
+        commit = run_git(repo, "rev-parse", SOURCE).decode().strip()
         folders = list_folders(repo, SOURCE, SOURCE_FOLDER)
-        yield Source(address, repo, folders, read_versions(repo))
+        yield Source(address, commit, repo, folders, read_versions(repo))
 
 
 def list_files(source: Source, name: str) -> dict[str, File]:
@@ -78,11 +83,14 @@ def list_files(source: Source, name: str) -> dict[str, File]:
 def find_updates(source: Source, there: Snapshot, names: Iterable[str]) -> list[Update]:
     """Return an update for each of these skills that differs from its source."""
     updates = (compare_skill(source, there, name) for name in names)
-    return [update for update in updates if update.files]
+    return [update for update in updates if update.notes]
 
 
 def compare_skill(source: Source, there: Snapshot, name: str) -> Update:
-    """Work out what one skill needs. A file that only this repo has stays."""
+    """Work out what one skill needs.
+
+    A file that only this repo has stays, and so does a skill that it edited.
+    """
     folder = f"{SOURCE_FOLDER}/{name}"
     newest = list_files(source, name)
     held = {
@@ -95,16 +103,18 @@ def compare_skill(source: Source, there: Snapshot, name: str) -> Update:
     }
     dropped = (held.keys() - newest.keys()) & source.versions.keys()
     files |= dict.fromkeys(sorted(dropped))
+    edited = find_edited(held, source.versions)
     origin = source.versions.get(folder, {}).get(there.folders.get(folder, ""))
     return Update(
         name=name,
         version=source.folders[name],
-        files=files,
+        files={} if edited else files,
         notes=tuple(
             as_code(path.removeprefix(f"{folder}/")) + note_on(path, file, held)
             for path, file in files.items()
         ),
         subjects=read_subjects(source, folder, origin) if origin else (),
+        edited=edited,
     )
 
 
@@ -127,10 +137,6 @@ def read_subjects(source: Source, folder: str, origin: Origin) -> tuple[str, ...
     return (*kept, *([f"and {more} more"] if more > 0 else []))
 
 
-def read_contents(source: Source, files: Iterable[File | None]) -> dict[str, bytes]:
-    """Return what's in each of the source's files, by its hash."""
-    return {
-        file.blob: run_git(source.repo, "cat-file", "blob", file.blob)
-        for file in files
-        if file
-    }
+def read_blob(source: Source, blob: str) -> bytes:
+    """Return what's in one of the source's files, by its hash."""
+    return run_git(source.repo, "cat-file", "blob", blob)
