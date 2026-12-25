@@ -31,7 +31,8 @@ OTHER_WORDS = (
     "|hundreds?|thousands?|millions?|dozens?|half|twice"
 )
 NUMBER = re.compile(
-    rf"\$?\d+(?:[.,:]\d+)*%?|\b(?:{'|'.join((*TEENS, *TENS))}|{OTHER_WORDS})\b",
+    rf"(?<![\w$])\$?\d+(?:[.,:]\d+)*%?"
+    rf"|\b(?:{'|'.join((*TEENS, *TENS))}|{OTHER_WORDS})\b",
     re.IGNORECASE,
 )
 
@@ -42,7 +43,7 @@ SOUND = re.compile(
 )
 # Only words that nobody says twice on purpose, as in "no no" or "very very".
 STUTTER = re.compile(
-    r"\b(a|an|and|but|for|i|in|it|my|of|on|or|so|the|to|we|with)(?:,?\s+\1\b)+",
+    r"\b(a|an|and|but|for|i|in|it|my|of|on|or|the|to|we|with)(?:,?\s+\1\b)+",
     re.IGNORECASE,
 )
 NAME = re.compile(r"(?<=\s)[A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*")
@@ -129,10 +130,12 @@ def _mark(said: str, found: list[tuple[re.Match[str], tuple[str, str] | None]]) 
 
 def _either(number: str, pair: tuple[str, str]) -> str:
     """Write both numbers the way this one was written, like "$15 or $50"."""
+    # In "13:30" the hour sounds like another number too, and isn't in doubt.
+    hour, colon, end = number.rpartition(":")
     low, high = pair
-    current = low if low in number.lower() else high
+    current = low if low in end.lower() else high
     return " or ".join(
-        re.sub(current, each, number, flags=re.IGNORECASE) for each in pair
+        hour + colon + re.sub(current, each, end, flags=re.IGNORECASE) for each in pair
     )
 
 
