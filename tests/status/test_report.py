@@ -63,7 +63,7 @@ def test_the_most_urgent_app_comes_first(
         "o/salon: Use. Nothing is open. The main branch fails its checks. "
         "Nothing waits on you.",
         "o/library: Build. Open: 2 issues. The main branch passes its checks. "
-        "Waits on you: issue #1, stuck after three tries.",
+        "Waits on you: issue #1, put aside until you decide.",
         f"o/garden: Interview. {QUIET} Waits on you: your answers.",
         f"o/bakery: Use. {QUIET} Nothing waits on you.",
         "o/choir: Build. Open: 2 issues and 1 pull request. "
@@ -90,7 +90,7 @@ def test_the_facts_come_beside_the_line(
         "open": {"issues": 3, "pulls": 0},
         "stuck": [1, 3],
         "main": "passed",
-        "waits_on_you": ["issues #1, #3, stuck after three tries"],
+        "waits_on_you": ["issues #1, #3, put aside until you decide"],
     }
 
 
@@ -137,7 +137,7 @@ def test_an_app_can_wait_on_the_person_twice(
 
     assert answer["line"].endswith(
         "Waits on you: a yes before anything in it changes; "
-        "issue #1, stuck after three tries."
+        "issue #1, put aside until you decide."
     )
 
 

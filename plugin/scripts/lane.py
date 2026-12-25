@@ -7,6 +7,9 @@
     open OWNER/REPO ISSUE --title TEXT --body-file FILE
                                       open the pull request for one issue
     push OWNER/REPO --folder CLONE    check what goes out, and push the round's fixes
+    park OWNER/REPO NUMBER --because tries|person --body-file FILE
+                                      put it aside, so the lane is free
+    unpark OWNER/REPO ISSUE           go on with it, once the person decided
     merge OWNER/REPO NUMBER           merge it, if every rule of the gate agrees
 
 It answers in JSON. The step comes from GitHub alone, so a new thread gets the same
@@ -28,6 +31,7 @@ from goblin.github.client import API, Client, HelperError
 from goblin.github.commands import add_body, add_command, number
 from goblin.github.repo import find_cause
 from goblin.lane.checkpoint import save, start
+from goblin.lane.park import Why, park, unpark
 from goblin.lane.pulls import merge_through_gate, open_for
 from goblin.lane.rounds import push_round
 from goblin.lane.rules import RefusedError, refuse_unbuildable
@@ -63,6 +67,17 @@ def run_push(client: Client, options: argparse.Namespace) -> Any:
     """Push once, with everything that this round needs."""
     settled = frozenset(options.settled)
     return push_round(client, options.repo, options.folder, settled)
+
+
+def run_park(client: Client, options: argparse.Namespace) -> Any:
+    """Put a pull request aside."""
+    why = options.because
+    return park(client, options.repo, options.number, why, options.body)
+
+
+def run_unpark(client: Client, options: argparse.Namespace) -> Any:
+    """Go on with an issue that was put aside."""
+    return unpark(client, options.repo, options.issue)
 
 
 def run_merge(client: Client, options: argparse.Namespace) -> Any:
@@ -107,6 +122,21 @@ def build_parser() -> argparse.ArgumentParser:
             help="a place that the person says is no secret, or is replaced: commit, "
             "file and line, like 1a2b3c4:app.py:3. Put it in single quotes",
         )
+    parking = add_command(
+        commands, "park", run_park, "put it aside, so the lane is free"
+    )
+    parking.add_argument("number", type=number, help="the pull request's number")
+    parking.add_argument(
+        "--because",
+        type=Why,
+        required=True,
+        help="tries, after three failed rounds, or person, when they have to decide",
+    )
+    add_body(parking, required=True)
+    unparking = add_command(
+        commands, "unpark", run_unpark, "go on with it, once the person decided"
+    )
+    unparking.add_argument("issue", type=number, help="the issue that was put aside")
     merging = add_command(
         commands, "merge", run_merge, "merge it, if every rule of the gate agrees"
     )

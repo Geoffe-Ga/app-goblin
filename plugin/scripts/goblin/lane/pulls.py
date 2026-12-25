@@ -7,7 +7,7 @@ from goblin.gate.parts import YES
 from goblin.gate.verdict_rule import file_suggestions
 from goblin.github.client import Client
 from goblin.github.merge import Approval, Merge, merge_commit
-from goblin.github.pulls import open_pull
+from goblin.github.pulls import open_pull, set_draft
 from goblin.lane.rules import RefusedError, branch_of, closes, refuse_unbuildable
 
 VERDICT = 3
@@ -35,7 +35,11 @@ def open_for(
             f'Write "Closes #{issue}" in its text, and name no other issue that way.'
         )
     fixed = {"head": branch_of(issue), "base": None, "draft": False}
-    return open_pull(client, repo, content | fixed)
+    opened = open_pull(client, repo, content | fixed)
+    if opened["draft"]:
+        # The person took the label off by hand, so its work goes on.
+        opened |= set_draft(client, repo, opened["number"], draft=False)
+    return opened
 
 
 def merge_through_gate(client: Client, repo: str, number: int) -> dict[str, Any]:

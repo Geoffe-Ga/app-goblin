@@ -2,8 +2,9 @@
 
 import base64
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
+from urllib.parse import parse_qs
 
 from goblin.gate.rules import CLOSES
 
@@ -34,6 +35,9 @@ class Pull:
     patch: str = "+BLUE = 2"
     file: str = "app/colors.py"
     comments: list[dict[str, Any]] = field(default_factory=list)
+    # Its earlier commits, each with what its checks and its review said.
+    before: list["Pull"] = field(default_factory=list)
+    hour: int = 0
     changes: dict[str, Any] = field(default_factory=dict)
 
     def sent(self) -> dict[str, Any]:
@@ -61,6 +65,16 @@ class Pull:
             "html_url": f"https://github.com/o/r/pull/{self.number}",
         } | self.changes
 
+    def push(self, commit: str) -> None:
+        """Move on to another commit, which nothing has looked at yet."""
+        self.before.append(replace(self, before=[]))
+        self.commit, self.checks, self.review = commit, [], None
+        self.hour += 1
+
+    def at(self, minute: int) -> str:
+        """Return a time while this commit was looked at."""
+        return f"2026-01-01T{self.hour:02}:{minute:02}:00Z"
+
     @property
     def is_checked(self) -> bool:
         """Say whether every check has finished."""
@@ -80,8 +94,10 @@ class FakeApp(FakeRepo):
     main_checks: list[dict[str, Any]] = field(default_factory=list)
     has_checks: bool = True
     has_reviewer: bool = True
+    is_duet: bool = True
     # Where the branches are, for the tests that push for real.
     origin: Repo | None = None
+    said: list[dict[str, Any]] = field(default_factory=list)
 
     def pull(self, issue: int, **changes: Any) -> Pull:
         """Put a pull request there that builds an issue."""
@@ -101,6 +117,11 @@ class FakeApp(FakeRepo):
             answer = self._open(request.body)
         elif found := re.fullmatch(r"/pulls/(\d+)(/\w+)?", inner):
             answer = self._one(request, self._find(int(found[1])), found[2] or "")
+        elif found := re.fullmatch(r"/pulls/(\d+)/ccr/(\w+)", inner):
+            answer = self._turn(self._find(int(found[1])), found[2])
+        elif request.method == "POST" and inner.endswith("/comments"):
+            number = int(inner.split("/")[2])
+            answer = self.say(number, request.body["body"])
         elif request.method == "GET" and (listed := self._list(inner, query)):
             answer = listed
         else:
@@ -138,6 +159,13 @@ class FakeApp(FakeRepo):
         }
         return Answer(body=body[part])
 
+    def _turn(self, pull: Pull, route: str) -> Answer:
+        """Turn a pull request into a draft, or back, which only Duet can."""
+        if not self.is_duet:
+            return Answer(404, {"message": "Not Found"})
+        pull.changes["draft"] = route == "convert_to_draft"
+        return Answer(204)
+
     def _merge(self, pull: Pull, commit: str) -> Answer:
         """Merge like GitHub does, which closes the issue it names."""
         if commit != pull.commit:
@@ -158,7 +186,7 @@ class FakeApp(FakeRepo):
         if found := re.fullmatch(r"/commits/(\w+)/(check-runs|statuses)", inner):
             return self._checks(found[1], found[2], is_first)
         if found := re.fullmatch(r"/issues/(\d+)/comments", inner):
-            return Answer(body=self._talk(int(found[1])) if is_first else [])
+            return Answer(body=self.answer_talk(int(found[1])) if is_first else [])
         if found := re.fullmatch(r"/git/matching-refs/(.+)", inner):
             return Answer(body=self._branches(found[1]))
         if inner.startswith("/actions/workflows/") and not self.has_reviewer:
@@ -197,31 +225,59 @@ class FakeApp(FakeRepo):
 
     def _runs(self, inner: str, query: str) -> list[dict[str, Any]]:
         """List the runs of the checks on a commit, or those of the review."""
+        every = [each for pull in self.pulls for each in (*pull.before, pull)]
         if inner == "/actions/workflows/claude-review.yml/runs":
-            return [_review_of(pull) for pull in self.pulls if pull.review]
-        pull = self._at(re.sub(r".*head_sha=(\w+).*", r"\1", query))
-        if not pull or not pull.checks:
-            return []
-        worst = {each["conclusion"] for each in pull.checks} - {"success"}
-        ended = pull.is_checked and (worst.pop() if worst else "success")
-        checked = {
-            "id": pull.number,
-            "path": WORKFLOW,
-            "status": "completed" if ended else "in_progress",
-            "conclusion": ended or None,
-            "head_sha": pull.commit,
-            "created_at": CHECKED,
-        }
-        return [checked]
+            return [_review_of(each) for each in every if each.review]
+        asked = parse_qs(query)
+        return [
+            _run_of(each)
+            for each in every
+            if each.checks
+            and asked.get("head_sha", [each.commit]) == [each.commit]
+            and asked.get("branch", [each.branch]) == [each.branch]
+        ]
 
-    def _talk(self, number: int) -> list[dict[str, Any]]:
-        """List what was said under a pull request, which is the verdict."""
-        pull = next((each for each in self.pulls if each.number == number), None)
-        if not pull or pull.review in (None, "running", "broken"):
-            return []
-        url = f"https://github.com/o/r/pull/{number}#issuecomment-{number}"
-        said = verdict(str(pull.review), pull.commit, 700 + number, id=number)
-        return [said | {"html_url": url}]
+    def answer_talk(self, number: int) -> list[dict[str, Any]]:
+        """List what was said under an issue, or a pull request's verdicts."""
+        found = [pull for pull in self.pulls if pull.number == number]
+        verdicts = [
+            _verdict_on(each) for pull in found for each in (*pull.before, pull)
+        ]
+        said = [each for each in self.said if each["on"] == number]
+        return [*filter(None, verdicts), *said]
+
+    def say(self, number: int, body: str) -> Answer:
+        """Keep a comment, which comes after everything so far."""
+        hour = max((pull.hour for pull in self.pulls), default=0)
+        at = f"2026-01-01T{hour:02}:30:00Z"
+        made = {
+            "id": 9000 + len(self.said),
+            "on": number,
+            "body": body,
+            "user": OWNER,
+            "author_association": "OWNER",
+            "created_at": at,
+            "updated_at": at,
+            "html_url": f"https://github.com/o/r/issues/{number}#issuecomment-1",
+        }
+        self.said.append(made)
+        return Answer(201, made)
+
+
+def _run_of(pull: Pull) -> dict[str, Any]:
+    """Return the run that checked a pull request's commit."""
+    worst = {each["conclusion"] for each in pull.checks} - {"success"}
+    ended = pull.is_checked and (worst.pop() if worst else "success")
+    return {
+        "id": 1000 * pull.number + pull.hour,
+        "path": WORKFLOW,
+        "event": "pull_request",
+        "status": "completed" if ended else "in_progress",
+        "conclusion": ended or None,
+        "head_sha": pull.commit,
+        "head_branch": pull.branch,
+        "created_at": pull.at(0),
+    }
 
 
 def _review_of(pull: Pull) -> dict[str, Any]:
@@ -229,11 +285,24 @@ def _review_of(pull: Pull) -> dict[str, Any]:
     is_running = pull.review == "running"
     failed = pull.review in ("CHANGES_REQUESTED", "broken")
     return run(
-        id=700 + pull.number,
+        id=2000 * pull.number + pull.hour,
         display_title=f"Review of {pull.commit}",
         status="in_progress" if is_running else "completed",
         conclusion=None if is_running else "failure" if failed else "success",
+        run_started_at=pull.at(0),
+        updated_at=pull.at(2),
     )
+
+
+def _verdict_on(pull: Pull) -> dict[str, Any] | None:
+    """Return the comment that the review of a commit left, if it left one."""
+    if pull.review in (None, "running", "broken"):
+        return None
+    number = 2000 * pull.number + pull.hour
+    times = {"created_at": pull.at(1), "updated_at": pull.at(1)}
+    url = f"https://github.com/o/r/pull/{pull.number}#issuecomment-{number}"
+    said = verdict(str(pull.review), pull.commit, number, id=number, **times)
+    return said | {"html_url": url}
 
 
 def _status(pull: Pull) -> list[dict[str, Any]]:

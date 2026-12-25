@@ -103,6 +103,9 @@ class FakeRepo:
         return Answer(201, made)
 
     def _edit(self, number: int, changes: dict[str, Any]) -> Answer:
+        if "labels" in changes:
+            named = [{"name": name} for name in changes["labels"]]
+            changes = changes | {"labels": named}
         self.issues[number - 1] |= changes
         return Answer(body=self.issues[number - 1])
 

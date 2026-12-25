@@ -15,6 +15,7 @@ from goblin.github.checks import FAILED, PASSED, PENDING, SKIPPED, read_checks
 from goblin.github.client import Client
 from goblin.github.pulls import list_threads, read_pull
 from goblin.lane.checkpoint import find_started
+from goblin.lane.park import MOST_ROUNDS, count_failed_rounds
 from goblin.lane.rules import find_builds
 from goblin.state.resume import red_main
 
@@ -36,8 +37,10 @@ THEN = {
     "every change first and push once.",
     "wait": "Wait for GitHub with the await-claude-review skill. Don't look again in a "
     "loop.",
-    "ask": "Tell the person what waits and why, in words about their app. Only their "
-    "own yes in chat can merge it.",
+    "park": "Put it aside with what was tried, tell the person, and go on with the "
+    "next issue.",
+    "ask": "Put it aside for the person, tell them what waits and why, and go on with "
+    "the next issue. Only their own yes in chat can merge it.",
     "merge": "Merge it through the gate.",
     "stuck": "Tell the person what each one waits for, and ask about the first.",
     "hand over": "Check what the epic says done means, leave the handoff note and "
@@ -85,17 +88,18 @@ def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, 
     number = build["number"]
     answer = decide(client, repo, number)
     pull = read_pull(client, repo, number)
-    checks = read_checks(client, repo, answer["commit"])["checks"]
+    checks, review = _read_states(client, repo, answer["commit"])
     threads = list_threads(client, repo, number)
     waiting = [thread["id"] for thread in threads if not thread["answered"]]
     seen = Seen(
         {rule["rule"]: rule for rule in answer["rules"] if rule["answer"] != YES},
-        frozenset(check["state"] for check in checks if check["name"] != REVIEW),
+        checks,
         has_conflict=pull["mergeable"] is False,
         has_question=bool(waiting),
     )
     step, why = _judge(seen)
-    review = {check["state"] for check in checks if check["name"] == REVIEW}
+    if step == "fix" and count_failed_rounds(client, repo, build) >= MOST_ROUNDS:
+        step, why = "park", f"{MOST_ROUNDS} rounds failed. {why}"
     return _say(
         step,
         f"Pull request #{number} is open. {why}",
@@ -106,6 +110,19 @@ def look_at_pull(client: Client, repo: str, build: dict[str, Any]) -> dict[str, 
         unanswered=waiting,
         # A push now would throw away what GitHub is still working on.
         running=step == "wait" and not review & {FAILED, PASSED},
+    )
+
+
+def _read_states(
+    client: Client, repo: str, commit: str
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Return the states of the checks on a commit, and those of its review."""
+    checks = read_checks(client, repo, commit)["checks"]
+    review = [check for check in checks if check["name"] == REVIEW]
+    others = [check for check in checks if check["name"] != REVIEW]
+    return (
+        frozenset(check["state"] for check in others),
+        frozenset(check["state"] for check in review),
     )
 
 
