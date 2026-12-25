@@ -1,0 +1,185 @@
+"""Read the plan's epics from data: each issue, in order, and its six parts."""
+
+import json
+import re
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from goblin.spec.data import SpecError, spec_path
+from goblin.spec.words import check_lines, check_parts, has_words, one_line, part_of
+
+# A thread that never saw the chat reads an issue cold, so each one has all six.
+PARTS = ("role", "goal", "context", "format", "examples", "limits")
+LISTS = ("builds", "after", "files", "makes")
+EPIC_ID = re.compile(r"E[1-9][0-9]*")
+ISSUE_ID = re.compile(r"(E[1-9][0-9]*)\.[1-9][0-9]*")
+LONGEST_TITLE = 100
+
+
+@dataclass(frozen=True)
+class Issue:
+    """One small pull request's worth of work.
+
+    It builds features from the scope, waits for earlier issues, reads or changes
+    files that are there by then, and makes new ones.
+    """
+
+    id: str
+    title: str
+    builds: tuple[str, ...]
+    waits_for: tuple[str, ...]
+    files: tuple[str, ...]
+    makes: tuple[str, ...]
+    parts: dict[str, str]
+
+
+@dataclass(frozen=True)
+class Epic:
+    """Issues that make one thing work together, in the order to build them."""
+
+    id: str
+    title: str
+    outcome: str
+    issues: tuple[Issue, ...]
+
+
+def epic_path(app: Path) -> Path:
+    """Return where an app keeps its epics as data."""
+    return spec_path(app).with_name("epic.json")
+
+
+def read_epics(app: Path) -> tuple[Epic, ...]:
+    """Return the plan's epics, in order.
+
+    Raises:
+        SpecError: They aren't there or aren't whole. It lists every problem.
+        OSError: They can't be read.
+    """
+    path = epic_path(app)
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise SpecError(f"There's no {path}. Write the epic's data first.") from error
+    except ValueError as error:
+        raise SpecError(f"{path} can't be read: {error}") from error
+    refuse(app, list(_check(held)))
+    return _build(held["epics"])
+
+
+def refuse(app: Path, problems: list[str]) -> None:
+    """Stop when there's a problem, and name them all at once."""
+    if problems:
+        lines = "\n".join(f"- {problem}" for problem in problems)
+        raise SpecError(f"Fix this in {epic_path(app)} first:\n{lines}")
+
+
+def _build(held: list[dict[str, Any]]) -> tuple[Epic, ...]:
+    """Turn data that was checked into epics."""
+    first = held[0]["issues"][0]["id"]
+    return tuple(
+        Epic(
+            id=epic["id"],
+            title=one_line(epic["title"]),
+            outcome=one_line(epic["outcome"]),
+            issues=tuple(
+                _build_issue(issue, (first, epic["issues"][0]["id"]))
+                for issue in epic["issues"]
+            ),
+        )
+        for epic in held
+    )
+
+
+def _build_issue(held: dict[str, Any], openers: tuple[str, str]) -> Issue:
+    """Turn one issue's data into an issue.
+
+    Args:
+        held: The data.
+        openers: The first issue of the whole plan, and the first of this epic. Each
+            is a skeleton that the later ones fill in, so those wait for it.
+    """
+    first, opener = openers
+    waits_for = [first if held["id"] == opener else opener, *held.get("after", [])]
+    lists = {name: tuple(held.get(name, ())) for name in ("files", "makes")}
+    return Issue(
+        id=held["id"],
+        title=one_line(held["title"]),
+        builds=tuple(held["builds"]),
+        waits_for=tuple(
+            each for each in dict.fromkeys(waits_for) if each != held["id"]
+        ),
+        parts={part: held[part].strip() for part in PARTS},
+        **lists,
+    )
+
+
+def _check(held: Any) -> Iterator[str]:
+    """Say everything that's wrong with the data's shape."""
+    yield from check_parts(held, "The file", others=("epics",))
+    epics = part_of(held, "epics")
+    if not isinstance(epics, list) or not epics:
+        yield "The file needs a list of epics."
+        return
+    names: list[str] = []
+    for number, epic in enumerate(epics, 1):
+        where = _name_of(epic, f"Epic {number}")
+        yield from _check_epic(epic, where)
+        names.append(where)
+        for place, issue in enumerate(_issues_of(epic), 1):
+            spot = _name_of(issue, f"{where}, issue {place}")
+            yield from _check_issue(issue, spot, part_of(epic, "id"))
+            names.append(spot)
+    yield from (
+        f"{name} is the ID of more than one. Every ID stays with its issue for good."
+        for name, times in Counter(names).items()
+        if times > 1
+    )
+
+
+def _check_epic(held: Any, where: str) -> Iterator[str]:
+    """Say what's wrong with an epic, apart from its issues."""
+    yield from check_parts(
+        held, where, words=("title", "outcome"), others=("id", "issues")
+    )
+    if not EPIC_ID.fullmatch(str(part_of(held, "id"))):
+        yield f"{where} needs an ID like E1."
+    if not _issues_of(held):
+        yield f"{where} needs a list of issues."
+    yield from _check_text(held, where, ("title", "outcome"))
+
+
+def _issues_of(epic: Any) -> list[Any]:
+    """Return the issues of an epic, or none when there's no list."""
+    issues = part_of(epic, "issues")
+    return issues if isinstance(issues, list) else []
+
+
+def _check_issue(held: Any, where: str, epic: Any) -> Iterator[str]:
+    """Say what's wrong with one issue."""
+    yield from check_parts(held, where, words=("title", *PARTS), others=("id", *LISTS))
+    found = ISSUE_ID.fullmatch(str(part_of(held, "id")))
+    if not found or found[1] != epic:
+        yield f"{where} needs an ID that starts with its epic's, like E1.2 in E1."
+    for part in LISTS:
+        yield from check_lines(part_of(held, part, []), part, where)
+    if not part_of(held, "builds"):
+        yield f'{where} needs "builds", the IDs of the features it\'s for.'
+    yield from _check_text(held, where, ("title", *PARTS))
+
+
+def _check_text(held: Any, where: str, parts: tuple[str, ...]) -> Iterator[str]:
+    """Say whether a title is too long, or words are hidden from the person."""
+    if len(str(part_of(held, "title"))) > LONGEST_TITLE:
+        yield f"{where} needs a title of {LONGEST_TITLE} characters at most."
+    # A comment could also carry the marker of another issue.
+    if any("<!--" in str(part_of(held, part)) for part in parts):
+        yield f"{where} has a hidden comment. Take it out."
+
+
+def _name_of(held: Any, otherwise: str) -> str:
+    """Return what to call an epic or an issue in a message."""
+    name = part_of(held, "id")
+    return one_line(name) if has_words(name) else otherwise
