@@ -46,6 +46,8 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 - **`skill` has a name:** use that App Goblin skill now.
 - **`skill` is null:** no skill covers the step yet. Do what `next` says yourself, and leave what it makes in `docs/goblin` in the app's folder or repo.
 
+**No repo yet, and the step is `Repo`:** use the `first-time-setup` skill first. It checks the accounts that a repo needs.
+
 **A half-built app** comes back as `Rescue`. First ask whether it's the app they mean. If they want a new one, go back to 1 and give it its own folder. If it's theirs to rescue, change nothing yet: ask what they built it with and who can sign in to it, then back it up before anything else.
 
 **A new app** may be a kind that can't be built yet. As soon as you know the kind, and before you plan further, run this:

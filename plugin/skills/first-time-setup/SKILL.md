@@ -1,0 +1,67 @@
+---
+name: first-time-setup
+description: Use when someone has no GitHub account, repo or Claude GitHub App yet, or asks what they need to set up before building.
+---
+
+# First-time setup
+
+Take someone from an email address to an app's repo that's ready to build in. One step at a time: prove a step, then name the next. Don't list the steps ahead. Seven at once is where newcomers stop.
+
+## Find the step
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup_status.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup_status.py" --repo OWNER/NAME
+```
+
+Use the second form as soon as there's a repo. It answers with what's `proven`, the one `step` that comes next, `why`, and what to do `next`. If it exits with anything but 0, pass on its reason and stop there. A GitHub that's down isn't a missing account.
+
+If you can't run code here, say so. Planning works without any of this, so carry on with the plan, and do the setup in a chat that can run code.
+
+## Do that step
+
+Say the step in a sentence, with why it's needed. Then:
+
+| Step | Whose it is | What to do |
+|---|---|---|
+| `Claude plan` | Theirs | Building needs Claude Pro or a higher plan. They choose it and pay for it. |
+| `GitHub account` | Theirs | They make the account, then connect it to Claude at https://claude.ai/connect-github. |
+| `Claude GitHub App` | Theirs | They install it at the address in the answer. It lets you work in the repos they pick, and no others. |
+| `Repo` | Yours, after a yes | See "Ask before you make the repo" below. |
+| `First pull request` | You open it, they merge it | Go by `next`. |
+| `Review token` | Shared | Use the `connect-reviewer` skill. |
+| `Railway` | Later | Setup is finished. Say so, and carry on with the app. |
+
+Wait for them, then run the script again. Move on only when the step is in `proven`. Their word that it's done isn't the check, because the usual slip is an app that was installed without the repo. Where the script still can't see it, say what it said and look at that step together.
+
+In Duet the script can't list the apps, so it checks the Claude GitHub App through a repo. If they have none, do the `Repo` step as soon as they say the app is in, and run the script with the new repo. That checks both.
+
+One thing can stay unproven: on a public repo the script may not be able to see the Claude GitHub App. It leaves the app out of `proven` and goes on, and your first pull request is what shows that it works. Say it that way.
+
+In Duet, a session sees only the repos it was given. If you have a tool that adds a repo to this session, use it for theirs before you decide that a repo is out of reach.
+
+## Ask before you make the repo
+
+This is the setup stop, so it takes a yes in their own message. Show them the repo's name and whether it's private. Recommend one the way [the page on recommending](../../references/teaching.md) shows, and leave the choice with them. Just before you write that message, get the one idea to explain with it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" setup --folder path/to/the/app
+```
+
+If it gives none or can't run, ask without one. After their yes, make the repo if you can here. If not, they make it at https://github.com/new.
+
+## When the repo is ready
+
+As soon as `Repo` is in `proven`, put the app on their list, so "how are my apps?" finds it. Adding it twice changes nothing.
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/app_status.py" add OWNER/NAME
+```
+
+The first app makes a small private repo in their account for that list, `app-goblin-apps`. Say so and get a yes before you run it the first time. On a no, carry on without it.
+
+## What stays theirs
+
+- **Accounts, terms, payments and installs.** Explain what they'll see and what to press. Don't press it for them, even if they ask.
+- **Passwords and keys.** Never ask for one or take one in the chat.
+- **Public or private.** Recommend, and go by what they say. Never make a repo public without their yes to that.
