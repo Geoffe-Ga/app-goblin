@@ -8,6 +8,7 @@ from goblin.github.client import Client
 from tests.github.fake import Answer, FakeGitHub
 
 COMMIT = "ab" * 20
+BASE = "ba" * 20
 PULL = PullRequest("o/r", 12, COMMIT)
 PATH = "/repos/o/r/pulls/12"
 
@@ -26,7 +27,7 @@ def set_pull(fake: FakeGitHub, **changes: Any) -> Client:
         "changed_files": 1,
         "user": {"login": "o"},
         "head": {"ref": "blue", "sha": COMMIT, "repo": {"full_name": "o/r"}},
-        "base": {"ref": "main"},
+        "base": {"ref": "main", "sha": BASE, "repo": {"full_name": "o/r"}},
         "html_url": "https://github.com/o/r/pull/12",
     }
     fake.on("GET", PATH, Answer(body=body | changes))
