@@ -1,15 +1,19 @@
 """Check what comes in from outside, and what's about to go out."""
 
 import argparse
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from goblin.github.client import API, Client, HelperError
+from goblin.github.repo import repo_name
 from goblin.safety.packages import Wanted, check
 from goblin.safety.pins import find_unpinned
 from goblin.safety.quote import quote, show_hidden
 from goblin.safety.registries import REGISTRIES, NoAnswerError, fetch_json
 from goblin.safety.secrets import GitError, scan
+from goblin.safety.trusted_read import NotOnMainError, read_from_main
 from goblin.safety.workflow_reader import UnreadableError
 from goblin.safety.workflows import check_workflows
 
@@ -82,6 +86,20 @@ def run_pins(arguments: argparse.Namespace) -> int:
     if code == PASSED:
         print("Each outside action is pinned to a full commit.")
     return code
+
+
+def run_rules(arguments: argparse.Namespace) -> int:
+    """Print a file as it stands on the main branch."""
+    key = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not key:
+        print("No GitHub key. Set GH_TOKEN first.", file=sys.stderr)
+        return NOT_CHECKED
+    try:
+        print(read_from_main(Client(key, API), arguments.repo, arguments.path))
+    except HelperError as error:
+        print(error, file=sys.stderr)
+        return STOPPED if isinstance(error, NotOnMainError) else NOT_CHECKED
+    return PASSED
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -160,6 +178,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pins.add_argument("files", nargs="+", type=Path, help="the workflow files")
     pins.set_defaults(run=run_pins)
+
+    rules = commands.add_parser(
+        "rules",
+        help="print a file of rules, approvals or settings from the main branch",
+        epilog="Exit codes: 0 printed, 1 the main branch has no such file, "
+        "3 it couldn't be read.",
+    )
+    rules.add_argument("repo", type=repo_name, help="owner/name")
+    rules.add_argument("path", help="the file, like docs/goblin/SPEC.md")
+    rules.set_defaults(run=run_rules)
     return parser
 
 
