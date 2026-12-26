@@ -1,7 +1,7 @@
 {
   "name": "app-goblin",
   "displayName": "App Goblin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Walks you from an idea to a live, tested app",
   "author": { "name": "Geoffe-Ga" },
   "repository": "https://github.com/Geoffe-Ga/app-goblin",
