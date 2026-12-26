@@ -2,7 +2,7 @@
   "mcpServers": {
     "app-goblin": {
       "type": "http",
-      "url": "https://app-goblin-staging.up.railway.app/mcp"
+      "url": "https://geoffe-gallinger.com/workshop/app-goblin/mcp"
     }
   }
 }
