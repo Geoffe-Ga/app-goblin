@@ -33,13 +33,21 @@ class RateLimit:
         """The callers it still remembers, the longest quiet first."""
         return list(self._calls)
 
+    def seconds_left(self, caller: str) -> int:
+        """Say how long this caller has to wait, without counting a call."""
+        now = self._clock()
+        calls = self._calls.get(caller)
+        if calls is None or len(calls) < self._limit:
+            return 0
+        return max(0, math.ceil(WINDOW_SECONDS - (now - calls[0])))
+
     def seconds_to_wait(self, caller: str) -> int:
         """Count a call and return 0, or refuse it and say how long to wait."""
         now = self._clock()
         self._forget_quiet_callers(now)
+        if wait := self.seconds_left(caller):
+            return wait
         calls = self._calls.get(caller, deque(maxlen=self._limit))
-        if len(calls) == self._limit and now - calls[0] < WINDOW_SECONDS:
-            return math.ceil(WINDOW_SECONDS - (now - calls[0]))
         # A full deque drops its oldest call, which is over a minute old here.
         calls.append(now)
         self._calls.pop(caller, None)

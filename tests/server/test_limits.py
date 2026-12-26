@@ -84,3 +84,17 @@ def test_remembers_only_so_many_callers() -> None:
         limit.seconds_to_wait(caller)
 
     assert limit.callers == ["a", "c"]
+
+
+def test_looking_counts_nothing_and_remembers_nobody() -> None:
+    """Asking how long is left doesn't cost a call or a place in the table."""
+    clock = Clock()
+    limit = RateLimit(calls=1, clock=clock)
+
+    assert limit.seconds_left("a") == 0
+    assert limit.callers == []
+    assert limit.seconds_to_wait("a") == 0
+    clock.now = 59.5
+    assert limit.seconds_left("a") == 1
+    clock.now = 60.0
+    assert limit.seconds_left("a") == 0

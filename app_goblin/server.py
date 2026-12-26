@@ -158,10 +158,14 @@ def slow_down(
         person = asked_for(request)
         if person is None:
             return callers.seconds_to_wait(sender)
-        # A person who is refused doesn't use up what the others share.
-        return callers.seconds_to_wait(
-            f"{person} through {sender}"
-        ) or sites.seconds_to_wait(sender)
+        # Look before counting. A sender that is over its limit then adds no
+        # people to the table, where they'd push out real ones. And a person
+        # who is refused doesn't use up what the others share.
+        return (
+            sites.seconds_left(sender)
+            or callers.seconds_to_wait(f"{person} through {sender}")
+            or sites.seconds_to_wait(sender)
+        )
 
     async def check(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
