@@ -5,6 +5,7 @@ import itertools
 import logging
 import re
 from collections.abc import Awaitable, Callable, Iterator
+from functools import partial
 from typing import Any, TypeVar, get_args
 
 import httpx2
@@ -17,6 +18,7 @@ from starlette.testclient import TestClient
 
 import app_goblin
 from app_goblin import server
+from app_goblin.limits import RateLimit
 from app_goblin.steps import PlanningFile, State, next_step
 
 # The address a host would give it. Nothing here opens a connection.
@@ -290,6 +292,26 @@ def test_calls_that_were_refused_do_not_use_up_the_sites_share(
         neighbor = call_with(http, site | {server.ASKED_FOR: "192.0.2.2"})
 
     assert neighbor["isError"] is False
+
+
+def test_a_flood_of_made_up_people_pushes_nobody_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Past its own limit, a sender can't fill the table of callers."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
+    monkeypatch.setattr(server, "PASSED_ALONG_A_MINUTE", 3)
+    monkeypatch.setattr(server, "RateLimit", partial(RateLimit, max_callers=5))
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        for _ in range(60):
+            call_with(http, {"x-real-ip": "192.0.2.1"})
+        for number in range(10):
+            call_with(
+                http,
+                {"x-real-ip": "203.0.113.9", server.ASKED_FOR: f"198.51.100.{number}"},
+            )
+        answer = call_with(http, {"x-real-ip": "192.0.2.1"})
+
+    assert answer["isError"] is True
 
 
 @pytest.mark.parametrize("name", ["", "someone", "192.0.2.1, 192.0.2.2", "1" * 5000])
