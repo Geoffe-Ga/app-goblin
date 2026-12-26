@@ -16,9 +16,9 @@ def test_points_at_one_open_server_over_https() -> None:
     assert name == "app-goblin"
     assert set(server) == {"type", "url"}
     assert server["type"] == "http"
-    assert address.scheme == "https"
+    assert (address.scheme, address.netloc) == ("https", "geoffe-gallinger.com")
     assert address.path == "/workshop/app-goblin/mcp"
-    assert (address.username, address.query) == (None, "")
+    assert address.query == ""
 
 
 def test_nothing_else_in_the_plugin_holds_the_address() -> None:
