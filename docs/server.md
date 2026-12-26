@@ -64,7 +64,16 @@ To count calls there, the service also needs these three. Leave out all of them 
 
 There's no settings file in the repo. Railway has retired `railway.toml`: new services can't use it, and it stops being read on January 1, 2027.
 
-Give callers Railway's own address or a domain that points straight at it. If another site passes requests along, everybody shares that site's network address, and so one limit on calls.
+## Pass calls along from another site
+
+The server can also be reached through a site that passes calls along. Everybody then arrives from that site's network address, so the site has to say whose call it is. It puts the person's own address in the `X-App-Goblin-Caller` header, and writes over anything the person sent there.
+
+| Limit | Calls a minute |
+|---|---|
+| Each person, by network address | 60 |
+| Everything that one address passes along | 600 |
+
+There's no key between the site and the server, so anyone who calls Railway's address can write that header too. It gets them little. Inventing people takes them to the second limit and no further, and naming a real person doesn't touch that person's own 60.
 
 ## Checked in each app
 

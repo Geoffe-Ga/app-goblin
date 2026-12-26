@@ -222,6 +222,90 @@ def test_a_made_up_address_does_not_lift_the_limit(
     assert answers[-1]["isError"] is True
 
 
+def test_people_behind_one_site_each_get_their_own_share(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A site that passes calls along says who asked, so one can't use up the rest."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
+    site = {"x-real-ip": "198.51.100.1"}
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        flood = [
+            call_with(http, site | {server.ASKED_FOR: "192.0.2.1"}) for _ in range(61)
+        ]
+        neighbor = call_with(http, site | {server.ASKED_FOR: "2001:db8::2"})
+
+    assert [answer["isError"] for answer in flood] == [False] * 60 + [True]
+    assert neighbor["isError"] is False
+
+
+def test_naming_somebody_else_does_not_use_up_their_share(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Anyone can write the header, so a name counts only beside who sent it."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        for _ in range(61):
+            call_with(http, {"x-real-ip": "203.0.113.9", server.ASKED_FOR: "192.0.2.1"})
+        through_the_site = call_with(
+            http, {"x-real-ip": "198.51.100.1", server.ASKED_FOR: "192.0.2.1"}
+        )
+        directly = call_with(http, {"x-real-ip": "192.0.2.1"})
+
+    assert through_the_site["isError"] is False
+    assert directly["isError"] is False
+
+
+def test_making_up_callers_runs_into_a_limit_too(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A new name on every call helps only so far."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        answers = [
+            call_with(
+                http,
+                {
+                    "x-real-ip": "203.0.113.9",
+                    server.ASKED_FOR: f"192.0.{number // 256}.{number % 256}",
+                },
+            )
+            for number in range(server.PASSED_ALONG_A_MINUTE + 1)
+        ]
+        neighbor = call_with(http, {"x-real-ip": "192.0.2.2"})
+
+    refused = [answer["isError"] for answer in answers]
+    assert refused == [False] * server.PASSED_ALONG_A_MINUTE + [True]
+    assert neighbor["isError"] is False
+
+
+def test_calls_that_were_refused_do_not_use_up_the_sites_share(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One person's flood through the site stops at that person."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
+    site = {"x-real-ip": "198.51.100.1"}
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        for _ in range(server.PASSED_ALONG_A_MINUTE + 1):
+            call_with(http, site | {server.ASKED_FOR: "192.0.2.1"})
+        neighbor = call_with(http, site | {server.ASKED_FOR: "192.0.2.2"})
+
+    assert neighbor["isError"] is False
+
+
+@pytest.mark.parametrize("name", ["", "someone", "192.0.2.1, 192.0.2.2", "1" * 5000])
+def test_a_name_that_is_no_address_counts_as_the_sender(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Only an address is worth keeping in memory."""
+    monkeypatch.setenv(server.BEHIND_EDGE, "1")
+    with TestClient(server.create_app(clock=stopped_clock)) as http:
+        for _ in range(60):
+            call_with(http, {"x-real-ip": "203.0.113.9"})
+        answer = call_with(http, {"x-real-ip": "203.0.113.9", server.ASKED_FOR: name})
+
+    assert answer["isError"] is True
+
+
 def test_lets_the_caller_back_in_a_minute_later() -> None:
     """Waiting as long as it said is enough."""
     now = [0.0]

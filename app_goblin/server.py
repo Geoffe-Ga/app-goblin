@@ -6,6 +6,7 @@ each tool was called on a day.
 """
 
 import asyncio
+import ipaddress
 import logging
 import os
 import time
@@ -38,6 +39,15 @@ MAX_REQUEST_BYTES = 64 * 1024
 
 # Set to 1 where an edge like Railway's writes the caller's address itself.
 BEHIND_EDGE = "APP_GOBLIN_BEHIND_EDGE"
+
+# Where a site that passes calls along says whose call it is.
+ASKED_FOR = "x-app-goblin-caller"
+
+# Everything that one address may pass along, so that inventing callers doesn't
+# get around the limit on each of them. Few addresses pass calls along, and
+# tracking a thousand takes about 20 MB at the worst.
+PASSED_ALONG_A_MINUTE = 600
+MAX_SITES = 1_000
 
 READ_ONLY = ToolAnnotations(
     read_only_hint=True,
@@ -104,6 +114,16 @@ def caller_of(request: Request[State] | None, *, behind_edge: bool) -> str:
     return request.headers.get("x-real-ip", direct) if behind_edge else direct
 
 
+def asked_for(request: Request[State] | None) -> str | None:
+    """Read whose call a site is passing along, if it says so with an address."""
+    if request is None:
+        return None
+    try:
+        return str(ipaddress.ip_address(request.headers.get(ASKED_FOR, "")))
+    except ValueError:
+        return None
+
+
 def count_calls(counts: Counts) -> ServerMiddleware[Any]:
     """Count each tool call that gets this far, by the tool's name alone.
 
@@ -120,15 +140,35 @@ def count_calls(counts: Counts) -> ServerMiddleware[Any]:
     return check
 
 
-def slow_down(limit: RateLimit, *, behind_edge: bool) -> ServerMiddleware[Any]:
-    """Answer a flood of tool calls with a wait, before any work is done."""
+def slow_down(
+    clock: Callable[[], float], *, behind_edge: bool
+) -> ServerMiddleware[Any]:
+    """Answer a flood of tool calls with a wait, before any work is done.
+
+    Anyone can write the header that says whose call it is. So a person named
+    there has a share of their own beside each sender, and nobody can use up
+    somebody else's. A sender that invents people stops at the limit on all it
+    passes along.
+    """
+    callers = RateLimit(clock=clock)
+    sites = RateLimit(calls=PASSED_ALONG_A_MINUTE, max_callers=MAX_SITES, clock=clock)
+
+    def seconds_to_wait(request: Request[State] | None) -> int:
+        sender = caller_of(request, behind_edge=behind_edge)
+        person = asked_for(request)
+        if person is None:
+            return callers.seconds_to_wait(sender)
+        # A person who is refused doesn't use up what the others share.
+        return callers.seconds_to_wait(
+            f"{person} through {sender}"
+        ) or sites.seconds_to_wait(sender)
 
     async def check(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
     ) -> HandlerResult:
         if ctx.method != "tools/call":
             return await call_next(ctx)
-        wait = limit.seconds_to_wait(caller_of(ctx.request, behind_edge=behind_edge))
+        wait = seconds_to_wait(ctx.request)
         if not wait:
             return await call_next(ctx)
         text = f"Slow down: too many calls in a minute. Free in {wait} seconds."
@@ -156,7 +196,7 @@ def create_app(clock: Callable[[], float] = time.monotonic) -> Starlette:
             "fact that puts it there. Useful when someone asks what comes next.",
         ),
     ]
-    middleware = [slow_down(RateLimit(clock=clock), behind_edge=behind_edge)]
+    middleware = [slow_down(clock, behind_edge=behind_edge)]
     # After the limit, so a flood neither counts nor writes to the disk.
     if file := find_file():
         names = frozenset(tool.name for tool in tools)
