@@ -66,14 +66,15 @@ There's no settings file in the repo. Railway has retired `railway.toml`: new se
 
 ## Pass calls along from another site
 
-The plugin uses such a site: geoffe-gallinger.com, the owner's own.
+The plugin uses such a site: geoffe-gallinger.com, the owner's own. So everyone who uses the plugin comes in this way, and only someone who types in Railway's address goes straight to it.
 
 Everybody who comes through a site that passes calls along arrives from that site's network address, so the site has to say whose call it is. It puts the person's own address in the `X-App-Goblin-Caller` header, and writes over anything the person sent there.
 
 | Limit | Calls a minute |
 |---|---|
-| Each person, by network address | 60 |
-| Everything that one address passes along | 600 |
+| Through the site: each person, by the address in that header | 60 |
+| Through the site: everybody together, for each address the site calls from | 600 |
+| Straight to Railway: each caller, by the address that Railway's edge writes | 60 |
 
 There's no key between the site and the server, so anyone who calls Railway's address can write that header too. It gets them little. Inventing people takes them to the second limit and no further, and naming a real person doesn't touch that person's own 60.
 
