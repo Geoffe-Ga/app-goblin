@@ -22,7 +22,7 @@ The server says which version of App Goblin is current (`current_version`) and w
 
 **How long:** a line stays for 365 days, and goes away at the first call after that.
 
-**Your network address:** the server holds it in memory so that one caller can't slow down everybody else. It drops it at the first call after you've been quiet for a minute, and never writes it down. In Claude's apps it's usually an address of Claude's. In Claude Code it's your computer's. Railway, which hosts the server, keeps a log of requests of its own for a while, and that log has the address in it.
+**Your network address:** the server holds it in memory so that one caller can't slow down everybody else. It drops it at the first call after you've been quiet for a minute, and never writes it down. In Claude's apps it's usually an address of Claude's. In Claude Code it's your computer's. The call goes through geoffe-gallinger.com, the owner's site, which passes your address along for that one purpose. Cloudflare, which hosts the site, sees each call on its way. Railway, which hosts the server, keeps a log of requests of its own for a while.
 
 **Why:** to see whether anybody uses App Goblin, and which version.
 

@@ -16,7 +16,8 @@ def test_points_at_one_open_server_over_https() -> None:
     assert name == "app-goblin"
     assert set(server) == {"type", "url"}
     assert server["type"] == "http"
-    assert (address.scheme, address.path) == ("https", "/mcp")
+    assert address.scheme == "https"
+    assert address.path == "/workshop/app-goblin/mcp"
     assert (address.username, address.query) == (None, "")
 
 
