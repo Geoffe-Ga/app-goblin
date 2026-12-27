@@ -59,7 +59,7 @@ def test_a_map_by_hand_has_the_parts_that_the_script_writes(text: str) -> None:
 
 def test_the_key_check_takes_the_command_on_the_page(text: str) -> None:
     """Keys would reach the new repo if this one failed."""
-    words = command(text, '"${CLAUDE_PLUGIN_ROOT}/scripts/safety.py"')
+    words = command(text, '"PLUGIN_FOLDER/scripts/safety.py"')
 
     assert safety.build_parser().parse_args(words).run is safety.run_secrets
 

@@ -22,7 +22,17 @@ SKILL_CALL = re.compile(r"`/?([a-z0-9]+(?:-[a-z0-9]+)*)` skill\b")
 CODE = re.compile(r"`[^`\n]+`")
 LINK = re.compile(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)")
 OWN_FILE = re.compile(r"(?<![\w./}-])((?:scripts|references|assets)/[\w./-]*\w)")
-PLUGIN_FILE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]*\w)")
+# Claude fills these in when it loads a SKILL.md. A page that it opens later is a
+# plain file, and in the shell they're empty.
+FILLED_IN = re.compile(r"\$\{CLAUDE_\w+\}")
+# So a page writes this in their place, and says first what it stands for.
+STAND_IN = "PLUGIN_FOLDER"
+WHAT_IT_IS = (
+    f"**In the commands on this page,** `{STAND_IN}` stands for App Goblin's own "
+    "folder: the one above this page that holds `scripts` and `skills`. Put its full "
+    "path there."
+)
+PLUGIN_FILE = re.compile(rf"(?:\$\{{CLAUDE_PLUGIN_ROOT\}}|\b{STAND_IN})/([\w./-]*\w)")
 SKILL_FOLDER_FILE = re.compile(r"\$\{CLAUDE_SKILL_DIR\}/([\w./-]*\w)")
 REPO_FILE = re.compile(
     r"\.claude/skills/[\w-]+/(?:scripts|references|assets)/[\w./-]*\w"
@@ -94,21 +104,45 @@ def find_absent_skills(plugin: Path, lock: Lock) -> Iterator[str]:
         yield f"{name} is bundled now. Take it off ON_THE_WAY."
 
 
+def find_targets(page: Path, skill: Path, plugin: Path) -> set[Path]:
+    """Return every file that a page points to, whether it's there or not."""
+    text = page.read_text(encoding="utf-8")
+    return {
+        *(page.parent / path for path in LINK.findall(CODE.sub("", text))),
+        *(skill / path for path in OWN_FILE.findall(text)),
+        *(plugin / path for path in PLUGIN_FILE.findall(text)),
+        *(skill / path for path in SKILL_FOLDER_FILE.findall(text)),
+    }
+
+
 def find_absent_files(plugin: Path) -> Iterator[str]:
-    """Name every file that a skill points to and that isn't shipped."""
-    for skill in sorted((plugin / "skills").iterdir()):
-        for page in sorted(skill.rglob("*.md")):
+    """Name every file that a page points to and that isn't shipped."""
+    for folder in (plugin / "references", *sorted((plugin / "skills").iterdir())):
+        # The pages that several skills share go by the plugin's own folder.
+        skill = plugin if folder.parent == plugin else folder
+        for page in sorted(folder.rglob("*.md")):
             text = page.read_text(encoding="utf-8")
-            targets = {page.parent / path for path in LINK.findall(CODE.sub("", text))}
-            targets |= {skill / path for path in OWN_FILE.findall(text)}
-            targets |= {plugin / path for path in PLUGIN_FILE.findall(text)}
-            targets |= {skill / path for path in SKILL_FOLDER_FILE.findall(text)}
             where = page.relative_to(plugin.parent).as_posix()
-            for target in sorted(targets):
+            for target in sorted(find_targets(page, skill, plugin)):
                 if not target.exists():
                     yield f"{where} points to {target.name}, which isn't shipped."
             for path in sorted({*REPO_FILE.findall(text)}):
                 yield f"{where} points to {path}. An installed plugin isn't there."
+
+
+def find_unfilled_folders(plugin: Path) -> Iterator[str]:
+    """Name every page whose commands would look for a script in the wrong place."""
+    for page in sorted(plugin.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        where = page.relative_to(plugin.parent).as_posix()
+        if page.name != "SKILL.md":
+            for name in sorted({*FILLED_IN.findall(text)}):
+                yield (
+                    f"{where} has {name}, which is filled in only in a SKILL.md. Write "
+                    f"{STAND_IN}, and say first what it stands for."
+                )
+        if STAND_IN in text.partition(WHAT_IT_IS)[0]:
+            yield f"{where} uses {STAND_IN} before this line: {WHAT_IT_IS}"
 
 
 def find_refused_commands(plugin: Path) -> Iterator[str]:
@@ -134,6 +168,7 @@ def main(root: Path = ROOT) -> int:
         *find_differences(plugin, lock),
         *find_absent_skills(plugin, lock),
         *find_absent_files(plugin),
+        *find_unfilled_folders(plugin),
         *find_refused_commands(plugin),
     ]
     if problems:

@@ -9,7 +9,8 @@ import pytest
 
 SKILLS = Path(__file__).parent.parent / "plugin" / "skills"
 COMMAND = re.compile(
-    r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/github\.py" ((?:[^\n\\]|\\\n)+)'
+    r'python3 "(?:\$\{CLAUDE_PLUGIN_ROOT\}|PLUGIN_FOLDER)/scripts/github\.py" '
+    r"((?:[^\n\\]|\\\n)+)"
 )
 # What a skill writes where the real thing goes.
 STAND_INS = (
@@ -33,6 +34,7 @@ def test_the_skills_show_commands() -> None:
     pages = {page for page, _ in shown_commands()}
 
     assert {"address-feedback/SKILL.md", "ci-debugging/SKILL.md"} <= pages
+    assert "first-time-setup/references/first-pull-request.md" in pages
 
 
 @pytest.mark.parametrize("page, command", shown_commands())

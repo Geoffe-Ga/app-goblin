@@ -4,6 +4,8 @@ Many half-built apps live inside the tool that made them. This page gets a copy 
 
 Give one step at a time, and wait until they've done it. They press the buttons. Never ask for their password to the builder, and never sign in as them.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## Pick the way
 
 1. **There's a repo already.** Ask who owns it. If it's theirs, use it. If a helper owns it, ask the helper to transfer it: on GitHub that's **Settings**, then **Transfer ownership** at the bottom. A transfer keeps the history, and a copy of the files doesn't. If the helper doesn't answer, get the code from the builder instead, in one of the ways below.
@@ -52,7 +54,7 @@ python3 -m zipfile -e kiln-club.zip path/to/a/new/folder
 6. Then run the key check:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/safety.py" secrets --repo path/to/a/new/folder
+python3 "PLUGIN_FOLDER/scripts/safety.py" secrets --repo path/to/a/new/folder
 ```
 
 If it stops only at a settings file like `.env`, add its name to `.git/info/exclude`, and take it out of the commit itself with `git rm --cached` and `git commit --amend`. A second commit wouldn't help, because a push sends the first one too. The file stays in the folder as it was. Then check again.

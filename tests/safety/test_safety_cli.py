@@ -56,7 +56,7 @@ def test_the_source_must_be_named(capsys: pytest.CaptureFixture[str]) -> None:
 def commands_in_the_rule() -> dict[str, list[str]]:
     """Return each command that the rule shows, by its name."""
     rule = RULE.read_text(encoding="utf-8")
-    found = re.findall(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/(\S+)" (.+)', rule)
+    found = re.findall(r'python3 "PLUGIN_FOLDER/(\S+)" (.+)', rule)
     assert {script for script, _ in found} == {"scripts/safety.py"}
     split = [shlex.split(arguments) for _, arguments in found]
     return {arguments[0]: arguments for arguments in split}

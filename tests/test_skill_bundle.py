@@ -560,6 +560,52 @@ def test_a_file_a_skill_points_to_must_be_shipped(
     assert (f"points to {absent}, which" in capsys.readouterr().err) == bool(absent)
 
 
+def test_a_shared_page_points_only_to_what_is_shipped(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Several skills lead to it, so a slip there stops all of them."""
+    line = check_skill_bundle.WHAT_IT_IS
+    page = f'{line}\nRun "PLUGIN_FOLDER/scripts/gone.py", read [that](lost.md).'
+    write(app / "plugin" / "references" / "shared.md", page.encode())
+
+    assert check_skill_bundle.main(root=app) == 1
+    found = capsys.readouterr().err
+    assert "plugin/references/shared.md points to gone.py, which isn't" in found
+    assert "plugin/references/shared.md points to lost.md, which isn't" in found
+
+
+@pytest.mark.parametrize("name", ["CLAUDE_PLUGIN_ROOT", "CLAUDE_SKILL_DIR"])
+@pytest.mark.parametrize(
+    "where", ["references/shared.md", "skills/own/references/more.md"]
+)
+def test_a_folder_that_nobody_fills_in_is_refused(
+    app: Path, capsys: pytest.CaptureFixture[str], where: str, name: str
+) -> None:
+    """The shell would look for the script at the top of the disk."""
+    write(app / "plugin" / where, f"Run ${{{name}}}/run.py.".encode())
+
+    assert check_skill_bundle.main(root=app) == 1
+    assert (
+        f"plugin/{where} has ${{{name}}}, which is filled in only in a SKILL.md. "
+        "Write PLUGIN_FOLDER, and say first what it stands for.\n"
+    ) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("order", [1, -1], ids=["before", "after"])
+def test_a_page_says_what_the_folder_is_before_it_uses_it(
+    app: Path, capsys: pytest.CaptureFixture[str], order: int
+) -> None:
+    """Whoever reads the first command has to know what to put there."""
+    write(app / "plugin" / "scripts" / "run.py", b"")
+    parts = [check_skill_bundle.WHAT_IT_IS, 'python3 "PLUGIN_FOLDER/scripts/run.py"']
+    page = app / "plugin" / "references" / "shared.md"
+    write(page, "\n".join(parts[::order]).encode())
+
+    assert check_skill_bundle.main(root=app) == (order == -1)
+    said = "shared.md uses PLUGIN_FOLDER before this line"
+    assert (said in capsys.readouterr().err) == (order == -1)
+
+
 def test_a_path_that_only_a_repo_has_is_refused(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

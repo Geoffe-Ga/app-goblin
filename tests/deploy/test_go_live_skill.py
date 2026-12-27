@@ -18,7 +18,9 @@ from goblin.state.steps import Found, name_the_step
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "go-live" / "SKILL.md"
 PAGES = SKILL.parent / "references"
 A_COMMIT = re.compile(r"\b[A-Z_]+_COMMIT\b")
-COMMAND = re.compile(r'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/(\w+)\.py" (.*)')
+COMMAND = re.compile(
+    r'python3 "(?:\$\{CLAUDE_PLUGIN_ROOT\}|PLUGIN_FOLDER)/scripts/(\w+)\.py" (.*)'
+)
 
 
 def fill(words: str) -> str:

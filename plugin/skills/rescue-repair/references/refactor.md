@@ -9,10 +9,12 @@ Start when these two are true:
 
 Work in a clone of the app's repo, with its main branch up to date.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## 1. Look at what's tangled
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" rank --app path/to/the/code
+python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" rank --app path/to/the/code
 ```
 
 It only reads. Tell the person in two or three sentences which file helps most, and what that means for them, like "every change to bookings goes through one function that's hard to follow". Leave out the points, unless they ask. If nothing is tangled, say that and go on to new features.
@@ -22,7 +24,7 @@ It only reads. Tell the person in two or three sentences which file helps most, 
 On a branch like `rescue/clean-up`:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" plan --app path/to/the/code
+python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" plan --app path/to/the/code
 ```
 
 It writes small issues into `docs/goblin`, the worst function first. To find out which visits protect a function, it breaks that function in a copy of the app and looks who notices. Where nobody does, an issue that adds a test comes first.
@@ -34,11 +36,11 @@ Read one issue from the middle as if you knew nothing else. Would you know what 
 ## 3. Ask for one yes
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" show --app path/to/the/code
+python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" show --app path/to/the/code
 ```
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" refactor --folder path/to/the/code
+python3 "PLUGIN_FOLDER/scripts/next_idea.py" refactor --folder path/to/the/code
 ```
 
 Show them the whole list, word for word, with the risky changes first. Then the idea, and then one question. Say that visitors shouldn't notice anything, and that this is what the tests are for. Give the case against it too, as [the page on recommending](../../../references/teaching.md) shows: it takes time and part of their plan, and brings nothing new that they can see.
@@ -46,8 +48,8 @@ Show them the whole list, word for word, with the risky changes first. Then the 
 When they say yes, keep that one message for both, because the merge gate looks for the yes to an epic:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record refactor --folder path/to/the/code --message MESSAGE_ID --from chat
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record epic --folder path/to/the/code --message MESSAGE_ID --from chat
+python3 "PLUGIN_FOLDER/scripts/approvals.py" record refactor --folder path/to/the/code --message MESSAGE_ID --from chat
+python3 "PLUGIN_FOLDER/scripts/approvals.py" record epic --folder path/to/the/code --message MESSAGE_ID --from chat
 ```
 
 ## 4. File it
@@ -55,7 +57,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" record epic --folder path/t
 Put all of `docs/goblin` in one pull request, with `state.json`. The person merges this one themselves, because it holds their yes. Then:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" file OWNER/REPO --app path/to/the/code --message MESSAGE_ID
+python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" file OWNER/REPO --app path/to/the/code --message MESSAGE_ID
 ```
 
 You can run it as often as you like. Nothing is filed twice.
@@ -67,7 +69,7 @@ Use the `drain-lane` skill with the number of this epic. All of it holds here, w
 **A test of what the app does today may be added, and never changed or taken out.** A clean-up that needs another test did more than clean up. So run this before every push, and once more before every merge:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" check --app path/to/the/code
+python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" check --app path/to/the/code
 ```
 
 It compares your branch with the main one, and makes every visit again.
@@ -91,7 +93,7 @@ If you find a bug, file an issue for it and leave it as it is. Somebody may coun
 With the main branch up to date again, compare the app with how it was before:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_refactor.py" report --app path/to/the/code
+python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" report --app path/to/the/code
 ```
 
 Give the person the paragraph, and the numbers if they want them. **If a number got worse, say which one and why, in the same message.** More lines can be fair, because small functions take more room. A function that got harder isn't: say what you'd do about it. If this clean-up isn't the newest one in the plan, name it with `--epic`.
