@@ -15,13 +15,14 @@ Not sure which step this is? Use the `start` skill first.
 
 Read `docs/goblin/IDEA.md` with the interview's answers in it, and `docs/goblin/DECISIONS.md`. The spec builds on both, and changes neither. If two of them disagree, ask the person which one holds.
 
-First see whether the decisions are theirs. Name the message that they answered in, which you can read yourself:
+First see whether both are theirs. Name the messages that say yes to them, which you can read yourself:
 
 ```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check interview --folder path/to/the/app --message ID
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check decisions --folder path/to/the/app --message ID
 ```
 
-If it exits with anything but 0, tell them why, show them `DECISIONS.md` and get their yes the way the `start` skill says.
+If the first one exits with anything but 0, tell them why and go back to the `interview` skill's play-back. If the second one does, tell them why, show them `DECISIONS.md` and get their yes the way the `start` skill says.
 
 Then see whether App Goblin can build what they settled on. A decision can turn a web page into something else, like a plugin or a phone app. KIND is what it runs on now, in a word like `web-app`:
 
