@@ -44,7 +44,9 @@ def test_says_what_the_hard_limit_does_before_they_choose(
     assert deploy.main(["budget", str(planned)]) == 1
 
     said = " ".join(capsys.readouterr().err.split())
-    assert "takes everything in that account offline until you raise it" in said
+    assert "takes everything in that workspace offline until you raise it" in said
+    assert "a hard limit there, of $10 or more" in said
+    assert "can't be set for this app alone" in said
     assert '"No alert" is fine too.' in said
 
 
@@ -57,16 +59,16 @@ def test_says_what_the_hard_limit_does_before_they_choose(
             Budget(5, 20),
             [
                 "Railway emails them at $5.",
-                "Everything in the account goes offline at $20.",
+                "Everything in the workspace goes offline at $20.",
             ],
         ),
         (["--no-alert"], Budget(None), ["They don't want an email about the bill."]),
         (
-            ["--no-alert", "--hard-limit", "20"],
-            Budget(None, 20),
+            ["--no-alert", "--hard-limit", "10"],
+            Budget(None, 10),
             [
                 "They don't want an email about the bill.",
-                "Everything in the account goes offline at $20.",
+                "Everything in the workspace goes offline at $10.",
             ],
         ),
     ],
@@ -92,6 +94,7 @@ def test_keeps_their_answer_and_the_message_it_came_from(
     [
         (["--alert", "0", *ANSWER], "above zero"),
         (["--alert", "5", "--hard-limit", "-1", *ANSWER], "above zero"),
+        (["--alert", "5", "--hard-limit", "9", *ANSWER], "no hard limit under $10"),
         (["--alert", "20", "--hard-limit", "20", *ANSWER], "go offline at $20, before"),
         (["--alert", "5"], "Name their answer with --message"),
         (["--alert", "5", "--message", "12"], "where you read it with --from"),

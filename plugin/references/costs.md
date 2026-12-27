@@ -34,12 +34,13 @@ The script refuses a price that was read more than 90 days ago. Read its page ag
 - **What it costs:** Railway's Hobby plan is $5 a month, and that covers the first $5 of what the app uses. Anything over that is added to the bill.
 - **Who charges it:** Railway.
 - **How to stop it:** In Railway, open Billing, find Active Plan and press Cancel Plan. The app goes offline. A last bill can still come for what it used that month.
-- **Good to know:** Railway's free plan needs no card, but the app sleeps when nobody uses it, and stops once it has used $5 in a month. On a paid plan, the Usage page can send an email at an amount the person picks. It can also set a hard limit, which takes the app offline when it's reached.
+- **Good to know:** Railway's free plan needs no card, but the app sleeps when nobody uses it, and stops once it has used $5 in a month. On a paid plan, the Usage page can send an email at an amount the person picks. It can also set a hard limit of $10 or more. That one is for the whole workspace and never for one app: when it's reached, everything in there goes offline.
 - **Adds each month:** $5 to $10. The plan is $5, and a small app stays under what that covers. One that keeps a whole GB of memory busy uses $10.
 - **Read:** 2026-12-24 at https://docs.railway.com/pricing/plans.md
 - **Read:** 2026-12-25 at https://docs.railway.com/pricing/faqs
 - **Read:** 2026-12-25 at https://docs.railway.com/pricing/free-plan
 - **Read:** 2026-12-24 at https://docs.railway.com/pricing/cost-control
+- **Read:** 2026-12-24 at https://railway.com/features/usage-limits
 
 ## A database (`database`)
 

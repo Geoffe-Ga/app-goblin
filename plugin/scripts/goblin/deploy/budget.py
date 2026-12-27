@@ -22,13 +22,20 @@ Open {PAGE}, press Set Usage Limits, and fill in the custom email alert under
 Compute Usage. I suggest the price of your plan, so that you hear about it as soon
 as the app costs more than that.
 
-You can also set a hard limit there. It's the most you'd ever pay for running
-apps, and when it's reached, Railway takes everything in that account offline
-until you raise it. Leave it empty if people rely on the app.
+You can also set a hard limit there, of $10 or more. It's the most you'd ever pay
+for running apps, and it can't be set for this app alone: when it's reached, Railway
+takes everything in that workspace offline until you raise it. Leave it empty if
+people rely on the app, or on another one in there.
 
 Which amounts did you set? "No alert" is fine too."""
 
+# Read at https://railway.com/features/usage-limits on 2026-12-24.
+SMALLEST_LIMIT = 10
 NOT_AN_AMOUNT = "Give each amount in whole dollars, above zero."
+TOO_SMALL = (
+    f"Railway takes no hard limit under ${SMALLEST_LIMIT}, so ${{}} can't be set. "
+    "Ask them to look at the page again."
+)
 TOO_LATE = (
     "The app would go offline at ${0.hard_limit}, before the email at ${0.alert}. "
     "Ask them to set the alert lower than the limit."
@@ -51,10 +58,13 @@ class Budget:
         """Refuse amounts that can't work.
 
         Raises:
-            BudgetError: An amount isn't above zero, or the alert comes too late.
+            BudgetError: An amount isn't above zero, Railway doesn't take the hard
+                limit, or the alert comes too late.
         """
         if any(amount is not None and amount <= 0 for amount in self._amounts()):
             raise BudgetError(NOT_AN_AMOUNT)
+        if self.hard_limit and self.hard_limit < SMALLEST_LIMIT:
+            raise BudgetError(TOO_SMALL.format(self.hard_limit))
         if self.alert and self.hard_limit and self.alert >= self.hard_limit:
             raise BudgetError(TOO_LATE.format(self))
 
@@ -65,7 +75,7 @@ class Budget:
         else:
             yield "They don't want an email about the bill."
         if self.hard_limit:
-            yield f"Everything in the account goes offline at ${self.hard_limit}."
+            yield f"Everything in the workspace goes offline at ${self.hard_limit}."
 
     def _amounts(self) -> tuple[int | None, int | None]:
         """Return both amounts."""

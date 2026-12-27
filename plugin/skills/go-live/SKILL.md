@@ -81,7 +81,7 @@ As soon as the account is open, run this and pass on what it says:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" budget PATH_TO_REPO
 ```
 
-Railway can send an email when the bill reaches an amount they pick. It also has a hard limit, and that one takes the app offline when it's reached, so say both. Only they can set these, in their own account. Then keep their answer, with the message it came from:
+Railway can send an email when the bill reaches an amount they pick. It also has a hard limit of $10 or more, and that one takes everything in their workspace offline when it's reached, other apps included. So say both. Only they can set these, in their own account. Then keep their answer, with the message it came from:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" budget PATH_TO_REPO --alert DOLLARS --hard-limit DOLLARS --message ID --from chat
