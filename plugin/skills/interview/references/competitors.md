@@ -36,9 +36,9 @@ Then say so, with where you looked: "I found nothing that does this. I searched 
 
 ## Tell them
 
-Put it above your next questions, or above the play-back if there are none. Two products in a line each are enough, with every link. Then ask at most one question about it, and only if the answer changes the build. It's one of the five.
+The summary comes first, then what you found, then your next questions, or the play-back if there are none. Two products in a line each are enough, with every link. Then ask at most one question about it, and only if the answer changes the build. It's one of the five.
 
-**If one of them does the whole job,** say so in a message of its own, before any more questions, and ask whether they'd rather use it. That's a good end to an interview. If they would, save their answer and stop there: there's nothing to play back or to build. If they still want their own, ask what it should do that the other one doesn't, and don't bring it up again.
+**If one of them does the whole job,** say so in a message of its own, before any more questions. It has the summary, what you found and one question: would they rather use it? That's a good end to an interview. If they would, save their answer and stop there: there's nothing to play back or to build. If they still want their own, ask what it should do that the other one doesn't, and don't bring it up again.
 
 Don't save what you found in the idea file, because that holds their words. Save their answer to your question, as always. The spec step does its own reading, with its own dates.
 
