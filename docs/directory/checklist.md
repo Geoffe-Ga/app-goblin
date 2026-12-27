@@ -34,7 +34,7 @@ A finished issue updates its row here.
 The form's **Validate** button runs more than Claude Code does. Pressing it submits nothing. These are the things it could stop on:
 
 - **Installing sgsg.** Scripts that run `pip install`, `uvx` or `git clone` count as installing code in a way the directory can't check. A version number from PyPI isn't enough, even an exact one. Carrying sgsg's code inside the plugin avoids this. Otherwise it has to be `uv run` with a committed `uv.lock`, which a person at Anthropic still reads. For #182.
-- **The README.** It becomes the listing's description, and should name everything the plugin runs, sends or fetches. Today it says nothing is ready to use. The directory's page wants it inside `plugin/`, and Claude's own check accepts the one at the top of the repo. For #185.
+- **The README.** It becomes the listing's description, and should name everything the plugin runs, sends or fetches. Today it says what the plugin does and costs, and not yet everything it runs or fetches. The directory's page wants it inside `plugin/`, and Claude's own check accepts the one at the top of the repo. For #185.
 - **The start hook.** It runs a Python file, and the directory's check only reads shell scripts. So a person at Anthropic reads each new version before it goes live. That's slower, and it isn't a refusal.
 - **`.gitattributes`.** The directory refuses a repo whose attributes rewrite files. Ours keeps Windows from changing the line endings of shell scripts, and the page doesn't say whether that counts. If **Validate** stops with "Couldn't validate that repository", look there first.
 - **The name.** Nobody else's plugin may be called App Goblin.
