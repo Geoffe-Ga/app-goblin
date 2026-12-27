@@ -61,6 +61,7 @@ TOO_LONG = (
     "the other {rest} are in there under the last heading, and that their yes covers "
     "every line. Then wait."
 )
+KEEP_BACK = "\nFor you, and not for the message:"
 
 STILL_WAITS = "The answers in IDEA.md wait for a yes. Play them back first."
 NOT_DONE = "The interview isn't done, so nobody knows yet what the app would hold."
@@ -291,13 +292,13 @@ def play_answers_back(options: argparse.Namespace) -> str:
 
 def write_play_back(lines: str) -> str:
     """Say what to show: every line, or what needs their eyes most when it's long."""
-    every = lines.splitlines(keepends=True)
-    if len(every) <= MOST_LINES:
-        return f"{AS_THEY_ARE}\n\n{lines}"
+    every = lines.splitlines()
     first = [line for line in every if GUESS in line or SENSITIVE.match(line)]
+    if len(every) <= MOST_LINES or not first:
+        return f"{AS_THEY_ARE}\n\n{lines}"
     rest = [line for line in every if line not in first]
     told = TOO_LONG.format(all=len(every), shown=len(first), rest=len(rest))
-    return f"{told}\n\n{''.join(first)}\nThe others:\n\n{''.join(rest)}"
+    return "\n".join((told, "", *first, KEEP_BACK, "", *rest))
 
 
 def store_the_yes(options: argparse.Namespace) -> str:
