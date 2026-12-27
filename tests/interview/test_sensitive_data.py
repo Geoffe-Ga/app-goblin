@@ -94,9 +94,14 @@ def test_a_real_persons_details_are_left_out_before_the_first_save(
 
 def test_both_pages_give_the_same_order(skill: str, page: str) -> None:
     """The warning goes alone, because the answer can change the questions."""
-    assert "sensitive data to talk about, that message goes first, on its own" in skill
-    assert "so the summary and your questions wait" in page
-    assert "Where the page on it says that a line is enough" in skill
+    before = skill.split("**Some things come before round one,**")[1]
+    build, sensitive = re.findall(r"^\d\. .*$", before, re.MULTILINE)[:2]
+
+    assert build.startswith("1. **Whether to build it.**")
+    assert sensitive.startswith("2. **Sensitive data,** in a message of its own.")
+    assert "says that a line is enough" in sensitive
+    assert "so your questions wait" in page
+    assert "Only one thing goes before it: whether to build the app at all" in page
     assert "Say that line at the top of your questions" in page
 
 

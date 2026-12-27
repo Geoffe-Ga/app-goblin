@@ -92,6 +92,14 @@ def test_a_new_app_hears_its_limits_before_the_plan_goes_on() -> None:
     assert after.startswith("KIND\n")
 
 
+def test_the_limits_share_a_message_with_a_product_that_does_it() -> None:
+    """Both ask whether to go on, and nobody should answer that twice."""
+    text = SKILL.read_text(encoding="utf-8")
+
+    assert "a product that already does the whole job goes in the same message" in text
+    assert "part 2 of that skill" in text
+
+
 def test_the_example_of_a_note_would_be_saved() -> None:
     """Claude copies the shape that the skill shows."""
     examples = re.findall(
