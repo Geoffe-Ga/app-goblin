@@ -63,6 +63,19 @@ def test_the_question_says_it_can_be_skipped(asking: str) -> None:
     assert "skip" in asked.removeprefix(QUESTION)
 
 
+def test_a_full_stop_drops_the_idea_and_never_a_warning(parts: dict[str, str]) -> None:
+    """Someone would say yes to something they couldn't see."""
+    full = parts["When a stop has too much to say"]
+    order = re.findall(r"^\d\. \*\*(.*?)\*\*", full, re.MULTILINE)
+
+    assert order[0] == "What their yes would allow, and any warning."
+    assert order[-1] == "The question,"
+    assert "These stay whole" in full
+    assert "first the idea" in full
+    assert "Never shorten a warning to make room" in full
+    assert "**It's the first thing to go**" in parts["One idea at each stop"]
+
+
 def test_skipping_works_the_first_time(asking: str) -> None:
     """Asking twice is a way of not taking the answer."""
     (rule,) = re.findall(r"^- \*\*They skip it:\*\* (.*)$", asking, re.MULTILINE)
