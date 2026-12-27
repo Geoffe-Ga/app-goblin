@@ -67,7 +67,7 @@ class IdeaError(Exception):
     """The idea can't be written down as it was asked. Nothing was added."""
 
 
-class NotAgreedError(Exception):
+class NotAgreedError(IdeaError):
     """The interview comes first, so this says nothing about the data yet."""
 
 
