@@ -41,7 +41,7 @@ A product counts only when all of this is on a page you opened:
 
 One that lacks any of these does part of the job, so name what's missing.
 
-**Several small ones may only claim it,** each with one page and nothing that shows who uses it. That still counts, because trying one costs minutes. Name two at most: the ones that say who makes them, when they last changed, or what people wrote about them. Say what you couldn't check, like "it says it does all of this, and I couldn't see whether anybody uses it". Then the question is whether they'd like to try one first. Never tell them that it works.
+**Several small ones may only claim it,** each with one page and nothing that shows who uses it. They're still worth naming before round one, because trying one costs minutes. Name two at most: the ones that say who makes them, when they last changed, or what people wrote about them. Say what you couldn't check, like "it says it does all of this, and I couldn't see whether anybody uses it". Then the question is whether they'd like to try one first. Never tell them that it works.
 
 ## Nothing found
 
@@ -51,7 +51,7 @@ Then say so, with where you looked: "I found nothing that does this. I searched 
 
 The summary comes first, then what you found, then your next questions, or the play-back if there are none. Two products in a line each are enough, with every link. Then ask at most one question about it, and only if the answer changes the build. It's one of the five.
 
-**If one of them does the whole job,** say so in a message of its own, before any more questions. It has the summary, what you found and one question: would they rather use it? That's a good end to an interview. If they would, save their answer and stop there: there's nothing to play back or to build. If they still want their own, ask what it should do that the other one doesn't, and don't bring it up again.
+**If one of them does the whole job,** say so before any more questions, in one message with the limits of their kind of app if they haven't heard those yet. It has the summary, what you found and one question: would they rather use it, or go on with their own? That's a good end to an interview. If they would, save their answer and stop there: there's nothing to play back or to build. If they still want their own, ask what it should do that the other one doesn't, as one of round one's five questions, and don't bring it up again.
 
 Don't save what you found in the idea file, because that holds their words. Save their answer to your question, as always. The spec step does its own reading, with its own dates.
 

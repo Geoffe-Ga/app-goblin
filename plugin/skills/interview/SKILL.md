@@ -27,7 +27,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" idea --folder path/to/the/a
 
 The date is the day they said it, where they are. If the script exits with anything but 0, nothing was added: tell the person why.
 
-Show them the summary and ask them to correct it, in the same message as your first questions. If there's sensitive data to talk about, that message goes first, on its own. Where the page on it says that a line is enough, the line goes at the top of your questions.
+Show them the summary and ask them to correct it, in the same message as your first questions. Part 2 says what comes before those questions, and in which order.
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file. If they had agreed to the answers, that yes no longer counts: put the change in the answers and go to part 3.
 
@@ -83,7 +83,12 @@ Up to two rounds, with five questions at most in each, and only what would chang
 
 **As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing. What you found goes between the summary and the questions.
 
-**If something already does the whole job,** that comes before any question about the app, in a message of its own: the summary, what you found, and whether they'd rather use that. Round one waits for the answer, because they may not need an app at all.
+**Some things come before round one,** because the answer can change the questions or end them. Skip what doesn't apply, and wait for an answer to each message:
+
+1. **Whether to build it.** The limits of their kind of app, as the `start` skill shows, if they haven't heard them yet, and a product that already does the whole job. Both lead to the same question, so they share one message: the summary, the limits, what you found, and whether they want to go on with an app of their own.
+2. **Sensitive data,** in a message of its own. Where [its page](references/sensitive-data.md) says that a line is enough, there's no message: the line goes at the top of round one.
+
+So they answer twice at most before the questions begin. If one of these only comes up later, send it then, before your next question.
 
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 

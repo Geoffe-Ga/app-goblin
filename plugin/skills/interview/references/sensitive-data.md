@@ -30,7 +30,7 @@ Two risks don't show in what the app would store.
 
 ## Say it before your next question
 
-Save their words, with a real person's private details left out, as the skill says. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so the summary and your questions wait.
+Save their words, with a real person's private details left out, as the skill says. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so your questions wait. Only one thing goes before it: whether to build the app at all, when the skill says to ask that. Someone who'd rather use another product doesn't need this message.
 
 1. **What you noticed,** from their own words.
 2. **What it means for their app.** Who could be hurt if it leaked, and that laws may apply. They differ by country and state, so don't say which ones do, or that the app will follow them.
