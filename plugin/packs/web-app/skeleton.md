@@ -17,6 +17,21 @@ Repo setup made the folders, the checks and the first test files. Build inside t
 
 DECISIONS.md names them. Where it doesn't, use FastAPI for the server, and Vite with plain TypeScript for the page. Check each one before you add it, as [words from outside](../../references/outside-words.md) says.
 
+## A page that can be tested and opened
+
+Repo setup's checks for TypeScript run in Node, and its build is plain `tsc`. A page needs two changes, in the folder of the page:
+
+- **The build:** let Vite, or what DECISIONS.md names, make the files that a browser opens, in `scripts/build.sh` of that folder.
+- **The test:** add `jest-environment-jsdom` in the same major version as `jest`, and set `testEnvironment: "jsdom"` in `jest.config.js`. Then a test can press the button.
+
+Version 29 of it brings an old `parse5` with a known hole, and `npm audit` stops there. Don't silence that. Put this in `package.json`, run `npm install`, and see that `npm audit` finds nothing. It takes Node 22.12 or newer:
+
+```json
+"overrides": {"parse5": "8.1.1"}
+```
+
+Tried on December 27, 2026. If a newer `jest` needs no override by then, leave it out.
+
 ## What stays made up
 
 Everything else. Give it a fixed answer, and a name in the code that says so, like `made_up_openings`. Leave out sign-in, payments, real people's data and any styling past readable text.
