@@ -16,7 +16,15 @@ from tests.interview.test_questions import (
 REFERENCES = (
     Path(__file__).parents[2] / "plugin" / "skills" / "interview" / "references"
 )
-KINDS = ("shop", "booking", "community", "internal-tool", "content", "game")
+KINDS = (
+    "shop",
+    "booking",
+    "community",
+    "internal-tool",
+    "content",
+    "game",
+    "assistant",
+)
 # The names that the page on sensitive data gives its four kinds.
 SENSITIVE_KINDS = ("health", "children", "money", "identity")
 
@@ -76,6 +84,15 @@ def test_a_shop_is_asked_about_refunds_and_a_game_isnt() -> None:
     }
 
     assert asked == dict.fromkeys(KINDS, False) | {"shop": True}
+
+
+def test_someone_is_asked_who_pays_for_the_ai() -> None:
+    """A bill that grows with every use is a bad surprise."""
+    rules = part(read("questions.md"), "Pick the kind of app")
+    asked = [question for _, question, _ in questions("assistant")]
+
+    assert "**Does it use AI, whatever its kind?** Ask who pays for that" in rules
+    assert any("AI that you pay for" in question for question in asked)
 
 
 def test_no_question_belongs_to_two_kinds() -> None:
