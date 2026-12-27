@@ -82,6 +82,19 @@ def test_every_question_is_in_plain_words(asked: list[str]) -> None:
     assert [text for text in asked if len(text.split()) > LONGEST_QUESTION] == []
 
 
+def test_a_guess_stays_out_of_a_choice_thats_hard_to_undo(
+    parts: dict[str, str],
+) -> None:
+    """The page on recommending says so, and the two would pull apart."""
+    writing = parts["Write a question they can answer"]
+    (rule,) = re.findall(r"^- \*\*Keep the guess to yourself.*$", writing, re.MULTILINE)
+    voice = (SKILL / "references" / "voice.md").read_text(encoding="utf-8")
+
+    assert "what it remembers about people" in rule
+    assert "](../../../references/teaching.md)" in rule
+    assert "Leave the guess out when the choice is hard to undo" in voice
+
+
 @pytest.mark.parametrize("page", ["SKILL.md", "references/questions.md"])
 def test_both_pages_give_the_same_limits(page: str) -> None:
     """A skill that disagrees with its own page would be followed at random."""
