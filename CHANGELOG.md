@@ -2,6 +2,19 @@
 
 What changed for people who use App Goblin, newest first. `scripts/release.sh` writes each entry.
 
+## 0.2.1 (2026-12-27)
+
+Repairs and better questions, found by planning two real apps with it.
+
+- Fixed: the commands on a skill's extra pages run. Until now, a launch or a rescue could stop at one
+- Fixed: your yes to the interview is recorded in the right place, so you aren't asked for it again
+- Fixed: what comes before the first questions has one order, so you don't answer up to three times before the interview begins
+- Fixed: if a product already does the whole job, you hear about it before any questions
+- Fixed: when an answer turns your app into another kind, App Goblin notices. It says what's missing for a kind it can't build, and stops before it sets up a repo for one
+- Added: the interview asks what your app can see, who pays for its AI, what the sites it needs allow, and what you've already promised your customers
+- Added: questions for something that people add to Claude, like a plugin or a connector. App Goblin can plan one, and can't build it yet
+- Added: the folder where your app's files wait can get a new name once your app has one
+
 ## 0.2.0 (2026-12-26)
 
 The first version with the whole path in it, from an idea to a live app. It brings more than 200 changes together, so this lists what you can do and not each one.
