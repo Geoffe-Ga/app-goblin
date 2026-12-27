@@ -1,6 +1,7 @@
 """Keep an app's planning files safe until its repo holds them.
 
     place APP                     where they wait: a folder, or the chat
+    rename --from FOLDER --to APP  give that folder another name
     copy --from FOLDER --to CLONE  copy them into a clone of the repo
     clear --from FOLDER --repo R   remove the waiting copies GitHub already has
 
@@ -19,6 +20,7 @@ from goblin.state.planning_files import (
     PlanningFilesError,
     clear_waiting,
     copy_into_clone,
+    rename_waiting,
     waiting_folder,
 )
 
@@ -37,12 +39,14 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     place = commands.add_parser("place", help="say where an app's files wait")
     place.add_argument("app", help="a short name, like salon-booking")
+    rename = commands.add_parser("rename", help="give that folder another name")
     copy = commands.add_parser("copy", help="copy the files into a clone")
     clear = commands.add_parser("clear", help="remove copies that GitHub has")
-    for command in (copy, clear):
+    for command in (rename, copy, clear):
         command.add_argument(
             "--from", dest="folder", type=Path, required=True, help="the app's folder"
         )
+    rename.add_argument("--to", dest="app", required=True, help="the new name")
     copy.add_argument("--to", dest="clone", type=Path, required=True, help="the clone")
     clear.add_argument("--repo", type=repo_name, required=True, help="owner/name")
     return parser
@@ -53,6 +57,8 @@ def run(options: argparse.Namespace, api: str, channel: Path) -> str:
     if options.command == "place":
         folder = waiting_folder(options.app, channel)
         return str(folder) if folder else IN_THE_CHAT
+    if options.command == "rename":
+        return str(rename_waiting(options.folder, options.app, channel))
     if options.command == "copy":
         names = copy_into_clone(options.folder, options.clone)
         return "In the clone, byte for byte:\n" + "\n".join(names)

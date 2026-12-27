@@ -27,16 +27,48 @@ def waiting_folder(app: str, channel: Path = CHANNEL_FOLDER) -> Path | None:
     Raises:
         PlanningFilesError: The name could lead to another folder.
     """
-    if len(app) > LONGEST_NAME or not APP_NAME.fullmatch(app):
-        raise PlanningFilesError(
-            "Name the app in small letters, digits and single hyphens, "
-            f"with {LONGEST_NAME} characters at most."
-        )
+    _check_name(app)
     if not channel.is_dir():
         return None
     folder = channel / app
     (folder / PLANNING_FOLDER).mkdir(parents=True, exist_ok=True)
     return folder
+
+
+def rename_waiting(folder: Path, name: str, channel: Path = CHANNEL_FOLDER) -> Path:
+    """Give an app's folder another name, with everything in it.
+
+    Raises:
+        PlanningFilesError: It isn't a folder where an app's files wait, the name
+            could lead to another folder, or something has that name already.
+        OSError: The folder can't be renamed.
+    """
+    _check_name(name)
+    # Anything else in the channel's folder may belong to somebody else's work.
+    if (
+        folder.resolve().parent != channel.resolve()
+        or not (folder / PLANNING_FOLDER).is_dir()
+    ):
+        raise PlanningFilesError(f'{folder} isn\'t a folder that "place" made.')
+    if (folder / ".git").exists():
+        raise PlanningFilesError(f"{folder} is a repo. Rename it on GitHub.")
+    new = channel / name
+    if new.exists():
+        raise PlanningFilesError(f"{new} is there already. Pick another name.")
+    return folder.rename(new)
+
+
+def _check_name(app: str) -> None:
+    """Refuse a name that isn't a plain folder's.
+
+    Raises:
+        PlanningFilesError: It could lead to another folder.
+    """
+    if len(app) > LONGEST_NAME or not APP_NAME.fullmatch(app):
+        raise PlanningFilesError(
+            "Name the app in small letters, digits and single hyphens, "
+            f"with {LONGEST_NAME} characters at most."
+        )
 
 
 def read_waiting(folder: Path) -> dict[str, bytes]:
