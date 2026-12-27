@@ -68,7 +68,7 @@ Building uses your Claude plan's limits. Nobody has measured how much a whole ap
 5. If you see **Sync automatically**, turn it on, so that new versions reach you.
 6. Start a **new** chat, and ask "Which version of App Goblin do I have?" It answers with a number, like `App Goblin 0.2.1`.
 
-Then say **"build me an app"**.
+Then say **"build me an app"**. If something goes wrong, [the ten most likely problems](docs/help/what-went-wrong.md) have an answer each.
 
 Duet needs a paid plan, and isn't available everywhere. [The install page](docs/install.md) says where it works, and how to add App Goblin only in Claude Code, update it or remove it.
 
