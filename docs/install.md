@@ -34,7 +34,7 @@ Start a **new** chat or task, because one that's already open may not have the p
 
 > Which version of App Goblin do I have?
 
-You should see a line like `App Goblin 0.2.0`. If you do, say **"build me an app"**.
+You should see `App Goblin` and a number, like `App Goblin 0.2.1`. If you do, say **"build me an app"**.
 
 If Claude doesn't know App Goblin:
 
@@ -59,7 +59,7 @@ Don't do both. If you've added App Goblin to your account, Claude Code gets that
 
 ## Get a new version
 
-**On your account,** with **Sync automatically** on, there's nothing to do. Without it, choose **Check for updates** for the marketplace on the plugins page. Either way, start a new chat or task to use it.
+**On your account,** with **Sync automatically** on, there's nothing to do. Without it, choose **Check for updates** for the marketplace on the plugins page. Either way, start a new chat or task to use it, because one that's open can keep the older version. The first time we timed it, in Duet, a new version arrived [in under a minute](proof/duet-load.md#how-long-an-update-takes).
 
 **In Claude Code,** if you added it there:
 

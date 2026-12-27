@@ -21,6 +21,18 @@ The first test in [the spec](../goblin/SPEC.md#the-first-test-does-your-plugin-l
 
 The session that made the calls in the new chat reported those rows. The rows about the task come from the task that wrote this page. The owner's row is from what they pasted.
 
+## How long an update takes
+
+Version 0.2.1 merged on December 26, 2026, at 10:39:37 PM Pacific. Nobody was asked to press anything for it.
+
+| When | Where | What it had |
+|---|---|---|
+| 10:40:03 PM | A Duet session started after the merge | Its copy of the plugin was put in place |
+| 10:40:13 PM | The same new session | `App Goblin 0.2.1`, and a start line that said the same |
+| 10:40:34 PM | A Duet task that was open since before the merge | Still 0.2.0 |
+
+**So a new session had it 26 seconds after the merge, and maybe it was ready sooner.** That's one session, once, in Duet. A task that's already open can keep the older version, so start a new one after a release. The new session was started by another session, which reported the first two rows.
+
 ## What it brought to light
 
 - **A Duet task may not reach the server.** Its network lets through only some addresses. Nothing broke, because no skill calls the server.
@@ -39,8 +51,7 @@ This was tried on December 26, 2026, in a clean copy of Claude Code 2.1.358. It 
 
 ## What's still to be seen
 
-- **How long an update takes to reach Duet.** The plugin was added after 0.2.0 came out, so the next release is the first chance to time it.
 - **What's left after removing it from a Claude account.** Nobody has removed it yet.
 - **The rest of the first test.** It also wants a trial repo where a Duet task files and merges. That's [#170](https://github.com/Geoffe-Ga/app-goblin/issues/170) and the issues after it, where App Goblin builds its first app.
 
-[#47](https://github.com/Geoffe-Ga/app-goblin/issues/47) stays open for the first two.
+[#47](https://github.com/Geoffe-Ga/app-goblin/issues/47) stays open for the removal.
