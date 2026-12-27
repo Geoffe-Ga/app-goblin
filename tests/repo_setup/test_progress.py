@@ -127,6 +127,21 @@ def test_a_merged_pull_request_without_the_plan_is_not_the_first_one(
     assert "with the plan and Claude's reviewer" in answer["next"]
 
 
+def test_a_second_reviewer_is_named_before_the_first_one_is_connected(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The generator brings one, and the starter here leaves it out."""
+    for finish in repo.in_order():
+        finish()
+    repo.hold(".github/workflows/code-review.yml")
+
+    answer = ask(repo.fake, capsys)
+
+    assert answer["step"] == "Reviewer"
+    assert "review, .github/workflows/code-review.yml, is on the main" in answer["why"]
+    assert "Take that file out" in answer["next"]
+
+
 def test_a_free_private_repo_is_finished_without_a_lock(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
