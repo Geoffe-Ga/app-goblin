@@ -2,6 +2,8 @@
 
 People should be able to explain each choice a week later, even one they made against your advice. A pick alone doesn't give them that.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## They set how much you explain
 
 | They say | The recommendation | "Which way are you leaning?" | The idea |
@@ -13,7 +15,7 @@ People should be able to explain each choice a week later, even one they made ag
 When they ask for one of these in chat, keep it. Their own words count too: "keep it short" is "Brief me", and "just get on with it" is "Just build". If it could be either, take "Brief me".
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/depth.py" build --folder path/to/the/app
+python3 "PLUGIN_FOLDER/scripts/depth.py" build --folder path/to/the/app
 ```
 
 The choices are `teach`, `brief` and `build`. It counts from the next stop on. Tell them in a few words what you switched to, so that they can change it.
@@ -67,7 +69,7 @@ For a small choice that's easy to change, like a button's color, make it and say
 Skip this at "Just build", because one line has no parts to check. Otherwise write the draft to a file in a temporary folder. If they write in another language, check it with the four names in English, and then say it in theirs.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_recommendation.py" draft.md
+python3 "PLUGIN_FOLDER/scripts/check_recommendation.py" draft.md
 ```
 
 If it exits with anything but 0, add what it names. It can tell that a part is missing, and not whether it's any good. That's yours to judge.
@@ -79,7 +81,7 @@ A decision sheet has its own places for this, so it needs no draft. The reason, 
 A stop is a step that waits for their yes. At each one, explain one idea that will still help them on their next app, unless they said "Just build":
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
+python3 "PLUGIN_FOLDER/scripts/next_idea.py" scope --folder path/to/the/app
 ```
 
 The stops have the same names as in `approvals.py`. The script says how much to explain, picks an idea they haven't had while building this app, and remembers it. So run it once at each stop, just before you write the message that asks for their yes. A question you ask before that, like which way they lean, gets no idea.
@@ -99,12 +101,12 @@ Write down what they chose and why, in their words, in the file that holds the c
 
 ## Explain each pull request
 
-Start its text from `${CLAUDE_PLUGIN_ROOT}/templates/pull_request.md`. It has three parts: what changed for the person who uses the app, why, and how to undo it. Use words they'd use. The names of files and functions can go below, under a heading of their own.
+Start its text from `PLUGIN_FOLDER/templates/pull_request.md`. It has three parts: what changed for the person who uses the app, why, and how to undo it. Use words they'd use. The names of files and functions can go below, under a heading of their own.
 
 "Revert this pull request" is enough when it's true. Say what a revert can't bring back, like data that was deleted or a message that was sent.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_pr_text.py" text.md
+python3 "PLUGIN_FOLDER/scripts/check_pr_text.py" text.md
 ```
 
 If it exits with anything but 0, add what it names before you open the pull request.

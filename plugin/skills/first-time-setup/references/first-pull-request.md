@@ -2,12 +2,14 @@
 
 This is the first change they let in themselves. It needs no token and nothing on their computer: GitHub runs the checks, they read a summary, and they press **Merge**. Nobody else looks at it, so the summary is what they decide by.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## See that it's green
 
 Ask only when every check has passed on the pull request's newest commit:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/github.py" check list OWNER/NAME COMMIT
+python3 "PLUGIN_FOLDER/scripts/github.py" check list OWNER/NAME COMMIT
 ```
 
 - **`passed`:** go on, if the list holds each check from the last time they ran on the main branch. One that hasn't shown up yet isn't in it.

@@ -62,5 +62,5 @@ def test_the_page_names_the_template_and_the_check() -> None:
     """Nobody would use a template that no page mentions."""
     page = (PLUGIN / "references" / "teaching.md").read_text(encoding="utf-8")
 
-    assert f"${{CLAUDE_PLUGIN_ROOT}}/templates/{TEMPLATE.name}`" in page
+    assert f"PLUGIN_FOLDER/templates/{TEMPLATE.name}`" in page
     assert '/scripts/check_pr_text.py" text.md' in page

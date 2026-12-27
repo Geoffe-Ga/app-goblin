@@ -6,10 +6,12 @@ This lists each leak in plain words: what's exposed, what closing it could break
 
 **Read the names of the tables on the map first.** Health or children's information, stored card numbers, and signs that someone already got in [end the audit](stop.md) before any of this.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## 1. Look at the keys and the packages
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_audit.py" --app path/to/the/code --folder path/to/the/waiting/folder
+python3 "PLUGIN_FOLDER/scripts/rescue_audit.py" --app path/to/the/code --folder path/to/the/waiting/folder
 ```
 
 It reads the code, the history and a built site, and asks npm and PyPI about the packages. Only the packages' names and versions leave this computer. If a package doesn't exist or is one slip away from a known name, settle that before you install anything in part 2, because installing it runs its code.
@@ -51,7 +53,7 @@ Read the code for the requests that list a table, open one record or do an admin
 ## 4. Make the list
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_audit.py" --app path/to/the/code --folder path/to/the/waiting/folder --address http://localhost:8000 --plan path/to/plan.json
+python3 "PLUGIN_FOLDER/scripts/rescue_audit.py" --app path/to/the/code --folder path/to/the/waiting/folder --address http://localhost:8000 --plan path/to/plan.json
 ```
 
 It refuses any address that isn't on this computer. The list is `docs/goblin/LEAKS.md` in the waiting folder. **Keep it out of the app's repo, out of issues and off every page,** because it tells people where the holes are. Stop the copy when you're done.
@@ -63,8 +65,8 @@ Read "Not settled" yourself first. Answer what the code can answer, fix the plan
 Pick the idea to explain, and take the fingerprint of the list just before you show it:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" leaks --folder path/to/the/waiting/folder
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" ask leaks --folder path/to/the/waiting/folder --file LEAKS.md
+python3 "PLUGIN_FOLDER/scripts/next_idea.py" leaks --folder path/to/the/waiting/folder
+python3 "PLUGIN_FOLDER/scripts/approvals.py" ask leaks --folder path/to/the/waiting/folder --file LEAKS.md
 ```
 
 Show the whole list, with the first one said in a sentence of your own. Recommend what to do as [the page on recommending](../../../references/teaching.md) shows, and end on one question: "Should I close these, one at a time?"
@@ -82,13 +84,13 @@ Then the `rescue-repair` skill closes them, one at a time and each with a way ba
 Write it once the leaks are closed, or when the person decides to stop. Name the pull request that closed each number on the list:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_report.py" write --folder path/to/the/waiting/folder --fixed 1=12 --fixed 2=13
+python3 "PLUGIN_FOLDER/scripts/rescue_report.py" write --folder path/to/the/waiting/folder --fixed 1=12 --fixed 2=13
 ```
 
 It says what was checked, found, fixed and not checked, in that order, and saves `docs/goblin/RESCUE.md` in the waiting folder. If you change its words, check them:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/rescue_report.py" check path/to/the/waiting/folder/docs/goblin/RESCUE.md
+python3 "PLUGIN_FOLDER/scripts/rescue_report.py" check path/to/the/waiting/folder/docs/goblin/RESCUE.md
 ```
 
 **Never call the app secure or compliant,** in the report or in chat, and never say that it has no vulnerabilities. No check can show that. Read "Still open" and "Not checked" to the person, because those are what they still have to decide about. While something is still open, the report stays as private as the list.

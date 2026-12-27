@@ -4,15 +4,17 @@ Two notes, in one message, before you name the first step: what it costs, and wh
 
 If you can't tell whether they've seen both, show both again.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## What it costs
 
 Get the prices from the script. It knows the day each one was read, and refuses one that's too old.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show claude
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show github-checks
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show railway
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show database
+python3 "PLUGIN_FOLDER/scripts/cost_note.py" show claude
+python3 "PLUGIN_FOLDER/scripts/cost_note.py" show github-checks
+python3 "PLUGIN_FOLDER/scripts/cost_note.py" show railway
+python3 "PLUGIN_FOLDER/scripts/cost_note.py" show database
 ```
 
 Say each in a line or two, with its price and the day it was read:

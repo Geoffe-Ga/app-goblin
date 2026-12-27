@@ -9,7 +9,7 @@ import pytest
 READ = date(2026, 12, 24)
 PAGE = """# What costs money
 
-Run `${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py`.
+Run `PLUGIN_FOLDER/scripts/cost_note.py`.
 
 ## Keeping an app online (`hosting`)
 

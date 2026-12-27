@@ -2,6 +2,8 @@
 
 Changing the shape of a database is the one step that a new deploy can't undo. So nothing changes it without a backup that was restored and compared first. With no tested backup, the change doesn't run and the new version doesn't go live.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## Set it up once
 
 1. Say what a database adds to the bill, with the `database` note from `cost_note.py`, and wait for their yes. Then add Railway's Postgres to the project, named `Postgres`.
@@ -9,7 +11,7 @@ Changing the shape of a database is the one step that a new deploy can't undo. S
 3. Keep the files that describe each change inside the server's package, because only that folder goes into the container. Then run `prepare` again, with the command that makes the changes:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" prepare PATH_TO_REPO --app-name "APP NAME" --repo OWNER/REPO --server PACKAGE.MODULE:NAME --change-database "alembic -c PACKAGE/alembic.ini upgrade head"
+python3 "PLUGIN_FOLDER/scripts/deploy.py" prepare PATH_TO_REPO --app-name "APP NAME" --repo OWNER/REPO --server PACKAGE.MODULE:NAME --change-database "alembic -c PACKAGE/alembic.ini upgrade head"
 ```
 
 4. It adds `change_database.py` to the app's `scripts` folder, and changes files that are already there. Show the person what changes, and add `--replace` after their yes.
@@ -33,7 +35,7 @@ Two things can stop a backup later on:
 After a deploy, save its pre-deploy log to a file, and keep the proof for the launch:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" backup PATH_TO_REPO --log FILE
+python3 "PLUGIN_FOLDER/scripts/deploy.py" backup PATH_TO_REPO --log FILE
 ```
 
 ## If the server itself is lost

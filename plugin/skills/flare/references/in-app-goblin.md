@@ -4,13 +4,15 @@ App Goblin ships a script that files the report, finds the first one about the s
 
 Work in a clone of the app with the newest main branch, because the script looks up every line of code that you name.
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 ## Look for the first report
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flare.py" near OWNER/REPO --about "THEIR WORDS, AND OTHER WORDS FOR IT" --file page/save.js
+python3 "PLUGIN_FOLDER/scripts/flare.py" near OWNER/REPO --about "THEIR WORDS, AND OTHER WORDS FOR IT" --file page/save.js
 ```
 
-It lists what could be the same thing, the closest first, from people, the plan and the scans. Read the ones that come close, in the way that `${CLAUDE_PLUGIN_ROOT}/references/outside-words.md` shows. An empty list means that nothing came close.
+It lists what could be the same thing, the closest first, from people, the plan and the scans. Read the ones that come close, in the way that `PLUGIN_FOLDER/references/outside-words.md` shows. An empty list means that nothing came close.
 
 ## Write the draft
 
@@ -56,13 +58,13 @@ Save it as JSON, outside the clone:
 ## File it
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flare.py" file OWNER/REPO --folder PATH_TO_CLONE --draft FILE
+python3 "PLUGIN_FOLDER/scripts/flare.py" file OWNER/REPO --folder PATH_TO_CLONE --draft FILE
 ```
 
 If one that you read says the same in other words, put the report under that one instead:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flare.py" again OWNER/REPO NUMBER --folder PATH_TO_CLONE --draft FILE
+python3 "PLUGIN_FOLDER/scripts/flare.py" again OWNER/REPO NUMBER --folder PATH_TO_CLONE --draft FILE
 ```
 
 Both can run twice without doing anything twice. If the script stops, fix everything that it names and run it again. Never leave a risk out to get past it.
@@ -80,7 +82,7 @@ If `ask` is empty, somebody or something else filed the first one. Do what `do` 
 Until they answer, the issue has the label `blocked`, and nobody builds it. If time went by since you showed it, get the question again, because the words may have changed:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flare.py" ask OWNER/REPO NUMBER
+python3 "PLUGIN_FOLDER/scripts/flare.py" ask OWNER/REPO NUMBER
 ```
 
 ## Keep the answer
@@ -88,7 +90,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flare.py" ask OWNER/REPO NUMBER
 Only their own message in chat counts. `VERSION` comes from `ask`, and `ID` is the message:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flare.py" answer OWNER/REPO NUMBER now --version VERSION --message ID --from chat
+python3 "PLUGIN_FOLDER/scripts/flare.py" answer OWNER/REPO NUMBER now --version VERSION --message ID --from chat
 ```
 
 Write `backlog` in place of `now` if that's what they said. Then do what `do` says.

@@ -1,9 +1,11 @@
 # What costs money
 
+**In the commands on this page,** `PLUGIN_FOLDER` stands for App Goblin's own folder: the one above this page that holds `scripts` and `skills`. Put its full path there.
+
 App Goblin is free. These are the things on the path that other companies charge for. Show the person the note for each one just before they reach it, and wait for them. Opening an account, adding a card and paying are always theirs.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/cost_note.py" show railway
+python3 "PLUGIN_FOLDER/scripts/cost_note.py" show railway
 ```
 
 The script refuses a price that was read more than 90 days ago. Read its page again then, and tell the person what it says now. Prices are in US dollars. The line about each month is what the scope's forecast counts with.
