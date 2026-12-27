@@ -54,6 +54,15 @@ def test_a_claim_needs_a_page_that_was_opened(page: str) -> None:
     assert "**No link, no claim.**" in page
 
 
+def test_an_old_copy_keeps_its_own_date(page: str) -> None:
+    """Today's date on an old price would make it look new."""
+    (row,) = re.findall(r"^\| Day you read it \|.*$", page, re.MULTILINE)
+    (rule,) = re.findall(r"^- \*\*A stored copy can be.*$", page, re.MULTILINE)
+
+    assert "the day that the copy is from" in row
+    assert "Give that date" in rule
+
+
 def test_nothing_found_says_where_it_looked(page: str) -> None:
     """Not finding anything is different from there being nothing."""
     rule = page.split("\n## Nothing found\n")[1].split("\n## ")[0]
