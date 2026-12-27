@@ -30,6 +30,7 @@ Read `SPEC.md`, `SCOPE.md` and `DECISIONS.md` in `docs/goblin`, and look through
 - **A working skeleton first.** The first issue makes one small action work all the way, from the screen to the saved data and back, with made-up answers for the rest. For a web app, build what [this skeleton](../../packs/web-app/skeleton.md) says. After that, one real part at a time.
 - **A half-built app has its skeleton already.** Plan only what it lacks. `SPEC.md` marks what's in the app today. Something the app has and the plan doesn't keep needs an issue of its own that takes it out, with a risk that says who would miss it.
 - **Only what's in the plan.** What's under "Not in this version" gets no issue, however useful it looks. If something is missing, say so to the person instead.
+- **Nothing that's on hold.** `SCOPE.md` names what waits for their word under "What waits for your word", and the script refuses an issue for it. When they give their word, run `scope.py go`, get a new yes to the scope, and add the issues with new IDs. The list changed then, so it needs a new `epic` yes too.
 - **One small pull request each.** If you can't say in a sentence how anyone would check it, split it.
 - **Real behavior and its tests together.** No issue is only for tests, clean-up or polish, unless the plan asks for it.
 - **The number in the scope is a guess.** Don't pad the list to reach it, or squeeze it to stay under it.
@@ -109,4 +110,4 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_issue.py" owner/name
 
 It names the first open issue that they agreed to and that waits for nothing. Each one before it that has to wait comes with a reason, like a `blocked` label or an issue that isn't merged. An issue by a stranger is never next, whatever its labels say.
 
-Tell the person which one gets built first, by what it does and not by its number alone.
+Tell the person which one gets built first, by what it does and not by its number alone. If something is on hold, say in a line what waits and for which word.

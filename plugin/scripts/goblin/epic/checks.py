@@ -46,7 +46,7 @@ def check_scope(epics: tuple[Epic, ...], scope: Scope) -> Iterator[str]:
         yield from _find_extra(issue, feature, choices)
     built = {feature for _, feature in named}
     for feature, choice in choices.items():
-        if feature not in built:
+        if feature not in built and not choice.is_on_hold:
             yield from _find_missing(choice)
 
 
@@ -56,6 +56,12 @@ def _find_extra(issue: str, feature: str, choices: dict[str, Choice]) -> Iterato
         yield (
             f"{issue} builds {feature}, and the scope has no such feature. "
             f"It has: {', '.join(choices)}."
+        )
+    elif choices[feature].is_on_hold:
+        choice = choices[feature]
+        yield (
+            f"{issue} builds {choice.feature.name}, which is on hold: {choice.waits} "
+            "Leave the issue out until they say so. Then run scope.py go first."
         )
     elif not _is_in(choices[feature]):
         name = choices[feature].feature.name

@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import scope
 
 from tests.epic.conftest import change, has_today, issue, planning, set_scope, write
 
@@ -281,6 +282,26 @@ def test_every_issue_traces_to_the_scope_and_every_feature_has_one(
         "It has: booking, staff-sign-in.\n"
     ) in problems
     assert "- No issue builds Signing in for staff (`staff-sign-in`).\n" in problems
+
+
+def test_a_feature_on_hold_gets_no_issue_before_their_word(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """They said not to start on it, so it isn't filed, and isn't missing either."""
+    named = ["--folder", str(app), "--feature", "staff-sign-in"]
+    assert scope.main(["hold", *named, "--until", "Until you say so."]) == 0
+    assert write(app) == 1
+    assert (
+        "- E2.1 builds Signing in for staff, which is on hold: Until you say so. Leave "
+        "the issue out until they say so. Then run scope.py go first.\n"
+    ) in capsys.readouterr().err
+
+    change(app, lambda held: held["epics"].pop())
+    assert write(app) == 0
+
+    assert scope.main(["go", *named]) == 0
+    assert write(app) == 1
+    assert "No issue builds Signing in for staff" in capsys.readouterr().err
 
 
 def test_a_feature_that_was_cut_gets_no_issue(
