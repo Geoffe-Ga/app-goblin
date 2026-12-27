@@ -8,6 +8,7 @@ Go through the idea, the answers and the decisions. Write down each question who
 - What does it need from the person: an account, a card, a business, a waiting time?
 - Which rules come with the data it holds? Ask this when it holds health, children, money or identity.
 - What do the rules of each site or service say that the app reads from, posts to or runs inside? Look for programs that read or post there, how much they may do, and a label on what a program made.
+- What have they already told their customers, readers or members that this app would break? Open only the pages they've named.
 - How do two or three apps like this one work, and what do people complain about?
 
 Leave out what they've settled, and what you'd build the same way whatever the answer.
