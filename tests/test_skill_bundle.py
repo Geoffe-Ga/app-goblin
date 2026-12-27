@@ -1,5 +1,6 @@
 """The plugin's skills are copied from one pinned commit of their source."""
 
+import ast
 import errno
 import hashlib
 import json
@@ -146,6 +147,30 @@ def test_the_two_drains_send_people_to_each_other() -> None:
 
     assert "is built with `drain-lane` instead" in many.split("\n## ")[0]
     assert "in any other repo, use the `drain` skill" in one.split("\n## ")[0]
+
+
+def test_drain_still_merges_nothing_where_nobody_reviews() -> None:
+    """It's a copy, so a sync could bring in a text without this limit."""
+    skill = ROOT / "plugin" / "skills" / "drain" / "SKILL.md"
+    parts = skill.read_text(encoding="utf-8").split("\n## ")
+    (before_a_merge,) = (part for part in parts if part.startswith("Before a merge"))
+
+    assert "A gate that you couldn't check isn't met." in before_a_merge
+    assert "In a repo with no reviewer nothing gets past the last one" in before_a_merge
+
+
+def test_no_step_of_an_app_leads_to_the_other_drain() -> None:
+    """It doesn't check the person's yes to the plan, and has no gate of its own."""
+    folder = ROOT / "plugin" / "scripts" / "goblin" / "state"
+    named = {
+        node.value
+        for path in folder.glob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant)
+    }
+
+    assert "drain-lane" in named
+    assert "drain" not in named
 
 
 def test_only_copies_keep_scripts_in_their_own_folder() -> None:
