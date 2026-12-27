@@ -46,6 +46,14 @@ def test_a_planning_skill_has_all_three(skill: str) -> None:
     assert {*PLANNING[skill]} <= recorded
 
 
+@pytest.mark.parametrize("skill", ["write-spec", "file-epic"])
+def test_a_plan_keeps_out_what_was_read_in_private(skill: str) -> None:
+    """A repo gets public later, and its history keeps every fact that was in it."""
+    page = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "leave out what you read in a private place of theirs too" in page
+
+
 @pytest.mark.parametrize("skill", PLANNING)
 def test_a_way_without_code_has_a_situation(skill: str) -> None:
     """Some sessions can't run code. Losing the way around that would go unseen."""

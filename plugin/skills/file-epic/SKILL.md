@@ -48,7 +48,7 @@ It makes a page for each epic and each issue in `docs/goblin/epic`. The list for
 
 **Never edit the pages.** Change `epic.json` and run the script again.
 
-Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
+Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this, and it may be public one day. So leave out what you read in a private place of theirs too, like another repo, a mail or a document. If the plan can't do without such a fact, ask them before you write it down.
 
 ## 4. Read one as a stranger
 

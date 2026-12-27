@@ -97,7 +97,7 @@ It prints the list. If it exits with anything but 0, the spec rests on a choice 
 
 **Never edit SPEC.md.** Change `spec.json` and run the script again. If it says the page was changed by hand, ask what that change should mean before you delete anything.
 
-Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this.
+Leave out passwords, keys and the names of private people. Everyone who can read the repo can read this, and it may be public one day. So leave out what you read in a private place of theirs too, like another repo, a mail or a document. If the plan can't do without such a fact, ask them before you write it down.
 
 **If you can't run code here,** give them `spec.json` as a file to keep, and no `SPEC.md`. [The page on that](references/without-code.md) says what to check yourself, and how they choose the scope. It takes the place of parts 7 and 8.
 
