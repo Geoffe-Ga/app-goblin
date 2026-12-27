@@ -17,6 +17,8 @@ Go through the table. For each topic, find the words of theirs that settle it. I
 
 The example questions show the tone. Put their own app into the ones you ask: "Who can see a customer's phone number?" is easier to answer than "Who can see the data?"
 
+**Do they already have customers, readers or members?** Those people may have been told something that the app would break, like "we never share your number" or "no ads, ever". Look in their own words and on the pages they've named, or ask where it would say so. Don't search for them. If the app would break a promise, that's one of the five questions, with both ways out: change the app, or tell people before it starts.
+
 ## Pick the kind of app
 
 The kind is what the app is for, and not what it runs on. Read the one page that fits, and no others.

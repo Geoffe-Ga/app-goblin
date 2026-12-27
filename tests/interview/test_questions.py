@@ -82,6 +82,22 @@ def test_every_question_is_in_plain_words(asked: list[str]) -> None:
     assert [text for text in asked if len(text.split()) > LONGEST_QUESTION] == []
 
 
+def test_a_promise_they_already_made_is_looked_for(parts: dict[str, str]) -> None:
+    """Their customers would find out first."""
+    (rule,) = re.findall(
+        r"^\*\*Do they already have customers.*$",
+        parts["Find what's still open"],
+        re.MULTILINE,
+    )
+    research = SKILL.parent / "write-spec" / "references" / "research.md"
+
+    assert "that's one of the five questions" in rule
+    assert "change the app, or tell people before it starts" in rule
+    # A search with their name in it goes to another company.
+    assert "Don't search for them." in rule
+    assert "Open only the pages they've named." in research.read_text(encoding="utf-8")
+
+
 def test_a_guess_stays_out_of_a_choice_thats_hard_to_undo(
     parts: dict[str, str],
 ) -> None:
