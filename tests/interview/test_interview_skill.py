@@ -84,6 +84,19 @@ def test_the_form_to_write_by_hand_is_the_scripts_own(text: str) -> None:
     assert "`**App Goblin asked:**`" in text
 
 
+def test_the_rules_of_a_site_it_needs_are_read_early(text: str) -> None:
+    """A plan can rest on something that the site doesn't allow."""
+    asking = text.split("\n## 2. Ask about it\n")[1].split("\n## 3.")[0]
+    (rule,) = re.findall(r"^\*\*If the app can't work without.*$", asking, re.MULTILINE)
+    research = SKILL.parent.parent / "write-spec" / "references" / "research.md"
+
+    assert "open that site's own rules as soon as you know" in rule
+    assert "a label on what a program made" in rule
+    assert "never that the app is allowed" in rule
+    assert "a site's rule that bars it" in asking
+    assert "What do the rules of each site" in research.read_text(encoding="utf-8")
+
+
 def test_the_heading_that_ends_the_interview_is_the_one_looked_for(text: str) -> None:
     """Any other heading would ask the same questions again."""
     named = re.findall(r"`(## [^`]+)`", text)

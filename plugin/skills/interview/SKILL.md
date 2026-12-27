@@ -83,9 +83,11 @@ Up to two rounds, with five questions at most in each, and only what would chang
 
 **As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing. What you found goes between the summary and the questions.
 
+**If the app can't work without someone else's site or service,** because it reads from it, posts to it or runs inside it, open that site's own rules as soon as you know. Look for what they say about programs that read or post there, how much they may do, and a label on what a program made. Say what the page says, with the link and the day, and never that the app is allowed. A rule that bars the app's main job goes in the message about whether to build it. Any other goes at the top of round one. If you can't open the page, say that nobody has read the rules yet.
+
 **Some things come before round one,** because the answer can change the questions or end them. Skip what doesn't apply, and wait for an answer to each message:
 
-1. **Whether to build it.** The limits of their kind of app, as the `start` skill shows, if they haven't heard them yet, and a product that already does the whole job. Both lead to the same question, so they share one message: the summary, the limits, what you found, and whether they want to go on with an app of their own.
+1. **Whether to build it.** The limits of their kind of app, as the `start` skill shows, if they haven't heard them yet, a product that already does the whole job, and a site's rule that bars it. All of these lead to the same question, so they share one message: the summary, the limits, what you found, and whether they want to go on with an app of their own.
 2. **Sensitive data,** in a message of its own. Where [its page](references/sensitive-data.md) says that a line is enough, there's no message: the line goes at the top of round one.
 
 So they answer twice at most before the questions begin. If one of these only comes up later, send it then, before your next question.
