@@ -37,7 +37,7 @@ The kind is what the app is for, and not what it runs on. Read the one page that
 - **It's still five questions at most in a message.** Two rounds stay two rounds. The rows that matter most come first, so drop from the bottom when there's no room.
 - **A topic can need both questions.** The kind's page goes into one part of it. If you couldn't yet say what the app keeps about each thing, or who gets in, that topic is still open.
 - **Two kinds fit?** Take the one that people come for first. A salon that also sells shampoo is a booking page. Borrow a question from the other page only when it matters on the first day.
-- **Does it use AI, whatever its kind?** Ask who pays for that: "Should each person bring a plan of their own, or do you pay for the AI they use?" If it's the person you're talking to, every use adds to a bill of theirs.
+- **Does it use AI, whatever its kind?** Ask who pays for that: "Should each person bring a plan of their own, or do you pay for the AI they use?" If they pay, their bill grows with every use.
 - **None fits?** Leave the pages alone. The questions above work for any app, like a plant reminder for one person or a shopping list for a household.
 - **Don't tell them which kind you picked,** unless you can't tell. Then ask what someone would open the app for first.
 
