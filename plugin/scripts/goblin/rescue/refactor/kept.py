@@ -77,7 +77,7 @@ def look(app: Path, main_branch: str) -> Kept:
     except (GitError, ValueError) as error:
         raise BehaviorError(NO_START.format(HOME, main_branch)) from error
     now = read_record(app) or {"visits": []}
-    touched = [*_compare_visits(before, now), *_find_touched(app, base)]
+    touched = [*compare_visits(before, now), *_find_touched(app, base)]
     # Without a visit there's nothing to repeat, and what was taken out says it all.
     changes = check(app) if now["visits"] or not touched else []
     return Kept(
@@ -101,8 +101,11 @@ def find_base(app: Path, main_branch: str) -> str:
         return git(app, "merge-base", "HEAD", main_branch).strip()
 
 
-def _compare_visits(before: Mapping[str, Any], now: Mapping[str, Any]) -> Iterator[str]:
-    """Name each visit from before that isn't there in the same way and order."""
+def compare_visits(before: Mapping[str, Any], now: Mapping[str, Any]) -> Iterator[str]:
+    """Name each visit from before that isn't there in the same way and order.
+
+    The merge gate asks the same about what's on GitHub.
+    """
     if not _starts_the_same(before, now):
         yield SETUP
     visits = now["visits"]
