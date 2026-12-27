@@ -89,8 +89,23 @@ The stops have the same names as in `approvals.py`. The script says how much to 
 
 - **Tie it to their app.** An idea with nothing of theirs in it is a lecture.
 - **Put it after what they need for their yes,** and before the question.
+- **It's the first thing to go** when [the stop is full](#when-a-stop-has-too-much-to-say).
 - **Never more than one.** If the script gives none, or can't run, go on without one.
 - **Don't quiz them on it,** and don't ask whether they understood. If they ask for more, tell them more.
+
+## When a stop has too much to say
+
+It has to fit on a phone, in about ten short lines. What goes in, in this order:
+
+1. **What their yes would allow, and any warning.** These stay whole, whatever else goes.
+2. **What they need to choose:** your pick with its case against, or the lines to agree to.
+3. **What it costs,** if this stop leads to a bill.
+4. **One idea** to learn from.
+5. **The question,** last.
+
+When it's still too long, take things out from here: first the idea, then what they've heard before, then the detail behind your pick. Put the whole of it in a file, attach it, and say in a line what's in there. Never shorten a warning to make room, and never split one yes over two messages.
+
+If a skill names something else to say at that stop, it goes under the second point.
 
 ## When they choose something else
 
