@@ -106,6 +106,16 @@ def test_the_heading_that_ends_the_interview_is_the_one_looked_for(text: str) ->
     assert not ANSWERS.search(WAITING)
 
 
+def test_an_example_isnt_written_down_as_a_choice(text: str) -> None:
+    """The plan would be built around something they only mentioned."""
+    (rule,) = re.findall(
+        r"^- \*\*An example settles nothing\.\*\*.*$", text, re.MULTILINE
+    )
+
+    assert "for example" in rule
+    assert "ask about it, or make your pick a guess" in rule
+
+
 def test_the_answers_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     """The example is what gets copied, so it has to work."""
     example, sensitive = re.findall(r"```json\n(.*?)```", text, re.DOTALL)
