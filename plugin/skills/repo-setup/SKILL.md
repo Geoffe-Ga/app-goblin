@@ -15,7 +15,13 @@ Run this with the message that said yes to the scope, before anything else:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app --message ID
 ```
 
-If it exits with anything but 0, tell the person what it says and stop there.
+Then check that App Goblin can build this kind of app. KIND is what the plan says it runs on now. A shop or a game that opens in a browser is a `web-app`:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" ready KIND
+```
+
+If either one exits with anything but 0, tell the person what it says and stop there.
 
 If they've never had a repo, or Claude can't reach GitHub, use the `first-time-setup` skill first. An app that somebody already began building has code to keep, so it gets the `rescue-audit` skill and never a starter.
 

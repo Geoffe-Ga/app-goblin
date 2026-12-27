@@ -131,9 +131,59 @@ def test_an_experimental_kind_brings_up_its_limits_first(shown: Show) -> None:
 
 def test_a_kind_that_cannot_be_built_can_still_be_planned(shown: Show) -> None:
     """A pack without a build is whole when its label says so."""
-    warning = "App Goblin can plan this kind of app, and can't build it yet."
+    warning = (
+        "App Goblin can plan this kind of app, and can't build it yet.\n"
+        "- What's missing for it: a first version to start from, a way to open it and"
+        " see that it works, and steps to get it to people."
+    )
 
     assert shown(PLANNED) == UNPROVEN.format(label="not yet", warning=warning)
+
+
+@pytest.mark.parametrize("label", ["proven", "experimental"])
+def test_a_kind_that_can_be_built_is_ready(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], label: str
+) -> None:
+    """Being unproven is something to say, and no reason to stop."""
+    write_pack(tmp_path, "robot", GOOD | {"label": label})
+
+    assert packs.main(["ready", "robot"], tmp_path) == 0
+    assert "'robot' can be built" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("kind", ["robot", "game", "../packs/robot", ""])
+def test_a_kind_that_cannot_be_built_stops_before_the_repo(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], kind: str
+) -> None:
+    """A repo with nothing to start from would leave the person stuck."""
+    write_pack(tmp_path, "robot", PLANNED)
+
+    assert packs.main(["ready", kind], tmp_path) == 1
+
+    said = capsys.readouterr().err
+    assert "top here. App Goblin can plan this kind of app" in said
+    # A game in a browser has a pack, under another name.
+    assert ("name that one: robot." in said) == (kind != "robot")
+    assert "What's missing for it:" in said
+    assert "The plan is theirs to keep." in said
+
+
+@pytest.mark.parametrize("skill", ["start", "repo-setup"])
+def test_both_ways_to_a_repo_check_the_kind(skill: str) -> None:
+    """Someone can ask for a repo without going through the start skill."""
+    page = packs.PACKS.parent / "skills" / skill / "SKILL.md"
+
+    assert '/scripts/packs.py" ready KIND\n' in page.read_text(encoding="utf-8")
+
+
+def test_a_new_answer_can_change_the_kind() -> None:
+    """The limits that the person heard would be another kind's."""
+    skills = packs.PACKS.parent / "skills"
+    start = (skills / "start" / "SKILL.md").read_text(encoding="utf-8")
+    interview = (skills / "interview" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "**Look again when an answer changes the kind,**" in start
+    assert "An answer that changes the kind of app is one of those" in interview
 
 
 @pytest.mark.parametrize("kind", ["game", "../packs/robot", ""])

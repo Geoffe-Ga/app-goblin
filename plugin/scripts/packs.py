@@ -2,10 +2,11 @@
 
     list        every kind, with its label
     show KIND   its label and limits, then how it's built
+    ready KIND  say whether an app of this kind may be built
 
 Each kind is a folder in plugin/packs, with a pack.json in it. A kind without
 one gets the label "not yet", because planning works for it all the same.
-Exit codes: 0 done, 1 a pack is damaged, 2 wrong command.
+Exit codes: 0 done, 1 stopped, and why, 2 wrong command.
 """
 
 import argparse
@@ -24,6 +25,14 @@ WARNINGS = {
     EXPERIMENTAL: "No app of this kind has gone from idea to live with App Goblin yet.",
     NOT_YET: "App Goblin can plan this kind of app, and can't build it yet.",
 }
+MISSING = (
+    "What's missing for it: a first version to start from, a way to open it and see"
+    " that it works, and steps to get it to people."
+)
+INSTEAD = (
+    "The plan is theirs to keep. They can wait until App Goblin learns this kind, take"
+    " the plan to someone who builds it, or plan a web app if that would do the job."
+)
 
 
 class PackError(Exception):
@@ -106,7 +115,7 @@ def describe(pack: Pack) -> Iterator[str]:
         yield from _bullets(pack.limits)
     else:
         yield "\n## Say this before they choose it"
-        yield from _bullets((WARNINGS[pack.label], *pack.limits))
+        yield from _bullets((*_warn(pack.label), *pack.limits))
         yield "\nThen ask whether to go on. Planning works for every kind."
     if pack.build:
         yield from _describe_build(pack.build)
@@ -118,8 +127,30 @@ def describe_unknown(kind: str, known: Iterable[str]) -> Iterator[str]:
     yield f"There's no pack by that name. These have one: {', '.join(known)}."
     yield "If one of them is what they mean, show that one."
     yield "\n## Otherwise, say this before they choose it"
-    yield from _bullets([WARNINGS[NOT_YET]])
+    yield from _bullets(_warn(NOT_YET))
     yield "\nThen ask whether to go on. Planning works for every kind."
+
+
+def check_ready(kind: str, folder: Path = PACKS) -> str:
+    """Say that an app of this kind may be built.
+
+    Raises:
+        PackError: It can't be built yet, or its pack is damaged.
+    """
+    known = kinds(folder)
+    if kind not in known:
+        named = f"There's no pack for {kind!r}. If one of these is what it runs on,"
+        start = f"{named} name that one: {', '.join(known)}. Otherwise, stop here."
+    elif load(kind, folder).label == NOT_YET:
+        start = "Stop here."
+    else:
+        return f"An app of the kind {kind!r} can be built."
+    raise PackError(" ".join((start, *_warn(NOT_YET), INSTEAD)))
+
+
+def _warn(label: str) -> tuple[str, ...]:
+    """Return what comes before the limits of a kind that isn't proven."""
+    return (WARNINGS[label], MISSING) if label == NOT_YET else (WARNINGS[label],)
 
 
 def _describe_build(build: Build) -> Iterator[str]:
@@ -210,13 +241,17 @@ def main(argv: list[str] | None = None, folder: Path = PACKS) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="every kind, with its label")
     show = commands.add_parser("show", help="its limits, then how it's built")
-    show.add_argument("kind", help="a name like web-app, or any other kind")
+    ready = commands.add_parser("ready", help="say whether it may be built")
+    for command in (show, ready):
+        command.add_argument("kind", help="a name like web-app, or any other kind")
     options = parser.parse_args(argv)
     known = kinds(folder)
     try:
         if options.command == "list":
             packs = [load(kind, folder) for kind in known]
             lines = [f"{pack.kind} ({pack.label}): {pack.covers}" for pack in packs]
+        elif options.command == "ready":
+            lines = [check_ready(options.kind, folder)]
         elif options.kind in known:
             lines = [*describe(load(options.kind, folder))]
         else:
