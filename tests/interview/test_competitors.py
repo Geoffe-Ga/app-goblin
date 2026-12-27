@@ -80,6 +80,20 @@ def test_an_app_that_does_the_whole_job_comes_first(page: str) -> None:
     assert "don't bring it up again" in rule
 
 
+def test_the_skill_and_the_page_give_the_same_order(page: str) -> None:
+    """Someone who reads only the skill would ask five questions first."""
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    (alone,) = re.findall(r"^\*\*If something already does.*$", skill, re.MULTILINE)
+    telling = page.split("\n## Tell them\n")[1].split("\n## ")[0]
+
+    assert "in a message of its own: the summary, what you found" in alone
+    assert "Round one waits for the answer" in alone
+    assert "in a message of its own" in telling
+    assert "It has the summary, what you found and one question" in telling
+    assert "What you found goes between the summary and the questions." in skill
+    assert "The summary comes first, then what you found, then" in telling
+
+
 def test_one_question_at_most(page: str, shown: str) -> None:
     """The five in a round are for the app."""
     assert "ask at most one question about it" in page

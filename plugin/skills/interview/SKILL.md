@@ -81,7 +81,9 @@ Up to two rounds, with five questions at most in each, and only what would chang
 4. **Try the idea on three [made-up people](references/sample-users.md)** with different needs. Where one gets stuck, you may have a question for round two. They're made up, so nothing they do is evidence.
 5. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Everything above the questions together stays under about six short lines, because they read it on a phone. Save those answers too.
 
-**As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing.
+**As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing. What you found goes between the summary and the questions.
+
+**If something already does the whole job,** that comes before any question about the app, in a message of its own: the summary, what you found, and whether they'd rather use that. Round one waits for the answer, because they may not need an app at all.
 
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 
