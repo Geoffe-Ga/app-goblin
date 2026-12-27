@@ -69,6 +69,11 @@ def agreed_kinds(
     return frozenset(kinds)
 
 
+def closes_planned(closing: Closing) -> bool:
+    """Say whether a change closes an issue that the plan filed."""
+    return any(each in closing.numbers for each in _numbers(closing.filed).values())
+
+
 def read_list(page: str) -> Iterator[tuple[str, list[str]]]:
     """Yield the issue and the kinds of risk in each line of the list.
 
