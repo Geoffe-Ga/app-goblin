@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
+from goblin.state.steps import Found, name_the_step
 
 PAGE = Path(__file__).parents[2] / "plugin" / "references" / "teaching.md"
 QUESTION = "Which way are you leaning, and why?"
@@ -53,6 +54,22 @@ def test_the_question_comes_before_the_pick(parts: dict[str, str], asking: str) 
         "The four parts"
     )
     assert "Before you name your pick, and with no hint of it" in asking
+
+
+def test_the_decide_step_leads_to_the_question() -> None:
+    """The sheet shows a pick on every card, so after it the question is too late."""
+    start = PAGE.parents[1] / "skills" / "start" / "SKILL.md"
+    (line,) = re.findall(
+        r"^- \*\*`skill` is `decide`.*$",
+        start.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+
+    assert "first ask which way they lean" in line
+    assert "(../../references/teaching.md)" in line
+    assert 'At "Just build", skip that.' in line
+    decide = name_the_step(Found(frozenset({"IDEA.md"}), interview_done=True))
+    assert decide.next.startswith("Ask which way they lean on each choice")
 
 
 def test_the_question_says_it_can_be_skipped(asking: str) -> None:

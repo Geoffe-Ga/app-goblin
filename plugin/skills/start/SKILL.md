@@ -63,6 +63,7 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 
 - **`where` has an address:** that's the one to work on. Left-over work comes first: a red main branch, then an open pull request, then the next issue in its epic, then the next epic.
 - **`skill` has a name:** use that App Goblin skill now.
+- **`skill` is `decide`, and no sheet went out yet:** the sheet shows a pick on every card. So first ask which way they lean on the choices that are hard to undo, all in one message, as [the page on recommending](../../references/teaching.md) says. At "Just build", skip that.
 - **`skill` is null:** no skill covers the step yet. Do what `next` says yourself, and leave what it makes in `docs/goblin` in the app's folder or repo.
 
 - **`sensitive` has words:** the app would hold information that can hurt people. Take it into this step: name it in the decision sheet and the spec, with what the person chose. Before any real person's data goes in, run this. If it exits with 3, the interview isn't agreed to yet: finish that first, and don't warn them about their data. If it exits with 1, say why. Either way, use made-up people only until it exits with 0.
