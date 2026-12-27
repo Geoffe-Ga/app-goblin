@@ -15,7 +15,7 @@ Take the plugin when instructions are enough. Which one it is comes from their a
 | What it remembers | "Does it have to remember anything from one chat to the next, or look something up in another service?" | Whether instructions are enough, or a server has to run |
 | Who it's for | "Who will add it: only you, the people you work with, or anyone?" | How people get it, and whether each one has to sign in |
 | What it must never do | "What may it do by itself, and what should it always ask about first?" | Which steps wait for a yes |
-| Who it's for | "Does it run on each person's own Claude plan, or does it use AI that you pay for?" | Whether it needs a key of theirs, and a bill that grows with every use |
+| Where it runs | "Does it run on each person's own Claude plan, or does it use AI that you pay for?" | Whether it needs a key of theirs, and a bill that grows with every use |
 
 ## Leave out
 
