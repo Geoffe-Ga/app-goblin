@@ -138,7 +138,9 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             3,
             "Decide",
             "There's no DECISIONS.md yet.",
-            "Make the decision sheet, and wait for their picks and a yes.",
+            "Ask which way they lean on each choice that's hard to undo, before they "
+            "see a pick. Then make the decision sheet, and wait for their picks and a "
+            "yes.",
             "decide",
         ),
     ),
