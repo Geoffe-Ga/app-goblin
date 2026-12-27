@@ -1,9 +1,9 @@
 {
   "source": "https://github.com/Geoffe-Ga/well-worn-tools",
-  "commit": "9ba57bf59468a705c08a3460eac8602ec74f3844",
+  "commit": "34442083e70ddd500e66fef13f4f50f1b72eba6d",
   "skills": {
     "address-feedback": {
-      "SKILL.md": "51cc80b192f17525e9bd6f4ad769cbd73b061fe083216479eabb862129916b6e",
+      "SKILL.md": "05c72579cb5fd61a2249f212d35af3d55ecf91a4e08bdeee0b210b38af9d42fb",
       "references/without-the-helper.md": "6959fd2eab01ec39d13b2d2f584c58c4937ffcf31cedb078b101662ee064ba9e"
     },
     "architectural-decisions": {
@@ -11,11 +11,11 @@
       "references/examples.md": "513b3b0885a36b6d048777c05194b54eee81bf28c7f2f201eb8625f469a7a6e9"
     },
     "await-claude-review": {
-      "SKILL.md": "9fdbd6e01ef81ff4e8927aaf5d6b9adb9896d7d44e0f94a8a6c3ee3546eac3f8",
+      "SKILL.md": "38573b2354f21faaa51bb25c35eec25dc0952acd59b73533dfd470e636adf1e8",
       "references/without-the-helper.md": "41ec2b89dac01bf50e79f457ced5d07282610dc8e73fe19b6ad714a18e21e0f2"
     },
     "ci-debugging": {
-      "SKILL.md": "910edbe2510117ad48013a6b730f47fd84ac6a4f6bff586747194de1600cc879",
+      "SKILL.md": "edddc1eddc0e0c9bb469fc11e0158355fbaa602c772d5539a7ad7cb52faa91c8",
       "references/without-the-helper.md": "d8f7d28ada956ffba805e58e1789abdd26ac809cd14e73d6c49a1d1145aa5078"
     },
     "comprehensive-pr-review": {
@@ -32,6 +32,9 @@
       "SKILL.md": "d69b6db11a5091f4ce73ec9bcac005b87276f175d9b796d542e9e59de0190947",
       "assets/example-sample-book.html": "1b8b84b68be6f206d1c6d969059ea712331692e73bd7e8d077c81246e0e63fa7",
       "references/page-architecture.md": "9dae9133b4b9cc3ccb66e6259e53d178a875c12bb6e936078acc355ce2281a10"
+    },
+    "drain": {
+      "SKILL.md": "a151a2bc4290f66601edbe3ad2fefe980896f767af1422741119cf90bdd177b1"
     },
     "file-naming-conventions": {
       "SKILL.md": "7da486f27ae64323b1595027ed3d37fcbf92e6fc50ac7c092d419109348c3041"
@@ -50,8 +53,7 @@
       "references/without-the-helper.md": "30228a2c1cb378bc7976b3f15332dc281ff00f52842bec6fcde09e8fb6ed573a"
     },
     "max-quality-no-shortcuts": {
-      "SKILL.md": "4e57fa6c1e923a6a6e6bd0e8f868719be0b284a94e7adae82defda0c2f1e3c68",
-      "references/fix-examples.md": "3e4bfccd73fe13630a9a8d360e98f078b4ae513752c2181ddc25069f3fa6cbb3"
+      "SKILL.md": "32bc0e017f453077dd00bb1ea441f9fa2f0abd3bb03fdcc02097e4a407dee84a"
     },
     "prompt-engineering": {
       "SKILL.md": "78ac5e5dbd2d6993fed9ef18aa251d8a3ac85f855b3c321bb7e246e60758131c"
@@ -82,7 +84,7 @@
       "references/without-the-helper.md": "c04e46bbe1634a001f6fe885ffa9e8fa9993a6a11e4b655bc541ae564fae78bc"
     },
     "stay-green": {
-      "SKILL.md": "5ec353ffd4097021c9bd818bee2f56964872f1fae82ef565b6b8e35c9dc0e656"
+      "SKILL.md": "14bc02eb9f660e56105a1a8fa5a937c7444a54562d8ba795a51d50f2f68b16ec"
     },
     "testing": {
       "SKILL.md": "0fa1e4a1c2e9dd4480ceedaa4433b9d82257a7974c6b95698301f32fcc7de5c4",

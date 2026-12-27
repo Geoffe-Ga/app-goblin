@@ -711,6 +711,7 @@ Nothing is built. Progress is read from GitHub.
 - **New:** the front door, interview, write-spec, repo setup, connect the reviewer, file the epic, one-lane drain, rescue audit, rescue repair and status across apps.
 - **Yours, as they are:** decide, scope-slider, prompt-engineering, tracer-code, max-quality-no-shortcuts, testing, security, architectural-decisions, comprehensive-pr-review and file-naming-conventions.
 - **Yours, changed for Duet:** spec-decomposition, stay-green, address-feedback, await-claude-review, flare, decide-design, git-workflow, ci-debugging and scan-issue-writer.
+- **Added on December 27, 2026:** drain, for a set of issues in a repo that App Goblin didn't plan. It builds many at once. An app with a plan keeps its one lane.
 - **Left out:** ultracode's parallel loop. Two of its ideas stay: check that an issue is still true before building, and decide small things without asking.
 
 ## The first test: does your plugin load in Duet?

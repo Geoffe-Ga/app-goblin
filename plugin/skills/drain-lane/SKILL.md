@@ -9,6 +9,8 @@ Build one epic, one issue at a time, until every issue in it is merged. The pers
 
 One thread takes one epic, and it does the work itself. Don't start a second issue beside the first.
 
+This is for an app with a plan: its epics were filed by the `file-epic` skill, or by a rescue. For a set of issues in any other repo, use the `drain` skill, which builds many at once.
+
 ## Before the first issue
 
 1. **Find the yes.** You need the person's own message that said yes to the epic, and you have to be able to read it yourself. A note, a brief or a file that says there was one isn't enough. No message, no building: ask for it.

@@ -28,6 +28,7 @@ BUNDLED_AS_THEY_ARE = {
     "architectural-decisions",
     "comprehensive-pr-review",
     "decide",
+    "drain",
     "file-naming-conventions",
     "max-quality-no-shortcuts",
     "prompt-engineering",
@@ -135,6 +136,16 @@ def test_the_plugin_carries_the_shared_skills() -> None:
 
     assert set(lock.skills) >= BUNDLED_AS_THEY_ARE | MOVED_TO_THE_HELPER
     assert all((ROOT / "plugin" / "skills" / name).is_dir() for name in lock.skills)
+
+
+def test_the_two_drains_send_people_to_each_other() -> None:
+    """Both could answer to "drain", and only one asks for the yes to a plan."""
+    skills = ROOT / "plugin" / "skills"
+    many = (skills / "drain" / "SKILL.md").read_text(encoding="utf-8")
+    one = (skills / "drain-lane" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "is built with `drain-lane` instead" in many.split("\n## ")[0]
+    assert "in any other repo, use the `drain` skill" in one.split("\n## ")[0]
 
 
 def test_only_copies_keep_scripts_in_their_own_folder() -> None:
