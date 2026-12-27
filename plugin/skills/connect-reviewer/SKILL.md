@@ -38,6 +38,8 @@ Use the name at the top of the workflow that runs the app's checks, and the repo
 
 If a file is already there and differs, show the person what would change. Add `--replace` only after their yes.
 
+A rule like "merge when the checks and the review pass" doesn't cover this pull request. Say that when they give you the rule, and not only when it waits for them.
+
 ## Save the token
 
 The person does this on a computer, and you guide them with [the page on the token](../first-time-setup/references/token.md). It has one way for their own computer and one for a borrowed one. Without a computer it waits, and they press **Merge** themselves until then.
