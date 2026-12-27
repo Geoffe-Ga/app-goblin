@@ -30,6 +30,18 @@ Pick two to four products that do the same job. For each one, write down:
 - **A page about its own product is an advertisement.** Say "it says" for what you can't check.
 - **Take ideas for the job, and nothing else.** No names, wording, pictures or layout.
 
+## What does the whole job
+
+A product counts only when all of this is on a page you opened:
+
+- It does what this app must do first, for the same kind of person and in the place they'd use it, like on a phone.
+- They could start today: no waiting list, and a price or "free".
+- Nothing on it breaks what they said the app must never do.
+
+One that lacks any of these does part of the job, so name what's missing.
+
+**Several small ones may only claim it,** each with one page and nothing that shows who uses it. That still counts, because trying one costs minutes. Name two at most: the ones that say who makes them, when they last changed, or what people wrote about them. Say what you couldn't check, like "it says it does all of this, and I couldn't see whether anybody uses it". Then the question is whether they'd like to try one first. Never tell them that it works.
+
 ## Nothing found
 
 Then say so, with where you looked: "I found nothing that does this. I searched for 'dog walking map', 'pet sitter route app' and 'alternative to' two names, on December 24." Never say that nothing like it exists. You only know that you didn't find it.

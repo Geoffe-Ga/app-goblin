@@ -62,6 +62,25 @@ def test_nothing_found_says_where_it_looked(page: str) -> None:
     assert "Never say that nothing like it exists." in rule
 
 
+def test_it_says_what_doing_the_whole_job_takes(page: str) -> None:
+    """Too strict a reading hides a good product, and a loose one ends every idea."""
+    rule = page.split("\n## What does the whole job\n")[1].split("\n## ")[0]
+
+    assert "all of this is on a page you opened" in rule
+    assert "what this app must do first" in rule
+    assert "They could start today" in rule
+    assert "what they said the app must never do" in rule
+
+
+def test_a_claim_nobody_can_check_is_said_as_one(page: str) -> None:
+    """Many tiny products say they do it, and trying one takes minutes."""
+    (rule,) = re.findall(r"^\*\*Several small ones may only.*$", page, re.MULTILINE)
+
+    assert "Name two at most" in rule
+    assert "Say what you couldn't check" in rule
+    assert "Never tell them that it works." in rule
+
+
 def test_a_search_doesnt_carry_their_name_or_the_new_part(page: str) -> None:
     """A search box belongs to someone else."""
     (rule,) = re.findall(r"^.*Never put in their name.*$", page, re.MULTILINE)
