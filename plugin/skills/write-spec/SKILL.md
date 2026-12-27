@@ -56,7 +56,7 @@ Think past the first screen: signing in, who may see what, empty pages, mistakes
 - "Done means" is what someone could check when it's built. The smallest size that adds anything needs a line, because it may be the one they pick.
 - Count in pieces of work, each about one small pull request. The data calls that number `issues`. The number is the total up to that size. It's a guess, so say so when you show it.
 - Add a **risk** where a small size leaves out something that protects people or their data.
-- Name what a size **uses** that costs money every month. For now that's a database, for anything the app has to remember.
+- Name what a size **uses** that costs money every month. For now that's a database, for anything the app has to remember. If the app needs no server, or only from some size on, [say that too](references/spec-data.md).
 - Say what it **needs** from another feature, like merging by itself needs a review. A cut that breaks that then brings up a warning.
 
 **If the app is there already,** read its code and say for each feature which size it has `today`, and in which files you saw it. The `slider` command looks those files up.

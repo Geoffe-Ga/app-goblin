@@ -41,7 +41,12 @@ def needs(app: Path, feature: int, size: int, uses: Any = ("database",)) -> Spec
 
 def costs_of(spec: Spec, stop: str) -> list[str]:
     """Return what the app costs with every feature at one size."""
-    return [*write_costs([Choice(each, stop) for each in spec.features], PRICES)]
+    return [*write_costs(_all_at(spec, stop), PRICES)]
+
+
+def _all_at(spec: Spec, stop: str) -> list[Choice]:
+    """Return a choice of the same size for every feature."""
+    return [Choice(each, stop) for each in spec.features]
 
 
 def test_a_size_that_needs_a_database_costs_more(app: Path) -> None:
@@ -69,6 +74,66 @@ def test_two_features_share_one_database(app: Path) -> None:
 
     assert "**$5 to $14 a month**" in total
     assert "for The song list and Signing in." in why
+
+
+def without_a_server(app: Path) -> None:
+    """Say that this app runs in a page, and nothing has to stay online for it."""
+    held = data(app, "spec.json") | {"own_server": False}
+    (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
+
+
+def test_an_app_without_a_server_pays_for_none(app: Path) -> None:
+    """A bill that never comes would scare people off an app that's free to run."""
+    without_a_server(app)
+
+    page = write_forecast(app, read_spec(app), Basis(None, 0, PRICES))
+
+    assert "the app needs no server of its own, so nothing is paid" in page
+    assert "leaves out your Claude plan" in page
+    assert "$" not in page
+    assert _row(page) == ["nothing extra"] * 5
+
+
+@pytest.mark.parametrize(
+    ("uses", "total", "extra"),
+    [
+        (["railway"], "$5 to $10", "adds $5 to $10 a month (hosting)"),
+        (["database"], "$5 to $14", f"adds $5 to $10 a month (hosting), {EXTRA}"),
+    ],
+)
+def test_the_size_that_brings_a_server_brings_its_price(
+    app: Path, uses: list[str], total: str, extra: str
+) -> None:
+    """A database has to run somewhere too, so it never comes without one."""
+    without_a_server(app)
+    spec = needs(app, 0, 2, uses)
+
+    costs = [*write_costs(_all_at(spec, "Solid"), PRICES, has_server=False)]
+
+    assert f"**{total} a month**" in costs[0]
+    assert "- Hosting: $5 to $10 a month, for The song list. The plan" in costs[1]
+    page = write_forecast(app, spec, Basis(None, 0, PRICES))
+    assert _row(page) == [*["nothing extra"] * 2, *[extra] * 3]
+
+
+@pytest.mark.parametrize(
+    ("server", "said"),
+    [
+        ("no", 'needs "own_server" to be true or false'),
+        (True, "A size uses railway, and the app has a server at every size."),
+    ],
+)
+def test_the_part_about_the_server_has_to_fit(
+    app: Path, server: object, said: str
+) -> None:
+    """Otherwise the price would be counted twice, or not at all."""
+    without_a_server(app)
+    needs(app, 0, 1, ["railway"])
+    held = data(app, "spec.json") | {"own_server": server}
+    (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
+
+    with pytest.raises(SpecError, match=re.escape(said)):
+        read_spec(app)
 
 
 def test_the_table_says_it_beside_the_time(app: Path) -> None:

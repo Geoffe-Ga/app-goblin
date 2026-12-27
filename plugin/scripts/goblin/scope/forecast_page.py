@@ -49,7 +49,8 @@ def write_forecast(app: Path, spec: Spec, basis: Basis) -> str:
         if pace
         else say_too_few(basis.epics)
     )
-    money = "\n".join(write_costs(chosen, prices)) if prices else basis.no_prices
+    costs = write_costs(chosen, prices or {}, has_server=spec.has_server)
+    money = "\n".join(costs) if prices else basis.no_prices
     whose = CHOSEN if has_chosen else PICKED
     parts = [f"{whose}, about {count(pieces)}.", time, money]
     if pace or prices:

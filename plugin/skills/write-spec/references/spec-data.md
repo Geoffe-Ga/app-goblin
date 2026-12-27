@@ -110,6 +110,7 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 ```
 
 - **`facts`** are what was looked up, as [research](research.md) says. One without a `source` and the day it was `read` is listed as not known yet, with its answer as a guess. The list may be empty.
+- **`own_server`** is `false` for an app that runs without a server, like a page they open in Claude. The forecast then counts hosting only at a size that names `railway` or `database` in `uses`. Leave it out for an app that has one.
 - **`gaps`** are what each of the three [attacks](attack.md) found and you didn't fix. An empty list means that side found nothing that's still open. Leave a side out until its attack has run.
 - **`id`** is small letters, digits and hyphens. Keep it when the name changes, because choices are saved under it.
 - **`origin`** is `asked`, `needed` or `added`. `asked` needs a `quote` with their exact words. Take the question along when the answer means nothing without it, like "What it must never do: show a customer's number to another customer".
@@ -124,4 +125,4 @@ This is a whole `spec.json`, for a small app. The script checks every part of it
 - **`issues`** is the total up to this size, not only the new ones.
 - **`done`** is what someone could check. The first size that adds anything needs one, and a later size can leave it out.
 - **`risk`** is what a small size leaves open. Leave it out where there's nothing to say.
-- **`uses`** names what this size needs, and the one before didn't, that costs money every month. For now that's `database`: anything the app has to remember, like what people save or who may sign in. The forecast adds its price from [the page on costs](../../../references/costs.md). Leave it out where there's nothing.
+- **`uses`** names what this size needs, and the one before didn't, that costs money every month. That's `database` for anything the app has to remember, like what people save or who may sign in. With `own_server` at `false` it's also `railway`, at the first size that needs a server. The forecast adds its price from [the page on costs](../../../references/costs.md). Leave it out where there's nothing.
