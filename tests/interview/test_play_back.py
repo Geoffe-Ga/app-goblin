@@ -79,6 +79,52 @@ def test_the_play_back_shows_each_answer_with_an_id(
     )
 
 
+def test_a_long_play_back_shows_the_guesses_and_attaches_the_rest(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Fourteen lines on a phone get a yes that nobody thought about."""
+    guess = {"topic": "Reminders", "text": "One a day.", "guess": True}
+    sensitive = {"topic": "Sensitive data", "text": "Health.", "advice": "not yet"}
+    answers = [*every_topic(), guess, sensitive | {"guess": False} | SOURCES]
+
+    assert play_back(app, answers) == 0
+
+    said = capsys.readouterr().out
+    first, others = said.split("\nFor you, and not for the message:\n\n")
+    assert first.startswith("All 8 lines are too long for one message. Show these 2 ")
+    assert "Attach IDEA.md, say that the other 6 are in there" in first
+    assert "their yes covers every line" in first
+    assert "- **A7. Reminders:** One a day. *(App Goblin's guess)*\n" in first
+    assert f"- **A8. Sensitive data:** Health. Advice: not yet.{MARK}\n" in first
+    assert others.count("- **A") == len(TOPICS)
+
+
+def test_seven_lines_are_shown_whole(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A short list needs no attachment."""
+    guess = {"topic": "Reminders", "text": "One a day.", "guess": True}
+
+    assert play_back(app, [*every_topic(), guess]) == 0
+
+    said = capsys.readouterr().out
+    assert said.startswith("Show the person these lines as they are.")
+    assert said.count("- **A") == len(TOPICS) + 1
+
+
+def test_a_long_list_with_no_guess_is_shown_whole(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Otherwise nothing at all would be left to show."""
+    more = [{"topic": f"More {n}", "text": "Yes.", "guess": False} for n in range(2)]
+
+    assert play_back(app, [*every_topic(), *(each | SOURCES for each in more)]) == 0
+
+    said = capsys.readouterr().out
+    assert said.startswith("Show the person these lines as they are.")
+    assert said.count("- **A") == len(TOPICS) + len(more)
+
+
 def test_no_yes_means_the_next_step_stays_shut(app: Path) -> None:
     """Showing the answers isn't agreeing to them."""
     play_back(app, every_topic())

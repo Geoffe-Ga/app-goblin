@@ -127,7 +127,7 @@ If the app would hold sensitive data, add a topic for it, with which kind and wh
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" playback --folder path/to/the/app --answers answers.json
 ```
 
-Show them the lines it prints, and ask whether that's right. Each answer has an ID, like A3, so they can name the one that's wrong. Decisions and the spec point to these IDs later.
+Show them the lines it prints, and ask whether that's right. With more than seven, it says which ones to show and what to attach, because a long list on a phone hides the guesses. Each answer has an ID, like A3, so they can name the one that's wrong. Decisions and the spec point to these IDs later.
 
 **A correction** is new words from them. Save it as in part 1, change the JSON, run `playback` again, and ask again. Show only the lines that changed, and say that the rest is the same. An ID belongs to its topic, so keep the topic's name. One that you leave out stays in the list as "Dropped", and its ID isn't used again.
 
