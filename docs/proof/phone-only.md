@@ -20,6 +20,8 @@ A codespace is a computer that GitHub runs, with a terminal in the browser. A pe
 
 It may well fail. [A user reported](https://github.com/anthropics/claude-code/issues/66332) that the sign-in from an Android phone ended on an address that the phone couldn't reach, `claude setup-token` included. Claude Code's [help page](https://code.claude.com/docs/en/troubleshoot-install.md) now describes a second address, which gives a code to paste. The trial shows whether that's enough.
 
+`/install-github-app` runs in a codespace's terminal too, and it saves the token without anyone copying it ([its steps](../../plugin/skills/first-time-setup/references/token.md)). Nobody has tried that one from a phone either.
+
 ### What the trial needs
 
 - A phone, and no computer within reach.

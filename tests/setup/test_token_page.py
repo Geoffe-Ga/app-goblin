@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 
 SKILLS = Path(__file__).parents[2] / "plugin" / "skills"
-OWN, BORROWED = "On their own computer", "On a borrowed computer"
+OWN = "On their own computer, with claude setup-token"
+COMMAND = "On their own computer, with /install-github-app"
+BORROWED = "On a borrowed computer"
 LEAKED = "If the token turns up in the chat"
 FORM = "https://github.com/OWNER/REPO/settings/secrets/actions/new"
 
@@ -48,6 +50,35 @@ def test_their_own_computer_has_one_way_from_start_to_end(
     steps = ("claude setup-token", "copy all of it", FORM, "CLAUDE_CODE_OAUTH_TOKEN")
 
     assert in_order(sections[OWN], *steps, "**Add secret**")
+
+
+def test_the_command_comes_first_and_stops_before_its_pull_request(
+    sections: dict[str, str],
+) -> None:
+    """Its pull request can bring a second review, and only the token is wanted."""
+    names = list(sections)
+    steps = (
+        "`/install-github-app`",
+        "Only select repositories",
+        "take the mark off the pull request review",
+        "not an API key",
+        "**Yes, make these changes**",
+        "**Stop when GitHub offers a pull request.**",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+    )
+
+    assert names.index(COMMAND) < names.index(OWN)
+    assert in_order(sections[COMMAND].partition("\n1. ")[2], *steps)
+
+
+def test_the_command_says_what_it_leaves_behind(sections: dict[str, str]) -> None:
+    """The person decides about the app, and nobody has to find the branch alone."""
+    before, _, after = sections[COMMAND].partition("\n1. ")
+
+    assert "the review doesn't need that app" in before
+    assert "may read and change the code" in before
+    assert "The branch it pushed stays on GitHub" in after
+    assert "delete it after their yes" in after
 
 
 def test_a_borrowed_computer_keeps_nothing(sections: dict[str, str]) -> None:
