@@ -23,6 +23,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approvals.py" check decisions --folder pa
 
 If it exits with anything but 0, tell them why, show them `DECISIONS.md` and get their yes the way the `start` skill says.
 
+Then see whether App Goblin can build what they settled on. A decision can turn a web page into something else, like a plugin or a phone app. KIND is what it runs on now, in a word like `web-app`:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" ready KIND
+```
+
+If it exits with anything but 0, planning still works, and the path ends at the scope. Tell them now, before you list a feature: what it says, and what they can do with the plan then. Ask whether they want the whole plan, and wait, unless they've already said so about this same kind.
+
 If `docs/goblin/spec.json` is there already, change that one. Never start over. One from an older version of this skill can lack parts that the script now asks for: fill in the ones it names, and leave the rest as it is.
 
 ## 2. Look up what you don't know
@@ -156,7 +164,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/presets.py" load "weekend version" --fold
 
 Load one only when they ask for it by name, which `list` shows. Read them what it prints, like after `apply`: a size can hold something else in this app, and the features that it skipped aren't in the plan.
 
-Then show both pages and ask for the `scope` yes, the way the `start` skill says. Just before you write that message, run this. It gives you one idea to explain, and says how much:
+Then show both pages and ask for the `scope` yes, the way the `start` skill says. If `packs.py ready` stopped in part 1, say in the same message that App Goblin builds nothing after this yes, and what they can do with the plan. Just before you write that message, run this. It gives you one idea to explain, and says how much:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/app
