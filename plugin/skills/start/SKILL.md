@@ -81,7 +81,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" advice --folder path/to/the
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" show KIND
 ```
 
-KIND is a short name you choose for what they want, in small letters and hyphens, like `web-app`, `iphone-app` or `game`. Never paste their own words there. Tell them what it says to say, in your own words, and wait for their answer. In an interview, a product that already does the whole job goes in the same message, as part 2 of that skill says.
+KIND is a short name you choose for what they want, in small letters and hyphens, like `web-app` or `iphone-app`. Go by what it runs on: a shop or a game that opens in a browser is a `web-app`. Never paste their own words there. Tell them what it says to say, in your own words, and wait for their answer. In an interview, a product that already does the whole job goes in the same message, as part 2 of that skill says.
+
+**Look again when an answer changes the kind,** like a web page that turns into a phone app. Say what's different now, and wait for their answer before the next step.
 
 If you can't run it, go by this. App Goblin can build a web app, and no app of that kind has gone from idea to live with it yet. It can only plan every other kind so far, and the ones for Apple's devices need a Mac to build. The limits of each kind are in its `pack.json`, like [the web app's](../../packs/web-app/pack.json).
 
@@ -110,6 +112,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/spec.py" ready --folder path/to/the/app -
 ```
 
 If it exits with anything but 0, say no in plain words, with the next step that it prints. That holds when they ask you to go ahead too: the full spec is wide on purpose, and the slider takes minutes. Rescuing a half-built app goes by its own yeses and doesn't need this.
+
+**Nothing gets built of a kind that App Goblin can only plan,** either. Run this at the same moment, with the kind as the plan has it now:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" ready KIND
+```
+
+If it exits with anything but 0, stop before the repo and tell them what it says, also when they ask you to go ahead. Rescuing doesn't need this one either.
 
 **If `state.json` is damaged,** the `note` or `approvals.py` says so. If git has a good version from just before, put that one back. If not, repair it:
 

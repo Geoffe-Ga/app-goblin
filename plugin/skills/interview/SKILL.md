@@ -90,7 +90,7 @@ Up to two rounds, with five questions at most in each, and only what would chang
 1. **Whether to build it.** The limits of their kind of app, as the `start` skill shows, if they haven't heard them yet, a product that already does the whole job, and a site's rule that bars it. All of these lead to the same question, so they share one message: the summary, the limits, what you found, and whether they want to go on with an app of their own.
 2. **Sensitive data,** in a message of its own. Where [its page](references/sensitive-data.md) says that a line is enough, there's no message: the line goes at the top of round one.
 
-So they answer twice at most before the questions begin. If one of these only comes up later, send it then, before your next question.
+So they answer twice at most before the questions begin. If one of these only comes up later, send it then, before your next question. An answer that changes the kind of app is one of those, because the new kind has limits of its own.
 
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 
