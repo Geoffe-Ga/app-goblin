@@ -1,4 +1,4 @@
-"""Find each cut that breaks something they keep, and name both ways out."""
+"""Find each cut that breaks something they keep, and name the ways out."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -25,12 +25,21 @@ class Break:
         )
 
     def ways_out(self) -> str:
-        """Name both ways out, with the ID and the size that settle each one."""
-        lower = STOPS[STOPS.index(self.need.since) - 1]
-        return (
+        """Name both ways out, with the ID and the size that settle each one.
+
+        What's needed from the smallest size on has only one. No size below it would
+        take the problem away.
+        """
+        raised = (
             f"Set {self.cut.feature.name} ({self.cut.feature.id}) to "
-            f"{self.need.at_least}, or {self.kept.feature.name} "
-            f"({self.kept.feature.id}) to {lower}."
+            f"{self.need.at_least}"
+        )
+        place = STOPS.index(self.need.since)
+        if place == 0:
+            return f"{raised}. No size of {self.kept.feature.name} goes without it."
+        return (
+            f"{raised}, or {self.kept.feature.name} ({self.kept.feature.id}) to "
+            f"{STOPS[place - 1]}."
         )
 
 

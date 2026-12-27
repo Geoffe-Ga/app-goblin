@@ -7,8 +7,8 @@ from typing import Any
 from goblin.spec.stops import STOPS
 from goblin.spec.words import check_parts, one_line, part_of
 
-# At its smallest a feature needs nothing, so there's always a way out below it.
-NEEDING = STOPS[1:]
+# The smallest size of another feature is always there, so nobody can need it.
+ENOUGH = STOPS[1:]
 
 
 @dataclass(frozen=True)
@@ -40,9 +40,9 @@ def check_needs(needs: Any, where: str) -> Iterator[str]:
         yield from check_parts(
             need, spot, words=("feature", "why"), others=("from", "at_least")
         )
-        for part in ("from", "at_least"):
-            if part_of(need, part) not in NEEDING:
-                yield f'{spot} needs "{part}": {", ".join(NEEDING)}.'
+        for part, stops in (("from", STOPS), ("at_least", ENOUGH)):
+            if part_of(need, part) not in stops:
+                yield f'{spot} needs "{part}": {", ".join(stops)}.'
 
 
 def check_needed(features: list[Any]) -> Iterator[str]:
@@ -54,6 +54,11 @@ def check_needed(features: list[Any]) -> Iterator[str]:
             here, there = str(part_of(feature, "id")), str(part_of(need, "feature"))
             if there not in picks or there == here:
                 yield f"{here} needs {there}, and that isn't another feature's ID."
+            elif part_of(need, "from") == STOPS[0] and _starts_empty(feature):
+                yield (
+                    f"{here} isn't in the app at {STOPS[0]}, so it needs nothing "
+                    f"there. Say from which size it needs {there}."
+                )
             elif is_missing(
                 part_of(need, "from"),
                 picks[here],
@@ -64,6 +69,12 @@ def check_needed(features: list[Any]) -> Iterator[str]:
                     f"Your picks don't fit: {here} at {picks[here]} needs more of "
                     f"{there}."
                 )
+
+
+def _starts_empty(feature: Any) -> bool:
+    """Say whether the smallest size of a feature means that it isn't there."""
+    sizes = part_of(feature, "sizes")
+    return isinstance(sizes, list) and not (sizes and part_of(sizes[0], "adds"))
 
 
 def is_missing(since: Any, size: Any, at_least: Any, other: Any) -> bool:

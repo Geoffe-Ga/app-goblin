@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from goblin.spec.data import read_spec
 
 from tests.scope.conftest import apply, change, data, page
 
@@ -65,6 +66,34 @@ def test_either_way_out_settles_it(
     assert change(scoped, feature, size) == 0
 
     assert "break" not in capsys.readouterr().out + page(scoped, "SCOPE.md")
+
+
+def test_the_barest_version_has_only_one_way_out(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Cutting it to Skeletal would stop the warning and leave the hole."""
+    held = data(app, "spec.json")
+    held["features"][0]["needs"] = [
+        {
+            "feature": "sign-in",
+            "from": "Skeletal",
+            "at_least": "Lean",
+            "why": "Anyone could copy the music.",
+        }
+    ]
+    (app / "docs/goblin/spec.json").write_text(json.dumps(held), encoding="utf-8")
+    kept = (Path(__file__).parent / "brief.md").read_text(encoding="utf-8")
+    assert apply(app, kept.replace("{version}", read_spec(app).version)) == 0
+    change(app, "songs", "Skeletal")
+    capsys.readouterr()
+
+    assert change(app, "sign-in", "Skeletal") == 0
+
+    assert (
+        "The song list at Skeletal needs Signing in at Lean or higher, and that's at "
+        "Skeletal. Anyone could copy the music. Set Signing in (sign-in) to Lean. No "
+        "size of The song list goes without it.\n"
+    ) in capsys.readouterr().out
 
 
 def test_a_size_they_give_in_the_chat_is_their_choice(
