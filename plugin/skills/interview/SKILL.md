@@ -131,6 +131,8 @@ Show them the lines it prints, and ask whether that's right. Each answer has an 
 
 **A correction** is new words from them. Save it as in part 1, change the JSON, run `playback` again, and ask again. Show only the lines that changed, and say that the rest is the same. An ID belongs to its topic, so keep the topic's name. One that you leave out stays in the list as "Dropped", and its ID isn't used again.
 
+**When who it's for changes,** like from one person to anyone, look at the answers that rest on it before you play it back: what it remembers, how people get in, what it costs to run, and [sensitive data](references/sensitive-data.md). What was fine for one person may not be fine for strangers. Change each line that no longer fits, mark yours as a guess, and show those lines with the correction.
+
 **Their yes** has to be their own message in this chat, after they saw the lines. If they chose to get advice first, it waits until they've had it. Then store which message it was, by its id, or by its time if you can't see one. Never make one up:
 
 ```bash

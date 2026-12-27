@@ -126,6 +126,15 @@ def test_the_answers_in_the_skill_are_ones_the_script_takes(text: str) -> None:
     assert all(f"`{how_far}`" in text for how_far in ADVICE)
 
 
+def test_other_answers_are_checked_when_who_its_for_changes(text: str) -> None:
+    """An app for one person needs no sign-in, and one for strangers does."""
+    (rule,) = re.findall(r"^\*\*When who it's for changes,\*\*.*$", text, re.MULTILINE)
+
+    for rests_on_it in ("remembers", "get in", "costs", "sensitive data"):
+        assert rests_on_it in rule
+    assert "show those lines with the correction" in rule
+
+
 @pytest.mark.parametrize("command", ["playback", "yes"])
 def test_the_play_back_commands_are_ones_the_script_takes(
     text: str, command: str
