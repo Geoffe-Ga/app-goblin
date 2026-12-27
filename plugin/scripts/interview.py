@@ -24,6 +24,7 @@ from typing import Any
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.approvals.store import ask, check, record
 from goblin.interview.answers import (
+    GUESS,
     AnswersError,
     close,
     play_back,
@@ -50,6 +51,16 @@ from goblin.state.look import ANSWERS, PLANNING_FOLDER, SENSITIVE, WAITS
 
 TITLE = b"# The idea\n"
 STEP = "interview"
+
+# Six topics and the sensitive data still fit on a phone.
+MOST_LINES = 7
+AS_THEY_ARE = "Show the person these lines as they are. Then wait."
+TOO_LONG = (
+    "All {all} lines are too long for one message. Show these {shown} as they are: "
+    "the guesses, and the sensitive data if there is any. Attach IDEA.md, say that "
+    "the other {rest} are in there under the last heading, and that their yes covers "
+    "every line. Then wait."
+)
 
 STILL_WAITS = "The answers in IDEA.md wait for a yes. Play them back first."
 NOT_DONE = "The interview isn't done, so nobody knows yet what the app would hold."
@@ -275,7 +286,18 @@ def play_answers_back(options: argparse.Namespace) -> str:
     idea, lines = play_back(held, answers)
     write_idea(path, idea)
     ask(options.folder, STEP)
-    return f"Show the person these lines as they are. Then wait.\n\n{lines}"
+    return write_play_back(lines)
+
+
+def write_play_back(lines: str) -> str:
+    """Say what to show: every line, or what needs their eyes most when it's long."""
+    every = lines.splitlines(keepends=True)
+    if len(every) <= MOST_LINES:
+        return f"{AS_THEY_ARE}\n\n{lines}"
+    first = [line for line in every if GUESS in line or SENSITIVE.match(line)]
+    rest = [line for line in every if line not in first]
+    told = TOO_LONG.format(all=len(every), shown=len(first), rest=len(rest))
+    return f"{told}\n\n{''.join(first)}\nThe others:\n\n{''.join(rest)}"
 
 
 def store_the_yes(options: argparse.Namespace) -> str:
