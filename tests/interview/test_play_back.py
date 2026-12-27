@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import approvals
 import interview
 import pytest
 from goblin.approvals import store
@@ -98,6 +99,24 @@ def test_a_yes_opens_the_next_step(app: Path) -> None:
     assert store.check(app, "interview", MESSAGE) == ["IDEA.md"]
     held = idea_in(app).read_text(encoding="utf-8")
     assert held == shown.replace(WAITING, ANSWERED)
+
+
+def test_the_other_command_leaves_the_yes_to_this_one(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It would report a yes, and the person would be asked again."""
+    play_back(app, every_topic())
+    said = ("--message", MESSAGE, "--from", "chat")
+    capsys.readouterr()
+
+    assert approvals.main(["record", "interview", "--folder", str(app), *said]) == 1
+
+    assert "with `interview.py yes`" in capsys.readouterr().err
+    with pytest.raises(ApprovalError, match="No interview yes"):
+        store.check(app, "interview", MESSAGE)
+    # The refusal used nothing up, so the right command still works.
+    assert say_yes(app) == 0
+    assert look_in_folder(app).interview_done
 
 
 @pytest.mark.parametrize("source", ["issue", "file", "agent"])
