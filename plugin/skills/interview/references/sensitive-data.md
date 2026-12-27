@@ -17,6 +17,17 @@ One idea can hold more than one kind. "Kids sign in to track asthma" is both chi
 
 An ordinary name, email address, phone number or delivery address isn't on this list. It still needs care, and the usual steps give it that.
 
+## Look at what it can reach too
+
+Two risks don't show in what the app would store.
+
+- **It can see more than it keeps.** An add-on for the browser may be able to read every page someone opens, and that can be their mail, their bank or a doctor's site. An app that reads a whole mailbox or everything on a screen is the same. A way to need less: only the sites it's for, or only the page that's open when they press its button. Name each company that would get a page's words, like an AI service.
+- **It holds a key of the person's own,** like one for an AI service. Whoever gets that key can spend their money. A way to need less: the app has a small server with a key of its own, so nobody brings one. If people do bring theirs, it stays on their device and goes only to that service. Everybody can read the code of a page or an add-on, so a key never goes in there.
+
+**A line is enough** when it looks only while someone uses it and keeps nothing of what it saw. Say at the top of your questions what it could see, who gets it, and what a key could cost if it leaked.
+
+**Give the whole message** when it watches all the time, keeps a list of what someone opened, or shows that to anybody else. Such a list can give away their health, their faith or their money, so take it as identity.
+
 ## Say it before your next question
 
 Save their words, with a real person's private details left out, as the skill says. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so the summary and your questions wait.
