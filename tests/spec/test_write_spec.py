@@ -417,7 +417,8 @@ def test_two_features_cannot_share_a_name(
         (["x"], "Booking a visit, need 1 has to be an object with named parts."),
         ([{"why": ""}], 'Booking a visit, need 1 needs words in "why".'),
         ([{"form": "Lean"}], 'need 1 has a part called "form", and nothing reads'),
-        ([{"from": "Skeletal"}], 'need 1 needs "from": Lean, Solid, Thorough, Bloat'),
+        ([{"from": "Huge"}], 'need 1 needs "from": Skeletal, Lean, Solid, Thorough'),
+        ([{"at_least": "Skeletal"}], 'need 1 needs "at_least": Lean, Solid, Thorough'),
         ([{"at_least": ["Lean"]}], 'need 1 needs "at_least": Lean, Solid, Thorough'),
         ([{"feature": "gone"}], "booking needs gone, and that isn't another feature's"),
         ([{"feature": "booking"}], "booking needs booking, and that isn't another"),
@@ -442,6 +443,29 @@ def test_a_need_that_does_not_hold_up_is_refused(
 
     assert write(app, held) == 1
     assert problem in capsys.readouterr().err
+
+
+def test_the_barest_version_can_need_something(
+    app: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """It has to be a version, though. What isn't in the app needs nothing."""
+    booking, staff = held["features"]
+    booking["needs"][0]["from"] = "Skeletal"
+
+    assert write(app, held) == 0
+    assert "- **From Skeletal,** Booking a visit needs `staff-sign-in` at Lean" in (
+        page_of(app).read_text(encoding="utf-8")
+    )
+
+    booking["needs"] = []
+    staff["needs"] = [
+        {"feature": "booking", "from": "Skeletal", "at_least": "Lean", "why": "x"}
+    ]
+    assert write(app, held) == 1
+    assert (
+        "staff-sign-in isn't in the app at Skeletal, so it needs nothing there. Say "
+        "from which size it needs booking."
+    ) in capsys.readouterr().err
 
 
 def test_a_pick_below_the_need_is_fine(app: Path, held: dict[str, Any]) -> None:

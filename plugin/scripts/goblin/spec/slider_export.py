@@ -105,7 +105,8 @@ def _export_feature(spec: Spec, feature: Feature) -> dict[str, Any]:
         "needs": [
             {
                 "id": need.feature,
-                "from": STOPS.index(need.since) + 1,
+                # The page can't warn at the smallest size, so scope.py does it there.
+                "from": max(STOPS.index(need.since), 1) + 1,
                 "at": STOPS.index(need.at_least) + 1,
                 "why": need.why,
             }

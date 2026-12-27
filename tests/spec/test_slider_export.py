@@ -48,6 +48,16 @@ def read_sheet(app: Path) -> dict[str, Any]:
     return sheet
 
 
+def build_page(app: Path) -> int:
+    """Give the slider's input to its real builder."""
+    found = importlib.util.spec_from_file_location("slider_builder", BUILDER)
+    assert found
+    assert found.loader
+    builder = importlib.util.module_from_spec(found)
+    found.loader.exec_module(builder)
+    return int(builder.main([str(app.parent / "sheet.json")]))
+
+
 def test_every_feature_and_size_matches_the_spec(
     planned: Path, held: dict[str, Any]
 ) -> None:
@@ -75,6 +85,18 @@ def test_the_slider_knows_what_needs_what(planned: Path) -> None:
     why = "The salon sets its free times there, and nobody else may."
     assert booking["needs"] == [{"id": "staff-sign-in", "from": 2, "at": 2, "why": why}]
     assert staff["needs"] == []
+
+
+def test_a_need_of_the_barest_version_still_makes_a_page(
+    planned: Path, held: dict[str, Any]
+) -> None:
+    """The slider's builder takes no need at its first stop."""
+    held["features"][0]["needs"][0]["from"] = "Skeletal"
+    save(planned, held)
+    make_sheet(planned)
+
+    assert read_sheet(planned)["features"][0]["needs"][0]["from"] == 2
+    assert build_page(planned) == 0
 
 
 def test_the_sheet_says_what_was_asked_and_how_big_it_is(planned: Path) -> None:
@@ -113,13 +135,8 @@ def test_each_size_says_that_it_holds_the_smaller_ones(planned: Path) -> None:
 def test_the_sliders_own_builder_takes_it(planned: Path) -> None:
     """The real one, as the plugin ships it."""
     make_sheet(planned)
-    found = importlib.util.spec_from_file_location("slider_builder", BUILDER)
-    assert found
-    assert found.loader
-    builder = importlib.util.module_from_spec(found)
-    found.loader.exec_module(builder)
 
-    assert builder.main([str(planned.parent / "sheet.json")]) == 0
+    assert build_page(planned) == 0
     page = (planned.parent / "sheet.html").read_text(encoding="utf-8")
     assert "Salon Calls" in page
 
