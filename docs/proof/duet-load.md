@@ -29,7 +29,7 @@ The session that made the calls in the new chat reported those rows. The rows ab
 
 ## The same thing in Claude Code
 
-This was tried on December 27, 2026, UTC, in a clean copy of Claude Code 2.1.358. It wasn't signed in, so no Claude took part.
+This was tried on December 26, 2026, in a clean copy of Claude Code 2.1.358. It wasn't signed in, so no Claude took part.
 
 | Step | What happened |
 |---|---|
