@@ -18,14 +18,17 @@ Find the step their app is really on, and carry on from there. Go by what the sc
 - **They named a repo, or the folder you're in is a clone of one:** use the repo.
 - **There's no repo yet:** use the app's own folder. In Duet it's under `/mnt/project-files`, with the app's name.
 - **There's a repo, and the plan still waits in a folder:** give the script both.
-- **They want a new app:** ask the script below where its files wait. It makes the folder, or says to keep them in the chat.
+- **They want a new app:** ask the script below where its files wait. It makes the folder, or says to keep them in the chat. Make up a working name from what the app does, and don't ask for one. Once they've named the app, use `rename`.
 - **The files are in the chat:** save them in `docs/goblin` in an empty folder of their own, and use that folder. A decision sheet's `.json` goes in `docs/goblin/decisions`.
 - **More than one app fits:** ask which one.
 - **"Where were we" and you find no app:** say where you looked, and ask for the repo or the folder. Don't start a new app.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/planning_files.py" place salon-booking
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/planning_files.py" rename --from /mnt/project-files/salon-booking --to sunny-side
 ```
+
+`rename` prints the folder's new address. Use that one from then on, and tell the person the name to ask for in another chat. It only works while the files wait there: the name of a repo is changed on GitHub.
 
 ## 2. Ask the script
 

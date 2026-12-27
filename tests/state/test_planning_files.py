@@ -64,6 +64,12 @@ def copy(waiting: Path, clone: Path) -> int:
     return planning_files.main(["copy", "--from", str(waiting), "--to", str(clone)])
 
 
+def rename(folder: Path, name: str, channel: Path) -> int:
+    """Give the app's folder another name."""
+    given = ["rename", "--from", str(folder), "--to", name]
+    return planning_files.main(given, channel=channel)
+
+
 def clear(waiting: Path, fake: FakeGitHub) -> int:
     """Remove the waiting copies that GitHub has."""
     return planning_files.main(
@@ -95,6 +101,63 @@ def test_with_no_folder_that_lasts_they_wait_in_the_chat(
 
     assert "Keep the files in the chat" in capsys.readouterr().out
     assert not channel.exists()
+
+
+def test_a_folder_gets_its_apps_real_name(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The first name was a guess. Nothing in the folder is lost or changed."""
+    planning_files.main(["place", "salon-booking"], channel=tmp_path)
+    old = write(tmp_path / "salon-booking", FILES | {"notes.txt": b"mine"})
+    capsys.readouterr()
+
+    assert rename(old, "sunny-side", tmp_path) == 0
+
+    assert capsys.readouterr().out == f"{tmp_path / 'sunny-side'}\n"
+    assert held_in(tmp_path / "sunny-side") == FILES | {"notes.txt": b"mine"}
+    assert not old.exists()
+
+
+@pytest.mark.parametrize(
+    "name, problem",
+    [
+        ("dog-walks", "dog-walks is there already. Pick another name."),
+        ("../out", "Name the app in small letters"),
+    ],
+)
+def test_a_new_name_never_replaces_or_leads_elsewhere(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, problem: str
+) -> None:
+    """Another app may have that name."""
+    old = write(tmp_path / "salon", FILES)
+    other = write(tmp_path / "dog-walks", {"docs/goblin/IDEA.md": b"walks"})
+
+    assert rename(old, name, tmp_path) == 1
+
+    assert problem in capsys.readouterr().err
+    assert held_in(old) == FILES
+    assert held_in(other) == {"docs/goblin/IDEA.md": b"walks"}
+
+
+def test_only_a_folder_where_files_wait_is_renamed(
+    tmp_path: Path, clone: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A slip in the path would move somebody else's work."""
+    write(clone, FILES)
+    uploads = write(tmp_path / "uploads", {"photo.png": b"x"})
+    deep = write(tmp_path / "shelf", {}) / "salon"
+    write(deep, FILES)
+
+    for folder, problem in (
+        (clone, "is a repo. Rename it on GitHub."),
+        (uploads, 'isn\'t a folder that "place" made.'),
+        (deep, 'isn\'t a folder that "place" made.'),
+        (tmp_path / "gone", 'isn\'t a folder that "place" made.'),
+    ):
+        assert rename(folder, "sunny-side", tmp_path) == 1
+        assert problem in capsys.readouterr().err
+    assert not (tmp_path / "sunny-side").exists()
+    assert held_in(deep) == FILES
 
 
 @pytest.mark.parametrize(
