@@ -1,6 +1,7 @@
 """What a person chose on the scope slider, and the data it's kept in."""
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,23 @@ from goblin.spec.stops import STOPS
 
 NO_WORDS = "Say what was done about the note, in a sentence."
 NO_NOTE = "They wrote nothing {}, so there's nothing to settle."
+SAFE = "doesn't fit the spec as it is now. The sizes they chose are safe in it."
+OTHER_SIZES = (
+    "The sizes of these changed: {names}. If that only does what they asked for, run "
+    "scope.py settle or change with {options}. Every choice then stays, and you say "
+    "what's new when you ask for the yes. If not, take the change back, or ask them "
+    "which size they want now and set it with change."
+)
+NEW = (
+    "These are new, so nobody chose a size: {names}. Show them the sizes in the chat, "
+    "and set what they choose with scope.py change --feature ID --size SIZE. Name them "
+    "all in one command, with a size after each."
+)
+GONE = (
+    "They chose a size for these, and spec.json doesn't have them anymore: {names}. "
+    "Put them back. What they don't want gets the size Skeletal."
+)
+START_AGAIN = "Make the slider again and ask them to choose again."
 
 
 @dataclass(frozen=True)
@@ -103,65 +121,97 @@ def as_data(scope: Scope) -> dict[str, Any]:
     }
 
 
-def read_scope(app: Path, spec: Spec, changed: tuple[str, ...] = ()) -> Scope:
+def read_scope(
+    app: Path, spec: Spec, changed: tuple[str, ...] = (), added: tuple[str, ...] = ()
+) -> Scope:
     """Return the choices that were saved.
 
     The sizes of a changed feature may be other ones than they chose from. The choice
-    says so then.
+    says so then. An added feature may have no choice yet. It stands at the goblin's
+    pick until the caller gives it a size.
 
     Raises:
-        SpecError: There are none, they don't fit the spec as it is now, or a changed ID
-            is one that no feature has.
+        SpecError: There are none, they don't fit the spec as it is now, or a changed or
+            added ID is one that no feature has.
         OSError: They can't be read.
     """
-    for each in changed:
+    for each in (*changed, *added):
         _check_id(spec, each)
     path = scope_path(app)
     try:
         held = json.loads(path.read_text(encoding="utf-8"))
-        stale = _find_stale(held, spec)
-        scope = _build(held, spec, stale)
+        problems = [*_find_misfits(held, spec, {*changed}, {*added})]
+        scope = _build(held, spec)
     except FileNotFoundError as error:
         raise SpecError(f"There's no {path}. Nobody chose the sizes yet.") from error
     except (ValueError, KeyError, TypeError) as error:
         raise SpecError(f"{path} can't be read: {error!r}") from error
-    sized = tuple(choice.feature for choice in scope.choices)
-    if stale - {*changed} or sized != spec.features:
-        raise SpecError(
-            f"{path} doesn't fit the spec as it is now. Make the slider again and ask "
-            "them to choose again."
-        )
+    if problems:
+        raise SpecError("\n- ".join([f"{path} {SAFE}", *problems]))
     return scope
 
 
-def _find_stale(held: dict[str, Any], spec: Spec) -> set[str]:
-    """Return the ID of each feature whose sizes changed since they chose."""
-    versions = {feature.id: spec.version_of(feature) for feature in spec.features}
-    return {
-        each["id"]
-        for each in held["features"]
-        if each["version"] != versions[each["id"]]
-    }
+def _find_misfits(
+    held: dict[str, Any], spec: Spec, changed: set[str], added: set[str]
+) -> Iterator[str]:
+    """Say what keeps the choices from fitting, and what to do about each."""
+    chosen = {each["id"]: each["version"] for each in held["features"]}
+    if len(chosen) < len(held["features"]):
+        yield f"A feature is in it twice. {START_AGAIN}"
+    if gone := sorted(chosen.keys() - {feature.id for feature in spec.features}):
+        yield GONE.format(names=", ".join(gone))
+    if new := [each for each in spec.features if each.id not in {*chosen, *added}]:
+        yield NEW.format(names=_name(new))
+    versions = chosen | dict.fromkeys(changed)
+    if stale := _find_stale(versions, spec):
+        options = " ".join(f"--changed {each.id}" for each in stale)
+        yield OTHER_SIZES.format(names=_name(stale), options=options)
 
 
-def _build(held: dict[str, Any], spec: Spec, stale: set[str]) -> Scope:
-    """Turn the saved data into the choices."""
-    features = {feature.id: feature for feature in spec.features}
+def _find_stale(versions: dict[str, Any], spec: Spec) -> list[Feature]:
+    """Return each feature with other sizes than they chose from.
+
+    A version of None is one that the caller knows about.
+    """
+    return [
+        each
+        for each in spec.features
+        if versions.get(each.id) not in {None, spec.version_of(each)}
+    ]
+
+
+def _name(features: list[Feature]) -> str:
+    """Name features the way people see them, with the ID that a command takes."""
+    return ", ".join(f"{each.name} ({each.id})" for each in features)
+
+
+def _build(held: dict[str, Any], spec: Spec) -> Scope:
+    """Turn the saved data into the choices, in the order of the spec."""
+    saved = {each["id"]: each for each in held["features"]}
     return Scope(
         spec=spec,
         choices=tuple(
-            Choice(
-                feature=features[each["id"]],
-                stop=_known(each["size"]),
-                note=str(each["note"]),
-                is_chosen=each["chosen"] is True,
-                settled=str(each["settled"]),
-                is_changed=each["id"] in stale or each.get("changed") is True,
-            )
-            for each in held["features"]
+            _build_choice(feature, saved.get(feature.id), spec.version_of(feature))
+            for feature in spec.features
         ),
         note=str(held["note"]),
         settled=str(held["settled"]),
+    )
+
+
+def _build_choice(
+    feature: Feature, held: dict[str, Any] | None, version: str
+) -> Choice:
+    """Turn what was saved about one feature into a choice."""
+    if held is None:
+        return Choice(feature, feature.pick, is_chosen=False)
+    return Choice(
+        feature=feature,
+        stop=_known(held["size"]),
+        note=str(held["note"]),
+        is_chosen=held["chosen"] is True,
+        settled=str(held["settled"]),
+        is_changed=held["version"] != version or held.get("changed") is True,
     )
 
 
