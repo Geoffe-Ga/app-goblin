@@ -21,11 +21,12 @@ Pick two to four products that do the same job. For each one, write down:
 | What | How |
 |---|---|
 | Name and link | The page you opened, and not the search result |
-| Day you read it | Prices and features change |
+| Day you read it | Prices and features change. For a stored copy, the day that the copy is from |
 | What it does well | Something you read on a page you opened |
 | What's missing | For this person's app, from what they told you |
 
 - **No link, no claim.** If you didn't read it on a page you opened, leave it out. What you remember about a product may be old.
+- **A stored copy can be months old.** Some tools hand one back in place of the page and show its date. Give that date, like "on a copy from October 3", and say that the price may have changed.
 - **"I didn't see it" isn't "it doesn't have it".** Write "I didn't see a way to book for a group on its page", and not "it can't book groups".
 - **A page about its own product is an advertisement.** Say "it says" for what you can't check.
 - **Take ideas for the job, and nothing else.** No names, wording, pictures or layout.
