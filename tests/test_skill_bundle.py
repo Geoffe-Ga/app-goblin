@@ -5,6 +5,7 @@ import errno
 import hashlib
 import json
 import os
+import re
 import subprocess  # nosec B404 - runs git on repos made here
 from pathlib import Path
 from typing import Any
@@ -162,15 +163,16 @@ def test_drain_still_merges_nothing_where_nobody_reviews() -> None:
 def test_no_step_of_an_app_leads_to_the_other_drain() -> None:
     """It doesn't check the person's yes to the plan, and has no gate of its own."""
     folder = ROOT / "plugin" / "scripts" / "goblin" / "state"
-    named = {
+    words = [
         node.value
         for path in folder.glob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.Constant)
-    }
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    ]
 
-    assert "drain-lane" in named
-    assert "drain" not in named
+    assert "drain-lane" in words
+    # A step can also name it in the middle of a sentence.
+    assert not [each for each in words if re.search(r"\bdrain\b(?!-lane)", each)]
 
 
 def test_only_copies_keep_scripts_in_their_own_folder() -> None:
