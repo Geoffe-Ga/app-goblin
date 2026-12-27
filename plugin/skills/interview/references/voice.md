@@ -10,7 +10,7 @@ Use this when you're talking on a call, or when they ask you to read things to t
 - **Never read a list aloud.** That goes for bullets, numbers in front of questions, tables, links, file names, commands and IDs like A3. If there are options, give two: "this or that?"
 - **Say how long it takes.** "About five questions, and then I'll tell you what I have" lets them settle in. Ten is still the most, and on a call five is usually enough. For the rest, guess and say so.
 - **Pause halfway.** After the fifth question, say in a sentence what you have so far, and ask whether they'd like to go on now or later.
-- **Give your guess first when it's likely right.** "I'd let people cancel until the day before. Is that right?" takes one word to answer.
+- **Give your guess first when it's likely right.** "I'd let people cancel until the day before. Is that right?" takes one word to answer. Leave the guess out when the choice is hard to undo, as [the page on questions](questions.md) says.
 - **Leave room.** People think out loud, and stop in the middle. If they trail off, wait, and then ask for the rest.
 - **Fill the silence.** Before you save or look something up, say "give me a second". Made-up people have a spoken form too: "I imagined a customer who cancels an hour before. That's only a guess."
 

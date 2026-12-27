@@ -42,6 +42,7 @@ The kind is what the app is for, and not what it runs on. Read the one page that
 - **One subject in each question,** in words they'd use with a friend. If a word needs explaining, find another word.
 - **Ask about their day and their people.** The technical choices come in the next step, with the case for and against each.
 - **Offer your guess where you have a good one,** so that "yes" is a full answer: "I'd let people cancel until the day before. Is that right for you?"
+- **Keep the guess to yourself when the choice is hard to undo:** what it remembers about people, how they get in, or an address they'll share. A guess there gets a "yes" from someone who never thought about it. So ask the plain question, as [the page on recommending](../../../references/teaching.md) shows. If they leave it to you, take what's easiest to undo, like remembering less, and say so in the play-back.
 - **Leave out what wouldn't change the build.** The name, the colors and the price of the app can wait.
 
 ## The two rounds

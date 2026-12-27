@@ -42,6 +42,7 @@ Before you name your pick, and with no hint of it, say which choice it is and as
 
 - **They lean one way:** start from their reason. If you agree, give the case against it all the same. If you don't, their reason belongs in the case against yours. Don't call an answer right or wrong.
 - **They skip it:** "skip", "you choose", "I don't know" and an answer about something else all count. Take it the first time, go on to the four parts, and don't ask about that choice again. It isn't a yes to your pick, because they haven't seen it yet.
+- **It's a warning:** say what you'd do at once, like for [sensitive data](../skills/interview/references/sensitive-data.md). Someone who hears a risk needs the way out of it too.
 - **There are several at once,** as on a decision sheet: name them all in one question, before you send the sheet.
 
 ## The four parts
