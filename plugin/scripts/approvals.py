@@ -14,6 +14,12 @@ from pathlib import Path
 
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.approvals.store import COVERS, ask, check, record
+from goblin.state.look import PLANNING_FOLDER, WAITS
+
+OWN_COMMAND = (
+    "Nothing was recorded. Store this yes with `interview.py yes`, and the same "
+    "--message and --from. It opens the next step too, and this command doesn't."
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -53,6 +59,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def leave_open_answers(app: Path, step: str) -> None:
+    """Refuse a yes to answers that would stay marked as waiting for one.
+
+    Raises:
+        ApprovalError: The interview's own command has to store it.
+        OSError: The idea can't be read.
+    """
+    idea = app / PLANNING_FOLDER / "IDEA.md"
+    if step != "interview" or not idea.is_file():
+        return
+    if WAITS.search(idea.read_text(encoding="utf-8", errors="replace")):
+        raise ApprovalError(OWN_COMMAND)
+
+
 def run(options: argparse.Namespace) -> str:
     """Run one command and return what to print."""
     step = options.step
@@ -60,6 +80,7 @@ def run(options: argparse.Namespace) -> str:
         files = ask(options.folder, step, options.files)
         return f"Show the person this version of {', '.join(files)}. Then wait."
     if options.command == "record":
+        leave_open_answers(options.folder, step)
         yes = Yes(options.message, options.source)
         files = record(options.folder, step, yes)
     else:

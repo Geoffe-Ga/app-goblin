@@ -100,6 +100,15 @@ def test_the_limits_share_a_message_with_a_product_that_does_it() -> None:
     assert "part 2 of that skill" in text
 
 
+def test_the_interviews_own_command_is_named_with_the_others() -> None:
+    """The general one can't open the step after the interview."""
+    (rule,) = re.findall(
+        r"^- \*\*`record`\*\*.*$", SKILL.read_text(encoding="utf-8"), re.MULTILINE
+    )
+
+    assert "`interview.py yes`" in rule
+
+
 def test_the_example_of_a_note_would_be_saved() -> None:
     """Claude copies the shape that the skill shows."""
     examples = re.findall(
