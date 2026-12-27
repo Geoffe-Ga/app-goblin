@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from goblin.state.look import look_in_folder
 from goblin.state.repair import repair
+from goblin.state.steps import Found, name_the_step
 
 from tests.decide.salon import ANSWERS, SHEET, apply, block, page_of
 from tests.decide.test_defaults import add
@@ -26,6 +27,13 @@ def plan(app: Path) -> Path:
     (app / "docs/goblin/IDEA.md").write_text(INTERVIEWED, encoding="utf-8")
     add(app)
     return app
+
+
+def test_the_step_asks_for_their_lean_before_the_sheet() -> None:
+    """The step is read without the skill too, and "Just build" wants no question."""
+    step = name_the_step(Found(frozenset({"IDEA.md"}), interview_done=True))
+
+    assert step.next.startswith('Unless they said "Just build", ask which way')
 
 
 def skip_everything(app: Path) -> None:
