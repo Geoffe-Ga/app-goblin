@@ -163,3 +163,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/next_idea.py" scope --folder path/to/the/
 ```
 
 Where a size leaves something open, say what you'd do about it in the form of [these four parts](../../references/teaching.md). Nothing gets built before their yes.
+
+## 9. Try what could sink the plan
+
+After their yes and before a repo is set up, look for what the plan rests on and nobody has seen work, like a page that has to copy to the clipboard on their phone. [Trying it first](references/try-first.md) says how to find those, what counts as a pass and where the results go. Most web apps have nothing like that: then say so in a line and go on.
