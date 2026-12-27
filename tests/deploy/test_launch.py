@@ -13,7 +13,7 @@ from goblin.deploy.budget import Budget, save
 from goblin.deploy.prepare import Settings, prepare
 from goblin.deploy.record import change_live
 from goblin.deploy.site import Answer
-from goblin.state.look import PLANNING_FILES
+from goblin.state.look import PLANNING_FILES, WAITING
 from goblin.state.steps import Found, name_the_step
 
 ADDRESS = "https://sample-salon.up.railway.app"
@@ -124,9 +124,26 @@ def write_idea(words: str) -> Callable[[Path], None]:
     return write
 
 
+def write_heading(heading: str) -> Callable[[Path], None]:
+    """Return a change to how far the interview is."""
+
+    def write(app: Path) -> None:
+        text = IDEA.format(words="None.").replace("## Interview answers", heading)
+        (app / "docs/goblin/IDEA.md").write_text(text, encoding="utf-8")
+
+    return write
+
+
+NOT_AGREED = [
+    (write_heading(WAITING), "The answers in IDEA.md wait for a yes."),
+    (write_heading("## Notes"), "The interview isn't done"),
+]
+
+
 @pytest.mark.parametrize(
     ("break_it", "missing"),
     [
+        *NOT_AGREED,
         (change(backup=None), "There's no tested backup, and the app keeps things"),
         (change(backup={"at": "soon"}), "There's no tested backup"),
         (change(backup=backup_from(8)), "that's more than a week ago"),
@@ -211,6 +228,24 @@ def test_the_mark_goes_only_after_the_yes(
         "Wrote salon/launched.txt",
         "Wrote docs/goblin/LAUNCH.md",
     ]
+
+
+@pytest.mark.parametrize(("break_it", "missing"), NOT_AGREED)
+def test_nothing_opens_while_the_interview_waits(
+    salon: Path,
+    capsys: pytest.CaptureFixture[str],
+    break_it: Callable[[Path], None],
+    missing: str,
+) -> None:
+    """The answers can be opened again after the yes to the launch."""
+    assert ready(salon, *KEEPS_PEOPLE) == 0
+    say_yes(salon)
+    break_it(salon)
+
+    assert launch(salon) == 1
+
+    assert missing in capsys.readouterr().err
+    assert not (salon / "salon/launched.txt").exists()
 
 
 def test_opens_an_app_with_a_folder_for_each_side(salon: Path) -> None:

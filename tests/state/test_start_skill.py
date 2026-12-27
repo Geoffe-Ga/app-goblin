@@ -78,6 +78,8 @@ def test_sensitive_data_is_carried_into_every_step() -> None:
 
     assert "name it in the decision sheet and the spec" in rule
     assert "Before any real person's data goes in" in rule
+    assert "If it exits with 3, the interview isn't agreed to yet" in rule
+    assert "Either way, use made-up people only" in rule
     assert '/scripts/interview.py" advice --folder' in carry_on
 
 

@@ -65,7 +65,7 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 - **`skill` has a name:** use that App Goblin skill now.
 - **`skill` is null:** no skill covers the step yet. Do what `next` says yourself, and leave what it makes in `docs/goblin` in the app's folder or repo.
 
-- **`sensitive` has words:** the app would hold information that can hurt people. Take it into this step: name it in the decision sheet and the spec, with what the person chose. Before any real person's data goes in, run this. If it exits with anything but 0, say why, and use made-up people only.
+- **`sensitive` has words:** the app would hold information that can hurt people. Take it into this step: name it in the decision sheet and the spec, with what the person chose. Before any real person's data goes in, run this. If it exits with 3, the interview isn't agreed to yet: finish that first, and don't warn them about their data. If it exits with 1, say why. Either way, use made-up people only until it exits with 0.
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" advice --folder path/to/the/app

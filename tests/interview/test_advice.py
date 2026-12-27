@@ -102,7 +102,7 @@ def test_an_app_with_no_interview_has_to_wait(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Not having asked isn't the same as finding nothing."""
-    assert ask_for_advice(app) == 1
+    assert ask_for_advice(app) == interview.NOT_AGREED
 
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -112,12 +112,15 @@ def test_an_app_with_no_interview_has_to_wait(
 def test_advice_that_nobody_agreed_to_doesnt_count(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Only the person can say that they've had it."""
+    """Only the person can say that they've had it.
+
+    A missing yes gets a code of its own, because it's no warning about their data.
+    """
     agree(app, "not yet")
     agree(app, "had", yes=False)
     capsys.readouterr()
 
-    assert ask_for_advice(app) == 1
+    assert ask_for_advice(app) == interview.NOT_AGREED
 
     assert "wait for a yes" in capsys.readouterr().err
 

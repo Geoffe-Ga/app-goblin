@@ -11,7 +11,8 @@ Their words are only ever added to, and new ones make an earlier yes void. They
 come from a file and not from the command line, so no shell can change them. The
 answers are the one part that a play-back writes again.
 
-Exit codes: 0 done, or yes, 1 it stopped, and why, 2 wrong command.
+Exit codes: 0 done, or yes, 1 it stopped, and why, 2 wrong command, 3 from advice
+when the interview isn't agreed to yet, so real people's data still waits.
 """
 
 import argparse
@@ -59,8 +60,15 @@ NO_ADVICE = (
 )
 
 
+NOT_AGREED = 3
+
+
 class IdeaError(Exception):
     """The idea can't be written down as it was asked. Nothing was added."""
+
+
+class NotAgreedError(IdeaError):
+    """The interview comes first, so this says nothing about the data yet."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -308,13 +316,14 @@ def ask_for_advice(options: argparse.Namespace) -> str:
     """Say whether real people's data may go in.
 
     Raises:
-        IdeaError: It has to wait for the interview, a yes to it, or the advice.
+        NotAgreedError: The interview isn't done, or its answers wait for a yes.
+        IdeaError: It has to wait for the advice.
     """
     idea = read_idea(plan_file(options.folder))
     if WAITS.search(idea):
-        raise IdeaError(STILL_WAITS)
+        raise NotAgreedError(STILL_WAITS)
     if not ANSWERS.search(idea):
-        raise IdeaError(NOT_DONE)
+        raise NotAgreedError(NOT_DONE)
     found = SENSITIVE.search(idea)
     if not found:
         return "The interview found no sensitive data."
@@ -355,6 +364,9 @@ def main(argv: list[str] | None = None) -> int:
     options = build_parser().parse_args(argv)
     try:
         print(COMMANDS[options.command](options))
+    except NotAgreedError as error:
+        print(error, file=sys.stderr)
+        return NOT_AGREED
     except (
         IdeaError,
         AnswersError,
