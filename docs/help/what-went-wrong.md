@@ -107,7 +107,7 @@ Ten problems that you're likely to meet, each with what you see and what to do. 
 
 **Why:** Claude Code's command `/install-github-app` opens it. One of the two files is a second reviewer, and it takes its rules from the very change that it reviews.
 
-**What to do:** close it without merging. The token that the command saved is fine to keep. If it's merged already, ask App Goblin to take both files out again.
+**What to do:** close it without merging. Keep the token that the command saved, because App Goblin's own reviewer uses the same one. If it's merged already, ask App Goblin to take both files out again.
 
 **When it happened:** December 24, 2026, in App Goblin's own repo. It was merged, and [the main branch turned red](../proof/own-build.md#3-a-setup-command-turned-the-main-branch-red). Taking the files out fixed it.
 
