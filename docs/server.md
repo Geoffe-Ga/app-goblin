@@ -80,11 +80,12 @@ There's no key between the site and the server, so anyone who calls Railway's ad
 
 ## Checked in each app
 
-Railway's own health check passes. No Claude app has called the live tools yet.
+Railway's own health check passes, and Duet has called both live tools.
 
 | App | First call | What happened |
 |---|---|---|
-| Duet | Not yet | |
+| Duet, in a chat | December 26, 2026 | `current_version` gave 0.2.0. `next_step` gave "Idea" for an empty state, and "Build" with the plan done and issues open |
+| Duet, in a task | December 26, 2026 | No connection, because the task's network settings didn't allow the address. The `version` skill worked without it |
 | Claude chat | Not yet | |
 | Claude Code | Not yet | |
 
