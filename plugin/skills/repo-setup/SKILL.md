@@ -23,6 +23,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/packs.py" ready KIND
 
 If either one exits with anything but 0, tell the person what it says and stop there.
 
+If there's no `docs/goblin/TRIES.md`, nobody has looked yet for what could sink the plan. Do that first, as [trying it first](../write-spec/references/try-first.md) says.
+
 If they've never had a repo, or Claude can't reach GitHub, use the `first-time-setup` skill first. An app that somebody already began building has code to keep, so it gets the `rescue-audit` skill and never a starter.
 
 If there's a repo already, go to step 3. It finds out how far it is. If `Starter` comes next there and they haven't said yes to a `SETUP.md`, come back to step 2.
