@@ -15,6 +15,10 @@ from goblin.spec.uses import HOSTING, USES
 # The line in costs.md that a forecast goes by.
 ADDS = "Adds each month"
 RANGE = re.compile(r"\$(?P<low>\d+) to \$(?P<high>\d+)\. (?P<why>.+)")
+NO_SERVER = (
+    "At these sizes the app needs no server of its own, so nothing is paid to keep it "
+    "online."
+)
 NOT_IN_IT = (
     "The monthly cost leaves out your Claude plan, and anything else the app may buy, "
     "like text messages."
@@ -70,19 +74,23 @@ def say_extra(choice: Choice, prices: Prices) -> str:
     """Say what a size adds to the bill, or nothing when it adds nothing."""
     return ", ".join(
         f"adds {prices[each].say()} ({prices[each].name.lower()})"
-        for each in USES
+        for each in (HOSTING, *USES)
         if each in uses(choice)
     )
 
 
-def write_costs(choices: Sequence[Choice], prices: Prices) -> Iterator[str]:
-    """Yield what the whole app costs each month, and then why."""
-    needed_by = {
-        each: [choice.feature.name for choice in choices if each in uses(choice)]
-        for each in USES
-    }
-    parts: dict[str, list[str]] = {HOSTING: []}
-    parts |= {each: by for each, by in needed_by.items() if by}
+def write_costs(
+    choices: Sequence[Choice], prices: Prices, *, has_server: bool = True
+) -> Iterator[str]:
+    """Yield what the whole app costs each month, and then why.
+
+    An app without a server of its own pays for hosting only at a size that needs it.
+    """
+    parts: dict[str, list[str]] = {HOSTING: []} if has_server else {}
+    parts |= _find_needed(choices)
+    if not parts:
+        yield f"{NO_SERVER} {NOT_IN_IT}"
+        return
     low = sum(prices[each].low for each in parts)
     high = sum(prices[each].high for each in parts)
     yield f"Once it's online, about **${low} to ${high} a month**. {NOT_IN_IT}"
@@ -90,3 +98,12 @@ def write_costs(choices: Sequence[Choice], prices: Prices) -> Iterator[str]:
         price = prices[each]
         whose = f", for {' and '.join(features)}" if features else ""
         yield f"- {price.name}: {price.say()}{whose}. {price.explain()}"
+
+
+def _find_needed(choices: Sequence[Choice]) -> dict[str, list[str]]:
+    """Return what these sizes run on, with the names of the features that need it."""
+    needed_by = {
+        each: [choice.feature.name for choice in choices if each in uses(choice)]
+        for each in (HOSTING, *USES)
+    }
+    return {each: by for each, by in needed_by.items() if by}

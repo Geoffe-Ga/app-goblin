@@ -18,7 +18,7 @@ from tests.github.conftest import fake_github, key
 from tests.github.fake import FakeGitHub
 from tests.scope import finished
 from tests.scope.finished import TOOK, put_history
-from tests.scope.test_costs import PACE, PRICES, needs
+from tests.scope.test_costs import PACE, PRICES, needs, without_a_server
 from tests.status.apps import HOME
 
 __all__ = ["fake_github", "key"]
@@ -144,3 +144,18 @@ def test_the_script_adds_it(
     assert forecast.main(command, api=fake.url) == 0
     assert "days" not in read(sheet)["forecast"]
     assert "Can't reach o/app-goblin-apps" in capsys.readouterr().out
+
+
+def test_the_page_counts_a_server_only_where_its_needed(app: Path) -> None:
+    """An app without one shows no price until a slider brings it in."""
+    without_a_server(app)
+    spec = needs(app, 0, 2)
+    sheet = app.parent / "sheet.json"
+    sheet.write_text(json.dumps(export(spec, "An app for the choir.")))
+
+    add_forecast(sheet, spec, Basis(None, 0, PRICES))
+
+    monthly = read(sheet)["forecast"]["monthly"]
+    assert not [each for each in monthly if "always" in each]
+    assert used(sheet) == [None, None, ["railway", "database"], None, None]
+    assert "Choir Songbook" in build(sheet)

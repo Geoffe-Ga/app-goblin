@@ -16,7 +16,7 @@ from goblin.spec.facts import Fact, build_fact, check_facts
 from goblin.spec.gaps import Gaps, build_gaps, check_gaps
 from goblin.spec.needs import Need, build_need, check_needed, check_needs
 from goblin.spec.stops import STOPS
-from goblin.spec.uses import check_uses
+from goblin.spec.uses import add_hosting, check_server, check_uses
 from goblin.spec.words import check_lines, check_parts, has_words, one_line, part_of
 from goblin.state.look import PLANNING_FOLDER
 
@@ -75,6 +75,8 @@ class Spec:
     facts: tuple[Fact, ...]
     gaps: Gaps
     features: tuple[Feature, ...]
+    # Without one, only the sizes that run on something keep the app online.
+    has_server: bool = True
 
     @property
     def version(self) -> str:
@@ -159,6 +161,7 @@ def read_spec(app: Path) -> Spec:
 
 def _build(held: dict[str, Any]) -> Spec:
     """Turn data that was checked into a spec."""
+    has_server = held.get("own_server", True)
     return Spec(
         title=one_line(held["title"]),
         summary=one_line(held["summary"]),
@@ -184,14 +187,21 @@ def _build(held: dict[str, Any]) -> Spec:
                         done=tuple(map(one_line, size.get("done", []))),
                         issues=size["issues"],
                         risk=one_line(size.get("risk", "")),
-                        uses=tuple(size.get("uses", ())),
+                        uses=_read_uses(size, has_server=has_server),
                     )
                     for size in each["sizes"]
                 ),
             )
             for each in held["features"]
         ),
+        has_server=has_server,
     )
+
+
+def _read_uses(size: dict[str, Any], *, has_server: bool) -> tuple[str, ...]:
+    """Return what one size runs on, with the hosting where it brings that."""
+    uses = tuple(size.get("uses", ()))
+    return uses if has_server else add_hosting(uses)
 
 
 def _check_spec(held: Any) -> Iterator[str]:
@@ -200,7 +210,7 @@ def _check_spec(held: Any) -> Iterator[str]:
         held,
         "The spec",
         words=("title", "summary"),
-        others=("facts", "gaps", "features"),
+        others=("facts", "gaps", "features", "own_server"),
     )
     yield from check_facts(part_of(held, "facts"))
     yield from check_gaps(part_of(held, "gaps", {}))
@@ -219,6 +229,7 @@ def _check_spec(held: Any) -> Iterator[str]:
         for each, n in _twice(features, "name")
     )
     yield from check_needed(features)
+    yield from check_server(part_of(held, "own_server", True), features)
     yield from check_smallest(features)
 
 

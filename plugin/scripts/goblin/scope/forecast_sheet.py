@@ -44,7 +44,7 @@ def _build(spec: Spec, features: list[Any], basis: Basis) -> dict[str, Any]:
     if pace:
         forecast["days"] = {"low": pace.low, "high": pace.high}
     if prices:
-        forecast["monthly"] = _list_prices(prices)
+        forecast["monthly"] = _list_prices(prices, has_server=spec.has_server)
     says.append(NOT_IN_IT if prices else basis.no_prices)
     needs = {
         feature.id: [size.uses if prices else () for size in feature.sizes]
@@ -59,7 +59,7 @@ def _build(spec: Spec, features: list[Any], basis: Basis) -> dict[str, Any]:
     }
 
 
-def _list_prices(prices: Prices) -> list[dict[str, Any]]:
+def _list_prices(prices: Prices, *, has_server: bool) -> list[dict[str, Any]]:
     """Return each price the way the slider reads it."""
     return [
         {
@@ -69,7 +69,7 @@ def _list_prices(prices: Prices) -> list[dict[str, Any]]:
             "high": price.high,
             "why": price.explain(),
         }
-        | ({"always": True} if step == HOSTING else {})
+        | ({"always": True} if step == HOSTING and has_server else {})
         for step, price in prices.items()
     ]
 
