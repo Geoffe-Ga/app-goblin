@@ -12,7 +12,7 @@ import decisions
 import pytest
 import spec
 import yaml
-from goblin.state.look import look_in_folder
+from goblin.state.look import WAITING, look_in_folder
 from goblin.state.steps import Found, name_the_step
 
 from tests.spec.conftest import SKILL
@@ -408,6 +408,24 @@ def test_two_features_cannot_share_a_name(
 
     assert write(app, held) == 1
     assert "- 2 features are called Booking a visit. " in capsys.readouterr().err
+
+
+def test_nothing_is_written_before_the_interview_has_a_yes(
+    settled: Path, held: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The decisions can have a yes while the answers under them still wait."""
+    idea = settled / "docs/goblin/IDEA.md"
+    agreed = idea.read_text(encoding="utf-8")
+    waiting = agreed.replace("## Interview answers", WAITING)
+    assert waiting != agreed
+    idea.write_text(waiting, encoding="utf-8")
+
+    assert write(settled, held) == 1
+    assert "The answers in IDEA.md still wait for a yes" in capsys.readouterr().err
+    assert not page_of(settled).exists()
+
+    idea.write_text(agreed, encoding="utf-8")
+    assert write(settled, held) == 0
 
 
 @pytest.mark.parametrize(

@@ -14,11 +14,18 @@ from pathlib import Path
 
 from goblin.approvals.source import ApprovalError, Source, Yes
 from goblin.approvals.store import COVERS, ask, check, record
+from goblin.decide.defaults import load_defaults
+from goblin.decide.sheet import DecisionsError
 from goblin.state.look import PLANNING_FOLDER, WAITS
 
 OWN_COMMAND = (
     "Nothing was recorded. Store this yes with `interview.py yes`, and the same "
     "--message and --from. It opens the next step too, and this command doesn't."
+)
+
+OWN_CHOICES = (
+    "Their yes covers the choices you made by yourself too, and no sheet has them. So "
+    "put each one in that message:"
 )
 
 
@@ -73,12 +80,26 @@ def leave_open_answers(app: Path, step: str) -> None:
         raise ApprovalError(OWN_COMMAND)
 
 
+def say_own_choices(app: Path, step: str) -> list[str]:
+    """Return the choices that go beside a sheet, which has no card for them.
+
+    Raises:
+        DecisionsError: The list of them is damaged.
+        OSError: It can't be read.
+    """
+    if step != "decisions" or not (chosen := load_defaults(app)):
+        return []
+    lines = (f"- {each.title}: {each.choice} {each.reason}" for each in chosen)
+    return [OWN_CHOICES, *lines]
+
+
 def run(options: argparse.Namespace) -> str:
     """Run one command and return what to print."""
     step = options.step
     if options.command == "ask":
         files = ask(options.folder, step, options.files)
-        return f"Show the person this version of {', '.join(files)}. Then wait."
+        said = f"Show the person this version of {', '.join(files)}. Then wait."
+        return "\n".join([said, *say_own_choices(options.folder, step)])
     if options.command == "record":
         leave_open_answers(options.folder, step)
         yes = Yes(options.message, options.source)
@@ -93,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     options = build_parser().parse_args(argv)
     try:
         print(run(options))
-    except (ApprovalError, OSError) as error:
+    except (ApprovalError, DecisionsError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0

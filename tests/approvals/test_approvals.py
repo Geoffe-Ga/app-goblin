@@ -102,6 +102,37 @@ def test_one_showing_gives_one_yes(
     assert run(app, "record", "decisions", *IN_CHAT) == 1
 
 
+def test_the_goblins_own_choices_go_in_the_message(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The sheet has no card for them, and the yes to it covers them too."""
+    assert run(app, "ask", "decisions") == 0
+    assert "you made by yourself" not in capsys.readouterr().out
+    own = {
+        "id": "hosting",
+        "title": "Where it runs",
+        "choice": "Railway.",
+        "reason": "It runs the app and its database.",
+        "change": "Say where.",
+        "matters_for": [],
+        "ask_again": {},
+    }
+    (planning(app) / "defaults.json").write_text(json.dumps([own]))
+
+    assert run(app, "ask", "decisions") == 0
+
+    said = capsys.readouterr().out
+    assert "covers the choices you made by yourself too" in said
+    assert said.endswith(
+        "\n- Where it runs: Railway. It runs the app and its database.\n"
+    )
+    assert run(app, "ask", "scope") == 0
+    assert "Railway" not in capsys.readouterr().out
+    (planning(app) / "defaults.json").write_text("[1]")
+    assert run(app, "ask", "decisions") == 1
+    assert "defaults.json can't be read" in refused(capsys)
+
+
 def test_a_yes_for_one_step_is_not_a_yes_for_another(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

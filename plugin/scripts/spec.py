@@ -16,11 +16,18 @@ import sys
 from pathlib import Path
 
 from goblin.decide.sheet import DecisionsError
-from goblin.spec.data import SpecError, read_spec
+from goblin.spec.data import SpecError, read_spec, spec_path
 from goblin.spec.page import save_page
 from goblin.spec.slider_export import save_slider_input
 from goblin.spec.status import check_ready
 from goblin.spec.trace import trace
+from goblin.state.look import WAITS
+
+NOT_AGREED = (
+    "The answers in IDEA.md still wait for a yes, so nothing was written. Play them "
+    "back with the interview skill, and store the yes with interview.py. A yes to the "
+    "decisions doesn't cover them."
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,8 +61,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_write(options: argparse.Namespace) -> str:
-    """Make the page, and return what to tell the person."""
+    """Make the page, and return what to tell the person.
+
+    Raises:
+        SpecError: The interview's answers wait for a yes, so they may still change.
+    """
     spec = read_spec(options.folder)
+    idea = spec_path(options.folder).with_name("IDEA.md")
+    if idea.is_file() and WAITS.search(
+        idea.read_text(encoding="utf-8", errors="replace")
+    ):
+        raise SpecError(NOT_AGREED)
     page = save_page(options.folder, spec)
     said = (
         f"Wrote {page}. Features: {len(spec.features)}. "
