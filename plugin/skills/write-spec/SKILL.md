@@ -145,7 +145,15 @@ A note of theirs can ask for more or less than a size holds. Settle each one bef
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" settle --folder path/to/the/app --feature ID --how "You also get a mail when someone cancels."
 ```
 
-Every other choice stays. Leave `--feature` out for the note below the sliders, and add `--changed ID` for each other feature whose sizes changed. Something that's a feature of its own needs the slider again, because nobody has sized it.
+Every other choice stays. Leave `--feature` out for the note below the sliders, and add `--changed ID` for each other feature whose sizes changed.
+
+**A note that asks for something new** gets a feature of its own, with five sizes like the others. Show them those in the chat and ask which one they want. They don't need the slider again:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" change --folder path/to/the/app --feature ID --size Lean
+```
+
+With several new ones, name them all in that one command, each with its `--size`. Then settle the note. Never set a size that they didn't choose.
 
 **Sizes they want to use again,** like a "weekend version", get a name. Another app of theirs then starts from them, where its features have the same IDs. This needs their GitHub:
 

@@ -155,17 +155,85 @@ def test_with_no_note_below_there_is_nothing_to_settle(
     assert "They wrote nothing below the sliders" in capsys.readouterr().err
 
 
-def test_a_new_feature_needs_the_slider(
+def add_features(app: Path, *names: str) -> None:
+    """Put new features in the spec, each like the printing one."""
+    held = data(app, "spec.json")
+    held["features"] += [
+        held["features"][3] | {"id": name.lower(), "name": name} for name in names
+    ]
+    path = app / "docs/goblin/spec.json"
+    path.write_text(json.dumps(held), encoding="utf-8")
+
+
+def test_a_new_feature_gets_its_size_in_the_chat(
     scoped: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Nobody chose a size for it."""
+    """Nobody has to move every slider again for one line in a note."""
+    before = data(scoped, "scope.json")["features"]
+    add_features(scoped, "Tuner")
+
+    assert settle(scoped, "--feature", "songs") == 1
+    said = capsys.readouterr().err
+    assert "The sizes they chose are safe in it." in said
+    assert "- These are new, so nobody chose a size: Tuner (tuner). Show " in said
+    assert "--changed" not in said
+
+    assert change(scoped, "tuner", "Lean") == 0
+
+    *kept, added = data(scoped, "scope.json")["features"]
+    assert kept == before
+    assert (added["id"], added["size"], added["chosen"]) == ("tuner", "Lean", True)
+    assert "| Tuner | Lean |" in page(scoped, "SCOPE.md")
+    assert settle(scoped, "--feature", "songs") == 0
+
+
+def test_two_new_features_get_their_sizes_together(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """One at a time would leave the other without a choice, and that's refused."""
+    add_features(scoped, "Tuner", "Metronome")
+    assert change(scoped, "tuner", "Lean") == 1
+    assert "nobody chose a size: Metronome (metronome). " in capsys.readouterr().err
+    command = ["change", "--folder", str(scoped), "--feature", "tuner", "--size"]
+
+    assert scope.main([*command, "Lean", "--feature", "metronome"]) == 1
+    assert "Give each --feature one --size" in capsys.readouterr().err
+
+    more = ["Lean", "--feature", "metronome", "--size", "Solid"]
+    assert scope.main([*command, *more]) == 0
+    sizes = {
+        each["id"]: each["size"] for each in data(scoped, "scope.json")["features"]
+    }
+    assert (sizes["tuner"], sizes["metronome"]) == ("Lean", "Solid")
+
+
+def test_a_refusal_says_which_sizes_changed_and_what_to_run(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Otherwise it reads as if every choice was lost."""
+    edit(scoped, add_to_songs)
+
+    assert change(scoped, "practice", "Lean") == 1
+
+    said = capsys.readouterr().err
+    assert "- The sizes of these changed: The song list (songs). " in said
+    assert "scope.py settle or change with --changed songs. Every" in said
+    changing = ["change", "--folder", str(scoped), "--feature", "practice"]
+    assert scope.main([*changing, "--size", "Lean", "--changed", "songs"]) == 0
+    assert "- The song list (songs): Lean\n" in capsys.readouterr().out
+
+
+def test_a_feature_that_left_the_spec_is_named(
+    scoped: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """They chose it, so it doesn't go without a word."""
     held = data(scoped, "spec.json")
-    held["features"].append(held["features"][3] | {"id": "new", "name": "New"})
+    del held["features"][3]
     path = scoped / "docs/goblin/spec.json"
     path.write_text(json.dumps(held), encoding="utf-8")
 
-    assert settle(scoped, "--changed", "new") == 1
-    assert "Make the slider again" in capsys.readouterr().err
+    assert settle(scoped) == 1
+    assert "doesn't have them anymore: print. Put them back." in capsys.readouterr().err
 
 
 def test_a_plan_links_only_to_pages_that_are_there(scoped: Path) -> None:

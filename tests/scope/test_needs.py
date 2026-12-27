@@ -128,7 +128,7 @@ def test_a_brief_that_carries_the_pages_warning_reads_the_same(
         ),
         (
             {"features": [SONGS | {"id": "gone"}]},
-            "can't be read",
+            "spec.json doesn't have them anymore: gone.",
         ),
         ({"features": [SONGS]}, "doesn't fit the spec as it is now."),
         ({"features": 3}, "can't be read"),

@@ -1,7 +1,7 @@
 """Turn the choices from the scope slider into the plan.
 
     apply --folder APP --brief FILE              save the choices they pasted back
-    change --folder APP --feature ID --size Lean  set one feature after that
+    change --folder APP --feature ID --size Lean  set a feature after that
     settle --folder APP --feature ID --how TEXT   say what was done about their note
 
 APP is the app's repo, or the folder where its planning files wait. SPEC.md then
@@ -9,7 +9,9 @@ holds only the chosen sizes, SCOPE.md lists the choices, and the rest goes to "N
 in this version". spec.json keeps every size, so the scope can be chosen again.
 
 Settling a note can take a change in spec.json. The choices then stay, as long as only
-the sizes of that feature changed, and of each one named with --changed.
+the sizes of that feature changed, and of each one named with --changed. A feature that
+came in after they chose gets its size with change. Name more than one by giving
+--feature and --size again.
 
 Exit codes: 0 saved, 1 nothing was saved, and why, 2 wrong command.
 """
@@ -36,6 +38,8 @@ from goblin.spec.data import SpecError, read_spec
 from goblin.spec.stops import STOPS
 from goblin.spec.words import one_line
 
+ONE_EACH = "Give each --feature one --size, in the same order. Nothing was saved."
+
 
 def build_parser() -> argparse.ArgumentParser:
     """Describe the commands."""
@@ -44,7 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(required=True)
     applying = commands.add_parser("apply", help="save the choices, and cut the rest")
-    changing = commands.add_parser("change", help="set one feature to another size")
+    changing = commands.add_parser("change", help="set a feature to another size")
     settling = commands.add_parser("settle", help="say what was done about a note")
     for command in (applying, changing, settling):
         command.add_argument(
@@ -57,20 +61,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="a file with what the person pasted, exactly as it came",
     )
     applying.set_defaults(run=run_apply)
-    changing.add_argument("--feature", required=True, help="its ID in SPEC.md")
-    changing.add_argument("--size", required=True, choices=STOPS)
+    changing.add_argument(
+        "--feature", action="append", required=True, help="its ID in SPEC.md"
+    )
+    changing.add_argument(
+        "--size", action="append", required=True, choices=STOPS, help="for that feature"
+    )
     changing.set_defaults(run=run_change)
     settling.add_argument(
         "--feature", help="its ID, or leave it out for the note below the sliders"
     )
     settling.add_argument("--how", required=True, help="what was done, in a sentence")
-    settling.add_argument(
-        "--changed",
-        action="append",
-        default=[],
-        metavar="ID",
-        help="another feature whose sizes changed for it",
-    )
+    for command in (changing, settling):
+        command.add_argument(
+            "--changed",
+            action="append",
+            default=[],
+            metavar="ID",
+            help="another feature whose sizes changed for what they asked",
+        )
     settling.set_defaults(run=run_settle)
     return parser
 
@@ -84,9 +93,18 @@ def run_apply(options: argparse.Namespace) -> str:
 
 
 def run_change(options: argparse.Namespace) -> str:
-    """Set one feature to the size the person asked for in the chat."""
-    before = read_scope(options.folder, read_spec(options.folder))
-    scope = change(before, options.feature, options.size)
+    """Set each feature to the size the person asked for in the chat.
+
+    Raises:
+        SpecError: A feature has no size, or the choices don't fit the spec.
+    """
+    named = tuple(options.feature)
+    if len(named) != len(options.size):
+        raise SpecError(ONE_EACH)
+    changed = (*options.changed, *named)
+    scope = read_scope(options.folder, read_spec(options.folder), changed, named)
+    for feature, size in zip(named, options.size, strict=True):
+        scope = change(scope, feature, size)
     save_plan(options.folder, scope)
     return report(scope)
 
