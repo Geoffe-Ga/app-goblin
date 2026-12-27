@@ -43,7 +43,7 @@ A number in square brackets, like `[fifteen or fifty?]`, sounds like another one
 
 **If you're on a call with them,** hold the interview as [the page on voice](references/voice.md) says: one short question at a time, no lists read aloud, and a spoken yes that you confirm once.
 
-**Look for [sensitive data](references/sensitive-data.md) in every message of theirs, the first one included.** That's health, children, money and proof of who someone is. An app that can see what people open, or holds a key of theirs, belongs here too. If the app would hold any of it, read that page before you save or answer. It says what to tell them before your next question, and when to advise a professional before anything is designed.
+**Look for [sensitive data](references/sensitive-data.md) in every message of theirs, the first one included.** That's health, children, money and proof of who someone is. An app that can see what people open, holds a key of theirs or helps them publish belongs here too. If the app would hold any of it, read that page before you save or answer. It says what to tell them before your next question, and when to advise a professional before anything is designed.
 
 **If their words hold a password or a key,** don't save it or repeat it. Put `[a key was here]` in its place, and tell them to replace the key, because it's now in the chat's history.
 

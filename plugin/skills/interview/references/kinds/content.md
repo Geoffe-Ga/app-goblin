@@ -19,4 +19,4 @@ One or a few people publish, and others come for it: a blog, recipes, a course, 
 
 ## Watch for
 
-**Money** when people pay to see it. **Children** when it's made for them. An email list holds real people's addresses, so ask what they agreed to get. See [sensitive data](../sensitive-data.md).
+**Money** when people pay to see it. **Children** when it's made for them. **A private detail** can slip into what goes out, like a friend's name or an illness. An email list holds real people's addresses, so ask what they agreed to get. See [sensitive data](../sensitive-data.md).

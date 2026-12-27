@@ -119,12 +119,15 @@ def test_what_an_app_can_see_and_a_key_are_noticed_too(skill: str, page: str) ->
     reach = page.split("\n## Look at what it can reach too\n")[1].split("\n## ")[0]
     risks = re.findall(r"^- \*\*.*$", reach, re.MULTILINE)
 
-    assert "can see what people open, or holds a key of theirs" in skill
+    assert "can see what people open, holds a key of theirs or helps them" in skill
     assert "read every page someone opens" in risks[0]
     assert "can spend their money" in risks[1]
+    assert "can't be taken back" in risks[2]
+    assert "leaves the last press to the person" in risks[2]
     assert all("A way to need less:" in risk for risk in risks)
     assert "**A line is enough** when" in reach
     assert "take it as identity" in reach
+    assert "Take a post that nobody read first the same way." in reach
 
 
 def test_needing_less_says_at_once_what_still_waits(page: str) -> None:
