@@ -19,6 +19,7 @@ It answers with `connected`, the missing `step` and what to do `next`. Go by the
 |---|---|
 | `install` | You do this one. See "Install the files" below. |
 | `turn on` | GitHub switched the workflow off. Ask the person to turn it on at the address in the answer. |
+| `take out` | You do this one, after their yes. See "Clean up after /install-github-app" below. |
 | `open a pull request` | You do this one. Any small change will do. Its checks must pass first, and it stays open until the reviewer is connected. |
 | `token` | The person does this one. See "Save the token" below. |
 | `read the log` | Read the log of the run in the answer, and say what stopped it in plain words. |
@@ -46,7 +47,7 @@ A rule like "merge when the checks and the review pass" doesn't cover this pull 
 
 The person does this on a computer, and you guide them with [the page on the token](../first-time-setup/references/token.md). It has two ways for their own computer, the one with `/install-github-app` first, and one for a borrowed one. Without a computer it waits, and they press **Merge** themselves until then.
 
-As soon as it's saved, write down the day. In the token's last 30 days the start skill warns them whenever they come back to the app. If they may not come back for a while, suggest that they put the date in their calendar too. In a clone, on the branch of the pull request that's still open:
+If they used `/install-github-app`, clean up after it first, as the next part says. Then write down the day. In the token's last 30 days the start skill warns them whenever they come back to the app. If they may not come back for a while, suggest that they put the date in their calendar too. In a clone, on the branch of the pull request that's still open:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_date.py" --folder path/to/the/clone
@@ -59,6 +60,21 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reviewer_status.py" OWNER/REPO --try-agai
 ```
 
 Say it's connected only when the script answers `"connected": true`.
+
+## Clean up after /install-github-app
+
+The command ends on a pull request with `claude.yml`, `claude-code-review.yml` or both, and GitHub's page invites people to create and merge it. Don't count on them having stopped. As soon as the token is saved, look at the main branch, the open pull requests and the branches for these two files.
+
+- **`claude-code-review.yml`** is a second review of everything. It has to go, or each pull request costs twice.
+- **`claude.yml`** answers when somebody writes `@claude` on GitHub. The review doesn't need it. Ask whether they want it, and say that you'd take it out.
+
+Both can fail the app's checks, over an extra blank line at the end for example. This review starts only once the checks pass, so then nothing moves until that's fixed.
+
+Say what you found, and offer to do this:
+
+- **They're on the main branch:** open a pull request that deletes them. It's also the first one that gets a review with the new token. It changes workflows, so the person merges it.
+- **The pull request is still open:** close it without merging.
+- **Only the branch is there:** delete it after their yes, as [the page on the token](../first-time-setup/references/token.md) says.
 
 ## When the token gets old
 
@@ -78,5 +94,5 @@ If nobody knows when it was made, ask the person. Their page at `https://github.
 
 - **Never ask for the token,** and never take it in the chat. If someone pastes it, don't use it or repeat any part of it. The section on that in [the page on the token](../first-time-setup/references/token.md) says how to replace it.
 - **The Claude GitHub App isn't needed for this review.** The workflow posts with GitHub's own key for each run. `/install-github-app` puts the app there while it saves the token. Whether it stays is the person's choice, since other parts of Claude use it too.
-- **Never merge the pull request that `/install-github-app` offers.** It saves the token first, and that's all it's for here. Its pull request can bring a second review that takes its rules from the pull request it judges. If they already created it, the token is saved: close it without merging.
+- **Never merge the pull request that `/install-github-app` offers.** It saves the token first, and that's all it's for here. If they already created or merged it, the token is saved. "Clean up after /install-github-app" above says what to do then.
 - **Until it's connected, nothing merges by itself.** The person reads your summary of each pull request, and presses **Merge** or tells you in the chat to merge that one. Say so, so nobody waits for a review that can't come.
