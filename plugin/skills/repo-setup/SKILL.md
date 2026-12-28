@@ -100,7 +100,7 @@ A repo that somebody made with the generator by hand has a review of its own, `.
 
 `CI NAME` is the first line of `.github/workflows/ci.yml`, without `name:`. Run the app's own checks (`check-all.sh`, in its `scripts` folder) and open the pull request. Start its text from `${CLAUDE_PLUGIN_ROOT}/templates/pull_request.md`, without the line for an issue: the plan now sits beside the code, and every change from now on gets a review.
 
-When its checks are green, give them a summary in one paragraph and ask them to press **Merge**, as [the page on that](../first-time-setup/references/first-pull-request.md) says. Nobody reviews this one but them, so don't merge it yourself. Once it's in, remove the copies that waited:
+When its checks are green, give them a summary in one paragraph and ask them to press **Merge**, as [the page on that](../first-time-setup/references/first-pull-request.md) says. Nobody reviews this one but them, so don't merge it yourself. That holds even if they said to merge whenever the checks and the review pass: no review can run before its workflow is on the main branch. When they give you that rule, tell them at once that this first one is still theirs. Once it's in, remove the copies that waited:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/planning_files.py" clear --from path/to/the/app --repo OWNER/NAME
