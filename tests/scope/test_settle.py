@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 import scope
 
-from tests.scope.conftest import apply, change, data, page
+from tests.scope.conftest import apply, change, data, drop_line, page
 
 HOW = "Only the leader adds songs now."
 
@@ -148,8 +148,9 @@ def test_with_no_note_below_there_is_nothing_to_settle(
     app: Path, brief: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The brief leaves that part out when it's empty."""
-    start, end = brief.index("## Reviewer notes"), brief.index("## The scale")
-    assert apply(app, brief[:start] + brief[end:]) == 0
+    words = drop_line(brief)
+    start, end = words.index("## Reviewer notes"), words.index("## The scale")
+    assert apply(app, words[:start] + words[end:]) == 0
 
     assert settle(app) == 1
     assert "They wrote nothing below the sliders" in capsys.readouterr().err

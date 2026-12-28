@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from goblin.spec.data import read_spec
 
-from tests.scope.conftest import apply, change, data, page
+from tests.scope.conftest import apply, change, data, drop_line, page
 
 BROKEN = (
     "Practice recordings: one for each voice at Solid needs Signing in at Solid or "
@@ -216,7 +216,9 @@ def test_a_line_about_an_untouched_slider_has_to_fit(
     line = "- Printing: Bloated (5 of 5)\n"
     assert line in brief
 
-    assert apply(app, brief.replace(line, "- Printing: Lean (2 of 5)\n")) == 0
+    assert (
+        apply(app, drop_line(brief).replace(line, "- Printing: Lean (2 of 5)\n")) == 0
+    )
 
     assert (
         "isn't saved anywhere:\n- - Printing: Lean (2 of 5)\n"

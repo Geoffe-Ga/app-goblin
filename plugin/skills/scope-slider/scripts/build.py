@@ -235,7 +235,7 @@ def _check_origin(feature: dict[str, Any], where: str, problems: list[str]) -> N
 
 
 def _check_needs(needs: object, where: str, problems: list[str]) -> None:
-    """Check the shape of each need. Stop 1 needs nothing, or there would be no way out below it."""
+    """Check the shape of each need. Stop 1 of the other feature is always there, so nothing can need it."""
     if not isinstance(needs, list):
         problems.append(f"{where}: 'needs' must be a list")
         return
@@ -246,8 +246,8 @@ def _check_needs(needs: object, where: str, problems: list[str]) -> None:
             continue
         _check_keys(need, NEED_KEYS, spot, problems)
         _check_text(need, ("id", "why"), spot, problems, required=True)
-        for key in ("from", "at"):
-            _check_stop(need, key, spot, problems, lowest=2)
+        for key, lowest in (("from", 1), ("at", 2)):
+            _check_stop(need, key, spot, problems, lowest=lowest)
 
 
 def _check_needed(features: list[Any], seen: set[str], problems: list[str]) -> None:
