@@ -239,6 +239,52 @@ def test_a_rare_mark_elsewhere_does_not_matter(app: Path) -> None:
     assert install(app, OURS)
 
 
+OTHER = ".github/workflows/code-review.yml"
+CLAUDE_STEP = (
+    "\njobs:\n  a:\n    steps:\n      - uses: anthropics/claude-code-action@v1\n"
+)
+
+
+@pytest.mark.parametrize("start", ["pull_request", "[push, pull_request_target]"])
+def test_a_second_reviewer_is_refused_unless_they_want_both(
+    app: Path, capsys: pytest.CaptureFixture[str], start: str
+) -> None:
+    """Two reviews of everything use up a plan twice as fast."""
+    (app / OTHER).write_text(f"name: R\non: {start}{CLAUDE_STEP}", encoding="utf-8")
+
+    assert main([str(app), "--app-name", "Pet Pals"]) == 1
+    assert f"{OTHER} already has Claude review" in capsys.readouterr().err
+    assert not (app / WORKFLOW).exists()
+
+    assert main([str(app), "--app-name", "Pet Pals", "--keep-other-review"]) == 0
+    # The one that was installed doesn't stop its own update.
+    (app / OTHER).unlink()
+    assert main([str(app), "--app-name", "Pet Pals"]) == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"name: Answers\non: issue_comment{CLAUDE_STEP}",
+        "name: Labels\non: pull_request\njobs:\n  a:\n    steps: []\n",
+    ],
+)
+def test_other_workflows_do_not_stop_it(app: Path, text: str) -> None:
+    """One that only answers a mention reviews nothing by itself."""
+    (app / OTHER).write_text(text, encoding="utf-8")
+
+    assert install(app, OURS)
+
+
+def test_a_claude_workflow_that_cannot_be_read_stops_it(app: Path) -> None:
+    """It may be a second reviewer, so nobody should guess."""
+    text = f"name: R\non: &x [pull_request]{CLAUDE_STEP}"
+    (app / OTHER).write_text(text, encoding="utf-8")
+
+    with pytest.raises(CannotInstallError, match=r"code-review\.yml says when"):
+        install(app, OURS)
+
+
 def test_a_folder_that_is_not_a_repo_is_refused(tmp_path: Path) -> None:
     """A wrong path is caught before anything is written."""
     with pytest.raises(CannotInstallError, match="isn't a repo"):

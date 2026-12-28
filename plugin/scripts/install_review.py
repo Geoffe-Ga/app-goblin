@@ -29,6 +29,11 @@ NOT_A_REPO = "{} isn't a repo"
 NO_CHECKS = "there's no workflow named {} that runs on pull requests"
 UNREADABLE = "{} says when it runs in a way this can't read: {}"
 OUTSIDE = "{} leads outside the repo"
+SECOND_REVIEW = (
+    "{} already has Claude review every pull request, so each would get two. "
+    "Take that file out first, or add --keep-other-review to have both"
+)
+CLAUDE = "anthropics/claude-code-action"
 CHANGED = "these files are already there and differ: {}"
 
 
@@ -107,6 +112,27 @@ def has_checks(repo: Path, name: str) -> bool:
     return False
 
 
+def find_other_review(repo: Path) -> str | None:
+    """Return the workflow that already has Claude review pull requests, if any.
+
+    One that only answers when somebody mentions Claude starts on something else.
+
+    Raises:
+        CannotInstallError: What starts such a workflow can't be read.
+    """
+    for path in sorted((repo / ".github" / "workflows").glob("*.y*ml")):
+        name = path.relative_to(repo).as_posix()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if name in TARGETS.values() or CLAUDE not in text:
+            continue
+        try:
+            if triggers(text) & {"pull_request", "pull_request_target"}:
+                return name
+        except UnreadableError as error:
+            raise CannotInstallError(UNREADABLE.format(path.name, error)) from error
+    return None
+
+
 def check_folder(repo: Path) -> None:
     """Refuse a folder that isn't a repo."""
     if not (repo / ".git").exists():
@@ -151,14 +177,21 @@ def put(repo: Path, files: dict[str, bytes], *, replace: bool = False) -> list[s
     return list(to_write)
 
 
-def install(repo: Path, settings: Settings, *, replace: bool = False) -> list[str]:
+def install(
+    repo: Path, settings: Settings, *, replace: bool = False, beside: bool = False
+) -> list[str]:
     """Write the reviewer's files and return the ones that changed.
+
+    With `beside`, another Claude review in the same repo is no reason to stop.
 
     Raises:
         CannotInstallError: Something is in the way. Nothing was written.
     """
     files = {name: text.encode() for name, text in render(settings).items()}
     check_repo(repo, settings.ci_workflow)
+    other = None if beside else find_other_review(repo)
+    if other:
+        raise CannotInstallError(SECOND_REVIEW.format(other))
     return put(repo, files, replace=replace)
 
 
@@ -172,10 +205,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--replace", action="store_true", help="replace files that differ"
     )
+    parser.add_argument(
+        "--keep-other-review",
+        action="store_true",
+        help="install it beside another workflow that has Claude review",
+    )
     options = parser.parse_args(argv)
     settings = Settings(options.app_name, options.ci_workflow, options.main_branch)
     try:
-        written = install(options.repo, settings, replace=options.replace)
+        written = install(
+            options.repo,
+            settings,
+            replace=options.replace,
+            beside=options.keep_other_review,
+        )
     except CannotInstallError as error:
         print(f"Nothing was installed: {error}", file=sys.stderr)
         return 1
