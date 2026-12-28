@@ -47,7 +47,7 @@ Whoever runs a computer can see what's typed on it, so this is only for one that
 1. Open a private window in the browser. Everything below that needs a sign-in happens in there.
 2. Do steps 1 to 3 of `claude setup-token` from above. `/install-github-app` isn't for here, because it would leave them signed in to more. When the browser opens by itself, press nothing there. It may already be signed in as the computer's owner, and then the token would belong to them. Copy the address that the terminal shows, and open it in the private window.
 3. Sign in, approve, and paste the code from the browser into the terminal.
-4. Copy the token, and save it in GitHub's secret form, in the private window, as in step 6 above. That's the only place it's saved: no note, no file, no mail to themselves and no photo.
+4. Copy the token, and save it in GitHub's secret form, in the private window, as in step 6 of `claude setup-token`. That's the only place it's saved: no note, no file, no mail to themselves and no photo.
 5. Close the terminal window, and copy any other word. Windows can keep a list of what was copied: press the Windows key and V, and then **Clear all**.
 6. Sign out of GitHub and of Claude, and then close the private window.
 
