@@ -43,6 +43,20 @@ class Break:
         )
 
 
+def find_waiting(scope: Scope) -> Iterator[str]:
+    """Yield each feature that can start, and needs one that's on hold."""
+    choices = {choice.feature.id: choice for choice in scope.choices}
+    for kept in scope.choices:
+        for need in kept.feature.needs:
+            other = choices[need.feature]
+            starts = STOPS.index(kept.stop) >= STOPS.index(need.since)
+            if other.is_on_hold and starts and kept.is_in and not kept.is_on_hold:
+                yield (
+                    f"{kept.feature.name} needs {other.feature.name}, which is on "
+                    f"hold. {need.why}"
+                )
+
+
 def find_breaks(scope: Scope) -> Iterator[Break]:
     """Yield each kept feature that lacks something it needs."""
     choices = {choice.feature.id: choice for choice in scope.choices}

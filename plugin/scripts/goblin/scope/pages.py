@@ -5,7 +5,7 @@ from pathlib import Path
 
 from goblin.decide.page import write_data, write_together
 from goblin.scope.choices import Choice, Scope, as_data, scope_path
-from goblin.scope.needs import find_breaks
+from goblin.scope.needs import find_breaks, find_waiting
 from goblin.scope.words import UNIT, UNIT_MEANS, count
 from goblin.spec.page import (
     check_page,
@@ -41,6 +41,10 @@ CHANGED_INTRO = (
     f'Where it says "{CHANGED}", the sizes of that feature changed after this one was '
     "chosen. [The spec](SPEC.md) says what it holds now."
 )
+HOLD = "on hold"
+HOLD_INTRO = """\
+These are in the plan, and nobody starts on them before you say so. They come to \
+about {work}. No issue is filed for them until then."""
 PICK, AS_IT_IS = "App Goblin's pick", "as it is today"
 START_INTRO = (
     'Where it says "{start}", nobody touched that slider. A yes to this page covers '
@@ -86,9 +90,10 @@ def write_plan(scope: Scope) -> str:
         ),
     ]
     parts += _say_what_is_built(scope)
+    parts += _write_holds(scope)
     parts += write_findings(scope.spec)
     for choice in scope.choices:
-        if _is_in(choice):
+        if choice.is_in:
             parts += _write_feature(choice)
     if leaving := list_leaving(scope):
         parts += ["## What leaves the app", LEAVING_INTRO, _bullets(leaving)]
@@ -116,6 +121,7 @@ def write_scope(scope: Scope) -> str:
     if list_changed(scope):
         parts.append(CHANGED_INTRO)
     parts += _say_what_is_built(scope)
+    parts += _write_holds(scope)
     if short := list_short(scope):
         parts += ["## What falls short of what you asked for", _bullets(short)]
     if leaving := list_leaving(scope):
@@ -161,6 +167,24 @@ def list_untouched(scope: Scope) -> list[str]:
         for each in scope.choices
         if not each.is_chosen
     ]
+
+
+def list_holds(scope: Scope) -> list[str]:
+    """Name each feature that waits for the person's word, and until when."""
+    return [
+        f"{each.feature.name} ({each.feature.id}): {each.waits}"
+        for each in scope.choices
+        if each.is_on_hold
+    ]
+
+
+def _write_holds(scope: Scope) -> Iterator[str]:
+    """Yield the part about what waits, when anything does."""
+    if waiting := list_holds(scope):
+        work = count(sum(each.to_build for each in scope.choices if each.is_on_hold))
+        yield "## What waits for your word"
+        yield HOLD_INTRO.format(work=work)
+        yield _bullets([*waiting, *find_waiting(scope)])
 
 
 def list_changed(scope: Scope) -> list[str]:
@@ -227,12 +251,8 @@ def _say_what_is_built(scope: Scope) -> Iterator[str]:
 def _say_size(choice: Choice, start: str) -> str:
     """Name a size, and say when nobody chose it or it changed since."""
     said = choice.stop if choice.is_chosen else f"{choice.stop}, {start}"
-    return f"{said}, {CHANGED}" if choice.is_changed else said
-
-
-def _is_in(choice: Choice) -> bool:
-    """Say whether anything of a feature is in the app."""
-    return any(size.adds for size in choice.kept)
+    marks = ((CHANGED, choice.is_changed), (HOLD, choice.is_on_hold))
+    return ", ".join([said, *(mark for mark, holds in marks if holds)])
 
 
 def _write_feature(choice: Choice) -> Iterator[str]:
@@ -240,6 +260,8 @@ def _write_feature(choice: Choice) -> Iterator[str]:
     yield f"## {plain(choice.feature.name)}"
     size = f"**{choice.stop}, about {count(choice.size.issues)}.**"
     yield f"{size} {say_origin(choice.feature)}"
+    if choice.is_on_hold:
+        yield f"**On hold:** {plain(choice.waits)}"
     yield _bullets(
         [
             f"{line} *(in the app today)*" if size in choice.there else line
@@ -257,7 +279,7 @@ def _write_cuts(scope: Scope) -> Iterator[str]:
     """Yield what each bigger size would have added, one line for each feature."""
     for choice in scope.choices:
         if adds := " ".join(line for size in choice.cut for line in size.adds):
-            whole = "" if _is_in(choice) or choice.leaving else ", all of it"
+            whole = "" if choice.is_in or choice.leaving else ", all of it"
             yield f"- **{plain(choice.feature.name)}**{whole}: {plain(adds)}"
 
 

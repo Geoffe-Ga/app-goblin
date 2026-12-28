@@ -46,7 +46,7 @@ A feature is something the person could name, and could ask to leave out. List e
 - **Needed:** they didn't say it, and the app isn't safe or usable without it.
 - **Added:** you'd suggest it.
 
-Put the ones that matter most first: the slider opens on the first five, so those are the ones the app is nothing without. Name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
+Put the ones that matter most first: the slider opens on the first five, so those are the ones the app is nothing without. If the app comes in two parts, start each name in the second part with a word for it, like "Later: ", so they can tell the parts apart on the slider. Name the answers and decisions that each one carries out. One about the whole app, like where it runs, goes with the feature that would change with it.
 
 Think past the first screen: signing in, who may see what, empty pages, mistakes, getting data out, deleting an account, backups and what it costs to run.
 
@@ -163,6 +163,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" change --folder path/to/the/app
 ```
 
 With several new ones, name them all in that one command, each with its `--size`. Then settle the note. Never set a size that they didn't choose.
+
+**"Put it in the plan, but don't start until I say so"** puts a feature on hold, whether they wrote it in a note or say it in the chat:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" hold --folder path/to/the/app --feature ID --until "Until you say that the trial is over."
+```
+
+It stays in the plan with its size, and no issue is filed for it. An app that comes in two parts, like a trial first and the real thing later, works the same way: offer to put every feature of the second part on hold. When they give their word, run `go` with the same `--feature`. That changes the scope, so show it and ask for the yes again.
 
 **Sizes they want to use again,** like a "weekend version", get a name. Another app of theirs then starts from them, where its features have the same IDs. This needs their GitHub:
 

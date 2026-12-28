@@ -10,6 +10,9 @@ from goblin.spec.data import Feature, Size, Spec, SpecError, spec_path
 from goblin.spec.stops import STOPS
 
 NO_WORDS = "Say what was done about the note, in a sentence."
+NO_WAIT = "Say what it waits for, in their words, like: until I say so."
+NOT_IN = "{0.name} isn't in this version, so there's nothing to put on hold."
+NOT_HELD = "{0.name} isn't on hold."
 NO_NOTE = "They wrote nothing {}, so there's nothing to settle."
 SAFE = "doesn't fit the spec as it is now. The sizes they chose are safe in it."
 OTHER_SIZES = (
@@ -39,6 +42,9 @@ class Choice:
 
     Nobody touched it while is_chosen is false. It stands where the slider started
     then: at the goblin's pick, or at what the app does today.
+
+    One that waits is in the plan, and nothing of it starts before the person says so.
+    The words say until when.
     """
 
     feature: Feature
@@ -47,6 +53,17 @@ class Choice:
     is_chosen: bool = True
     settled: str = ""
     is_changed: bool = False
+    waits: str = ""
+
+    @property
+    def is_in(self) -> bool:
+        """Say whether the chosen size puts anything of the feature in the app."""
+        return any(size.adds for size in self.kept)
+
+    @property
+    def is_on_hold(self) -> bool:
+        """Say whether it's in the plan and waits for the person's word."""
+        return bool(self.waits) and self.is_in
 
     @property
     def size(self) -> Size:
@@ -112,6 +129,7 @@ def as_data(scope: Scope) -> dict[str, Any]:
                 "note": choice.note,
                 "settled": choice.settled,
                 "changed": choice.is_changed,
+                "waits": choice.waits,
                 "version": scope.spec.version_of(choice.feature),
             }
             for choice in scope.choices
@@ -212,7 +230,29 @@ def _build_choice(
         is_chosen=held["chosen"] is True,
         settled=str(held["settled"]),
         is_changed=held["version"] != version or held.get("changed") is True,
+        waits=str(held.get("waits", "")),
     )
+
+
+def keep_holds(app: Path, scope: Scope) -> Scope:
+    """Return new choices with what was on hold before. No slider shows that.
+
+    Raises:
+        OSError: The older choices can't be read.
+    """
+    path = scope_path(app)
+    if not path.is_file():
+        return scope
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))["features"]
+        waits = {each["id"]: str(each.get("waits", "")) for each in held}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        # The new choices replace a damaged file, as they always did.
+        return scope
+    choices = (
+        replace(each, waits=waits.get(each.feature.id, "")) for each in scope.choices
+    )
+    return replace(scope, choices=tuple(choices))
 
 
 def change(scope: Scope, feature: str, stop: str) -> Scope:
@@ -231,6 +271,48 @@ def change(scope: Scope, feature: str, stop: str) -> Scope:
         for each in scope.choices
     )
     return replace(scope, choices=choices)
+
+
+def hold(scope: Scope, feature: str, until: str) -> Scope:
+    """Return the scope with a feature that waits for the person's word.
+
+    Raises:
+        SpecError: No feature has that ID, it isn't in this version, or nothing says
+            what it waits for.
+    """
+    choice = _find(scope, feature)
+    if not until:
+        raise SpecError(NO_WAIT)
+    if not choice.is_in:
+        raise SpecError(NOT_IN.format(choice.feature))
+    return _put(scope, replace(choice, waits=until))
+
+
+def go(scope: Scope, feature: str) -> Scope:
+    """Return the scope with a feature that no longer waits.
+
+    Raises:
+        SpecError: No feature has that ID, or it isn't on hold.
+    """
+    choice = _find(scope, feature)
+    if not choice.waits:
+        raise SpecError(NOT_HELD.format(choice.feature))
+    return _put(scope, replace(choice, waits=""))
+
+
+def _find(scope: Scope, feature: str) -> Choice:
+    """Return the choice for a feature, by its ID."""
+    _check_id(scope.spec, feature)
+    return next(each for each in scope.choices if each.feature.id == feature)
+
+
+def _put(scope: Scope, choice: Choice) -> Scope:
+    """Return the scope with one choice in place of the one for that feature."""
+    choices = (
+        choice if each.feature.id == choice.feature.id else each
+        for each in scope.choices
+    )
+    return replace(scope, choices=tuple(choices))
 
 
 def settle(scope: Scope, feature: str | None, how: str) -> Scope:
