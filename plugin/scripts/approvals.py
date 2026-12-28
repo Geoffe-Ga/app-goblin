@@ -97,9 +97,11 @@ def run(options: argparse.Namespace) -> str:
     """Run one command and return what to print."""
     step = options.step
     if options.command == "ask":
+        # Read first: a page counts as shown only when all of it can be.
+        own = say_own_choices(options.folder, step)
         files = ask(options.folder, step, options.files)
         said = f"Show the person this version of {', '.join(files)}. Then wait."
-        return "\n".join([said, *say_own_choices(options.folder, step)])
+        return "\n".join([said, *own])
     if options.command == "record":
         leave_open_answers(options.folder, step)
         yes = Yes(options.message, options.source)

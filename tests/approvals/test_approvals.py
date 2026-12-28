@@ -133,6 +133,19 @@ def test_the_goblins_own_choices_go_in_the_message(
     assert "defaults.json can't be read" in refused(capsys)
 
 
+def test_a_page_that_could_not_be_shown_whole_waits_for_no_yes(
+    app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A yes would cover choices that nobody saw."""
+    (planning(app) / "defaults.json").write_text("[1]")
+    assert run(app, "ask", "decisions") == 1
+    capsys.readouterr()
+
+    assert run(app, "record", "decisions", *IN_CHAT) == 1
+
+    assert "Nothing was shown for the decisions yes" in refused(capsys)
+
+
 def test_a_yes_for_one_step_is_not_a_yes_for_another(
     app: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
