@@ -144,6 +144,8 @@ They paste back a brief that starts with `<!-- scope-slider-choices`. Save it to
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.py" apply --folder path/to/the/app --brief brief.md
 ```
 
+**If it's too long to write down word for word,** like a paste that reached you as a message and not as a file, save only its second line, from `<!-- choices` to `-->`. It holds every size and every note, so nothing else has to be copied. Then read the rest of their message for anything they added themselves.
+
 `SPEC.md` then holds only the sizes they chose, with the rest under "Not in this version", and `SCOPE.md` lists the choices. If it exits with anything but 0, nothing was saved: tell them what it says.
 
 Read them everything it prints. A size that nobody touched is your pick, or what the app does today, and not their choice, so name those when you ask for the yes. Name each thing that would leave the app too: someone may be using it. When a cut breaks something they keep, ask which of the two ways out they want, and run `scope.py change` with it.

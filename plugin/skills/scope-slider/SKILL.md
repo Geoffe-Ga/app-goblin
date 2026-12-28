@@ -10,7 +10,7 @@ description: >-
   comprehensive-pr-review).
 metadata:
   author: Geoff
-  version: 1.7.0
+  version: 1.8.0
 ---
 
 # Scope Slider
@@ -82,7 +82,7 @@ Tell the user in a sentence or two: move the sliders, press **Copy for Claude**,
 
 ### Step 7: Apply the Pasted Brief
 
-A pasted brief starts with `<!-- scope-slider-choices sheet=<id> -->` and stands on its own.
+A pasted brief starts with `<!-- scope-slider-choices sheet=<id> -->` and stands on its own. The line after it holds the same choices as data, for a script. If the two differ, ask.
 
 For an App Goblin spec (the project has `docs/goblin/spec.json`, and `${CLAUDE_PLUGIN_ROOT}/scripts/scope.py` exists), save the brief to a file exactly as it came and let the script write the plan. Read them what it prints, and stop there. `change` sets one feature, for a way out or a size that they give in chat:
 

@@ -7,6 +7,7 @@ the spec's version stands.
 """
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,16 @@ def read_brief_file(app: Path) -> str:
     """Return what the person pastes back."""
     kept = HERE / "brief.md"
     return kept.read_text(encoding="utf-8").replace("{version}", read_spec(app).version)
+
+
+def drop_line(brief: str) -> str:
+    """Return a brief like the page wrote before it had a line of data."""
+    return re.sub(r"<!-- choices .* -->\n", "", brief, count=1)
+
+
+def find_line(brief: str) -> str:
+    """Return only the line of data."""
+    return brief.splitlines()[1]
 
 
 def page(app: Path, name: str) -> str:

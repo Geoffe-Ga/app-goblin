@@ -3,6 +3,9 @@
 The page writes it for any Claude to follow. Here only the size of each feature and
 the person's own notes count. The rest comes from the spec, so words that changed on
 the way can't change the plan. A line the page didn't write is handed back.
+
+A newer page also puts every choice in one line of data at the top. That line alone is
+enough, for a chat where the whole brief is too long to copy.
 """
 
 import re
@@ -10,6 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 
 from goblin.decide.sheet import ID
+from goblin.scope.choice_line import Line, find_lines, read_line
 from goblin.scope.choices import Choice, Scope
 from goblin.scope.words import UNIT
 from goblin.spec.data import Feature, Spec, SpecError
@@ -18,7 +22,9 @@ from goblin.spec.stops import STOPS
 
 START = re.compile(rf"<!--\s*scope-slider-choices sheet={ID}\s*-->")
 FENCE = re.compile(r"`{3,}text")
-WORK = re.compile(r"- Work: .*, version ([0-9a-f]+)")
+WORK = "- Work: "
+VERSION = re.compile(r".*, version ([0-9a-f]+)")
+LINE_END = re.compile(r"\r\n?|\n")
 MOVED_FEATURE = re.compile(r"### \d+\. (.+)")
 NOTE = "Reviewer note: "
 CHOSEN_TOTAL = re.compile(rf"\| {UNIT} \|[^|]*\|[^|]*\| ([\d,]+) \|[^|]*\|")
@@ -55,6 +61,10 @@ NO_BRIEF = (
     "<!-- scope-slider-choices."
 )
 TWO_BRIEFS = "There are two briefs here. Save one at a time."
+NOT_THE_SAME = (
+    "The line of data at the top and the words below it don't hold the same choices, "
+    "so one of them was changed: {}. Ask them which one is right."
+)
 NO_VERSION = "The brief doesn't say which version of the spec it's about."
 
 
@@ -94,32 +104,79 @@ def read_brief(text: str, spec: Spec) -> Brief:
     Raises:
         SpecError: It's about another version of the spec, or it isn't whole.
     """
-    before, lines = _find_start(text)
-    parts = _split(lines)
-    _check_version(parts[TOP], spec.version)
+    lines = [line.strip() for line in LINE_END.split(text)]
+    if not PAGES_OWN.keys() & set(filter(None, lines)) and (line := _find_line(lines)):
+        rest = (each for each in lines if each != line and not START.fullmatch(each))
+        return Brief(_read_data(read_line(line), spec), tuple(filter(None, rest)))
+    before, after = _find_start(lines)
+    return _read_words(before, _split(after), spec)
+
+
+def _read_words(before: list[str], parts: dict[str, _Part], spec: Spec) -> Brief:
+    """Read a whole brief, and compare it with its line of data if it has one."""
+    work = (line for line in parts[TOP].lines if line.startswith(WORK))
+    _check_version(next(work, ""), spec.version)
     found = _Reading()
     _read_moved(parts.get(MOVED, _Part()).lines, spec, found)
     _read_kept(parts.get(KEPT, _Part()).lines, spec, found)
     _read_untouched(parts.get(UNTOUCHED, _Part()).lines, found)
-    if missing := [each.name for each in spec.features if each.id not in found.choices]:
-        raise SpecError(f"The brief says nothing about {_list(missing)}. {COPY_AGAIN}")
-    scope = Scope(
-        spec=spec,
-        choices=tuple(found.choices[each.id] for each in spec.features),
-        note="\n".join(parts.get(NOTES, _Part()).fenced).strip(),
-    )
-    _check_total(parts.get(TOTALS, _Part()).lines, scope)
+    note = "\n".join(parts.get(NOTES, _Part()).fenced).strip()
+    scope = _put_together(found, spec, note)
+    _check_total(_find_total(parts.get(TOTALS, _Part()).lines), scope)
+    if line := _find_line(parts[TOP].lines):
+        parts[TOP].lines.remove(line)
+        _compare(_read_data(read_line(line), spec), scope)
     rest = [*before, *_find_rest(parts), *found.rest]
     return Brief(scope, tuple(line for line in rest if line))
 
 
-def _find_start(text: str) -> tuple[list[str], list[str]]:
+def _put_together(found: _Reading, spec: Spec, note: str) -> Scope:
+    """Return the whole scope, once every feature has a choice."""
+    if missing := [each.name for each in spec.features if each.id not in found.choices]:
+        raise SpecError(f"The brief says nothing about {_list(missing)}. {COPY_AGAIN}")
+    choices = tuple(found.choices[each.id] for each in spec.features)
+    return Scope(spec=spec, choices=choices, note=note)
+
+
+def _find_start(lines: list[str]) -> tuple[list[str], list[str]]:
     """Return the lines before the brief, and the ones in it."""
-    lines = [line.strip() for line in text.splitlines()]
     for number, line in enumerate(lines):
         if START.fullmatch(line):
             return lines[:number], lines[number + 1 :]
     raise SpecError(NO_BRIEF)
+
+
+def _find_line(lines: list[str]) -> str:
+    """Return the line of data, or nothing when an older page wrote the brief."""
+    found = find_lines(lines)
+    if len(found) > 1:
+        raise SpecError(TWO_BRIEFS)
+    return found[0] if found else ""
+
+
+def _read_data(line: Line, spec: Spec) -> Scope:
+    """Return the choices in the line of data, checked like the whole brief."""
+    _check_version(line.work, spec.version)
+    features = {each.id: each for each in spec.features}
+    found = _Reading()
+    for held in line.choices:
+        if held.id not in features:
+            raise SpecError(f'The spec has nothing that fits "{held.id}".')
+        choice = Choice(features[held.id], held.stop, held.note, held.is_chosen)
+        found.add(choice)
+    scope = _put_together(found, spec, line.note)
+    _check_total(line.total, scope)
+    return scope
+
+
+def _compare(data: Scope, words: Scope) -> None:
+    """Refuse a brief where somebody changed the words or the line of data."""
+    pairs = zip(data.choices, words.choices, strict=True)
+    changed = [mine.feature.name for mine, other in pairs if mine != other]
+    if data.note.split() != words.note.split():
+        changed.append("the note below the sliders")
+    if changed:
+        raise SpecError(NOT_THE_SAME.format(_list(changed)))
 
 
 def _split(lines: list[str]) -> dict[str, _Part]:
@@ -149,9 +206,9 @@ def _split(lines: list[str]) -> dict[str, _Part]:
     return parts
 
 
-def _check_version(top: _Part, version: str) -> None:
+def _check_version(work: str, version: str) -> None:
     """Refuse choices about another spec, because its sizes meant something else."""
-    found = next(filter(None, map(WORK.fullmatch, top.lines)), None)
+    found = VERSION.fullmatch(work)
     if found is None:
         raise SpecError(NO_VERSION)
     if found[1] != version:
@@ -251,14 +308,19 @@ def _scope(feature: Feature, stop: str) -> str:
     return str(export_sizes(feature)[STOPS.index(stop)]["scope"])
 
 
-def _check_total(lines: list[str], scope: Scope) -> None:
-    """Compare the sizes with the total that the person saw on the page."""
+def _find_total(lines: list[str]) -> int:
+    """Return the total that the person saw on the page."""
     seen = next(filter(None, map(CHOSEN_TOTAL.fullmatch, lines)), None)
     if seen is None:
         raise SpecError(f"The brief doesn't say how big it is. {COPY_AGAIN}")
-    if int(seen[1].replace(",", "")) != scope.issues:
+    return int(seen[1].replace(",", ""))
+
+
+def _check_total(seen: int, scope: Scope) -> None:
+    """Compare the sizes with that total."""
+    if seen != scope.issues:
         raise SpecError(
-            f"The page said {seen[1]} {UNIT}, and the sizes in the brief come to "
+            f"The page said {seen:,} {UNIT}, and the sizes in the brief come to "
             f"{scope.issues}. Part of it changed on the way. {COPY_AGAIN}"
         )
 

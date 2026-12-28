@@ -1,4 +1,5 @@
 <!-- scope-slider-choices sheet=choir-songbook-scope -->
+<!-- choices {"sheet":"choir-songbook-scope","work":"The full spec in docs/goblin/SPEC.md, version {version}","total":8,"features":[{"id":"songs","stop":2,"note":"Only the leader, please. Reviewer note: not me"},{"id":"sign-in","stop":2},{"id":"practice","stop":1,"untouched":true},{"id":"print","stop":5,"untouched":true,"note":"My favorite | really"}],"notes":"We sing on Tuesdays.\n\n## Keep exactly as they are\n\n- Printing: Bloated."} -->
 # Resize the scope of: Choir Songbook
 
 The reviewer compared this work with the original ask and chose a size for each feature. This is the complete brief.

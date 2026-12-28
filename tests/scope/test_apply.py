@@ -7,7 +7,7 @@ import pytest
 import spec
 from goblin.spec.data import read_spec
 
-from tests.scope.conftest import apply, data, page
+from tests.scope.conftest import apply, data, drop_line, page
 
 SLIDER = Path(__file__).parents[2] / "plugin/skills/scope-slider/assets/template.html"
 FILES = ("SPEC.md", "SCOPE.md", "scope.json")
@@ -152,7 +152,7 @@ def test_nothing_moved_is_a_choice_too(app: Path, brief: str) -> None:
         + " ".join(each["sizes"][4]["adds"])
         for each in features
     ]
-    top, _, rest = brief.partition("## Estimated size")
+    top, _, rest = drop_line(brief).partition("## Estimated size")
     text = (
         f"{top}## Estimated size\n\n| pieces of work | 6 | 39 | 39 | 0 |\n\n"
         "## Changes to make\n\n"

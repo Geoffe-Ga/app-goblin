@@ -90,12 +90,12 @@ def test_the_slider_knows_what_needs_what(planned: Path) -> None:
 def test_a_need_of_the_barest_version_still_makes_a_page(
     planned: Path, held: dict[str, Any]
 ) -> None:
-    """The slider's builder takes no need at its first stop."""
+    """The page then warns at the smallest size too, and offers the one way out."""
     held["features"][0]["needs"][0]["from"] = "Skeletal"
     save(planned, held)
     make_sheet(planned)
 
-    assert read_sheet(planned)["features"][0]["needs"][0]["from"] == 2
+    assert read_sheet(planned)["features"][0]["needs"][0]["from"] == 1
     assert build_page(planned) == 0
 
 

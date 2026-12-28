@@ -434,9 +434,10 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     return oneLine(b.f.name) + " at " + stopName(target(b.f)) + " needs " + oneLine(b.other.name) + " at " +
       stopName(b.need.at) + " or higher, and that is at " + stopName(target(b.other)) + ". " + oneLine(b.need.why);
   }
-  // Two ways out: keep what is needed, or cut what needs it.
+  // Two ways out: keep what is needed, or cut what needs it. No stop is below the first one.
   function waysOut(b) {
-    return [{ f: b.other, stop: b.need.at }, { f: b.f, stop: b.need.from - 1 }];
+    var keep = { f: b.other, stop: b.need.at };
+    return b.need.from > 1 ? [keep, { f: b.f, stop: b.need.from - 1 }] : [keep];
   }
   function wayText(way) { return "Set " + oneLine(way.f.name) + " to " + SCALE[way.stop - 1].name; }
 
@@ -480,12 +481,33 @@ th, td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var
     return items.map(function (item, i) { return (i + 1) + ". " + item; }).join("\n");
   }
 
+  // Everything the reviewer chose, in one line for a script. The brief can be too long to copy by hand.
+  function choicesAsData() {
+    var data = {
+      sheet: DATA.id,
+      work: oneLine(DATA.work),
+      // Sizes in another unit cannot be added to these.
+      total: DATA.features.reduce(function (all, f) { return all + (unitOf(f) === DATA.unit ? f.levels[target(f) - 1].size : 0); }, 0),
+      features: DATA.features.map(function (f) {
+        var held = { id: f.id, stop: target(f) };
+        if (!isChosen(f)) held.untouched = true;
+        if (noteOf(f)) held.note = noteOf(f);
+        return held;
+      }),
+      notes: state.notes.trim()
+    };
+    // The page's own words cannot end the comment early.
+    return "<!-- choices " + JSON.stringify(data).replace(/[<>]/g, function (c) {
+      return c === "<" ? "\\u003c" : "\\u003e";
+    }) + " -->";
+  }
+
   function exportText() {
     var moved = DATA.features.filter(function (f) { return target(f) !== f.now; });
     var kept = DATA.features.filter(function (f) { return target(f) === f.now; });
     var table = [TOTAL_HEADS, TOTAL_HEADS.map(function () { return "---"; })].concat(totals().map(totalCells));
     var parts = [
-      "<!-- scope-slider-choices sheet=" + DATA.id + " -->\n# Resize the scope of: " + oneLine(DATA.title),
+      "<!-- scope-slider-choices sheet=" + DATA.id + " -->\n" + choicesAsData() + "\n# Resize the scope of: " + oneLine(DATA.title),
       "The reviewer compared this work with the original ask and chose a size for each feature. This is the complete brief.",
       "- Source: " + oneLine(DATA.source) + "\n- Work: " + oneLine(DATA.work),
       "## The original ask\n\n" + fenced(DATA.ask),
