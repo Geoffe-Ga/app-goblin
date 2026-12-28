@@ -2,6 +2,35 @@
 
 What changed for people who use App Goblin, newest first. `scripts/release.sh` writes each entry.
 
+## 0.2.2 (2026-12-28)
+
+Fixes and a few new things, most of them found by planning a third real app with it.
+
+- Added: say "don't start until I say so" about a part of your plan. It stays in the plan, and nobody builds it before your word
+- Added: once you've agreed to the plan, App Goblin tries the parts nobody is sure of before it sets up a repo
+- Added: `drain` builds and merges a list of issues in a repo that App Goblin didn't plan
+- Added: the slider's page puts all your choices in one line, so a long answer can be copied without the rest
+- Changed: on your own computer, `/install-github-app` is now the first way to connect the reviewer, so you copy no token. App Goblin then finds the files that the command leaves, and offers to take them out
+- Changed: a note beside a slider can add something new, and you only choose its size
+- Changed: before a decision sheet, you're asked which way you lean on the choices that are hard to undo
+- Changed: the skills about checks and reviews are shorter, so they explain less than before
+- Fixed: you hear that a kind of app can't be built yet before you plan all of it
+- Fixed: your yes to the decisions covers App Goblin's own small choices only if you were shown them, and a spec waits for your yes to the interview
+- Fixed: when a cut leaves even the smallest size of a feature without something it needs, you're told that too
+- Fixed: an app that needs no server isn't told that it costs $5 a month
+- Fixed: the advice about Railway's limit says that it covers everything in your workspace, from $10
+- Fixed: facts from your private places stay out of the plan and out of decision sheets
+- Fixed: a merge counts as your ask only when your own message names the issue or plainly includes it
+- Fixed: a second Claude review in a repo that was set up by hand is noticed, and you hear which file to take out. Installing the reviewer beside another one stops now
+- Fixed: an app that waits in an open pull request is seen, so nobody puts a starter over it
+- Fixed: you hear early that the first pull request is yours to merge, whatever rule you gave
+- Fixed: the first page of a web app can be tested and opened
+- Fixed: in a rescued app, a clean-up that changes a test of what the app does today waits for you to press Merge
+- Fixed: when one change needs two of your yeses, App Goblin says why it waits and how to go on
+- Fixed: a long list of answers fits on a phone, and the guesses come first
+- Fixed: an interview you haven't agreed to yet no longer brings a warning about private data. You're told to finish the interview first
+- Fixed: when who it's for changes, the answers that rest on it are looked at again
+
 ## 0.2.1 (2026-12-27)
 
 Repairs and better questions, found by planning two real apps with it.
