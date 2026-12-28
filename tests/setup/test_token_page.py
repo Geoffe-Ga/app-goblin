@@ -92,6 +92,20 @@ def test_a_borrowed_computer_keeps_nothing(sections: dict[str, str]) -> None:
 
     assert in_order(sections[BORROWED], *steps, "Sign out of GitHub and of Claude")
     assert "no note, no file, no mail to themselves and no photo" in sections[BORROWED]
+    assert "`/install-github-app` isn't for here" in sections[BORROWED]
+
+
+def test_a_borrowed_computer_points_at_the_right_steps(
+    sections: dict[str, str],
+) -> None:
+    """Two lists stand above it, and only one is about a token on the screen."""
+    pointed = re.findall(
+        r"steps? (\d)[^.]*? of `claude setup-token`", sections[BORROWED]
+    )
+
+    assert pointed == ["1", "6"]
+    assert re.search(r"^6\. .*Add secret", sections[OWN], re.MULTILINE)
+    assert not re.search(r"step \d above", sections[BORROWED])
 
 
 def test_a_pasted_token_is_replaced_and_never_repeated(
