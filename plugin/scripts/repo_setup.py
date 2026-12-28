@@ -51,6 +51,11 @@ NO_STARTER = Result(
     why="The main branch doesn't hold the starter app yet.",
     next="Get the setup yes, then run repo_setup.py starter and push what it makes.",
 )
+IN_A_PULL = (
+    "Look whether it brings an app with its checks. If it does, it's the first pull "
+    "request: don't run the starter, get its checks green, give the person the summary "
+    "and let them press Merge. If it doesn't, finish it first, then add the starter."
+)
 NOT_STARTED = Result(
     why="No check has run on the main branch yet.",
     next="Look again in a minute. If nothing starts, ask the person to open the "
@@ -125,7 +130,7 @@ def look(place: Place) -> dict[str, Any]:
     empty = look_at_repo(client, repo)["empty"]
     files = frozenset() if empty else frozenset(files_on_github(client, repo))
     checks: tuple[tuple[str, Check], ...] = (
-        ("Starter", lambda: _starter(files)),
+        ("Starter", lambda: _starter(place, files)),
         ("Checks", lambda: _checks(client, repo)),
         ("First pull request", lambda: _first_pull(place, files)),
         ("Reviewer", lambda: check_review_token(place)),
@@ -145,10 +150,16 @@ def _answer(proven: list[dict[str, str]], step: str, found: Result) -> dict[str,
     return {"proven": proven, "step": step, "why": found.why, "next": found.next}
 
 
-def _starter(files: frozenset[str]) -> Result:
-    """See that the main branch holds the app's checks, which the starter brings."""
+def _starter(place: Place, files: frozenset[str]) -> Result:
+    """See that the main branch holds the app's checks, which the starter brings.
+
+    Someone can also bring an app in a pull request. The starter would run over that.
+    """
     if files >= STARTER_FILES:
         return Result("The main branch holds the starter app and its checks.")
+    first = check_first_pull(place)
+    if first.waits:
+        return Result(why=f"{NO_STARTER.why} {first.why}", next=IN_A_PULL)
     return NO_STARTER
 
 
