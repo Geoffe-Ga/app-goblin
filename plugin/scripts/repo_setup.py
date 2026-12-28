@@ -37,7 +37,13 @@ from goblin.setup.choices import (
 from goblin.setup.lock import lock
 from goblin.setup.starter import LEFT_OUT, Yeses, add_starter, make_starter
 from goblin.state.look import PLANNING_FOLDER, files_on_github
-from setup_status import Place, Result, check_first_pull, check_review_token
+from setup_status import (
+    Place,
+    Result,
+    check_first_pull,
+    check_review_token,
+    find_open_pull,
+)
 
 Check = Callable[[], Result]
 
@@ -52,7 +58,7 @@ NO_STARTER = Result(
     next="Get the setup yes, then run repo_setup.py starter and push what it makes.",
 )
 IN_A_PULL = (
-    "Look whether it brings an app with its checks. If it does, it's the first pull "
+    "Check whether it brings an app and its checks. If it does, it's the first pull "
     "request: don't run the starter, get its checks green, give the person the summary "
     "and let them press Merge. If it doesn't, finish it first, then add the starter."
 )
@@ -164,9 +170,8 @@ def _starter(place: Place, files: frozenset[str]) -> Result:
     """
     if files >= STARTER_FILES:
         return Result("The main branch holds the starter app and its checks.")
-    first = check_first_pull(place)
-    if first.waits:
-        return Result(why=f"{NO_STARTER.why} {first.why}", next=IN_A_PULL)
+    if waiting := find_open_pull(place):
+        return Result(why=f"{NO_STARTER.why} {waiting.why}", next=IN_A_PULL)
     return NO_STARTER
 
 

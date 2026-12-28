@@ -57,12 +57,12 @@ def test_an_app_that_waits_in_a_pull_request_is_no_reason_for_a_starter(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Whoever made it by hand would get a second app over the first."""
-    repo.set_pulls({"state": "open", "merged_at": None})
+    repo.set_pulls(MERGED, {"state": "open", "merged_at": None})
 
     answer = ask(repo.fake, capsys)
 
     assert answer["step"] == "Starter"
-    assert answer["why"].endswith("starter app yet. Pull request #1 is open.")
+    assert answer["why"].endswith("starter app yet. Pull request #2 is open.")
     assert "don't run the starter" in answer["next"]
 
 
