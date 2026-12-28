@@ -6,6 +6,9 @@ from typing import Any
 
 import flare
 import pytest
+from goblin.gate.parts import NO, PullRequest
+from goblin.gate.risk import no_risky_change
+from goblin.github.client import Client
 
 from tests.epic.conftest import planning
 from tests.flare.conftest import DRAFT
@@ -112,6 +115,30 @@ def test_nothing_else_is_covered(
 
     assert answer["step"] == "ask"
     assert reason.format(issue=issue) in answer["why"]
+
+
+def test_closing_a_planned_issue_too_says_how_to_go_on(
+    filed: FakeApp, run: Ask, agree: Ask
+) -> None:
+    """They agreed to both, in two messages, and the gate gets only one."""
+    (issue,) = agree("now", "payments")
+    alone = judge(filed, run, issue, "+readToken()")["why"]
+    assert "from the plan" not in alone
+    planned = next(
+        each["number"]
+        for each in filed.issues
+        if "<!-- goblin:E1.1 -->" in (each["body"] or "")
+    )
+    pull = filed.pulls[-1]
+    pull.body = f"Closes #{issue}\nCloses #{planned}"
+
+    both = no_risky_change(
+        Client("key", filed.fake.url),
+        PullRequest("o/r", pull.number, pull.commit, pull.body, message=ANSWER),
+    )
+
+    assert both.answer == NO
+    assert "It also closes an issue from the plan" in both.reason
 
 
 def test_words_that_changed_after_the_yes_dont_count(

@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from typing import NamedTuple
 
 from goblin.approvals.report_yes import agreed_in_reports
-from goblin.approvals.risks import Closing, agreed_kinds
+from goblin.approvals.risks import Closing, agreed_kinds, closes_planned
 from goblin.approvals.source import ApprovalError
 from goblin.gate.change import MEDIA, ChangedFile, read_change
 from goblin.gate.check_settings import changed_settings
@@ -144,6 +144,10 @@ CLEAR_OF_RULES = "It touches none of them."
 AGREED = "The person said yes to this: {}."
 NOT_LISTED = "Their yes to the epic doesn't cover that in this issue."
 NOT_IN_REPORT = 'Their "Build it now" doesn\'t cover that.'
+ONE_OF_TWO = (
+    " It also closes an issue from the plan, and that one has a yes of its own. Close "
+    "one of the two here, and the other in a pull request of its own."
+)
 WAITS = "This waits for the person. It touches "
 
 
@@ -165,7 +169,8 @@ def no_risky_change(client: Client, pull: PullRequest) -> Answer:
     """Rule 5: nothing risky merges unless the person said yes to it.
 
     Their yes covers the changes on the epic's list, each in its own issue. A report
-    names its own, and "Build it now" is the yes to those.
+    names its own, and "Build it now" is the yes to those. One change can't go by both,
+    because each yes is another message.
     """
     risks = find_risks(read_change(client, pull))
     if not risks:
@@ -182,12 +187,17 @@ def no_risky_change(client: Client, pull: PullRequest) -> Answer:
         if in_reports is None:
             agreed = agreed_kinds(client, pull.repo, closing, pull.message)
         else:
-            agreed, why = in_reports, NOT_IN_REPORT
+            agreed, why = in_reports, _say_not_reported(closing)
     except ApprovalError as error:
         why = str(error)
     if waiting := [risk for risk in risks if risk.kind not in agreed]:
         return Answer(NO, f"{WAITS}{_sum_up(waiting)}. {why}")
     return Answer(YES, AGREED.format(_sum_up(risks)))
+
+
+def _say_not_reported(closing: Closing) -> str:
+    """Say what "Build it now" doesn't cover, and what to do when that's in the plan."""
+    return f"{NOT_IN_REPORT}{ONE_OF_TWO if closes_planned(closing) else ''}"
 
 
 def leaves_the_gate_alone(client: Client, pull: PullRequest) -> Answer:
