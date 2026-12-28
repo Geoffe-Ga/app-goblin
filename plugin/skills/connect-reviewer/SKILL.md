@@ -34,6 +34,8 @@ If the script fails, pass on its reason. Don't guess a step.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_review.py" PATH_TO_REPO --app-name "APP NAME" --ci-workflow "CI" --main-branch main
 ```
 
+Look in `.github/workflows` first. If another workflow has Claude review every pull request, like `code-review.yml`, keep only one of the two, or each review costs twice. Say which one you'd take out and why, and take it out in the same pull request after their yes. One that only answers when somebody mentions Claude can stay.
+
 Use the name at the top of the workflow that runs the app's checks, and the repo's real main branch. Then open a pull request with the new files. The review runs only once they're on the main branch, so the person reads this one and presses **Merge**.
 
 If a file is already there and differs, show the person what would change. Add `--replace` only after their yes.

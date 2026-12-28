@@ -35,7 +35,7 @@ from goblin.setup.choices import (
     save_page,
 )
 from goblin.setup.lock import lock
-from goblin.setup.starter import Yeses, add_starter, make_starter
+from goblin.setup.starter import LEFT_OUT, Yeses, add_starter, make_starter
 from goblin.state.look import PLANNING_FOLDER, files_on_github
 from setup_status import Place, Result, check_first_pull, check_review_token
 
@@ -68,6 +68,13 @@ RUNNING = Result(
 NO_PULL = Result(
     why="The plan isn't on the main branch yet, and no pull request brings it.",
     next="Open the first pull request, with the plan and Claude's reviewer.",
+)
+TWO_REVIEWS = Result(
+    why=f"The generator's own review, {min(LEFT_OUT)}, is on the main branch. It takes "
+    "its rules from the pull request that it judges, and two reviews use up their plan "
+    "twice as fast.",
+    next="Take that file out in a small pull request. The person merges it, if no "
+    "reviewer is connected yet.",
 )
 LOCK_IT = "Run repo_setup.py protect."
 FINISHED = "Setup is finished. Plan the epic with the file-epic skill."
@@ -133,7 +140,7 @@ def look(place: Place) -> dict[str, Any]:
         ("Starter", lambda: _starter(place, files)),
         ("Checks", lambda: _checks(client, repo)),
         ("First pull request", lambda: _first_pull(place, files)),
-        ("Reviewer", lambda: check_review_token(place)),
+        ("Reviewer", lambda: _reviewer(place, files)),
         ("Protection", lambda: _protection(client, repo)),
     )
     proven: list[dict[str, str]] = []
@@ -187,6 +194,11 @@ def _first_pull(place: Place, files: frozenset[str]) -> Result:
     if found.proof and has_plan:
         return Result(f"{found.proof} The plan is on the main branch.")
     return found if found.waits else NO_PULL
+
+
+def _reviewer(place: Place, files: frozenset[str]) -> Result:
+    """See that Claude reviews each pull request, and does it once."""
+    return TWO_REVIEWS if LEFT_OUT & files else check_review_token(place)
 
 
 def _protection(client: Client, repo: str) -> Result:
