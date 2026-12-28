@@ -259,7 +259,7 @@ def create_app() -> Starlette:
     )
     # The owner's own choice, made before the page could take it. A wrong name stops the
     # start, and nothing here ever adds another.
-    named = os.environ.get("DRAIN_BOARD_FIRST_REPOS", "").split()
+    named = os.environ.get("DRAIN_BOARD_FIRST_REPOS", "").replace(",", " ").split()
     first_repos = tuple(read_repo(name) for name in named)
     store = Store(Path(os.environ["DRAIN_BOARD_FILE"]))
     return make_app(store, service, first_repos=first_repos)

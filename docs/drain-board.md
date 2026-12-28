@@ -51,7 +51,7 @@ For each account: the repos on its list, how many issues each has open, how many
 | `CLERK_ISSUER` | The Workshop's sign-in service |
 | `CREEKMASONS_PRIVATE_ORIGIN` | The account service's private address |
 | `WORKSHOP_SERVICE_KEY` | The same value as the account service's `CREEKMASONS_DRAIN_SERVICE_KEY` |
-| `DRAIN_BOARD_FIRST_REPOS` | Optional: `owner/repo` names with spaces between them |
+| `DRAIN_BOARD_FIRST_REPOS` | Optional: `owner/repo` names, with commas or spaces between them |
 
 Without its settings it doesn't start. There's no backup: a lost file means adding the repos again, and the next check rebuilds 35 days of counts from GitHub.
 

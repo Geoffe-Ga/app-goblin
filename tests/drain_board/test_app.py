@@ -139,6 +139,16 @@ def test_it_starts_only_with_its_settings(
     monkeypatch.setenv("WORKSHOP_SERVICE_KEY", "k" * 40)
     monkeypatch.setenv("DRAIN_BOARD_FILE", str(tmp_path / "drains.sqlite"))
     assert TestClient(app.create_app()).get("/healthz").status_code == 200
+    monkeypatch.setenv("DRAIN_BOARD_FIRST_REPOS", "you/tea-timer,you/moss-garden you/a")
+    given: list[Any] = []
+    monkeypatch.setattr(
+        app, "make_app", lambda *_, first_repos: given.extend(first_repos)
+    )
+    app.create_app()
+    assert given == ["you/tea-timer", "you/moss-garden", "you/a"]
+    monkeypatch.setenv("DRAIN_BOARD_FIRST_REPOS", "tea-timer")
+    with pytest.raises(ValueError, match="owner/name"):
+        app.create_app()
     monkeypatch.setenv("WORKSHOP_SERVICE_KEY", "short")
     with pytest.raises(ValueError, match="key is missing"):
         app.create_app()
