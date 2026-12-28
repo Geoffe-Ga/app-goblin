@@ -34,4 +34,17 @@ def test_a_chat_that_comes_back_hears_of_the_tries() -> None:
     step = name_the_step(Found(PLAN, interview_done=True))
 
     assert step.step == "Repo"
-    assert step.next.startswith("Try what could sink the plan first, if anything")
+    assert step.next.startswith("Without a TRIES.md, first look for what could sink")
+    assert "write-spec's references/try-first.md" in step.next
+    assert "the yes to set up the repo" in step.next
+
+
+def test_nothing_to_try_is_written_down_too() -> None:
+    """Without it, every chat that comes back would look at the plan again."""
+    page = (SKILL / "references/try-first.md").read_text(encoding="utf-8")
+    skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    setup = (SKILL.parent / "repo-setup/SKILL.md").read_text(encoding="utf-8")
+
+    assert "# What we tried first\n\nNothing needed a try.\n" in page
+    assert "say so in a line, put it in `TRIES.md` and go on" in skill
+    assert "(../write-spec/references/try-first.md)" in setup

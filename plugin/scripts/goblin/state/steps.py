@@ -182,9 +182,9 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             6,
             "Repo",
             "The scope is set and no repo holds the plan yet.",
-            "Try what could sink the plan first, if anything could and TRIES.md "
-            "doesn't say so yet. Then ask for a yes, and set up the repo and its first "
-            "pull request.",
+            "Without a TRIES.md, first look for what could sink the plan, as "
+            "write-spec's references/try-first.md says. Then ask for the yes to set up "
+            "the repo, and make it with its first pull request.",
             "repo-setup",
         ),
     ),

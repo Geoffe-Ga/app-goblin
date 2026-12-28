@@ -12,6 +12,14 @@ Go through the scope they said yes to, and what's marked as not known yet in `SP
 
 Three at most, the one that would change the most first. What the first issue of the build shows anyway needs none.
 
+Nothing left on the list? Then `docs/goblin/TRIES.md` holds only this, so that no later chat looks again:
+
+```markdown
+# What we tried first
+
+Nothing needed a try.
+```
+
 ## Before you try
 
 Write each one in `docs/goblin/TRIES.md`, in this form, and fill in the last line afterwards:
