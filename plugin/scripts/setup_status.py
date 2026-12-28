@@ -68,6 +68,12 @@ class Place:
         return Client(self.key, self.api)
 
     @cached_property
+    def pulls(self) -> list[dict[str, Any]]:
+        """Return every pull request of the repo, the first one first."""
+        found = read_all(self.client, f"/repos/{self.repo}/pulls", state="all")
+        return sorted(found, key=lambda pull: int(pull["number"]))
+
+    @cached_property
     def facts(self) -> dict[str, Any] | None:
         """Return GitHub's description of the repo, or None if it's out of reach."""
         found = _try(self.client, f"/repos/{self.repo}") if self.repo else None
@@ -180,15 +186,12 @@ def check_repo(place: Place) -> Result:
     return Result(f"This account may change {place.repo}.")
 
 
-def check_first_pull(place: Place) -> Result:
-    """Look for a merged pull request, or for one that waits to be merged."""
-    pulls = read_all(place.client, f"/repos/{place.repo}/pulls", state="all")
-    pulls.sort(key=lambda pull: int(pull["number"]))
-    for pull in pulls:
-        if pull["merged_at"]:
-            return Result(f"Pull request #{pull['number']} is merged.")
-    # Anyone can open one on a public repo, and nobody should merge a stranger's.
-    for pull in pulls:
+def find_open_pull(place: Place) -> Result | None:
+    """Look for a pull request that waits to be merged.
+
+    Anyone can open one on a public repo, and nobody should merge a stranger's.
+    """
+    for pull in place.pulls:
         if pull["state"] == "open" and is_trusted(pull):
             return Result(
                 why=f"Pull request #{pull['number']} is open.",
@@ -196,7 +199,15 @@ def check_first_pull(place: Place) -> Result:
                 "green.",
                 waits=True,
             )
-    return Result(
+    return None
+
+
+def check_first_pull(place: Place) -> Result:
+    """Look for a merged pull request, or for one that waits to be merged."""
+    for pull in place.pulls:
+        if pull["merged_at"]:
+            return Result(f"Pull request #{pull['number']} is merged.")
+    return find_open_pull(place) or Result(
         why="No pull request has been merged yet.",
         next="Claude opens a small one. If GitHub refuses it, the Claude GitHub App "
         "wasn't given this repo.",
