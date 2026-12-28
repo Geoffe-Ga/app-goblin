@@ -633,7 +633,7 @@ function drawCard(root, data, options) {
       const opens = list(repo.blocks).map(count);
       const under = repo.asks
         ? `<small class="asks">Asks you</small>`
-        : `<small>${count(repo.closed).toLocaleString()} closed today</small>`;
+        : `<small>${count(repo.closed).toLocaleString()} closed in a day</small>`;
       const art = opens.length ? `<svg viewBox="0 0 150 44" aria-hidden="true">${steps(opens, 150, 44).art}</svg>` : '<span></span>';
       const open = count(repo.open);
       return `<li class="strip"><b>${esc(repo.name)}${under}</b>${art}<strong${long(open)}>${open.toLocaleString()}<span class="hidden"> open</span></strong></li>`;
@@ -649,18 +649,15 @@ function drawCard(root, data, options) {
 }
 
 /* ---------- the page ---------- */
-/** What the person has picked. It lasts as long as the tab, and new numbers don't reset it. */
+/** What the person has picked. It lasts as long as the tab, and new numbers don't reset it. `on` is null until they pick. */
 const view = { on: null, range: 42, at: null, screen: 'board', asking: '', said: '', typed: '', pickOpen: false, busy: false };
 const hour = (date) => date.toLocaleTimeString([], { hour: 'numeric' });
 
 /** Everything on the page that the slider and the picker change. */
 function readBoard(data, now) {
   const counted = list(data.repos).filter((repo) => Number.isFinite(repo.open));
-  if (!view.on) {
-    const moving = counted.filter((repo) => moves(repo, now));
-    view.on = new Set((moving.length ? moving : counted).map((repo) => repo.repo));
-  }
-  const picked = counted.filter((repo) => view.on.has(repo.repo));
+  const moving = counted.filter((repo) => moves(repo, now));
+  const picked = view.on ? counted.filter((repo) => view.on.has(repo.repo)) : moving.length ? moving : counted;
   const starts = blockStarts(now, view.range);
   const last = view.range - 1;
   const at = view.at === null ? last : Math.max(0, last - view.at);
@@ -671,13 +668,13 @@ function readBoard(data, now) {
   const aloud = `${when}: ${strips.map(({ repo, blocks }) => `${repo.name} ${blocks[at].open} open, ${blocks[at].closed} closed`).join('. ')}`;
   return { counted, picked, strips, at, last, name, when, aloud };
 }
-const stripsHtml = ({ strips, at }) =>
+const stripsHtml = ({ counted, strips, at }) =>
   strips
     .map(
       ({ repo, blocks }) =>
         `<div class="strip"><div class="cap"><span>${esc(repo.name)}</span><strong>${blocks[at].open.toLocaleString()}</strong></div>${chart(blocks, at)}<div class="read"><span class="dot">${many(blocks[at].closed, 'closed', 'closed')}</span><span>${many(blocks[at].filed, 'filed', 'filed')}</span></div></div>`,
     )
-    .join('') || '<p>Pick a repo to see its chart.</p>';
+    .join('') || `<p>${counted.length ? 'Pick a repo to see its chart.' : 'Your charts start at Duet’s next check.'}</p>`;
 const numbersHtml = ({ strips, name, last }) =>
   `<table><thead><tr><th scope="col">When</th>${strips.map(({ repo }) => `<th scope="col">${esc(repo.name)}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: last + 1 }, (_, i) => last - i)
     .map((i) => `<tr><th scope="row">${esc(name(i))}</th>${strips.map(({ blocks }) => `<td>${blocks[i].open} open, ${blocks[i].closed} closed</td>`).join('')}</tr>`)
@@ -712,21 +709,21 @@ function drawBoard(root, data, options) {
     const now = new Date();
     const board = readBoard(data, now);
     const asks = sum(repos, (repo) => list(repo.questions).length);
-    const label = !view.on.size
-      ? 'No repos picked'
+    const label = !board.picked.length
+      ? board.counted.length ? 'No repos picked' : 'Not counted yet'
       : board.picked.length === repos.length
         ? 'All your repos'
         : board.picked.length === 1
           ? board.picked[0].name
           : `${board.picked.length} repos`;
     paint(root, options, {
-      sky: bubble(sum(board.picked, (repo) => count(repo.open)), 'issues open'),
+      sky: board.counted.length ? bubble(sum(board.picked, (repo) => count(repo.open)), 'issues open') : bubble('Soon', 'your first count'),
       hill: `<ul class="minis"><li><b>${sum(board.picked, (repo) => inLast(repo, 4, now)).toLocaleString()}</b>closed in the last 4 hours</li><li><b>${sum(board.picked, (repo) => inLast(repo, 24, now)).toLocaleString()}</b>closed in the last day</li><li><b>${asks}</b>waiting on you</li></ul>
 ${waitingHtml(repos)}
 <details class="pick" data-pick${view.pickOpen ? ' open' : ''}><summary>${esc(label)}</summary><div class="panel"><div class="quick"><button class="line" data-moving>Moving now</button><button class="line" data-all>All</button></div>${repos
         .map((repo, i) =>
           Number.isFinite(repo.open)
-            ? `<label><input type="checkbox" id="repo-${i}" data-repo="${i}"${view.on.has(repo.repo) ? ' checked' : ''}>${esc(repo.name)}<small>${count(repo.open).toLocaleString()} open</small></label>`
+            ? `<label><input type="checkbox" id="repo-${i}" data-repo="${i}"${board.picked.includes(repo) ? ' checked' : ''}>${esc(repo.name)}<small>${count(repo.open).toLocaleString()} open</small></label>`
             : `<label><input type="checkbox" id="repo-${i}" disabled>${esc(repo.name)}<small>not counted yet</small></label>`,
         )
         .join('')}<button class="line wide" data-edit>Add or remove repos</button></div></details>
@@ -786,7 +783,8 @@ function listen(root, data, board, redraw) {
   };
   each('repo', 'change', (el) => {
     const { repo } = data.repos[Number(el.dataset.repo)];
-    pick(el.checked ? [...view.on, repo] : [...view.on].filter((name) => name !== repo), `repo="${el.dataset.repo}"`);
+    const now = board.picked.map((one) => one.repo);
+    pick(el.checked ? [...now, repo] : now.filter((name) => name !== repo), `repo="${el.dataset.repo}"`);
   });
   find('all').addEventListener('click', () => pick(board.counted.map((repo) => repo.repo), 'all'));
   find('moving').addEventListener('click', () => pick(board.counted.filter((repo) => moves(repo, new Date())).map((repo) => repo.repo), 'moving'));
@@ -820,11 +818,11 @@ function drawRepos(root, data, options) {
     if (view.busy) return;
     view.busy = true;
     say('One moment…');
-    const answer = await options.call(tool, { repo }).catch(() => null);
+    const { data: answer, problem } = await options.call(tool, { repo }).catch(() => ({}));
     view.busy = false;
     // The sign-in ended meanwhile, and its door is showing.
     if (!find('told')) return;
-    if (!answer) return say('That didn’t go through. Try again in a moment.');
+    if (!answer) return say(problem || 'That didn’t go through. Try again in a moment.');
     view.asking = '';
     view.said = done(answer);
     await options.again();
@@ -840,7 +838,8 @@ function drawRepos(root, data, options) {
     if (!REPO.test(repo)) return say('Type it as owner/repo.');
     return change('drain_add_repo', repo, ({ added }) => {
       view.typed = '';
-      if (added) view.on = null;
+      // A new repo joins what's already picked.
+      if (added) view.on?.add(repo);
       return added ? 'Added. It fills in at Duet’s next check.' : 'That one is already here.';
     });
   });
@@ -857,10 +856,7 @@ function drawRepos(root, data, options) {
     find('new').focus();
   });
   find('yes')?.addEventListener('click', () =>
-    change('drain_remove_repo', view.asking, () => {
-      view.on = null;
-      return 'Removed, with its counts and questions.';
-    }),
+    change('drain_remove_repo', view.asking, () => 'Removed, with its counts and questions.'),
   );
   find('back').addEventListener('click', () => {
     view.screen = 'board';

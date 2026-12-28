@@ -16,8 +16,8 @@ from .conftest import Call
 
 DUET = {"Authorization": "Bearer oat_duet"}
 PAGE_HASH = (
-    "f0228011586700847596c362beea6b2c"  # pragma: allowlist secret
-    "bed4d6dd8e101676e349bf637fc3c664"  # pragma: allowlist secret
+    "833e6133fafbeab999f08324b73de08f"  # pragma: allowlist secret
+    "966e739f97ffe737949b245d044d355d"  # pragma: allowlist secret
 )
 PING = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
 
@@ -136,6 +136,7 @@ def test_it_starts_only_with_its_settings(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("CLERK_ISSUER", "https://clerk.example.test")
+    monkeypatch.setenv("CREEKMASONS_PRIVATE_ORIGIN", "https://accounts.example.test")
     monkeypatch.setenv("WORKSHOP_SERVICE_KEY", "k" * 40)
     monkeypatch.setenv("DRAIN_BOARD_FILE", str(tmp_path / "drains.sqlite"))
     assert TestClient(app.create_app()).get("/healthz").status_code == 200

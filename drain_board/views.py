@@ -86,8 +86,8 @@ def card(repos: list[Repo], now: datetime, zone: tzinfo) -> dict[str, Any]:
     busiest = sorted(
         counted,
         key=lambda r: (
-            -worked(r, hour - DAY),
-            -worked(r, hour - 7 * DAY),
+            -worked(r, hour - DAY + 1),
+            -worked(r, hour - 7 * DAY + 1),
             -(r.open or 0),
             r.repo.lower(),
         ),
@@ -104,7 +104,7 @@ def card(repos: list[Repo], now: datetime, zone: tzinfo) -> dict[str, Any]:
             {
                 "name": names[repo.repo],
                 "open": repo.open,
-                "closed": closed_since(repo, hour - DAY),
+                "closed": closed_since(repo, hour - DAY + 1),
                 "asks": len(repo.questions),
                 "blocks": open_at(repo, ends),
             }

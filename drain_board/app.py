@@ -251,11 +251,7 @@ def create_app() -> Starlette:
         problem = "CLERK_ISSUER has to be an https address."
         raise ValueError(problem)
     service = AccountService(
-        os.environ.get(
-            "CREEKMASONS_PRIVATE_ORIGIN",
-            "http://creekmasons-auth.railway.internal:8080",
-        ),
-        os.environ["WORKSHOP_SERVICE_KEY"],
+        os.environ["CREEKMASONS_PRIVATE_ORIGIN"], os.environ["WORKSHOP_SERVICE_KEY"]
     )
     # The owner's own choice, made before the page could take it. A wrong name stops the
     # start, and nothing here ever adds another.

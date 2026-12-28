@@ -132,7 +132,11 @@ class Store:
             return gone.rowcount > 0
 
     def due(self, account: str, now: int) -> list[tuple[str, int]]:
-        """List each repo with the hour to count from. `now` is the current hour."""
+        """List each repo with the hour to count from. `now` is the current hour.
+
+        The first check of a day counts the whole two weeks again. An issue that was
+        reopened or relabeled since would otherwise stay in the past as it was.
+        """
         with self._open() as db:
             rows = db.execute(
                 "SELECT repo, checked FROM repos WHERE account = ? ORDER BY repo",
@@ -144,7 +148,7 @@ class Store:
                 repo,
                 (
                     first
-                    if checked is None
+                    if checked is None or checked // 86400 != now // 24
                     else max(first, checked // 3600 - LOOK_AGAIN_HOURS)
                 ),
             )

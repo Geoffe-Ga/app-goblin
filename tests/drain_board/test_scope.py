@@ -8,7 +8,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from drain_board.app import PATH, make_app
-from drain_board.reports import MAX_REPOS
+from drain_board.reports import MAX_REPOS, RepoReport
 from drain_board.store import Store
 
 from .conftest import NOW, QUESTION, Call, authorize, entry
@@ -124,3 +124,13 @@ def test_the_owners_first_repos_are_added_once_and_for_one_person(file: Path) ->
     listed(first, "page", "drain_remove_repo", repo="you/tea-timer")
     assert "tea-timer" not in listed(first, "page")
     assert "kite-club" not in listed("you/kite-club", "page")
+
+
+def test_the_first_check_of_a_day_counts_two_weeks_again(store: Store) -> None:
+    store.add("one", "you/tea-timer")
+    midnight = 20468 * 24
+    report = RepoReport("you/tea-timer", 1, midnight - 5, (), None)
+    store.save("one", (report,), (midnight - 1) * 3600)
+    assert store.due("one", midnight) == [("you/tea-timer", midnight - 15 * 24)]
+    store.save("one", (report,), midnight * 3600)
+    assert store.due("one", midnight + 1) == [("you/tea-timer", midnight - 3)]

@@ -55,6 +55,12 @@ def test_the_card_takes_the_three_busiest_of_the_last_day() -> None:
     assert (card["listed"], card["waiting"]) == (5, 2)
 
 
+def test_the_last_day_is_24_hours_with_the_one_that_is_running() -> None:
+    hourly = tuple((HOUR - ago, 0, 1) for ago in range(30, -1, -1))
+    card = views.card([repo("you/a", 1, hours=hourly)], NOW, PACIFIC)
+    assert card["repos"][0]["closed"] == 24
+
+
 def test_owners_show_only_where_two_names_match() -> None:
     names = views.short_names([repo("a/kit"), repo("b/Kit"), repo("a/tea")])
     assert names == {"a/kit": "a/kit", "b/Kit": "b/Kit", "a/tea": "tea"}

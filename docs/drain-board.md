@@ -18,7 +18,7 @@ It's a service of its own, in [`drain_board/`](../drain_board). [The public serv
 2. It runs [`counts.py`](../drain_board/counts.py), which asks GitHub's search when the listed repos' issues were filed and closed. It sees what the person's own GitHub connection sees. The board has no GitHub access.
 3. It adds the questions that wait on the person, with a link that opens each one in Duet, and sends it all with `drain_report`.
 
-The past is exact because GitHub remembers when each issue was filed and closed. The page works back from today's open count. An issue that was closed, reopened and closed again counts at its last closing. Pull requests don't count, and neither do issues with the label `epic`.
+The past is exact because GitHub remembers when each issue was filed and closed. The page works back from today's open count. An issue that was closed, reopened and closed again counts at its last closing. Most checks count only the last few hours, and the first one of each day (in UTC) counts the last 15 days again, so a reopened issue is put right by then. Pull requests don't count, and neither do issues with the label `epic`.
 
 ## What it keeps
 
@@ -49,11 +49,11 @@ For each account: the repos on its list, how many issues each has open, how many
 | A volume | Mounted at `/data` |
 | Public address | None. Calls come through the Workshop's ingress on the private network |
 | `CLERK_ISSUER` | The Workshop's sign-in service |
-| `CREEKMASONS_PRIVATE_ORIGIN` | The account service's private address |
+| `CREEKMASONS_PRIVATE_ORIGIN` | The address of the account service that people sign in with, and never its staging copy |
 | `WORKSHOP_SERVICE_KEY` | The same value as the account service's `CREEKMASONS_DRAIN_SERVICE_KEY` |
 | `DRAIN_BOARD_FIRST_REPOS` | Optional: `owner/repo` names, with commas or spaces between them |
 
-Without its settings it doesn't start. There's no backup: a lost file means adding the repos again, and the next check rebuilds 35 days of counts from GitHub.
+Without its settings it doesn't start. There's no backup: a lost file means adding the repos again, and the next check rebuilds the last 15 days of counts from GitHub.
 
 ## Take it down
 
