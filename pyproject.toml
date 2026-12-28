@@ -73,6 +73,7 @@ addopts = [
     "--strict-markers",
     "--strict-config",
     "--cov=app_goblin",
+    "--cov=drain_board",
     "--cov=plugin/scripts",
     "--cov=scripts/review",
     "--cov=sync_skills",
@@ -98,7 +99,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["app_goblin", "plugin/scripts", "scripts/review", "sync_skills", "check_skill_bundle", "run_situations", "try_situations", "check_trial_limits", "skill_drift", "skill_updates"]
+source = ["app_goblin", "drain_board", "plugin/scripts", "scripts/review", "sync_skills", "check_skill_bundle", "run_situations", "try_situations", "check_trial_limits", "skill_drift", "skill_updates"]
 branch = true
 omit = [
     "*/tests/*",
@@ -166,14 +167,14 @@ fail-under = 9.0
 
 [tool.vulture]
 min_confidence = 80
-paths = ["app_goblin", "plugin/scripts", "scripts/sync_skills.py", "scripts/check_skill_bundle.py", "scripts/run_situations.py", "scripts/try_situations.py", "scripts/check_trial_limits.py", "scripts/skill_drift.py", "scripts/skill_updates", "scripts/review"]
+paths = ["app_goblin", "drain_board", "plugin/scripts", "scripts/sync_skills.py", "scripts/check_skill_bundle.py", "scripts/run_situations.py", "scripts/try_situations.py", "scripts/check_trial_limits.py", "scripts/skill_drift.py", "scripts/skill_updates", "scripts/review"]
 
 [tool.bandit]
 exclude_dirs = ["tests", "venv", "virtualenv"]
 skips = ["B101"]  # Skip assert_used in tests
 
 [tool.mutmut]
-paths_to_mutate = "app_goblin/,plugin/scripts/,scripts/sync_skills.py,scripts/check_skill_bundle.py,scripts/run_situations.py,scripts/try_situations.py,scripts/check_trial_limits.py,scripts/skill_drift.py,scripts/skill_updates/,scripts/review/"
+paths_to_mutate = "app_goblin/,drain_board/,plugin/scripts/,scripts/sync_skills.py,scripts/check_skill_bundle.py,scripts/run_situations.py,scripts/try_situations.py,scripts/check_trial_limits.py,scripts/skill_drift.py,scripts/skill_updates/,scripts/review/"
 backup = false
 runner = "python -m pytest --exitfirst --quiet --tb=no"
 tests_dir = "tests/"

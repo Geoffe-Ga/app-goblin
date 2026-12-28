@@ -112,6 +112,7 @@ repos:
   - id: vulture
     args:
     - app_goblin/
+    - drain_board/
     - plugin/scripts/
     - scripts/review/
     - --min-confidence
