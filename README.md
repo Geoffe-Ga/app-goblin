@@ -92,7 +92,7 @@ pre-commit install
 ./scripts/check-all.sh
 ```
 
-`check-all.sh` is also what CI runs. Mutation tests are slow, so they run weekly and by hand: `./scripts/mutation.sh`.
+`check-all.sh` is also what CI runs. Mutation tests are slow, so they only run by hand: `./scripts/mutation.sh`.
 
 | Folder | What's in it |
 |---|---|

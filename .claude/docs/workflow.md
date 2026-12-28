@@ -16,7 +16,7 @@ When all CI checks pass with zero warnings, zero errors, and maximum quality met
 - ✅ Linting: 0 errors, 0 warnings
 - ✅ Type checking: 0 errors
 - ✅ Security: 0 vulnerabilities
-- ✅ Mutation score: ≥80%
+- ✅ Mutation score: ≥80%, a goal you check by hand
 - ✅ Docstring coverage: ≥95%
 
 This represents **MAXIMUM QUALITY ENGINEERING**—the standard to which all code must aspire.
@@ -83,16 +83,16 @@ The Stay Green workflow enforces iterative quality improvement through **4 seque
    - If CI fails: fix locally, re-run Gate 1, push again
    - Only proceed when all CI jobs show ✅
 
-3. **Gate 3: Mutation Testing** (Iterate Until 80%+)
-   - Run `./scripts/mutation.sh` (or wait for CI job)
+3. **Gate 3: Mutation Testing** (A Goal, By Hand)
+   - Run `./scripts/mutation.sh` on code where a small slip is costly
    - If score < 80%: add tests to kill surviving mutants
    - Re-run Gate 1, push, wait for CI
-   - Only proceed when mutation score ≥ 80%
+   - No check enforces the score, so it doesn't hold up a merge
 
 4. **Gate 4: Code Review** (Iterate Until LGTM)
    - Wait for code review (AI or human)
    - If feedback provided: address ALL concerns
-   - Re-run Gate 1, push, wait for CI and mutation
+   - Re-run Gate 1, push, wait for CI
    - Only merge when review shows LGTM with no reservations
 
 ### 2.2 Quick Checklist
@@ -102,7 +102,7 @@ Before creating/updating a PR:
 - [ ] Gate 1: `./scripts/check-all.sh` passes locally (exit 0)
 - [ ] Push changes: `git push origin feature-branch`
 - [ ] Gate 2: All CI jobs show ✅ (green)
-- [ ] Gate 3: Mutation score ≥ 80% (if applicable)
+- [ ] Gate 3: Mutation score ≥ 80% (a goal, if you ran it)
 - [ ] Gate 4: Code review shows LGTM
 - [ ] Ready to merge!
 
