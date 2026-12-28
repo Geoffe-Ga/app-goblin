@@ -25,7 +25,7 @@ Take `claude setup-token` below if they'd rather not have the app, if a step her
 7. They pick **Set up GitHub Actions workflows**. In the list, they take the mark off the pull request review and leave the one for `@claude` mentions. If they're asked about a `claude.yml` instead, they pick **Skip workflow update (configure secrets only)**.
 8. They choose the long-lived token from their Claude subscription, and not an API key. If it never asks, Claude Code has an API key and would save that one, which costs extra and which the reviewer can't use. Then they press Esc and take the other way.
 9. They pick **Yes, make these changes**.
-10. **Stop when GitHub offers a pull request.** The token is saved by then. They close that page and don't create it. If it's created already, they close it without merging.
+10. **Stop when GitHub offers a pull request.** The token is saved by then. They close that page and don't create it. The page invites them to, so say this before they start. If they did it anyway, nothing is lost: the `connect-reviewer` skill says how to clean up.
 11. They open `https://github.com/OWNER/REPO/settings/secrets/actions`. `CLAUDE_CODE_OAUTH_TOKEN` has to be on the list. GitHub shows the name and never the token.
 
 **The branch it pushed stays on GitHub.** It holds only the workflow file for `@claude`, and that does nothing outside the main branch. Taking it away is your job: once the reviewer is connected, look for a branch that differs from the main branch only by files for Claude in `.github/workflows`, name it, and delete it after their yes. If a branch holds anything else, leave it alone.
@@ -69,6 +69,6 @@ A new token doesn't switch the old one off, and neither does deleting it on GitH
 
 - **Read:** 2026-12-25 at https://code.claude.com/docs/en/authentication.md
 - **Read:** 2026-12-25 at https://code.claude.com/docs/en/troubleshoot-install.md
-- **Read:** 2026-12-27 at https://code.claude.com/docs/en/github-actions.md and https://docs.github.com/en/github-cli/github-cli/quickstart. Nobody has gone through its steps for this page yet
+- **Read:** 2026-12-27 at https://code.claude.com/docs/en/github-actions.md and https://docs.github.com/en/github-cli/github-cli/quickstart. On that day one person used the command. The token was saved and worked. Its pull request was merged by mistake, and its files failed the app's checks
 - **Read:** 2026-11-20 at https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets
 - **Read:** 2026-09-27 at https://github.com/anthropics/claude-code/issues/56987 for where the list of tokens is

@@ -18,6 +18,12 @@ WORKFLOW = "claude-review.yml"
 REVIEW_TITLE = re.compile(r"Review of ([0-9a-f]{40})")
 STATUS_NAME = "Claude review"
 RUNS_TO_READ = 10
+WORKFLOWS = ".github/workflows"
+# Each of these has Claude review every pull request too. The generator brings the
+# first one, and Claude Code's /install-github-app the second.
+SECOND_REVIEWS = frozenset(
+    f"{WORKFLOWS}/{name}" for name in ("code-review.yml", "claude-code-review.yml")
+)
 
 # What the review's scripts leave on a commit.
 WAITING = "Waiting for the reviewer to be connected"
@@ -29,6 +35,11 @@ TURN_ON = "Turn on the Claude review workflow at https://github.com/{repo}/actio
 OPEN_ONE = (
     "Open a pull request, let its checks pass, and keep it open until its review "
     "ends. A review needs one that's still open."
+)
+TAKE_OUT = (
+    "Take {files} out of the main branch, in a small pull request. With a second "
+    "review, each pull request costs twice, and its file can fail the app's checks. "
+    "This reviewer starts only once those pass."
 )
 WAIT = "A review is running. Look again in a few minutes."
 CONNECT_IT = (
@@ -122,6 +133,25 @@ def read_runs(client: Client, repo: str) -> State:
     return State(False, "wait", WAIT, running["html_url"])
 
 
+def find_second_reviews(client: Client, repo: str) -> str:
+    """Return the names of other workflows that review everything, or nothing."""
+    try:
+        found = client.request("GET", f"/repos/{repo}/contents/{WORKFLOWS}")
+    except GitHubError as error:
+        if error.status == HTTPStatus.NOT_FOUND:
+            return ""
+        raise
+    return " and ".join(sorted(SECOND_REVIEWS & {each["path"] for each in found}))
+
+
+def tell_of_a_second(state: State, files: str) -> State:
+    """Put the other review first, or beside the answer once this one works."""
+    advice = TAKE_OUT.format(files=files)
+    if state.connected:
+        return state._replace(next=f"{CONNECTED} {advice}")
+    return State(False, "take out", advice)
+
+
 def look(client: Client, repo: str) -> State:
     """Find the first step that's missing.
 
@@ -140,7 +170,9 @@ def look(client: Client, repo: str) -> State:
         return State(False, "install", INSTALL)
     if state != "active":
         return State(False, "turn on", TURN_ON.format(repo=repo))
-    return read_runs(client, repo)
+    found = read_runs(client, repo)
+    second = find_second_reviews(client, repo)
+    return tell_of_a_second(found, second) if second else found
 
 
 def try_again(client: Client, repo: str, state: State) -> State:

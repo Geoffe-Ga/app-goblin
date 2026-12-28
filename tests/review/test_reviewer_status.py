@@ -77,6 +77,50 @@ def test_without_the_workflow_the_step_is_to_install_it(
     assert (answer["connected"], answer["step"]) == (False, "install")
 
 
+def hold_workflows(fake: FakeGitHub, *names: str) -> None:
+    """Put these workflows on the main branch."""
+    held = [{"path": f".github/workflows/{name}"} for name in names]
+    fake.on("GET", "/repos/o/r/contents/.github/workflows", Answer(body=held))
+
+
+def test_a_second_review_comes_out_before_anything_waits_for_this_one(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its file can fail the checks, and this review only starts once they pass."""
+    reviewed(fake, "Waiting for the reviewer to be connected")
+    hold_workflows(fake, "ci.yml", "claude.yml", "claude-code-review.yml")
+
+    answer = ask(fake, capsys, "--try-again")
+
+    assert (answer["connected"], answer["step"]) == (False, "take out")
+    assert answer["next"].startswith(
+        "Take .github/workflows/claude-code-review.yml out"
+    )
+    assert not fake.changes()
+
+
+def test_a_second_review_does_not_undo_a_connection(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Someone may want both, so it's said and nothing waits for it."""
+    reviewed(fake, "Looks good")
+    hold_workflows(fake, "code-review.yml", "claude-review.yml")
+
+    answer = ask(fake, capsys)
+
+    assert (answer["connected"], answer["step"]) == (True, "done")
+    assert "Take .github/workflows/code-review.yml out" in answer["next"]
+
+
+def test_a_workflow_that_only_answers_is_no_second_review(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The person may use it to ask Claude something on GitHub."""
+    hold_workflows(fake, "claude.yml", "claude-review.yml")
+
+    assert ask(fake, capsys)["step"] == "open a pull request"
+
+
 def test_a_workflow_that_is_off_is_named(
     fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
 ) -> None:

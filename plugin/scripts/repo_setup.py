@@ -35,8 +35,9 @@ from goblin.setup.choices import (
     save_page,
 )
 from goblin.setup.lock import lock
-from goblin.setup.starter import LEFT_OUT, Yeses, add_starter, make_starter
+from goblin.setup.starter import Yeses, add_starter, make_starter
 from goblin.state.look import PLANNING_FOLDER, files_on_github
+from reviewer_status import SECOND_REVIEWS
 from setup_status import (
     Place,
     Result,
@@ -76,11 +77,10 @@ NO_PULL = Result(
     next="Open the first pull request, with the plan and Claude's reviewer.",
 )
 TWO_REVIEWS = Result(
-    why=f"The generator's own review, {min(LEFT_OUT)}, is on the main branch. It takes "
-    "its rules from the pull request that it judges, and two reviews use up their plan "
-    "twice as fast.",
-    next="Take that file out in a small pull request. The person merges it, if no "
-    "reviewer is connected yet.",
+    why="Another Claude review is on the main branch: {}. It can take its rules from "
+    "the pull request that it judges, and two reviews use up their plan twice as fast.",
+    next="Take it out in a small pull request. It changes workflows, so the person "
+    "merges it.",
 )
 LOCK_IT = "Run repo_setup.py protect."
 FINISHED = "Setup is finished. Plan the epic with the file-epic skill."
@@ -203,7 +203,9 @@ def _first_pull(place: Place, files: frozenset[str]) -> Result:
 
 def _reviewer(place: Place, files: frozenset[str]) -> Result:
     """See that Claude reviews each pull request, and does it once."""
-    return TWO_REVIEWS if LEFT_OUT & files else check_review_token(place)
+    if second := " and ".join(sorted(SECOND_REVIEWS & files)):
+        return TWO_REVIEWS._replace(why=TWO_REVIEWS.why.format(second))
+    return check_review_token(place)
 
 
 def _protection(client: Client, repo: str) -> Result:
