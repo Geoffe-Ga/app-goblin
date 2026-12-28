@@ -81,7 +81,7 @@ Runs in order:
 5. Unit tests with coverage
 6. Coverage report validation (90% minimum)
 
-**Note**: Mutation testing is NOT included in check-all.sh due to long runtime. CI doesn't run it either, so start it by hand.
+**Note**: Mutation testing is NOT included in check-all.sh due to long runtime. CI doesn't run it either. Run `./scripts/mutation.sh` by hand on code where a small slip is costly.
 
 ```bash
 # Before committing - REQUIRED

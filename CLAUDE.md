@@ -28,7 +28,7 @@ A pull request that changes the workflows, the gate or these rules waits for the
 | Measure | Threshold |
 |---|---|
 | Test coverage, with branches | 90% or more |
-| Mutation score, by hand | 80% or more |
+| Mutation score, a goal that no check enforces | 80% or more |
 | Cyclomatic complexity | 10 or less for each function |
 | Pylint | 9.0 or more |
 | A full CI run | under 15 minutes |
