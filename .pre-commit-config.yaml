@@ -112,6 +112,7 @@ repos:
   - id: vulture
     args:
     - app_goblin/
+    - drain_board/
     - plugin/scripts/
     - scripts/review/
     - --min-confidence
@@ -121,7 +122,8 @@ repos:
   hooks:
   - id: detect-secrets
     # Holds a commit and fingerprints, which look like keys. A script writes it.
-    exclude: ^plugin/skills\.lock\.json$
+    # The page holds two fonts as text. It's built and scanned in the site's repo.
+    exclude: ^(plugin/skills\.lock\.json|drain_board/page\.html)$
     args:
     - --baseline
     - .secrets.baseline

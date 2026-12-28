@@ -1,0 +1,13 @@
+# The signed-in board of drains. App Goblin's public server has its own Dockerfile.
+FROM python:3.13-slim
+
+WORKDIR /srv
+COPY requirements.txt .
+RUN pip install --no-cache-dir --requirement requirements.txt
+COPY drain_board ./drain_board
+
+# Railway gives a volume to root, so the start hands /data to the goblin and then
+# leaves root behind. The access log is off, because it would hold addresses.
+RUN useradd --no-create-home goblin
+ENV DRAIN_BOARD_FILE=/data/drains.sqlite
+CMD ["sh", "-ec", "umask 077; mkdir -p /data; chown -R goblin:goblin /data; exec setpriv --reuid=goblin --regid=goblin --init-groups python -m drain_board"]
