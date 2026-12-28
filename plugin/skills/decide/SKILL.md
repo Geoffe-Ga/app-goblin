@@ -10,7 +10,7 @@ description: >-
   recording a choice already made (use architectural-decisions).
 metadata:
   author: Geoff
-  version: 1.5.1
+  version: 1.5.2
 ---
 
 # Decide
@@ -55,7 +55,7 @@ Give the sheet the `id` `<date>-<slug>` and save it as `<id>.json`. Save it wher
 2. `docs/decisions/` in the project's repo.
 3. With no project folder, the session's scratchpad directory if one is listed, otherwise `${TMPDIR:-/tmp}/decide/`. Tell the user that this copy won't last, and give them the file if you can.
 
-A sheet in a repo can be read by everyone who can read the repo, so keep secrets and private names out of it.
+A sheet in a repo can be read by everyone who can read the repo, and it may be public one day. Keep secrets, private names, and facts that you read in the user's private repos or documents out of it. If a decision can't be made without such a fact, ask before you write it down.
 
 Follow [references/schema.md](references/schema.md). The bar for each decision:
 
