@@ -63,6 +63,12 @@ def test_no_issue_is_lost_past_githubs_limit() -> None:
     assert sum(filed for _, filed, _ in counted["hours"]) == 2500
 
 
+def test_a_flood_in_one_second_still_ends() -> None:
+    github = GitHub({"you/a": [(at(1), None)] * 1200})
+    counted = counts.count_repo(github, "you/a", START, NOW)
+    assert counted["hours"] == [[1, 1000, 0]]
+
+
 def test_it_asks_only_about_listed_repos_and_leaves_epics_out() -> None:
     github = GitHub({"you/a": []})
     listed = [{"repo": "you/a", "from": START}, {"repo": "you/gone", "from": START}]

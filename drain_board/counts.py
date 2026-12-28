@@ -66,13 +66,14 @@ def times(
     question = f"repo:{repo} is:issue -label:epic {span}"
     answer = search(question, 1)
     total = answer["total_count"]
-    if total > MOST:
+    # A second can't be split, so more than that in one second is counted short.
+    if total > MOST and end - start > timedelta(seconds=1):
         middle = start + timedelta(seconds=int((end - start).total_seconds()) // 2)
         earlier = times(search, repo, field, start, middle)
         return earlier + times(search, repo, field, middle, end)
     found = list(answer["items"])
     page = 1
-    while len(found) < total and answer["items"]:
+    while len(found) < min(total, MOST) and answer["items"]:
         page += 1
         answer = search(question, page)
         found += answer["items"]

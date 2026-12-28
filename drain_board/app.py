@@ -254,7 +254,8 @@ def create_app() -> Starlette:
         os.environ["CREEKMASONS_PRIVATE_ORIGIN"], os.environ["WORKSHOP_SERVICE_KEY"]
     )
     # The owner's own choice, made before the page could take it. A wrong name stops the
-    # start, and nothing here ever adds another.
+    # start, and nothing here ever adds another. They go to the first account that comes
+    # in, so the owner signs in before anybody else is invited.
     named = os.environ.get("DRAIN_BOARD_FIRST_REPOS", "").replace(",", " ").split()
     first_repos = tuple(read_repo(name) for name in named)
     store = Store(Path(os.environ["DRAIN_BOARD_FILE"]))

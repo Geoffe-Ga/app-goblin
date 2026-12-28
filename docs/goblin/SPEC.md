@@ -60,7 +60,7 @@ I'd build it in three releases. The widest features start at my suggested stop, 
 These are cut on purpose. Nobody adds one back without your yes.
 
 - **F01 Plugin install:** an install check skill that finds what's missing and says how to fix it; stable and early-access versions, a changelog in chat, and automatic tests on every kind of Claude session.
-- **F02 Hosted MCP server:** the steps as readable text and error alerts; the dashboard tool and optional sign-in for saved progress; skills served over MCP for apps that support it, forms, several regions and a status page.
+- **F02 Hosted MCP server:** the steps as readable text and error alerts; the dashboard tool and optional sign-in for saved progress (the [board of drains](../drain-board.md) is the one exception, as a service of its own); skills served over MCP for apps that support it, forms, several regions and a status page.
 - **F03 Other AI apps:** the steps as text for any app that can reach the server; generated packages for Codex, Cursor and Gemini, checked by hand each release; automatic tests in every app, and ChatGPT and VS Code packages.
 - **F04 Anthropic directory listing:** other AI apps' directories and a release process for each.
 - **F06 GitHub helper for Duet:** retries, rate-limit waits and a dry-run mode; GitLab and Bitbucket.
@@ -83,9 +83,9 @@ These are cut on purpose. Nobody adds one back without your yes.
 - **F27 Status across apps:** a line in the morning brief and a message when an app gets stuck; costs, trends and team views.
 - **F28 Safety against hostile input:** a set of attack tests run on every release; outside penetration tests, signed builds and a bounty.
 - **F29 Spending limits:** budgets for each app that pause the work; live cost tracking and forecasts.
-- **F30 Yellow goblin and dashboard:** the dashboard drawn inside chats that support it; a page on the Workshop; animation, goblin moods and shareable milestones.
+- **F30 Yellow goblin and dashboard:** the dashboard drawn inside chats that support it, and a page on the Workshop, for anything but the [board of drains](../drain-board.md); animation, goblin moods and shareable milestones.
 - **F31 Asking for support:** a page showing what it costs to run and what came in; supporter names, goals, monthly tiers and thank-you notes.
-- **F32 Saved progress and sign-in:** optional Workshop sign-in with a saved list of apps; export, delete and access from several AI apps; teams, shared apps and roles.
+- **F32 Saved progress and sign-in:** optional Workshop sign-in with a saved list of apps, apart from the repos on the [board of drains](../drain-board.md); export, delete and access from several AI apps; teams, shared apps and roles.
 - **F33 Knowing if it works:** opt-in reports of which step people reach; a dashboard for you; experiments and automatic problem reports.
 - **F34 Test apps and checks:** a weekly automatic run; tests for every kind of app and every AI app.
 - **F35 Help and docs:** videos, translations and a community forum.
@@ -627,6 +627,7 @@ These are cut on purpose. Nobody adds one back without your yes.
 - A simple status page shows your apps as steps along the path, and what waits on you. Claude makes it from GitHub.
 - It always comes with the same facts as text, because Duet may not draw it.
 - Yellow needs dark text. White on yellow fails the contrast rule.
+- The board of drains shows how fast each repo's open issues go down, on a signed-in Workshop page and as a card in a chat. It sees only the repos that the person added.
 
 **Done means:**
 

@@ -8,7 +8,7 @@ It's a service of its own, in [`drain_board/`](../drain_board). [The public serv
 
 - The list starts empty. Only the person adds a repo to it, or takes one off, on the signed-in page.
 - `drain_report` refuses a whole report that names any other repo, and stores none of it.
-- The owner can name first repos when the service is set up (`DRAIN_BOARD_FIRST_REPOS`). They go on the first account's list, once. Taken off, they stay off, and changing the setting later adds nothing.
+- The owner can name first repos when the service is set up (`DRAIN_BOARD_FIRST_REPOS`). They go on the first account's list, once, so the owner signs in before inviting anybody else. Taken off, they stay off, and changing the setting later adds nothing.
 - An assistant can read the list and send counts. It can't change the list: that takes the scope `drain:repos`, which the account service gives to the page alone.
 - Removing a repo deletes its counts and questions at once.
 

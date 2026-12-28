@@ -122,8 +122,7 @@ repos:
   hooks:
   - id: detect-secrets
     # Holds a commit and fingerprints, which look like keys. A script writes it.
-    # The page holds two fonts as text. It's built and scanned in the site's repo.
-    exclude: ^(plugin/skills\.lock\.json|drain_board/page\.html)$
+    exclude: ^plugin/skills\.lock\.json$
     args:
     - --baseline
     - .secrets.baseline
