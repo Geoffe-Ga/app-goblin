@@ -11,6 +11,7 @@ from typing import NamedTuple
 from goblin.approvals.report_yes import agreed_in_reports
 from goblin.approvals.risks import Closing, agreed_kinds, closes_planned
 from goblin.approvals.source import ApprovalError
+from goblin.gate.behavior import changed_behavior
 from goblin.gate.change import MEDIA, ChangedFile, read_change
 from goblin.gate.check_settings import changed_settings
 from goblin.gate.parts import NO, YES, Answer, PullRequest
@@ -201,13 +202,18 @@ def _say_not_reported(closing: Closing) -> str:
 
 
 def leaves_the_gate_alone(client: Client, pull: PullRequest) -> Answer:
-    """Rule 6: the rules, the workflows and the gate change only by hand."""
+    """Rule 6: the rules, the workflows and the gate change only by hand.
+
+    So do the tests of what a rescued app does today.
+    """
     files = read_change(client, pull)
     guarded = [
         name for file in files for name in file.names if GUARDED.fullmatch(name.lower())
     ]
     # These list the packages too, so what changed inside decides.
     guarded += changed_settings(client, pull, files)
+    # Visits may be added to these, and none may change.
+    guarded += changed_behavior(client, pull, files)
     if guarded:
         return Answer(NO, f"{WAITS}{_list(guarded)}.")
     return Answer(YES, CLEAR_OF_RULES)

@@ -56,7 +56,7 @@ def changed_settings(
     """
     held = [file for file in files if any(map(_kind, file.names))]
     in_place = [file.names[0] for file in held if file.status == CHANGED_IN_PLACE]
-    start = _find_start(client, pull) if in_place else ""
+    start = find_start(client, pull) if in_place else ""
     return [
         file.names[0]
         for file in held
@@ -70,7 +70,7 @@ def _kind(name: str) -> str:
     return last if last in FILES else ""
 
 
-def _find_start(client: Client, pull: PullRequest) -> str:
+def find_start(client: Client, pull: PullRequest) -> str:
     """Return the commit that the pull request's changes start from."""
     found = client.request("GET", f"/repos/{pull.repo}/pulls/{pull.number}")
     base = pick(pick(found, "base")["base"], "sha")["sha"]
@@ -81,15 +81,25 @@ def _find_start(client: Client, pull: PullRequest) -> str:
 
 def _differs(client: Client, pull: PullRequest, name: str, start: str) -> bool:
     """Say whether a file's settings changed, or can't be read."""
-    before, after = (
-        bytes_on_github(
-            client, f"/repos/{pull.repo}/contents/{escape(name)}?ref={commit}"
-        )
-        for commit in (start, pull.commit)
-    )
+    before, after = read_both(client, pull, name, start)
     with suppress(ValueError, RecursionError):
         return _settings(name, before) != _settings(name, after)
     return True
+
+
+def read_both(
+    client: Client, pull: PullRequest, name: str, start: str
+) -> tuple[bytes, bytes]:
+    """Return what a file held at the start, and what it holds in the pull request.
+
+    Raises:
+        GitHubError: GitHub couldn't show it.
+    """
+    path = f"/repos/{pull.repo}/contents/{escape(name)}?ref="
+    return (
+        bytes_on_github(client, f"{path}{start}"),
+        bytes_on_github(client, f"{path}{pull.commit}"),
+    )
 
 
 def _settings(name: str, held: bytes) -> str:

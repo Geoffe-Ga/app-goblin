@@ -66,7 +66,7 @@ You can run it as often as you like. Nothing is filed twice.
 
 Use the `drain-lane` skill with the number of this epic. All of it holds here, with one more rule:
 
-**A test of what the app does today may be added, and never changed or taken out.** A clean-up that needs another test did more than clean up. So run this before every push, and once more before every merge:
+**A test of what the app does today may be added, and never changed or taken out.** A clean-up that needs another test did more than clean up. The merge gate stops at a visit that was changed or taken out, too. It sees only the record of the visits, and this also runs them. So run it before every push, and once more before every merge:
 
 ```bash
 python3 "PLUGIN_FOLDER/scripts/rescue_refactor.py" check --app path/to/the/code
