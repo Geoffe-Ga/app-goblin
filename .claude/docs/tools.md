@@ -81,7 +81,7 @@ Runs in order:
 5. Unit tests with coverage
 6. Coverage report validation (90% minimum)
 
-**Note**: Mutation testing is NOT included in check-all.sh due to long runtime. It runs automatically in CI on main branch merges.
+**Note**: Mutation testing is NOT included in check-all.sh due to long runtime. CI doesn't run it either, so start it by hand.
 
 ```bash
 # Before committing - REQUIRED
@@ -159,7 +159,7 @@ git commit -m "feat(module): add my feature (#123)"
 # 12. Push
 git push origin feature/my-feature
 
-# 13. Create PR (all CI checks will pass, including mutation testing)
+# 13. Create PR (all CI checks will pass)
 gh pr create --fill
 ```
 
