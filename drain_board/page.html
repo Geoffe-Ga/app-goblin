@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="made" content="sha256 d49cea81b688f22c8112ea63266486d6ebf74cf753b695d45f13fa9729de7f9f">
 <title>Goblin dashboard</title>
 <!-- Built from workshop-dashboard/drains/ in the geoffe-gallinger repository. Don't edit a copy.
      Lettering: Baloo 2, copyright 2019 The Baloo 2 Project Authors
@@ -239,10 +240,21 @@ small,
 .wait b {
   display: block;
 }
-.wait .web {
-  padding: 10px 0;
+.else:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+.else p,
+.copied {
+  margin: 0;
+  font-size: 14px;
+}
+.wait .line {
+  display: grid;
+  place-items: center;
   color: inherit;
   text-align: center;
+  text-decoration: none;
 }
 .wait li + li,
 .strip + .strip,
@@ -549,8 +561,19 @@ const count = (value) => (Number.isFinite(value) ? Math.max(0, Math.round(value)
 const sum = (rows, of) => rows.reduce((total, row) => total + of(row), 0);
 const many = (n, one, more = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : more}`;
 const long = (n) => (n.toLocaleString().length > 3 ? ' class="long"' : '');
-/** Lets an address through only where it leads into Duet. */
-const into = (address, start) => (String(address).startsWith(start) ? esc(address) : '');
+const PLACE = /^https:\/\/claude\.ai\/(?:messages\/chan_|code\/session_)[A-Za-z0-9]{1,64}$/;
+const TASK = /^aibo:\/\/task\/([A-Za-z0-9_-]{1,100})$/;
+/**
+ * Where a question can be answered, or null. Phones hand claude.ai/messages/chan_... to the Duet
+ * app, and nothing but that app understands aibo:// (claude.ai/.well-known/apple-app-site-association,
+ * read Dec 28, 2026). It hands claude.ai/code/session_... to the Claude app. The same file leaves an address with ?task= or #no_universal_links to the browser.
+ */
+function waysIn(question) {
+  const app = String(question.web);
+  if (!PLACE.test(app)) return null;
+  const [, task] = TASK.exec(question.app) ?? [];
+  return { app, web: task && app.includes('/messages/') ? `${app}?task=${task}` : `${app}#no_universal_links` };
+}
 
 /** When each 4-hour block starts on this device's clock, oldest first, and when the last one ends. */
 function blockStarts(now, blocks) {
@@ -650,7 +673,7 @@ function drawCard(root, data, options) {
 
 /* ---------- the page ---------- */
 /** What the person has picked. It lasts as long as the tab, and new numbers don't reset it. `on` is null until they pick. */
-const view = { on: null, range: 42, at: null, screen: 'board', asking: '', said: '', typed: '', pickOpen: false, busy: false };
+const view = { on: null, range: 42, at: null, screen: 'board', asking: '', said: '', typed: '', pickOpen: false, busy: false, tried: '' };
 const hour = (date) => date.toLocaleTimeString([], { hour: 'numeric' });
 
 /** Everything on the page that the slider and the picker change. */
@@ -683,10 +706,20 @@ const waitingHtml = (repos) => {
   const asks = repos.flatMap((repo) => list(repo.questions).map((question) => ({ ...question, name: repo.name })));
   if (!asks.length) return '<div class="panel wait"><p>Nothing is waiting on you.</p></div>';
   return `<div class="panel wait"><h2>Waiting on you</h2><ul>${asks
-    .map(
-      (ask, i) =>
-        `<li><span><b>${esc(ask.name)}</b>${esc(ask.text)}</span><a class="pill" href="${into(ask.app, 'aibo://')}" data-answer="${i}">Answer in Duet</a><a class="web" href="${into(ask.web, 'https://claude.ai/')}" target="_blank" rel="noopener noreferrer" data-web="${i}" hidden>Didn’t open? Try it on the web</a></li>`,
-    )
+    .map((ask, i) => {
+      const ways = waysIn(ask);
+      const words = `About ${ask.name}: ${ask.text} My answer: `;
+      const where = ways?.app.includes('/code/') ? 'Claude' : 'Duet';
+      // No new tab anywhere here, because the browser inside an app can ignore those. A browser
+      // without the app leaves this page, so copying is offered before the press.
+      return `<li><span><b>${esc(ask.name)}</b>${esc(ask.text)}</span>${
+        ways ? `<a class="pill" href="${esc(ways.app)}" rel="noreferrer" data-answer="${i}">Answer in ${where}</a>` : ''
+      }<button class="line" data-copy="${i}" data-words="${esc(words)}">Copy the question</button><p class="copied" role="status" data-copied="${i}"></p>${
+        ways
+          ? `<div class="else" data-else="${i}"${view.tried === words ? '' : ' hidden'}><p>Nothing opened? If you came from ${where}, close this page and look ${where === 'Duet' ? 'under Tasks' : 'there'}. Or:</p><a class="line" href="${esc(ways.web)}" rel="noreferrer" data-web="${i}">Answer on the web</a></div>`
+          : ''
+      }</li>`;
+    })
     .join('')}</ul></div>`;
 };
 function checkedAt(repos) {
@@ -788,8 +821,22 @@ function listen(root, data, board, redraw) {
   });
   find('all').addEventListener('click', () => pick(board.counted.map((repo) => repo.repo), 'all'));
   find('moving').addEventListener('click', () => pick(board.counted.filter((repo) => moves(repo, new Date())).map((repo) => repo.repo), 'moving'));
-  // A page can't tell whether Duet opened, so the other way in shows once the button is pressed.
-  each('answer', 'click', (el) => (find(`web="${el.dataset.answer}"`).hidden = false));
+  // A page can't tell whether Duet opened, so the other ways in show once the button is pressed.
+  // They stay when the person comes back and the page draws itself again.
+  each('answer', 'click', (el) => {
+    view.tried = find(`copy="${el.dataset.answer}"`).dataset.words;
+    find(`else="${el.dataset.answer}"`).hidden = false;
+  });
+  each('copy', 'click', async (el) => {
+    let told = 'Copied. Paste it in Duet and add your answer.';
+    try {
+      await navigator.clipboard.writeText(el.dataset.words);
+    } catch {
+      told = `Tell Duet: ${el.dataset.words}`; // Refused, or this browser has no clipboard for pages.
+    }
+    const spot = find(`copied="${el.dataset.copy}"`);
+    if (spot) spot.textContent = told;
+  });
 }
 
 function drawRepos(root, data, options) {
@@ -867,7 +914,7 @@ function drawRepos(root, data, options) {
 function drawPage(root, data, options) {
   (view.screen === 'repos' ? drawRepos : drawBoard)(root, data, options);
   root.querySelector('[data-out]')?.addEventListener('click', () => {
-    Object.assign(view, { on: null, at: null, screen: 'board', asking: '', said: '', typed: '', pickOpen: false });
+    Object.assign(view, { on: null, at: null, screen: 'board', asking: '', said: '', typed: '', pickOpen: false, tried: '' });
     options.open();
   });
 }
