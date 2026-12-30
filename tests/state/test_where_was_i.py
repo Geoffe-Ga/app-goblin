@@ -5,6 +5,7 @@ import subprocess  # nosec B404 - runs this repo's own script
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import where_was_i
@@ -54,7 +55,7 @@ UNPLANNED = [
 ]
 
 # An epic, and the one issue in it.
-FILED = [
+FILED: list[dict[str, Any]] = [
     {"state": "open", "body": "- [ ] #2", "labels": [{"name": "epic"}]},
     {"state": "open", "body": ""},
 ]
