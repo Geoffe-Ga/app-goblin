@@ -85,9 +85,11 @@ Railway's own health check passes, and Duet has called both live tools.
 | App | First call | What happened |
 |---|---|---|
 | Duet, in a chat | December 26, 2026 | `current_version` gave 0.2.0. `next_step` gave "Idea" for an empty state, and "Build" with the plan done and issues open |
-| Duet, in a task | December 26, 2026 | No connection, because the task's network settings didn't allow the address. The `version` skill worked without it |
+| Duet, in a task | December 30, 2026 | In a task that started after the plugin was added, `current_version` gave 0.2.2 and `next_step` gave "Epic" for a scoped app with no issues |
 | Claude chat | Not yet | |
 | Claude Code | Not yet | |
+
+**In a Duet task, the tools work and the address doesn't.** Duet makes the call from the plugin's connection, outside the task's computer. So a task that started after the plugin was added can use both tools. A command that the task runs itself, like `curl`, goes through the task's own network settings, and those refused the address on December 26 and again on December 30, 2026. A script or skill must never call the address that way. [A test](../tests/server/test_without_server.py) holds that none names it.
 
 ## Take it down
 
