@@ -17,7 +17,8 @@ from .conftest import Call
 
 PAGE = Path(app.__file__).with_name("page.html")
 DUET = {"Authorization": "Bearer oat_duet"}
-# The site's build hashes the page with these words where the hash goes.
+# workshop-dashboard/drains/build.mjs in Geoffe-Ga/geoffe-gallinger hashes the page with
+# these words where the hash goes.
 MADE = re.compile(r'(<meta name="made" content="sha256 )([0-9a-f]{64})(">)')
 UNMADE = r"\1@@MADE@@\3"
 PING = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
