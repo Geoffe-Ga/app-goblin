@@ -22,6 +22,8 @@ STAMP = "%Y-%m-%dT%H:%M:%SZ"
 PER_PAGE = 100
 # GitHub's search never gives more than this for one question.
 MOST = 1000
+# What GitHub says of a repo that's gone, or that this sign-in may not see.
+UNSEEN = "cannot be searched"
 # Seconds between searches. GitHub allows 30 a minute.
 PAUSE = 2.1
 Search = Callable[[str, int], dict[str, Any]]
@@ -45,7 +47,8 @@ def search_github(question: str, page: int) -> dict[str, Any]:
         command, capture_output=True, text=True, check=False, timeout=60
     )
     if done.returncode:
-        raise SearchError(missing="HTTP 422" in done.stderr)
+        # A question that GitHub can't read is a 422 too, so its words have to say it.
+        raise SearchError(missing="HTTP 422" in done.stderr and UNSEEN in done.stdout)
     answer: dict[str, Any] = json.loads(done.stdout)
     if answer.get("incomplete_results"):
         raise SearchError(missing=False)

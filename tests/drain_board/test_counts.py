@@ -98,10 +98,30 @@ def test_a_failed_search_sends_nothing(
     assert counts.main([]) == 2
 
 
+def refusal(why: str) -> str:
+    """Write a 422 the way GitHub's search does."""
+    return json.dumps(
+        {
+            "message": "Validation Failed",
+            "errors": [{"message": why, "resource": "Search", "field": "q"}],
+            "status": "422",
+        }
+    )
+
+
+UNSEEN = refusal(
+    "The listed users and repositories cannot be searched either because the resources "
+    "do not exist or you do not have permission to view them."
+)
+BAD_DATE = refusal('"2026-13-45" is not a recognized date/time format.')
+
+
 @pytest.mark.parametrize(
     ("code", "out", "err", "missing"),
     [
-        (1, "", "gh: Validation Failed (HTTP 422)", True),
+        (1, UNSEEN, "gh: Validation Failed (HTTP 422)", True),
+        (1, BAD_DATE, "gh: Validation Failed (HTTP 422)", False),
+        (1, "", "gh: Validation Failed (HTTP 422)", False),
         (1, "", "gh: rate limit exceeded (HTTP 403)", False),
         (0, '{"total_count":1,"incomplete_results":true,"items":[]}', "", False),
     ],

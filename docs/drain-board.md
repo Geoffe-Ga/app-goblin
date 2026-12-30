@@ -18,6 +18,8 @@ It's a service of its own, in [`drain_board/`](../drain_board). [The public serv
 2. It runs [`counts.py`](../drain_board/counts.py), which asks GitHub's search when the listed repos' issues were filed and closed. It sees what the person's own GitHub connection sees. The board has no GitHub access. The script stands alone, so the scheduled check that runs it carries a copy in its own instructions. Setting that check up is the person's choice, and until it runs the board stays empty.
 3. It adds the questions that wait on the person, with a link that opens each one in Duet, and sends it all with `drain_report`.
 
+The script leaves a repo that GitHub can't find, or won't show, out of `report` and names it in `unseen`. Any other refusal stops it with an error, and nothing is sent. When every listed repo is unseen, `report` is empty and `drain_report` refuses it. So the check sends nothing then, tells the person which repos it couldn't see, and the board keeps its last counts.
+
 The past is exact because GitHub remembers when each issue was filed and closed. The page works back from today's open count. An issue that was closed, reopened and closed again counts at its last closing. Most checks count only the last few hours, and the first one of each day (in UTC) counts the last 15 days again, so a reopened issue is put right by then. Pull requests don't count, and neither do issues with the label `epic`.
 
 ## What it keeps
