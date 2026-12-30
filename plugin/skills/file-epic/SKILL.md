@@ -102,6 +102,16 @@ Tell the person what it prints, in your own words. Two of its lines need an answ
 - **Changed by hand on GitHub:** somebody gave an issue other words than the plan has. Show both, and ask which ones hold.
 - **Not in the plan anymore:** an issue is still open that the plan dropped. Ask before you close it.
 
+### When the plan can't be in the repo
+
+A private plan can't go in a repo that others can read, and the script only files a list that's on the main branch. So use the `spec-decomposition` skill for all of it, with the plan in its folder as the spec. What's different then:
+
+- **Everyone who can read the repo can read the issues.** Leave out what made the plan private, and say what an issue needs from it in other words.
+- **They see all of it first.** Show the list with its risky changes, as in step 6, and file nothing before their yes.
+- **What's built already gets no issue.** Say in the epic which pull requests did it.
+- **What waits for their word** gets the label `blocked`, with what it waits for in its first line, or no issue at all. Ask which.
+- **Build them with the `drain` skill.** The lane goes by a plan on the main branch.
+
 ## 8. Say what comes first
 
 ```bash
