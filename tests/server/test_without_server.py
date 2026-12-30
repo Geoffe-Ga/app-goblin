@@ -6,6 +6,7 @@ import socket
 import sys
 from pathlib import Path
 from typing import NoReturn
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -37,11 +38,12 @@ def test_nothing_in_the_plugin_calls_the_server_by_its_address() -> None:
     """In a Duet task only the plugin's connection gets there, and a command doesn't."""
     settings = PLUGIN / ".mcp.json"
     held = json.loads(settings.read_text(encoding="utf-8"))["mcpServers"]
-    [address] = [server["url"] for server in held.values()]
+    [host] = [urlsplit(server["url"]).netloc for server in held.values()]
     naming = [
         path.relative_to(PLUGIN).as_posix()
         for path in sorted(PLUGIN.rglob("*"))
-        if path.is_file() and path != settings and address.encode() in path.read_bytes()
+        if path.is_file() and path != settings and host.encode() in path.read_bytes()
     ]
 
+    assert host
     assert not naming
