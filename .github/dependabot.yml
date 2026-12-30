@@ -11,6 +11,11 @@ updates:
       time: "09:00"
       timezone: America/Los_Angeles
     open-pull-requests-limit: 1
+    # A newer build of the same Python only. CI runs the tests on 3.13 at the newest, so
+    # a move to another Python starts there and not here.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       base-image:
         patterns: ["*"]
