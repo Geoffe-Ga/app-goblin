@@ -5,6 +5,8 @@ import re
 from importlib import import_module
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).parents[2]
 
 
@@ -37,3 +39,29 @@ def test_does_not_run_as_root() -> None:
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
 
     assert re.findall(r"^USER (\S+)$", dockerfile, flags=re.MULTILINE) == ["goblin"]
+
+
+def test_two_builds_of_one_commit_start_from_the_same_image() -> None:
+    """A tag can point to another image tomorrow, and a digest can't."""
+    files = sorted(ROOT.glob("Dockerfile*"))
+    images = [
+        re.findall(r"^FROM (\S+)", each.read_text(encoding="utf-8"), re.MULTILINE)
+        for each in files
+    ]
+
+    assert [each.name for each in files] == ["Dockerfile", "Dockerfile.drains"]
+    assert images[0] == images[1]
+    assert re.fullmatch(r"\S+:\S+@sha256:[0-9a-f]{64}", *images[0])
+
+
+def test_the_pinned_images_are_kept_up_to_date() -> None:
+    """A pin that nobody moves keeps every security hole it has.
+
+    Dependabot takes every file in the folder with `dockerfile` in its name.
+    """
+    settings = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text("utf-8"))
+
+    watched = {
+        (each["package-ecosystem"], each["directory"]) for each in settings["updates"]
+    }
+    assert ("docker", "/") in watched
