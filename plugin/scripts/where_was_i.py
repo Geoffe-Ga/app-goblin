@@ -72,6 +72,14 @@ def look(client: Client, options: argparse.Namespace) -> Found:
     return waiting if waiting.files or waiting.half_built else on_github
 
 
+def read_the_repo(client: Client, repo: str, found: Found, task: Task) -> Task:
+    """Read on GitHub how far a planned or a half-built app has come."""
+    if task.step.step == "Epic":
+        # Planning is finished, so the issues say how far the work is.
+        return after_planning(client, repo, found, read_work(client, repo))
+    return after_the_leaks(client, repo, found) if found.half_built else task
+
+
 def find_step(
     client: Client, options: argparse.Namespace, today: date
 ) -> dict[str, Any]:
@@ -79,12 +87,7 @@ def find_step(
     found = look(client, options)
     task, note = Task(name_the_step(found)), say_take_over(options.folder)
     if options.repo:
-        if task.step.step == "Epic":
-            # Planning is finished, so the issues say how far the work is.
-            work = read_work(client, options.repo)
-            task = after_planning(client, options.repo, found, work)
-        elif found.half_built:
-            task = after_the_leaks(client, options.repo, found)
+        task = read_the_repo(client, options.repo, found, task)
         note = note or check_state_file(client, options.repo, task.step)
         note = add_token_note(client, options.repo, today, note)
         if "LAUNCH.md" in found.files:
