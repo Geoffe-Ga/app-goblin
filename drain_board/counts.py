@@ -26,6 +26,10 @@ MOST = 1000
 UNSEEN = "cannot be searched"
 # Seconds between searches. GitHub allows 30 a minute.
 PAUSE = 2.1
+TOO_LOW = (
+    "Warning: the count for {} is too low. {} issues were {} in the second from {}, "
+    "and GitHub returns {} at most."
+)
 Search = Callable[[str, int], dict[str, Any]]
 
 
@@ -69,11 +73,14 @@ def times(
     question = f"repo:{repo} is:issue -label:epic {span}"
     answer = search(question, 1)
     total = answer["total_count"]
-    # A second can't be split, so more than that in one second is counted short.
     if total > MOST and end - start > timedelta(seconds=1):
         middle = start + timedelta(seconds=int((end - start).total_seconds()) // 2)
         earlier = times(search, repo, field, start, middle)
         return earlier + times(search, repo, field, middle, end)
+    if total > MOST:
+        # A second can't be split any further.
+        when = start.strftime(STAMP)
+        print(TOO_LOW.format(repo, total, field, when, MOST), file=sys.stderr)
     found = list(answer["items"])
     page = 1
     while len(found) < min(total, MOST) and answer["items"]:

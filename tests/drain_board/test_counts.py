@@ -57,16 +57,27 @@ def test_it_counts_by_the_hour() -> None:
     assert read_report([counted], int(NOW.timestamp()) // 3600)
 
 
-def test_no_issue_is_lost_past_githubs_limit() -> None:
+def test_no_issue_is_lost_past_githubs_limit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     issues: list[Issue] = [(at(i / 300), None) for i in range(2500)]
     counted = counts.count_repo(GitHub({"you/a": issues}), "you/a", START, NOW)
     assert sum(filed for _, filed, _ in counted["hours"]) == 2500
+    assert capsys.readouterr().err == ""
 
 
-def test_a_flood_in_one_second_still_ends() -> None:
+def test_a_flood_in_one_second_ends_with_a_warning(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     github = GitHub({"you/a": [(at(1), None)] * 1200})
     counted = counts.count_repo(github, "you/a", START, NOW)
     assert counted["hours"] == [[1, 1000, 0]]
+    printed = capsys.readouterr()
+    assert printed.out == ""
+    assert printed.err == (
+        "Warning: the count for you/a is too low. 1200 issues were created in the "
+        "second from 2026-01-15T11:00:00Z, and GitHub returns 1000 at most.\n"
+    )
 
 
 def test_it_asks_only_about_listed_repos_and_leaves_epics_out() -> None:

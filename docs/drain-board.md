@@ -22,6 +22,8 @@ The script leaves a repo that GitHub can't find, or won't show, out of `report` 
 
 The past is exact because GitHub remembers when each issue was filed and closed. The page works back from today's open count. An issue that was closed, reopened and closed again counts at its last closing. Most checks count only the last few hours, and the first one of each day (in UTC) counts the last 15 days again, so a reopened issue is put right by then. Pull requests don't count, and neither do issues with the label `epic`.
 
+GitHub's search returns 1,000 results at most, so the script splits a busy stretch down to one second. If more than that were filed or closed in a single second, it sends the 1,000 and prints a warning that the count is too low.
+
 ## What it keeps
 
 For each account: the repos on its list, how many issues each has open, how many were filed and closed in each hour of the last 35 days, and the open questions with their links. No issue titles, no code and no GitHub token. Questions are replaced at each report. It logs no request, token or repo name.
