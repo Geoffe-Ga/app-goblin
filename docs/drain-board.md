@@ -40,7 +40,7 @@ For each account: the repos on its list, how many issues each has open, how many
 
 ## The page
 
-`drain_board/page.html` is an exact copy of `workshop-dashboard/drains/drain-dashboard.html` in Geoffe-Ga/geoffe-gallinger, and nothing here changes it. The build writes the page's own hash into it, and a test here checks that, so an edit to the copy is noticed. Change it there, build it and copy it here.
+`drain_board/page.html` is an exact copy of `workshop-dashboard/drains/drain-dashboard.html` in Geoffe-Ga/geoffe-gallinger, and nothing here changes it. The build writes the page's own hash into it, and a test here checks that, so a slip in the copy is noticed. It doesn't prove where the page came from: somebody could edit it and work the hash out again. Change it there, build it and copy it here.
 
 ## Run it
 

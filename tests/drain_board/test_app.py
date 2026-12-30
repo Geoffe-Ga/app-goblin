@@ -15,6 +15,7 @@ from drain_board.tools import PAGE_URI
 
 from .conftest import Call
 
+PAGE = Path(app.__file__).with_name("page.html")
 DUET = {"Authorization": "Bearer oat_duet"}
 # The site's build hashes the page with these words where the hash goes.
 MADE = re.compile(r'(<meta name="made" content="sha256 )([0-9a-f]{64})(">)')
@@ -79,11 +80,12 @@ def test_a_chat_can_draw_the_card(rpc: Call) -> None:
     assert [page["uri"] for page in listed] == [PAGE_URI]
     page = rpc("resources/read", {"uri": PAGE_URI}).json()["result"]["contents"][0]
     assert page["mimeType"] == "text/html;profile=mcp-app"
+    assert page["text"] == PAGE.read_text(encoding="utf-8")
 
 
-def test_the_page_is_what_the_sites_build_made() -> None:
-    """Whoever edits the copy here can't write the hash that fits it by accident."""
-    page = (Path(app.__file__).with_name("page.html")).read_text(encoding="utf-8")
+def test_an_edit_to_the_copied_page_is_noticed() -> None:
+    """The site's build writes the hash, and a slip here can't keep it right."""
+    page = PAGE.read_text(encoding="utf-8")
     [(_, recorded, _)] = MADE.findall(page)
     assert sha256(MADE.sub(UNMADE, page).encode()).hexdigest() == recorded
 
