@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from drain_board import views
+from drain_board.counts import VERSION
 from drain_board.grants import READ, REPOS, WRITE, Grant
 from drain_board.reports import (
     HOUR,
@@ -13,12 +14,18 @@ from drain_board.reports import (
     MAX_REPOS,
     BadReportError,
     fields,
+    read_count,
     read_repo,
     read_report,
     write_hour,
 )
 from drain_board.store import ListFullError, NotOnTheListError, Store
 
+OLD_SCRIPT = (
+    "Saved. The script that counted these is older than the board's, "
+    "drain_board/counts.py in Geoffe-Ga/app-goblin. The counts still go in. If you "
+    "write to the person anyway, say in a line that the check needs the newer copy."
+)
 PAGE_URI = "ui://drain-goblin/dashboard.html"
 Answer = tuple[str, dict[str, Any]]
 
@@ -81,7 +88,12 @@ REPORT: dict[str, Any] = {
                 "required": ["repo", "open", "from", "hours"],
                 "additionalProperties": False,
             },
-        }
+        },
+        "script": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version that counts.py wrote in its report.",
+        },
     },
     "required": ["repos"],
     "additionalProperties": False,
@@ -166,8 +178,10 @@ def list_repos(call: Call) -> Answer:
 
 
 def report(call: Call) -> Answer:
-    """Keep a report."""
-    sent = fields(call.sent, {"repos"}, set())
+    """Keep a report, and say so if an old copy of the script made it."""
+    sent = fields(call.sent, {"repos"}, {"script"})
+    # The first copies sent no version.
+    is_old = read_count(sent.get("script", 1)) < VERSION
     reports = read_report(sent["repos"], call.hour)
     try:
         call.store.save(call.grant.account, reports, int(call.now.timestamp()))
@@ -178,7 +192,8 @@ def report(call: Call) -> Answer:
             "kept. Ask for the list again, and send only what's on it."
         )
         raise BadReportError(problem) from None
-    return "Saved.", {"saved": len(reports)}
+    words = OLD_SCRIPT if is_old else "Saved."
+    return words, {"saved": len(reports), "script_is_old": is_old}
 
 
 def add_repo(call: Call) -> Answer:

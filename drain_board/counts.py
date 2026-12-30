@@ -18,6 +18,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+# Goes up with every change here. The board compares it with its own copy's, and says so
+# when the one that counted is older.
+VERSION = 2
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
 PER_PAGE = 100
 # GitHub's search never gives more than this for one question.
@@ -118,7 +121,7 @@ def count_all(
             if not error.missing:
                 raise
             unseen.append(entry["repo"])
-    return {"report": {"repos": repos}, "unseen": unseen}
+    return {"report": {"repos": repos, "script": VERSION}, "unseen": unseen}
 
 
 def main(argv: list[str]) -> int:

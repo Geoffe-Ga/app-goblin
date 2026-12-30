@@ -89,7 +89,7 @@ def test_the_same_repo_counts_once_whatever_its_capitals(tool: Call) -> None:
     tool("drain_add_repo", "page", repo="you/Tea-Timer")
     again = tool("drain_add_repo", "page", repo=" YOU/tea-timer ")
     assert again["structuredContent"] == {"added": False}
-    assert tool("drain_report", repos=[entry()])["structuredContent"] == {"saved": 1}
+    assert tool("drain_report", repos=[entry()])["structuredContent"]["saved"] == 1
 
 
 @pytest.mark.parametrize("name", ["tea-timer", "a/b/c", "you/..", "you/tea timer", ""])
