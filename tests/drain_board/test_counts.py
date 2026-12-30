@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,13 @@ from drain_board.reports import read_report
 NOW = datetime(2026, 1, 15, 20, 7, tzinfo=UTC)
 START = "2026-01-15T10:00:00Z"
 Issue = tuple[datetime, datetime | None]
+# The script as it was at this version. When you change it, raise VERSION there and
+# write down both again, or the hourly check's old copy goes unnoticed.
+WRITTEN_AT = (
+    2,
+    "f19c0825018708f7830e8b712dc7ac57"  # pragma: allowlist secret
+    "18a5a2f6a75b29fd34c77168e204188c",  # pragma: allowlist secret
+)
 
 
 class GitHub:
@@ -153,3 +161,13 @@ def test_it_reads_githubs_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     done = subprocess.CompletedProcess([], 0, '{"total_count":0,"items":[]}', "")
     monkeypatch.setattr(subprocess, "run", lambda *_args, **_more: done)
     assert counts.search_github("repo:you/a", 1)["total_count"] == 0
+
+
+def test_a_changed_script_has_a_new_version() -> None:
+    held = sha256(Path(counts.__file__).read_bytes()).hexdigest()
+    assert (counts.VERSION, held) == WRITTEN_AT
+
+
+def test_the_report_names_the_version_that_made_it() -> None:
+    counted = counts.count_all(GitHub({"you/a": []}), [], NOW)
+    assert counted["report"]["script"] == counts.VERSION

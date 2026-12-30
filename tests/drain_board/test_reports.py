@@ -4,6 +4,8 @@ from typing import Any
 
 import pytest
 
+from drain_board.counts import VERSION
+
 from .conftest import HOUR, QUESTION, Call, entry
 
 
@@ -91,4 +93,28 @@ BAD = {
 @pytest.mark.parametrize("repos", BAD.values(), ids=BAD.keys())
 def test_anything_else_is_refused_and_changes_nothing(tool: Call, repos: Any) -> None:
     assert tool("drain_report", repos=repos)["isError"]
+    assert held(tool)["open"] is None
+
+
+@pytest.mark.parametrize(
+    ("sent", "is_old"),
+    [
+        ({}, True),
+        ({"script": VERSION - 1}, True),
+        ({"script": VERSION}, False),
+        ({"script": VERSION + 1}, False),
+    ],
+)
+def test_an_old_copy_of_the_script_is_named_and_its_counts_still_go_in(
+    tool: Call, sent: dict[str, int], is_old: bool
+) -> None:
+    answer = tool("drain_report", repos=[entry()], **sent)
+    assert answer["structuredContent"] == {"saved": 1, "script_is_old": is_old}
+    assert ("newer copy" in answer["content"][0]["text"]) == is_old
+    assert held(tool)["open"] == 5
+
+
+@pytest.mark.parametrize("script", ["2", True, None, -1])
+def test_a_version_that_is_no_number_is_refused(tool: Call, script: Any) -> None:
+    assert tool("drain_report", repos=[entry()], script=script)["isError"]
     assert held(tool)["open"] is None
