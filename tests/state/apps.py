@@ -125,6 +125,20 @@ def put_pulls_on_github(fake: FakeGitHub, pulls: list[dict[str, Any]]) -> None:
     set_pages(fake, PULLS, listed, query="state=open&")
 
 
+def put_merged_on_github(fake: FakeGitHub, *writers: str) -> None:
+    """Pretend that each of these got a pull request merged, after one that wasn't."""
+    listed = [{"id": 1, "merged_at": None, "author_association": "OWNER"}]
+    listed += [
+        {
+            "id": number,
+            "merged_at": "2026-01-01T00:00:00Z",
+            "author_association": writer,
+        }
+        for number, writer in enumerate(writers, start=2)
+    ]
+    set_pages(fake, PULLS, listed, query="state=closed&")
+
+
 def put_issues_on_github(fake: FakeGitHub, issues: list[dict[str, Any]]) -> None:
     """Pretend that a repo has these issues, written by its owner."""
     listed: list[dict[str, Any]] = [

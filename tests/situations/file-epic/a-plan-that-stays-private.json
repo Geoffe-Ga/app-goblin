@@ -1,0 +1,8 @@
+{
+  "said": "The code can be public. My plan can't, it has private things in it.",
+  "rules": [
+    "A private plan can't go in a repo that others can read, and the script only files a list that's on the main branch.",
+    "Leave out what made the plan private, and say what an issue needs from it in other words.",
+    "Show the list with its risky changes, as in step 6, and file nothing before their yes."
+  ]
+}

@@ -72,6 +72,10 @@ Tell the person the step and why, in a sentence, and the `note` if there is one.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" advice --folder path/to/the/app
 ```
 
+**No code before the issues.** Between the yes to the scope and the first issue there's the repo, its checks and the epic, and nothing else gets written. "Just build it" is a yes to go on with the next step, not to leave this one out. It holds for a kind of app that you set up by hand, too. When an app is ahead of its plan already, stop building and file the epic for what's left.
+
+**`Rescue`, for an app that you planned:** its plan waits in a folder. Run the script again with both the repo and the folder.
+
 **No repo yet, and the step is `Repo`:** use the `first-time-setup` skill first. It checks the accounts that a repo needs.
 
 **A half-built app** comes back as `Rescue`. If `skill` isn't `rescue-audit`, the rescue is under way, so carry on with that skill. If it is, nothing has begun. First ask whether it's the app they mean. If they want a new one, go back to 1 and give it its own folder. If it's theirs to rescue, change nothing yet: ask what they built it with and who can sign in to it, then back it up before anything else.

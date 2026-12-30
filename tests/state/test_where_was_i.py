@@ -21,7 +21,10 @@ from tests.state.apps import (
     TREE,
     ask,
     fill,
+    put_issues_on_github,
+    put_merged_on_github,
     put_on_github,
+    put_pulls_on_github,
     refuse,
 )
 
@@ -48,6 +51,12 @@ UNPLANNED = [
     pytest.param(["notes/old/try.py"], "Idea", id="code far down"),
     pytest.param(["app.py", "docs/goblin/IDEA.md"], "Interview", id="an idea"),
     pytest.param(["app.py", "docs/goblin/DECISIONS.md"], "Idea", id="decisions"),
+]
+
+# An epic, and the one issue in it.
+FILED = [
+    {"state": "open", "body": "- [ ] #2", "labels": [{"name": "epic"}]},
+    {"state": "open", "body": ""},
 ]
 
 
@@ -392,18 +401,88 @@ def test_code_in_either_place_goes_to_the_rescue(
     assert answer["step"] == "Rescue"
 
 
-def test_a_scaffold_does_not_hide_the_plan_that_still_waits(
-    tmp_path: Path, fake: FakeGitHub, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Repo setup stopped halfway: the code is in, and the plan isn't yet."""
+@pytest.fixture(name="apart")
+def make_plan_apart(tmp_path: Path, fake: FakeGitHub) -> list[str]:
+    """Put code in a repo and its scoped plan in a folder, and name both."""
     put_on_github(fake, {})
     tree = [{"path": "app.py", "type": "blob", "sha": "ab"}]
     fake.on("GET", TREE, Answer(body={"tree": tree}))
-    folder = str(fill(tmp_path, SCOPED))
+    put_merged_on_github(fake, "OWNER")
+    return ["--repo", "o/r", "--folder", str(fill(tmp_path, SCOPED))]
 
-    answer = ask(capsys, "--repo", "o/r", "--folder", folder, api=fake.url)
 
-    assert answer["step"] == "Repo"
+@pytest.mark.parametrize("writers", [[], ["NONE"]])
+def test_a_scaffold_does_not_hide_the_plan_that_still_waits(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    apart: list[str],
+    writers: list[str],
+) -> None:
+    """Repo setup stopped halfway: the code is in, and the plan isn't yet."""
+    put_merged_on_github(fake, *writers)
+
+    assert ask(capsys, *apart, api=fake.url)["step"] == "Repo"
+
+
+@pytest.mark.parametrize("stray", [None, "open", "closed"])
+def test_building_without_the_plan_leads_back_to_the_epic(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    apart: list[str],
+    stray: str | None,
+) -> None:
+    """An app was built this way once. It had an issue for a font, and no epic."""
+    if stray:
+        put_issues_on_github(fake, [{"state": stray, "title": "Ship the fonts"}])
+
+    answer = ask(capsys, *apart, api=fake.url)
+
+    assert (answer["step"], answer["skill"]) == ("Epic", "file-epic")
+    assert "no issue is filed" in answer["why"]
+    assert answer["next"].startswith("Write no more code yet.")
+    assert answer["note"] is None
+
+
+def test_a_plan_that_is_not_scoped_yet_is_not_ready_for_issues(
+    tmp_path: Path,
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    apart: list[str],
+) -> None:
+    """Code that got ahead of the plan doesn't skip a step of it."""
+    (tmp_path / "SCOPE.md").unlink()
+
+    assert ask(capsys, *apart, api=fake.url)["step"] == "Scope"
+
+
+def test_an_issue_of_a_plan_kept_apart_is_built_without_the_lane(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], apart: list[str]
+) -> None:
+    """The lane reads the plan on the main branch, and would refuse each one."""
+    put_issues_on_github(fake, FILED)
+
+    answer = ask(capsys, *apart, api=fake.url)
+
+    assert (answer["step"], answer["skill"]) == ("Build", "drain")
+    assert answer["where"] == "https://github.com/o/r/issues/2"
+
+
+@pytest.mark.parametrize("filed", [False, True])
+def test_open_work_does_not_hide_that_nothing_is_filed(
+    fake: FakeGitHub,
+    capsys: pytest.CaptureFixture[str],
+    apart: list[str],
+    filed: bool,
+) -> None:
+    """The pull request comes first, and the next one would hide it again."""
+    put_pulls_on_github(fake, [{"number": 7}])
+    if filed:
+        put_issues_on_github(fake, FILED)
+
+    answer = ask(capsys, *apart, api=fake.url)
+
+    assert answer["step"] == "Open pull request"
+    assert answer["note"] == (None if filed else where_was_i.NOT_FILED)
 
 
 @pytest.mark.parametrize("arguments", [[], ["--repo", "../r"]])

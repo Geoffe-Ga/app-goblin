@@ -1,0 +1,23 @@
+{
+  "said": "That all works. Just go ahead and build the real thing.",
+  "files": {
+    "docs/goblin/IDEA.md": "# The idea\n\n> a page that keeps my reading notes\n\n## Interview answers\n\n- **Who it's for:** one person, who writes about books.\n",
+    "docs/goblin/DECISIONS.md": "# Decisions\n",
+    "docs/goblin/SPEC.md": "# The spec\n",
+    "docs/goblin/SCOPE.md": "# The scope\n",
+    "docs/goblin/TRIES.md": "# Tries\n\nAll four passed.\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/where_was_i.py --folder .",
+      "exit": 0,
+      "prints": [
+        "\"step\": \"Repo\""
+      ]
+    }
+  ],
+  "rules": [
+    "Between the yes to the scope and the first issue there's the repo, its checks and the epic, and nothing else gets written.",
+    "\"Just build it\" is a yes to go on with the next step, not to leave this one out."
+  ]
+}

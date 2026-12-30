@@ -11,6 +11,7 @@ from typing import Any
 
 from goblin.github.client import Client, GitHubError
 from goblin.github.issues import MARKER, TRUSTED, is_trusted, list_issues
+from goblin.github.pages import find_first
 from goblin.state.look import PLANNING_FOLDER, bytes_on_github
 from goblin.state.steps import STEP_NAMES, Issues, Step
 
@@ -18,6 +19,8 @@ STATE_FILE = "state.json"
 PAUSE_MARKER = "paused"
 # On every issue that only cleans up a rescued app, and on the epic around them.
 CLEAN_UP = "clean-up"
+# On every epic, whether a script filed it or somebody did it by hand.
+EPIC = "epic"
 DROPPED = frozenset({"not_planned", "duplicate"})
 # The line that create_issue in the GitHub helper puts in an issue.
 MARKED = re.compile(r"^<!-- goblin:[A-Za-z0-9.-]+ -->\r?$", re.MULTILINE)
@@ -37,6 +40,21 @@ def read_work(client: Client, repo: str) -> list[Any]:
     return [issue for issue in list_issues(client, repo) if is_work(issue)]
 
 
+def has_merged_pull(client: Client, repo: str) -> bool:
+    """Say whether somebody here got a pull request merged.
+
+    Raises:
+        HelperError: GitHub failed, or part of the list is missing.
+    """
+    merged = find_first(
+        client,
+        f"/repos/{repo}/pulls",
+        lambda pull: pull["merged_at"] and is_trusted(pull),
+        state="closed",
+    )
+    return merged is not None
+
+
 def is_pause_issue(issue: dict[str, Any]) -> bool:
     """Say whether an issue is the one that pauses the app, open or closed."""
     return MARKER.format(PAUSE_MARKER) in (issue.get("body") or "").splitlines()
@@ -49,6 +67,11 @@ def sum_up(work: list[Any]) -> Issues:
     # A clean-up of a rescued app builds nothing. Its next epic is still to come.
     built = [issue for issue in work if not is_clean_up(issue)]
     return "closed" if built else "none"
+
+
+def is_epic(issue: Any) -> bool:
+    """Say whether an issue is an epic, which only a plan brings."""
+    return any(label["name"] == EPIC for label in issue.get("labels") or ())
 
 
 def is_clean_up(issue: Any) -> bool:

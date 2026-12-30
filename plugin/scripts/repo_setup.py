@@ -36,7 +36,7 @@ from goblin.setup.choices import (
 )
 from goblin.setup.lock import lock
 from goblin.setup.starter import Yeses, add_starter, make_starter
-from goblin.state.look import PLANNING_FOLDER, files_on_github
+from goblin.state.look import PLANNING_FOLDER, files_on_github, look_in_folder
 from reviewer_status import SECOND_REVIEWS
 from setup_status import (
     Place,
@@ -48,6 +48,7 @@ from setup_status import (
 
 Check = Callable[[], Result]
 
+NOT_A_PLAN = "{} holds no plan with a SCOPE.md, so there's nothing to go by."
 NO_KEY = "No GitHub key. Set GH_TOKEN first."
 STARTER_FILES = frozenset({".github/workflows/ci.yml", "scripts/check-all.sh"})
 PLAN_FILES = frozenset(
@@ -75,6 +76,12 @@ RUNNING = Result(
 NO_PULL = Result(
     why="The plan isn't on the main branch yet, and no pull request brings it.",
     next="Open the first pull request, with the plan and Claude's reviewer.",
+)
+NO_PLAN = Result(
+    why="{} The plan isn't on the main branch, so nothing says what to build.",
+    next="Write no more code yet. Open a pull request with the plan and Claude's "
+    "reviewer. If the plan has to stay out of this repo, run this again with "
+    "--plan-stays and the folder that holds it.",
 )
 TWO_REVIEWS = Result(
     why="Another Claude review is on the main branch: {}. It can take its rules from "
@@ -117,7 +124,10 @@ def run_starter(options: argparse.Namespace, _api: str) -> str:
 
 def run_next(options: argparse.Namespace, api: str) -> str:
     """Return the next step as JSON."""
-    return json.dumps(look(Place(_key(), api, options.repo, True)), indent=2)
+    if options.plan_stays:
+        _refuse_unscoped(options.plan_stays)
+    place = Place(_key(), api, options.repo, True)
+    return json.dumps(look(place, options.plan_stays), indent=2)
 
 
 def run_protect(options: argparse.Namespace, api: str) -> str:
@@ -130,11 +140,23 @@ def run_protect(options: argparse.Namespace, api: str) -> str:
     )
 
 
-def look(place: Place) -> dict[str, Any]:
+def _refuse_unscoped(folder: Path) -> None:
+    """Stop when a folder doesn't hold a plan that went through the scope step.
+
+    Raises:
+        SetupError: It doesn't.
+        OSError: The folder can't be read.
+    """
+    if "SCOPE.md" not in look_in_folder(folder).files:
+        raise SetupError(NOT_A_PLAN.format(folder))
+
+
+def look(place: Place, plan_stays: Path | None = None) -> dict[str, Any]:
     """Go down the steps, and stop at the first one that isn't proven.
 
     Args:
         place: The repo, and what asks GitHub about it.
+        plan_stays: The folder with a plan that has to stay out of the repo.
 
     Raises:
         HelperError: GitHub failed, or the repo is out of reach.
@@ -145,7 +167,7 @@ def look(place: Place) -> dict[str, Any]:
     checks: tuple[tuple[str, Check], ...] = (
         ("Starter", lambda: _starter(place, files)),
         ("Checks", lambda: _checks(client, repo)),
-        ("First pull request", lambda: _first_pull(place, files)),
+        ("First pull request", lambda: _first_pull(place, files, plan_stays)),
         ("Reviewer", lambda: _reviewer(place, files)),
         ("Protection", lambda: _protection(client, repo)),
     )
@@ -192,13 +214,16 @@ def _checks(client: Client, repo: str) -> Result:
     )
 
 
-def _first_pull(place: Place, files: frozenset[str]) -> Result:
-    """See that a pull request was merged and that the plan came in."""
+def _first_pull(place: Place, files: frozenset[str], stays: Path | None) -> Result:
+    """See that a pull request was merged, and where the plan is."""
     found = check_first_pull(place)
-    has_plan = files >= PLAN_FILES
-    if found.proof and has_plan:
+    if not found.proof:
+        return found if found.waits else NO_PULL
+    if files >= PLAN_FILES:
         return Result(f"{found.proof} The plan is on the main branch.")
-    return found if found.waits else NO_PULL
+    if stays:
+        return Result(f"{found.proof} The plan stays out of the repo, in {stays}.")
+    return NO_PLAN._replace(why=NO_PLAN.why.format(found.proof))
 
 
 def _reviewer(place: Place, files: frozenset[str]) -> Result:
@@ -254,6 +279,12 @@ def build_parser() -> argparse.ArgumentParser:
     starter.add_argument("--setup-yes", help="their yes to SETUP.md, by id or time")
     following = commands.add_parser("next", help="name the step that comes next")
     following.set_defaults(run=run_next)
+    following.add_argument(
+        "--plan-stays",
+        type=Path,
+        metavar="APP",
+        help="the folder with the plan, if it has to stay out of the repo",
+    )
     protect = commands.add_parser("protect", help="lock the main branch")
     protect.set_defaults(run=run_protect)
     for command in (choose, starter):

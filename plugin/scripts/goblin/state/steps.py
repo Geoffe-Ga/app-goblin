@@ -26,6 +26,8 @@ class Found:
     picks_wait: bool = False
     # How far the clean-up of a rescued app is. A new app has none.
     clean_up: Issues = "unread"
+    # The plan is in a folder, and the repo went past its first pull request without it.
+    apart: bool = False
 
 
 @dataclass(frozen=True)
@@ -196,6 +198,19 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             "The scope is set and there's a repo. Files can't show what's been filed.",
             "Look at the repo's issues on GitHub. If there are none, plan the epic and "
             "ask for a yes. If there are some, carry on with them.",
+            "file-epic",
+        ),
+    ),
+    (
+        lambda found: found.issues == "none" and found.apart,
+        Step(
+            7,
+            "Epic",
+            "The plan waits in a folder, pull requests were merged without it, and no "
+            "issue is filed.",
+            "Write no more code yet. If the plan can go in the repo, bring it in with "
+            "the repo-setup skill. If it has to stay out, plan the epic from the "
+            "folder and file it after a yes, as the file-epic skill says.",
             "file-epic",
         ),
     ),

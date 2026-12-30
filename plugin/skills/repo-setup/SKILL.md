@@ -102,6 +102,12 @@ A repo that somebody made with the generator by hand has a review of its own, `.
 
 `CI NAME` is the first line of `.github/workflows/ci.yml`, without `name:`. Run the app's own checks (`check-all.sh`, in its `scripts` folder) and open the pull request. Start its text from `${CLAUDE_PLUGIN_ROOT}/templates/pull_request.md`, without the line for an issue: the plan now sits beside the code, and every change from now on gets a review.
 
+**If the plan has to stay out,** because others can read the repo and the plan is private, leave `docs/goblin` in its folder and bring only the reviewer. Name that folder each time you ask for the next step, and it goes on without the plan:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/repo_setup.py" next --repo OWNER/NAME --plan-stays path/to/the/app
+```
+
 When its checks are green, give them a summary in one paragraph and ask them to press **Merge**, as [the page on that](../first-time-setup/references/first-pull-request.md) says. Nobody reviews this one but them, so don't merge it yourself. That holds even if they said to merge whenever the checks and the review pass: no review can run before its workflow is on the main branch. When they give you that rule, tell them at once that this first one is still theirs. Once it's in, remove the copies that waited:
 
 ```bash
@@ -138,6 +144,7 @@ The first app makes a small private repo for that list, so get a yes before you 
 
 ## Rules
 
+- **Setup ends at the epic, and not at green checks.** Also when you set this repo up by hand, go to `file-epic` next. Write none of the app before its issues are filed.
 - **The page and the yes come first.** No repo, file or push before them, however sure the person sounds. "Just set it up" is a yes to a page they've seen, and not to one they haven't.
 - **Go by the script, not by what somebody says is done.** It looks at GitHub every time.
 - **Accounts, tokens and payments stay theirs.** Never ask for a token, or take one in the chat.

@@ -21,7 +21,9 @@ from goblin.scope.without_code import list_by_hand
 from goblin.setup.expiry import look_at_token
 from goblin.state.github_state import (
     check_state_file,
+    has_merged_pull,
     is_clean_up,
+    is_epic,
     read_work,
     sum_up,
     sum_up_clean_up,
@@ -34,6 +36,10 @@ from goblin.status.pause import paused_task
 TAKE_OVER = (
     "It looks as if a chat without code wrote {}. Run take_over.py on this folder "
     "first, and then this script again."
+)
+NOT_FILED = (
+    "No issue holds the plan yet. When this is done, file the epic before any other "
+    "code is written."
 )
 SKILLS = Path(__file__).resolve().parent.parent / "skills"
 
@@ -56,6 +62,13 @@ def look(client: Client, options: argparse.Namespace) -> Found:
     # The repo doesn't hold the plan yet, so it isn't set up. Code can come first,
     # because repo setup makes the scaffold before it moves the plan in.
     waiting = look_in_folder(options.folder)
+    if (
+        on_github.half_built
+        and "SCOPE.md" in waiting.files
+        and has_merged_pull(client, options.repo)
+    ):
+        # Building went on without the plan, so the issues say how far it is.
+        return replace(waiting, has_repo=True, half_built=False, apart=True)
     return waiting if waiting.files or waiting.half_built else on_github
 
 
@@ -79,6 +92,8 @@ def find_step(
         # Nothing in a half-built app is touched before the rescue has begun.
         is_new = task.step.skill == "rescue-audit"
         started = None if is_new else started_work(client, options.repo)
+        if started and task.step.step == "Epic":
+            note = _join(note, NOT_FILED)
         # A pause stops only what's new.
         task = started or paused_task(client, options.repo) or task
     more = {"where": task.where, "note": note, "sensitive": found.sensitive}
@@ -109,8 +124,15 @@ def _join(*notes: str | None) -> str | None:
 def after_planning(client: Client, repo: str, found: Found, work: list[Any]) -> Task:
     """Name the step from the issues, and the issue to build if one is open."""
     issues = sum_up(work)
+    if found.apart and not any(map(is_epic, work)):
+        # A fix can have an issue too. Only an epic shows that the plan was filed.
+        issues = "none"
     if issues == "open":
-        return next_issue(client, repo, work)
+        task = next_issue(client, repo, work)
+        if found.apart:
+            # The lane goes by a plan on the main branch, and here there's none.
+            return replace(task, step=replace(task.step, skill="drain"))
+        return task
     return Task(name_the_step(replace(found, issues=issues)))
 
 

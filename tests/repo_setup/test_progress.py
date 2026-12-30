@@ -1,6 +1,7 @@
 """Stopping after any step and starting again carries on at the right one."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,9 +15,11 @@ UPGRADE = "Upgrade to GitHub Pro or make this repository public to enable this f
 MERGED = {"state": "closed", "merged_at": "2026-01-01T00:00:00Z"}
 
 
-def ask(fake: FakeGitHub, capsys: pytest.CaptureFixture[str]) -> dict[str, Any]:
+def ask(
+    fake: FakeGitHub, capsys: pytest.CaptureFixture[str], *more: str
+) -> dict[str, Any]:
     """Run the command and return its answer."""
-    assert repo_setup.main(["next", "--repo", "o/r"], api=fake.url) == 0
+    assert repo_setup.main(["next", "--repo", "o/r", *more], api=fake.url) == 0
     answer: dict[str, Any] = json.loads(capsys.readouterr().out)
     return answer
 
@@ -137,7 +140,39 @@ def test_a_merged_pull_request_without_the_plan_is_not_the_first_one(
     answer = ask(repo.fake, capsys)
 
     assert answer["step"] == "First pull request"
+    assert answer["why"].startswith("Pull request #1 is merged. The plan isn't on")
+    assert answer["next"].startswith("Write no more code yet.")
     assert "with the plan and Claude's reviewer" in answer["next"]
+
+
+def test_a_plan_that_stays_out_of_the_repo_still_leads_to_the_epic(
+    repo: Repo, app: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Others can read a public repo, and a private plan has no place there."""
+    repo.add_starter()
+    repo.pass_checks()
+    stays = ("--plan-stays", str(app))
+
+    before = ask(repo.fake, capsys, *stays)
+    repo.set_pulls(MERGED)
+    repo.connect_reviewer()
+    repo.lock()
+    after = ask(repo.fake, capsys, *stays)
+
+    assert before["step"] == "First pull request"
+    assert after["step"] == "Done"
+    assert after["proven"][2]["proof"].endswith(f"stays out of the repo, in {app}.")
+    assert "file-epic" in after["next"]
+
+
+def test_a_folder_without_a_scope_is_no_plan_to_go_by(
+    repo: Repo, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Naming any folder would otherwise get past the step."""
+    command = ["next", "--repo", "o/r", "--plan-stays", str(tmp_path)]
+
+    assert repo_setup.main(command, api=repo.fake.url) == 1
+    assert "holds no plan with a SCOPE.md" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("name", ["code-review.yml", "claude-code-review.yml"])
