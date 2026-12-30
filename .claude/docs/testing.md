@@ -174,7 +174,7 @@ def test_encode_decode_is_identity(text):
 Mutation tests show whether your tests would catch a bug. CI doesn't run them, so run them by hand on code where a small slip is costly:
 
 ```bash
-# Run mutation tests with 80% minimum score
+# Run mutation tests, and see whether the score is 80% or more
 ./scripts/mutation.sh
 
 # View results
@@ -183,11 +183,9 @@ mutmut html
 
 # View specific surviving mutants
 mutmut show <id>
-
-# The goal is 80% or more
 ```
 
-**Important**: Use `./scripts/mutation.sh` instead of running `mutmut` directly. The script enforces the 80% minimum threshold and provides clear feedback.
+**Important**: Use `./scripts/mutation.sh` instead of running `mutmut` directly. It exits with 1 when the score is below 80%, which is a goal. Nothing else runs it, so a low score holds up no merge.
 
 ---
 
