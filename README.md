@@ -106,6 +106,8 @@ pre-commit install
 
 ## License
 
-Copyright (c) 2026 Geoffe-Ga. All rights reserved. [The license file](LICENSE) names what this doesn't cover.
+Copyright (c) 2026 Geoffe-Ga. All rights reserved.
+
+You may install and use App Goblin for free. All other rights are reserved. [The license file](LICENSE) names what this doesn't cover.
 
 Set up with [Start Green Stay Green](https://github.com/Geoffe-Ga/start_green_stay_green).

@@ -15,6 +15,10 @@ import app_goblin
 
 ROOT = Path(__file__).parent.parent
 PLUGIN = ROOT / "plugin"
+# The owner's words. Only the owner changes them.
+WHAT_PEOPLE_MAY_DO = (
+    "You may install and use App Goblin for free. All other rights are reserved."
+)
 
 
 def read_json(path: Path) -> dict[str, Any]:
@@ -41,7 +45,9 @@ def test_every_place_names_the_same_license() -> None:
     assert not [name for name in package["project"]["classifiers"] if "License" in name]
     assert words == "all rights reserved"
     for name in ("LICENSE", "README.md"):
-        assert words in (ROOT / name).read_text(encoding="utf-8").lower(), name
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert words in text.lower(), name
+        assert WHAT_PEOPLE_MAY_DO in text, name
 
 
 def test_marketplace_points_at_the_plugin() -> None:
