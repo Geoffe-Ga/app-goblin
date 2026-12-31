@@ -6,14 +6,14 @@ dynamic = ["version"]
 description = "A goblin that walks a person from an idea to a live, tested app"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "LicenseRef-All-Rights-Reserved"
+license-files = ["LICENSE"]
 authors = [
     { name = "Geoffe-Ga" }
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",

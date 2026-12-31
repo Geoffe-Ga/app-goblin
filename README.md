@@ -106,6 +106,6 @@ pre-commit install
 
 ## License
 
-The plugin's settings say MIT. The license file itself isn't in this repo yet.
+Copyright (c) 2026 Geoffe-Ga. All rights reserved. [The license file](LICENSE) names what this doesn't cover.
 
 Set up with [Start Green Stay Green](https://github.com/Geoffe-Ga/start_green_stay_green).
