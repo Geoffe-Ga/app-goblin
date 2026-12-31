@@ -65,3 +65,30 @@ def test_the_pinned_images_are_kept_up_to_date() -> None:
         (each["package-ecosystem"], each["directory"]) for each in settings["updates"]
     }
     assert ("docker", "/") in watched
+
+
+def test_the_images_stay_on_a_python_that_the_tests_run_on() -> None:
+    """Dependabot would offer the newest Python, and no check here would run on it."""
+    [image] = re.findall(
+        r"^FROM python:(\d+\.\d+)", (ROOT / "Dockerfile").read_text(), re.MULTILINE
+    )
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text("utf-8"))
+    tested = [
+        version
+        for job in ci["jobs"].values()
+        for version in job.get("strategy", {})
+        .get("matrix", {})
+        .get("python-version", [])
+    ]
+    assert image in tested
+
+    settings = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text("utf-8"))
+    [docker] = [
+        each for each in settings["updates"] if each["package-ecosystem"] == "docker"
+    ]
+    [held] = docker["ignore"]
+    assert held["dependency-name"] == "python"
+    assert set(held["update-types"]) == {
+        "version-update:semver-major",
+        "version-update:semver-minor",
+    }
