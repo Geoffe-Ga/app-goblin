@@ -4,6 +4,7 @@ import json
 import re
 import subprocess  # nosec B404 - runs this repo's own script
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,19 @@ def make_plugin(root: Path, manifest: str) -> Path:
     folder.mkdir()
     (folder / "plugin.json").write_text(manifest, encoding="utf-8")
     return root
+
+
+def test_every_place_names_the_same_license() -> None:
+    """Somebody who reads one of them isn't told something else by another."""
+    given = read_json(PLUGIN / ".claude-plugin" / "plugin.json")["license"]
+    package = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    words = given.removeprefix("LicenseRef-").replace("-", " ").lower()
+
+    assert package["project"]["license"] == given
+    assert not [name for name in package["project"]["classifiers"] if "License" in name]
+    assert words == "all rights reserved"
+    for name in ("LICENSE", "README.md"):
+        assert words in (ROOT / name).read_text(encoding="utf-8").lower(), name
 
 
 def test_marketplace_points_at_the_plugin() -> None:

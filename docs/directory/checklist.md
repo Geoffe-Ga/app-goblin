@@ -16,7 +16,7 @@ It runs Claude's own check in strict mode, then lists what's missing. Until App 
 |---|---|---|
 | A valid plugin and marketplace file, a README of 40 words or more, a license named in the plugin | Claude's own check | Passes |
 | A square PNG icon, 512 to 2048 pixels, under 2 MB | `plugin/.claude-plugin/icon.png` | Missing, #184 |
-| A license file | `LICENSE` | Missing, #175 |
+| A license file | `LICENSE` | There: all rights reserved. The directory asks for a license and doesn't say which kind (read on December 31, 2026) |
 | A privacy page | `docs/privacy.md` | Missing, #176 |
 | A support contact | `docs/support.md` | Missing, #177 |
 | Three example prompts that work | `docs/directory/examples.md` | Missing, #178 |

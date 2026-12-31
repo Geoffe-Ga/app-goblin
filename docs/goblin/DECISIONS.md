@@ -14,3 +14,4 @@
 | Dec 27, 2026 | Draining a repo that App Goblin did not plan | The shared `drain` skill, many issues at once. An app with a plan keeps its one lane |
 | Dec 27, 2026 | What the goblin may touch | It sees, shows and changes only the repos that a person put on their own list. The list starts empty |
 | Dec 27, 2026 | The board of drains | A signed-in service of its own, apart from the public server, which keeps its promise to store nothing about anybody. See [the board](../drain-board.md) |
+| Dec 31, 2026 | License | All rights reserved. Until then, the settings said MIT |
