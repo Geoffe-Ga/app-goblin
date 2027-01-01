@@ -5,7 +5,7 @@ People add it to Claude and ask for it in a chat, so it has no pages of its own.
 - **A plugin** is a folder of instructions that Claude follows, and sometimes scripts. Nothing has to run for it.
 - **A connector** is a small server that Claude calls. It can remember things between chats and reach other services, so it has to run all the time, and that costs money.
 
-Take the plugin when instructions are enough. Which one it is comes from their answers, so ask for neither by name. App Goblin can only plan this kind so far: say so before round one, as the skill shows.
+Take the plugin when instructions are enough. Which one it is comes from their answers, so ask for neither by name. App Goblin can only plan this kind so far: say so before your first question, as the skill shows.
 
 ## Ask
 

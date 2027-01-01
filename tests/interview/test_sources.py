@@ -372,3 +372,55 @@ def test_the_skill_names_options_that_the_script_takes() -> None:
 
     assert kinds == ["voice", "document", "picture"]
     assert '`"holds": false`' in text
+
+
+def answer(app: Path, *letters: str) -> None:
+    """Save answers that are only a letter, each with its question."""
+    for letter in letters:
+        question = app.parent / "question.txt"
+        question.write_text("A. Any time, B. The evening before, C. By phone", "utf-8")
+        keep(app, letter, "--asked", str(question))
+
+
+def test_a_letter_counts_with_the_question_it_answers(app: Path) -> None:
+    """Most people answer with one, and it's as much theirs as a sentence."""
+    keep(app, "A page for 10 customers a day")
+    answer(app, "b", "C.", "B, because of mornings")
+
+    assert play_back(app, heard("chat, question 3", "B")) == 0
+
+    assert "Customers. *(from chat)*\n" in idea_in(app)
+
+
+def test_two_answers_in_one_chat_arent_two_sources(app: Path) -> None:
+    """ "Two altos" and "at 7" can both be right, whichever question they answer."""
+    answer(app, "only 2 altos came", "i find out at 7")
+    both = (heard("chat, question 1", "2 altos"), heard("chat, question 2", "at 7"))
+
+    assert play_back(app, *both) == 0
+
+    assert "Customers. *(from chat)*\n" in idea_in(app)
+
+
+@pytest.mark.parametrize(
+    ("source", "reason"),
+    [
+        (heard("chat", "B"), "A letter alone proves nothing."),
+        (heard("chat, question 2", "B"), 'has no "B" from chat, question 2'),
+        (heard("chat, question 9", "B"), 'has no "B" from chat, question 9'),
+        (heard("voice, question 1", "B"), 'has no "B" from voice, question 1'),
+        # It's in the question, and they never said it.
+        (heard("chat, question 1", "By phone"), 'has no "By phone"'),
+        (heard("chat, question 1", "A page"), 'has no "A page"'),
+    ],
+)
+def test_a_letter_they_didnt_give_is_refused(
+    app: Path, capsys: pytest.CaptureFixture[str], source: dict[str, Any], reason: str
+) -> None:
+    """Any letter is somewhere in a long chat."""
+    answer(app, "B", "a cab, by then")
+    keep(app, "A page for 10 customers a day")
+
+    assert play_back(app, source) == 1
+
+    assert reason in capsys.readouterr().err

@@ -2,7 +2,7 @@
 
 **Not proven yet. No real person has tried it.** This page says how three people will, and holds a note on each of them once they have.
 
-Until then there's only a rehearsal. On December 24, 2026, Claude followed the interview seven times without seeing how it was built, and played eleven invented people. That found dozens of gaps, and [#486](https://github.com/Geoffe-Ga/app-goblin/issues/486) and [#559](https://github.com/Geoffe-Ga/app-goblin/issues/559) list the biggest. It can't show that a person would finish, because Claude answered its own questions.
+Until then there's only a rehearsal. On December 24, 2026, Claude followed the interview seven times without seeing how it was built, and played eleven invented people. That found dozens of gaps, and [#486](https://github.com/Geoffe-Ga/app-goblin/issues/486) and [#559](https://github.com/Geoffe-Ga/app-goblin/issues/559) list the biggest. It can't show that a person would finish, because Claude answered its own questions. That was the older interview, with up to five questions in one message. Since then it asks one at a time, and more of them.
 
 ## What has to be true
 
@@ -23,7 +23,7 @@ One who gives up is a result too. It gets a note, and the thing that stopped the
 
 Have App Goblin loaded in the Claude app they'll use, with a new chat. Then tell them this, in your own words:
 
-> I'm trying out an app that asks people about an app they'd like to have. I'm testing the app and not you, so nothing you do is wrong. It takes about half an hour, and you can stop whenever you like.
+> I'm trying out an app that asks people about an app they'd like to have. I'm testing the app and not you, so nothing you do is wrong. It takes about 45 minutes, and you can stop whenever you like.
 >
 > I'd like to write a short note about how it went, on a page that anyone can read. It says what kind of app you had in mind, whether you finished and what got in the way. It doesn't have your name or what makes your idea special. You can read it first, and nothing goes up until you say yes to those words. If you change your mind later I'll take it down, but an older copy can stay in the page's history. Is that OK?
 

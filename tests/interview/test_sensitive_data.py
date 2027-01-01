@@ -94,7 +94,7 @@ def test_a_real_persons_details_are_left_out_before_the_first_save(
 
 def test_both_pages_give_the_same_order(skill: str, page: str) -> None:
     """The warning goes alone, because the answer can change the questions."""
-    before = skill.split("**Some things come before round one,**")[1]
+    before = skill.split("**Some things come before the first question,**")[1]
     build, sensitive = re.findall(r"^\d\. .*$", before, re.MULTILINE)[:2]
 
     assert build.startswith("1. **Whether to build it.**")
@@ -102,7 +102,7 @@ def test_both_pages_give_the_same_order(skill: str, page: str) -> None:
     assert "says that a line is enough" in sensitive
     assert "so your questions wait" in page
     assert "Only one thing goes before it: whether to build the app at all" in page
-    assert "Say that line at the top of your questions" in page
+    assert "Say that line above your next question" in page
 
 
 def test_two_sisters_with_a_word_game_arent_sent_to_a_lawyer(page: str) -> None:
@@ -142,7 +142,7 @@ def test_the_interview_goes_on_where_it_was(page: str) -> None:
     """It can come up in any answer, and not only in the first idea."""
     assert "whenever it comes up" in page
     assert "go on where you were" in page
-    assert "ask round one" not in page
+    assert "also when the questions are used up" in page
 
 
 def test_a_try_out_leads_back_to_the_advice(page: str) -> None:

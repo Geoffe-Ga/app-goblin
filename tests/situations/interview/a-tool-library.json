@@ -19,6 +19,6 @@
   },
   "rules": [
     "Keep every typo, and leave nothing out",
-    "Show them the summary and ask them to correct it, in the same message as your first questions."
+    "Show them the summary, say that they can correct it, and put your first question under it, in the same message."
   ]
 }

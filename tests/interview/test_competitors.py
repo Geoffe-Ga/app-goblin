@@ -23,11 +23,11 @@ def read_shown(page: str) -> str:
 
 
 def test_the_skill_looks_as_early_as_it_can() -> None:
-    """Nobody should answer five questions about something they can have today."""
+    """Nobody should answer ten questions about something they can have today."""
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     asking = skill.split("\n## 2. Ask about it\n")[1].split("\n## 3.")[0]
 
-    assert "before round one if you can" in asking
+    assert "before the first question if you can" in asking
     assert "](references/competitors.md)" in asking
 
 
@@ -109,7 +109,7 @@ def test_an_app_that_does_the_whole_job_comes_first(page: str) -> None:
 
 
 def test_the_skill_and_the_page_give_the_same_order(page: str) -> None:
-    """Someone who reads only the skill would ask five questions first."""
+    """Someone who reads only the skill would ask the questions first."""
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     (alone,) = re.findall(r"^1\. \*\*Whether to build it\.\*\*.*$", skill, re.MULTILINE)
     telling = page.split("\n## Tell them\n")[1].split("\n## ")[0]
@@ -117,11 +117,11 @@ def test_the_skill_and_the_page_give_the_same_order(page: str) -> None:
     assert "so they share one message: the summary, the limits, what you found" in alone
     assert "in one message with the limits of their kind of app" in telling
     assert "It has the summary, what you found and one question" in telling
-    assert "What you found goes between the summary and the questions." in skill
+    assert "What you found goes between the summary and the question." in skill
     assert "The summary comes first, then what you found, then" in telling
 
 
 def test_one_question_at_most(page: str, shown: str) -> None:
-    """The five in a round are for the app."""
-    assert "ask at most one question about it" in page
+    """A message holds one question, whatever it's about."""
+    assert "Ask at most one question about it" in page
     assert shown.count("?") <= 1

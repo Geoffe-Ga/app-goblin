@@ -5,13 +5,9 @@ from pathlib import Path
 
 import pytest
 from goblin.interview.answers import TOPICS
+from goblin.interview.progress import MOST_QUESTIONS
 
-from tests.interview.test_questions import (
-    JARGON,
-    LONGEST_QUESTION,
-    MOST_IN_A_ROUND,
-    rows,
-)
+from tests.interview.questions import JARGON, LONGEST_QUESTION, rows
 
 REFERENCES = (
     Path(__file__).parents[2] / "plugin" / "skills" / "interview" / "references"
@@ -56,11 +52,11 @@ def test_every_kind_can_be_found_from_the_questions() -> None:
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_kind_has_no_more_than_one_round_can_hold(kind: str) -> None:
-    """A long list would be read out as it is."""
+def test_a_kind_leaves_room_for_the_other_topics(kind: str) -> None:
+    """A long list would use up the questions that every app needs."""
     table = questions(kind)
 
-    assert 3 <= len(table) <= MOST_IN_A_ROUND
+    assert 3 <= len(table) <= MOST_QUESTIONS - len(TOPICS)
     assert {topic for topic, _, _ in table} <= {*TOPICS}
     assert all(decides for _, _, decides in table)
 
@@ -114,12 +110,12 @@ def test_a_kind_says_what_to_leave_alone_and_what_to_watch(kind: str) -> None:
     assert any(f"**{name}**" in watch.lower() for name in SENSITIVE_KINDS)
 
 
-def test_the_kind_adds_no_round_and_no_sixth_question() -> None:
+def test_the_kind_keeps_to_one_at_a_time_and_to_the_limit() -> None:
     """The limit is what keeps the interview short enough to finish."""
     rules = part(read("questions.md"), "Pick the kind of app")
 
-    assert "still five questions at most" in rules
-    assert "Two rounds stay two rounds." in rules
+    assert "**One thing at a time holds here too.**" in rules
+    assert "**The limit stays the same, whatever the kind.**" in rules
 
 
 def test_the_example_takes_a_question_from_the_salons_kind() -> None:

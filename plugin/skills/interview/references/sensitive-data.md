@@ -25,13 +25,13 @@ Three risks don't show in what the app would store.
 - **It holds a key of the person's own,** like one for an AI service. Whoever gets that key can spend their money. A way to need less: the app has a small server with a key of its own, so nobody brings one. If people do bring theirs, it stays on their device and goes only to that service. Everybody can read the code of a page or an add-on, so a key never goes in there.
 - **It helps people put something out,** like a post, a newsletter or a page. A private detail can slip in: a friend's name, someone's illness, or an address in a picture. It can't be taken back once somebody has read it, and it's worse when the app writes from private notes. A way to need less: the app shows all of what would go out, points at names, places and health, and leaves the last press to the person.
 
-**A line is enough** when it looks only while someone uses it and keeps nothing of what it saw, or when the person reads all of a post and sends it out themselves. Say at the top of your questions what it could see, who gets it, what a key could cost if it leaked, or what could slip into a post.
+**A line is enough** when it looks only while someone uses it and keeps nothing of what it saw, or when the person reads all of a post and sends it out themselves. Say above your next question what it could see, who gets it, what a key could cost if it leaked, or what could slip into a post.
 
 **Give the whole message** when it watches all the time, keeps a list of what someone opened, shows that to anybody else, or puts out something that nobody read first. Such a list can give away their health, their faith or their money, so take it as identity. Take a post that nobody read first the same way. Once a person reads and sends each one, that part needs no advice, and the line is enough.
 
 ## Say it before your next question
 
-Save their words, with a real person's private details left out, as the skill says. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so your questions wait. Only one thing goes before it: whether to build the app at all, when the skill says to ask that. Someone who'd rather use another product doesn't need this message.
+Save their words, with a real person's private details left out, as the skill says. Then give this a message of its own, in one short paragraph for all the kinds together. Their answer can change what you ask next, so your questions wait. This message keeps its own form, with your pick in it, because someone who hears a risk needs the way out of it too. Only one thing goes before it: whether to build the app at all, when the skill says to ask that. Someone who'd rather use another product doesn't need this message.
 
 1. **What you noticed,** from their own words.
 2. **What it means for their app.** Who could be hurt if it leaked, and that laws may apply. They differ by country and state, so don't say which ones do, or that the app will follow them.
@@ -54,7 +54,7 @@ Say each kind once. If a new kind comes up in a later answer, say that one then.
 - **A few people who know each other use it, and it keeps almost nothing about them.** A family or some flatmates: a first name and a score, who owes what, or one setting like "no nuts" for everybody. Say that the whole group will see it, and ask if that's fine.
 - **A small business ticks off who has paid,** with no card or bank number and no amount owed. Say who can see the tick.
 
-Say that line at the top of your questions, and go on. If they didn't say how it works, say what you're assuming.
+Say that line above your next question, and go on. If they didn't say how it works, say what you're assuming.
 
 It stops being small when strangers can join, when someone runs it for other people's children, or when it keeps a photo, a school, an illness by name or where a child is. Then give the whole message.
 
@@ -74,7 +74,7 @@ Going on with real people's information and no advice is theirs to decide too. S
 - **"The smaller one, and I know someone to ask":** go on with the smaller version.
 - **Something else first,** like a file: save it, and ask the first question once more in a sentence.
 
-This doesn't count as one of the two rounds, whenever it comes up. When they've answered, save the answer like any other, and go on where you were.
+Ask it whenever it comes up, also when the questions are used up. When they've answered, save the answer like any other, and go on where you were.
 
 Put what you noticed in the summary, like "It would hold children's health information". In the play-back, add a topic with the kinds, what they chose, and how far the advice is: `not needed` if nothing sensitive is left, `not yet` if some is, or `declined` if they'd rather go on without it. The next steps read it there, and the app doesn't take a real person's data while the advice is "not yet". If they chose to ask first, stop after the play-back: their yes comes once they've had the advice.
 

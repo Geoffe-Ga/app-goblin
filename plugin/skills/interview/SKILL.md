@@ -27,7 +27,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" idea --folder path/to/the/a
 
 The date is the day they said it, where they are. If the script exits with anything but 0, nothing was added: tell the person why.
 
-Show them the summary and ask them to correct it, in the same message as your first questions. Part 2 says what comes before those questions, and in which order.
+Show them the summary, say that they can correct it, and put your first question under it, in the same message. Part 2 says what comes before that question, and in which order.
 
 **When the idea changes, add to it.** Run the same command with their new words and a summary of the idea as it is now. The newest part counts, and the older ones show how it got there. Never edit or remove what's already in the file. If they had agreed to the answers, that yes no longer counts: put the change in the answers and go to part 3.
 
@@ -67,30 +67,46 @@ A number in square brackets, like `[fifteen or fifty?]`, sounds like another one
 > Every line they wrote, with this mark in front.
 ```
 
-Each later message about the idea gets a dated part of its own, below the last one. When it answers your questions, put `**App Goblin asked:**` above their words, with the questions under it in the same marks.
+Each later message about the idea gets a dated part of its own, below the last one. When it answers a question of yours, put `**App Goblin asked:**` above their words, with the question under it in the same marks. Keep the file up to date after every answer, and attach it at each recap, when they stop, and at the end.
 
 ## 2. Ask about it
 
 If IDEA.md already has answers that wait for a yes, don't ask again. Go to part 3 with those.
 
-Up to two rounds, with five questions at most in each, and only what would change what gets built.
+**One question in a message, and then wait for the answer.** Each one says what it decides, gives the real options with what each one costs, and comes with your recommendation where that's fair. They should be able to choose well, and not only quickly. Ask only what would change what gets built. Most ideas take eight to twelve questions, and fifteen is the most.
 
-1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle. That page also leads to a few questions for their kind of app, like a shop or a game.
-2. **Ask round one** in one message, under the summary. If their words settle everything, skip to the play-back.
-3. **Save what they answer** with the command from part 1, word for word. Put your questions in a third file and add `--asked questions.txt`, because a "yes" means nothing without them. The new summary is the idea as it is now, still in three sentences at most. Where they said "you choose", say in the play-back what you chose.
-4. **Try the idea on three [made-up people](references/sample-users.md)** with different needs. Where one gets stuck, you may have a question for round two. They're made up, so nothing they do is evidence.
-5. **Ask round two** only about what's still open or what the answers brought up, under the new summary. Everything above the questions together stays under about six short lines, because they read it on a phone. Save those answers too.
+1. **Read [the questions](references/questions.md).** Six topics matter. Find the ones their words don't settle. That page has the form for a question, says when to keep your recommendation back, and leads to a few questions for their kind of app, like a shop or a game.
+2. **Ask the first question,** under the summary. Say about how many there are, that "you choose" is a fine answer, and that they can stop whenever they like. If their words settle everything, skip to the play-back.
+3. **Keep each question until it's answered.** Before you send one, put the whole of it in a file, with its options and your pick:
 
-**As soon as you know the job, [look up what else is out there](references/competitors.md),** before round one if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing. What you found goes between the summary and the questions.
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" question --folder path/to/the/app --send question.txt
+```
 
-**If the app can't work without someone else's site or service,** because it reads from it, posts to it or runs inside it, open that site's own rules as soon as you know. Look for what they say about programs that read or post there, how much they may do, and a label on what a program made. Say what the page says, with the link and the day, and never that the app is allowed. A rule that bars the app's main job goes in the message about whether to build it. Any other goes at the top of round one. If you can't open the page, say that nobody has read the rules yet.
+4. **Save the answer before you ask again,** with the command from part 1, word for word, and add `--asked question.txt`. A "yes" or a "B" means nothing without its question. Save a "skip" too, so nobody asks it again. The new summary is the idea as it is now, still in three sentences at most. The script prints the number of the next question, and says when a recap comes first.
+5. **Choose the next question by their answer.** Look again at what's open. It may have settled something you were going to ask, or brought up something that matters more. Start the next message with a line on what you took from it.
+6. **Try the idea on three [made-up people](references/sample-users.md)** with different needs, once the six topics are settled. Where one gets stuck, you may have another question. They're made up, so nothing they do is evidence.
 
-**Some things come before round one,** because the answer can change the questions or end them. Skip what doesn't apply, and wait for an answer to each message:
+Everything above the question stays under about six short lines, because they read it on a phone. If the first message needs more than that, like when they shared a document, send that part alone and ask whether it's right. Then the first question follows. Where they said "you choose", say in the play-back what you chose.
+
+**If they stop halfway and come back,** in this chat or a new one, carry on where they were:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/interview.py" question --folder path/to/the/app
+```
+
+It prints the question that still waits for an answer, or the number of the next one. Read the answers in IDEA.md, say in two sentences what you have, and ask that question. Never ask one that has an answer in there.
+
+**As soon as you know the job, [look up what else is out there](references/competitors.md),** before the first question if you can. Something may do it already. Give a link to a page you opened for every claim, and say where you looked if you find nothing. What you found goes between the summary and the question.
+
+**If the app can't work without someone else's site or service,** because it reads from it, posts to it or runs inside it, open that site's own rules as soon as you know. Look for what they say about programs that read or post there, how much they may do, and a label on what a program made. Say what the page says, with the link and the day, and never that the app is allowed. A rule that bars the app's main job goes in the message about whether to build it. Any other goes above the first question. If you can't open the page, say that nobody has read the rules yet.
+
+**Some things come before the first question,** because the answer can change what you ask or end it. Skip what doesn't apply, and wait for an answer to each message:
 
 1. **Whether to build it.** The limits of their kind of app, as the `start` skill shows, if they haven't heard them yet, a product that already does the whole job, and a site's rule that bars it. All of these lead to the same question, so they share one message: the summary, the limits, what you found, and whether they want to go on with an app of their own.
-2. **Sensitive data,** in a message of its own. Where [its page](references/sensitive-data.md) says that a line is enough, there's no message: the line goes at the top of round one.
+2. **Sensitive data,** in a message of its own. Where [its page](references/sensitive-data.md) says that a line is enough, there's no message: the line goes above the first question.
 
-So they answer twice at most before the questions begin. If one of these only comes up later, send it then, before your next question. An answer that changes the kind of app is one of those, because the new kind has limits of its own.
+So they answer twice at most before the questions begin. If one of these only comes up later, send it then, before your next question. An answer that changes the kind of app is one of those, because the new kind has limits of its own. These and two sources that disagree are asked even after fifteen.
 
 If they'd rather not answer something, go on without it. If they say "just build it", stop asking and play back your guesses.
 
@@ -109,8 +125,8 @@ Put what you'll take into the next step in a JSON file, in the temporary folder.
 ]
 ```
 
-- **`guess`** is true for everything they didn't say, and for "you choose". A guess has no `sources`. If a line is half theirs and half yours, give your half a topic of its own.
-- **`sources`** is what the answer rests on: `from` is `chat`, `voice` or the name you gave the document or picture, and `said` is a few of the words, exactly as they are in the idea file. The script stops when they aren't in there. The person sees where each answer came from.
+- **`guess`** is true for everything they didn't say, and for "you choose". An option they picked, or a yes to your recommendation, is theirs and no guess. A guess has no `sources`. If a line is half theirs and half yours, give your half a topic of its own. Answers to several questions about one topic go in one line, so the list stays short.
+- **`sources`** is what the answer rests on: `from` is `chat`, `voice` or the name you gave the document or picture, and `said` is a few of the words, exactly as they are in the idea file. The script stops when they aren't in there. When they answered with a letter, name the question too, like `{"from": "chat, question 4", "said": "B"}`. The person sees where each answer came from.
 - **An example settles nothing.** "A reminder, by text or whatever" asks for a reminder. Write "A reminder, by text for example", so nobody builds the plan around texts. If the example would decide what gets built, ask about it, or make your pick a guess with a topic of its own.
 
 **If two sources disagree,** like a plan with 10 customers and a person who says 1,000, that's one question for the person. The script stops when the numbers from two places differ. Two numbers about different things, like 4 tutors and 60 students, aren't a clash, so quote only the words that settle the topic. You have to notice the rest: a clash without numbers, and a person who says 10 now and said 20 before. So compare the words. Save what they say, add it as a source, and put `"holds": false` on the one they said no to. Never pick one yourself, not even the newest.

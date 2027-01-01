@@ -54,15 +54,15 @@ def test_the_command_in_the_skill_is_one_the_script_takes(text: str) -> None:
     assert options.words == Path("words.txt")
 
 
-def test_the_option_for_the_questions_is_one_the_script_takes(text: str) -> None:
+def test_the_option_for_the_question_is_one_the_script_takes(text: str) -> None:
     """Answers would be saved without what they answer."""
-    (option,) = re.findall(r"`(--asked [^`]+)`", text)
+    (option,) = {*re.findall(r"`(--asked [^`]+)`", text)}
 
     parsed = interview.build_parser().parse_args(
         shlex.split(f"idea --folder . --words w --summary s --date 2026-12-24 {option}")
     )
 
-    assert parsed.asked == Path("questions.txt")
+    assert parsed.asked == Path("question.txt")
 
 
 def test_the_form_to_write_by_hand_is_the_scripts_own(text: str) -> None:
@@ -135,11 +135,10 @@ def test_other_answers_are_checked_when_who_its_for_changes(text: str) -> None:
     assert "show those lines with the correction" in rule
 
 
-@pytest.mark.parametrize("command", ["playback", "yes"])
-def test_the_play_back_commands_are_ones_the_script_takes(
-    text: str, command: str
-) -> None:
-    """A renamed option would stop the interview at its last step."""
-    (line,) = re.findall(rf"interview\.py\" ({command} .*)", text)
+@pytest.mark.parametrize("command", ["question", "playback", "yes"])
+def test_the_other_commands_are_ones_the_script_takes(text: str, command: str) -> None:
+    """A renamed option would stop the interview halfway, or at its last step."""
+    lines = re.findall(rf"interview\.py\" ({command} .*)", text)
+    parser = interview.build_parser()
 
-    assert interview.build_parser().parse_args(shlex.split(line)).command == command
+    assert {parser.parse_args(shlex.split(line)).command for line in lines} == {command}

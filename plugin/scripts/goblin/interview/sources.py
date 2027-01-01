@@ -11,6 +11,7 @@ from enum import Enum
 from itertools import combinations
 from typing import Any, NamedTuple
 
+from goblin.interview.progress import ASKED
 from goblin.interview.voice import TEENS
 from goblin.interview.voice import TENS as FROM_THIRTY
 from goblin.safety.quote import tidy_source
@@ -28,6 +29,8 @@ class Kind(Enum):
 NAMED = (Kind.DOCUMENT, Kind.PICTURE)
 SPOKEN = "In their words, said out loud"
 WRITTEN = "In their words"
+FROM_A_QUESTION = re.compile(r"(chat|voice), question ([1-9]\d*)")
+ONE_LETTER = re.compile(r"[A-Za-z][.)]?")
 FROM_A_FILE = re.compile(r"\*\*From a (?:document|picture), (.+):\*\*")
 QUOTED = "> "
 
@@ -36,6 +39,10 @@ FIELDS = (
     'on. "holds" is false for one that the person said no to.'
 )
 NEEDS_A_NAME = "Give the document or picture a --name, as the person calls it."
+NAME_THE_QUESTION = (
+    'A letter alone proves nothing. Say which question it answers, like "chat, '
+    'question 4".'
+)
 NONE_HOLDS = "At least one source has to hold."
 BAD_NAME = 'A name can\'t hold a *, and it can\'t be "chat" or "voice".'
 
@@ -67,6 +74,14 @@ class Source(NamedTuple):
     place: str
     said: str
     holds: bool = True
+
+
+class Said(NamedTuple):
+    """A line of the idea, its source, and the number of the question it answers."""
+
+    name: str
+    text: str
+    question: int = 0
 
 
 def title(kind: Kind, name: str | None) -> str:
@@ -108,13 +123,20 @@ def check_said(idea: str, answers: Iterable[tuple[str, tuple[Source, ...]]]) -> 
     parts = list(_read_parts(idea))
     for topic, sources in answers:
         for source in sources:
-            held = " ".join(text for name, text in parts if _is_from(source, name))
-            if _plain(source.said) not in _plain(held):
+            held = " ".join(part.text for part in parts if _is_from(source, part))
+            if not _holds(held, source.said):
                 raise SourceError(
                     f'{topic}: IDEA.md has no "{source.said}" from {source.place}. '
                     "Copy the words as they are in there, add the ones that are "
                     "missing, or mark the answer as a guess."
                 )
+
+
+def _holds(held: str, said: str) -> bool:
+    """Say whether the words are there. A letter has to stand by itself."""
+    if ONE_LETTER.fullmatch(said):
+        return bool(re.search(rf"\b{said[0]}\b", held, re.IGNORECASE))
+    return _plain(said) in _plain(held)
 
 
 def ask_about_clashes(answers: Iterable[tuple[str, tuple[Source, ...]]]) -> None:
@@ -208,18 +230,29 @@ def _read_source(given: Any) -> Source:
     ):
         raise SourceError(FIELDS)
     place, said = (" ".join(each.split()) for each in words)
-    if "*" in place:
-        raise SourceError(BAD_NAME)
+    _check_place(place, said)
     return Source(place, said, holds)
 
 
-def _read_parts(idea: str) -> Iterator[tuple[str, str]]:
+def _check_place(place: str, said: str) -> None:
+    """Check that the place has a usable name, and tells enough about the words."""
+    if "*" in place:
+        raise SourceError(BAD_NAME)
+    if ONE_LETTER.fullmatch(said) and not FROM_A_QUESTION.fullmatch(place):
+        raise SourceError(NAME_THE_QUESTION)
+
+
+def _read_parts(idea: str) -> Iterator[Said]:
     """Return each quoted line of the idea with the source it stands under."""
-    name = None
+    name, asked, answers = None, 0, False
     for line in idea.splitlines():
         if line.startswith(QUOTED):
             if name:
-                yield name, line.removeprefix(QUOTED)
+                yield Said(name, line.removeprefix(QUOTED), asked if answers else 0)
+        elif line.startswith("## "):
+            name, answers = None, False
+        elif ASKED.fullmatch(line):
+            name, asked, answers = None, asked + 1, True
         elif line.strip():
             name = _name_of(line.strip())
 
@@ -233,8 +266,11 @@ def _name_of(line: str) -> str | None:
     return Kind.CHAT.value if line == f"**{WRITTEN}:**" else None
 
 
-def _is_from(source: Source, name: str) -> bool:
+def _is_from(source: Source, part: Said) -> bool:
     """Say whether a place is in this source, as "plan.pdf, line 5" is."""
+    name = part.name
+    if answered := FROM_A_QUESTION.fullmatch(source.place):
+        return (answered[1], int(answered[2])) == (name, part.question)
     start = name.removesuffix(CUT)
     if start and start != name:
         # The idea file holds the start of a long name.
@@ -257,7 +293,7 @@ def _find_clash(sources: tuple[Source, ...]) -> tuple[Source, Source] | None:
     for one, other in combinations(hold, 2):
         first, second = numbers_in(one.said), numbers_in(other.said)
         differ = not (first <= second or second <= first)
-        if differ and one.place != other.place:
+        if differ and _name_place(one) != _name_place(other):
             return one, other
     return None
 
@@ -267,10 +303,18 @@ def _tell(source: Source) -> str:
     return f'{source.place} says "{source.said}"'
 
 
+def _name_place(source: Source) -> str:
+    """Name a source as the person knows it. To them, every question was the chat."""
+    asked = FROM_A_QUESTION.fullmatch(source.place)
+    return asked[1] if asked else source.place
+
+
 def _places(sources: tuple[Source, ...], *, holds: bool) -> list[str]:
     """Name each place once."""
     return list(
-        dict.fromkeys(source.place for source in sources if source.holds is holds)
+        dict.fromkeys(
+            _name_place(source) for source in sources if source.holds is holds
+        )
     )
 
 

@@ -5,12 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.interview.test_questions import (
-    JARGON,
-    LONGEST_QUESTION,
-    MOST_IN_A_ROUND,
-    rows,
-)
+from tests.interview.questions import messages_in, rows, what_is_wrong_with
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview"
 # Words that would pass a guess off as something people did.
@@ -34,14 +29,15 @@ def read_shown(page: str) -> str:
     return "\n".join(line for line in example.splitlines() if line.startswith(">"))
 
 
-def test_the_skill_tries_them_before_round_two() -> None:
-    """After it, there'd be no question left to ask."""
+def test_the_skill_tries_them_once_the_topics_are_settled() -> None:
+    """Before that they'd find what's open anyway, and after it, nothing is asked."""
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
-    first = skill.index("**Ask round one**")
-    second = skill.index("**Ask round two**")
+    step = skill.index("](references/sample-users.md)")
 
-    assert first < skill.index("](references/sample-users.md)") < second
+    assert skill.index("**Ask the first question,**") < step
+    assert step < skill.index("\n## 3. Play it back\n")
+    assert "once the six topics are settled" in skill
 
 
 def test_three_people_each_find_something(page: str) -> None:
@@ -63,7 +59,7 @@ def test_they_have_three_different_needs(page: str) -> None:
 
 def test_what_the_person_sees_says_made_up_and_claims_nothing(shown: str) -> None:
     """Someone could spend money on the strength of three invented people."""
-    assert shown.startswith("> **Made up:**")
+    assert "> **Made up:**" in shown
     assert "only my guess" in shown
     assert not AS_PROOF.search(shown)
 
@@ -74,10 +70,8 @@ def test_the_page_forbids_calling_it_evidence(page: str) -> None:
     assert "Don't save the three people in the idea file" in page
 
 
-def test_the_questions_keep_to_the_limit_and_to_plain_words(shown: str) -> None:
-    """They're part of round two, and not a third."""
-    asked = re.findall(r'^> \d\. "([^"]+\?)"$', shown, re.MULTILINE)
+def test_what_they_led_to_is_one_question_like_any_other(page: str) -> None:
+    """Three holes at once would be three questions at once."""
+    (message,) = messages_in(page.split("\n## An example\n")[1])
 
-    assert 1 <= len(asked) <= MOST_IN_A_ROUND
-    assert [text for text in asked if JARGON.search(text)] == []
-    assert [text for text in asked if len(text.split()) > LONGEST_QUESTION] == []
+    assert not what_is_wrong_with(message)

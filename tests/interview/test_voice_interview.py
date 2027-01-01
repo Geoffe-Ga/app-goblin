@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.interview.test_questions import JARGON
+from tests.interview.questions import JARGON
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview"
 LONGEST_SENTENCE = 25
