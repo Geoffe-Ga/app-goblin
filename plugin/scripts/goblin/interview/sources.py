@@ -123,7 +123,7 @@ def check_said(idea: str, answers: Iterable[tuple[str, tuple[Source, ...]]]) -> 
     parts = list(_read_parts(idea))
     for topic, sources in answers:
         for source in sources:
-            held = " ".join(part.text for part in parts if _is_from(source, part))
+            held = [part.text for part in parts if _is_from(source, part)]
             if not _holds(held, source.said):
                 raise SourceError(
                     f'{topic}: IDEA.md has no "{source.said}" from {source.place}. '
@@ -132,11 +132,21 @@ def check_said(idea: str, answers: Iterable[tuple[str, tuple[Source, ...]]]) -> 
                 )
 
 
-def _holds(held: str, said: str) -> bool:
-    """Say whether the words are there. A letter has to stand by itself."""
+def _holds(held: list[str], said: str) -> bool:
+    """Say whether the words are there. A letter has to be what a line starts with."""
     if ONE_LETTER.fullmatch(said):
-        return bool(re.search(rf"\b{said[0]}\b", held, re.IGNORECASE))
-    return _plain(said) in _plain(held)
+        letter = said[0].lower()
+        return any(_picks(line.strip().lower(), letter) for line in held)
+    return _plain(said) in _plain(" ".join(held))
+
+
+def _picks(line: str, letter: str) -> bool:
+    """Say whether a line chooses this option, as "b" and "b, because" do.
+
+    "A page" and "I want" start with a word, and not with a letter someone chose.
+    """
+    ends = r"(?:$|[.,:;)!-])" if letter in "ai" else r"\b"
+    return bool(re.match(letter + ends, line))
 
 
 def ask_about_clashes(answers: Iterable[tuple[str, tuple[Source, ...]]]) -> None:

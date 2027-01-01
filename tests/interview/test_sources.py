@@ -403,6 +403,32 @@ def test_two_answers_in_one_chat_arent_two_sources(app: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("words", "letter", "theirs"),
+    [
+        ("B", "B", True),
+        ("b.", "B", True),
+        ("B because of mornings", "b", True),
+        ("A, it's simpler", "A", True),
+        (" a) ", "A", True),
+        ("why?\nC", "C", True),
+        ("I want a page", "A", False),
+        ("A page would do", "A", False),
+        ("I want a page", "I", False),
+        ("not B", "B", False),
+        ("by then", "B", False),
+        ("", "B", False),
+    ],
+)
+def test_a_letter_counts_only_where_its_the_answer(
+    app: Path, words: str, letter: str, *, theirs: bool
+) -> None:
+    """ "I want a page" holds an "a", and chooses nothing."""
+    answer(app, words or "skip")
+
+    assert play_back(app, heard("chat, question 1", letter)) == (0 if theirs else 1)
+
+
+@pytest.mark.parametrize(
     ("source", "reason"),
     [
         (heard("chat", "B"), "A letter alone proves nothing."),
