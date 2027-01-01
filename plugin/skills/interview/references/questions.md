@@ -52,7 +52,7 @@ The kind is what the app is for, and not what it runs on. Read the one page that
 | [Something they add to Claude](kinds/assistant.md) | People ask Claude for it in a chat, and it has no pages of its own |
 
 - **Use its questions in place of the ones above,** for the same topics. Skip each one that their words settle, and each one that wouldn't change their app.
-- **One thing at a time holds here too.** If you join two rows, they answer one of them.
+- **One thing at a time holds here too.** Ask one row in a message, and wait for the answer. When two rows go out together, people answer only one of them.
 - **The limit stays the same, whatever the kind.** The rows that matter most come first, so drop from the bottom when there's no room.
 - **A topic can need both questions.** The kind's page goes into one part of it. If you couldn't yet say what the app keeps about each thing, or who gets in, that topic is still open.
 - **Two kinds fit?** Take the one that people come for first. A salon that also sells shampoo is a booking page. Borrow a question from the other page only when it matters on the first day.

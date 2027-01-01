@@ -94,15 +94,17 @@ def test_each_question_says_what_to_do_with_the_pick(kind: str) -> None:
 
 def test_who_gets_in_and_who_sees_what_come_without_a_pick() -> None:
     """Everyone who has joined would have to start again."""
-    hard = {
-        question: pick
+    access = re.compile(r"who gets in|guards|a stranger|a sign-in|same screens")
+    picks = {
+        decides: pick
         for kind in KINDS
-        for _, question, _, pick in questions(kind)
-        if re.search(r"signing up|Who can (?:join|see)|Can anyone see", question)
+        for _, _, decides, pick in questions(kind)
+        if access.search(decides)
     }
 
-    assert len(hard) >= 4
-    assert {*hard.values()} == {"Keep it back"}
+    assert len(picks) >= len(KINDS)
+    # Who it is can be a fact about their life. It's never the goblin's to suggest.
+    assert "Give it" not in picks.values()
 
 
 def test_a_shop_is_asked_about_refunds_and_a_game_isnt() -> None:

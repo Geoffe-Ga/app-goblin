@@ -14,7 +14,7 @@ Take the plugin when instructions are enough. Which one it is comes from their a
 | What it must do first | "What would someone say to Claude to start it?" | The words that set it off | Give it |
 | What it must do first | "What should they get back?" | The first thing it does | They know |
 | What it remembers | "Does it have to remember anything from one chat to the next?" | Whether instructions are enough, or a server has to run | Give it |
-| What it must do first | "Does it have to look something up in another service?" | Whether it needs a server, and a way in to that service | They know |
+| What it remembers | "Does it have to look something up in another service?" | Whether it needs a server, and a way in to that service | They know |
 | Who it's for | "Who will add it: only you, the people you work with, or anyone?" | How people get it, and whether each one has to sign in | They know |
 | What it must never do | "What may it do by itself, without asking first?" | Which steps wait for a yes | Give it |
 | Where it runs | "Does it run on each person's own Claude plan, or does it use AI that you pay for?" | Whether it needs a key of theirs, and a bill that grows with every use | Keep it back |
