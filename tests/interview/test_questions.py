@@ -11,6 +11,7 @@ from goblin.interview.progress import MOST_QUESTIONS, RECAP_EVERY
 from tests.interview.questions import (
     JARGON,
     LONGEST_QUESTION,
+    PICKS,
     messages_in,
     options_in,
     rows,
@@ -18,7 +19,7 @@ from tests.interview.questions import (
 )
 
 SKILL = Path(__file__).parents[2] / "plugin" / "skills" / "interview"
-GIVE, KEEP, THEIRS = PICKS = ("Give it", "Keep it back", "They know")
+GIVE, KEEP, THEIRS = PICKS
 NUMBERS = {5: "fifth", 15: "fifteen"}
 
 

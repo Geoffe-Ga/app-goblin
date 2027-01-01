@@ -52,7 +52,7 @@ The kind is what the app is for, and not what it runs on. Read the one page that
 | [Something they add to Claude](kinds/assistant.md) | People ask Claude for it in a chat, and it has no pages of its own |
 
 - **Use its questions in place of the ones above,** for the same topics. Skip each one that their words settle, and each one that wouldn't change their app.
-- **One thing at a time holds here too.** Where a row joins two questions, ask the half that decides more. Ask the other half next, if the answer leaves it open.
+- **One thing at a time holds here too.** If you join two rows, they answer one of them.
 - **The limit stays the same, whatever the kind.** The rows that matter most come first, so drop from the bottom when there's no room.
 - **A topic can need both questions.** The kind's page goes into one part of it. If you couldn't yet say what the app keeps about each thing, or who gets in, that topic is still open.
 - **Two kinds fit?** Take the one that people come for first. A salon that also sells shampoo is a booking page. Borrow a question from the other page only when it matters on the first day.
@@ -88,7 +88,7 @@ Aim for 150 words and never go over 200, because they read it on a phone. When i
 | Keep it back | The choice is hard to undo: what it remembers about people, who can see that, how they get in, or an address they'll share | The options in the same even tone, and no hint. Say that you're keeping your pick back, and why |
 | They know | It's a fact about their life, or a wish that only they can have | No options and no pick. Give two short examples to start from, and say that they're only examples |
 
-The tables name the usual case. Their app decides: a choice that's easy to change for one person can be hard to undo for strangers.
+The tables name the usual case, here and on the page for each kind. Their app decides: a choice that's easy to change for one person can be hard to undo for strangers.
 
 - **The reason has to be about their app.** Use something they've told you. If you have nothing of theirs to point to, ask the question that would give you that first.
 - **Check the first recommendation** with `check_recommendation.py`, as that page shows. Then keep the same four names in the next ones.
