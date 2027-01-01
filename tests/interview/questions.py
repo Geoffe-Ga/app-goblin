@@ -2,6 +2,8 @@
 
 import re
 
+# What a table says about the goblin's own recommendation.
+PICKS = ("Give it", "Keep it back", "They know")
 LONGEST_QUESTION = 30
 LONGEST_MESSAGE = 200
 FEWEST_OPTIONS, MOST_OPTIONS = 2, 4

@@ -1,16 +1,18 @@
 # A tool for work
 
-A team uses it to do its own job: a stock list, a job board, a rota, a form that replaces a spreadsheet.
+A team, or one person, uses it to do a job: a stock list, a job board, a rota, a form that replaces a spreadsheet.
 
 ## Ask
 
-| Topic | One way to ask | It decides |
-|---|---|---|
-| What it must do first | "How do you do this today, on paper or in a spreadsheet, and which part goes wrong?" | The one job that the first version has to do better |
-| Who it's for | "Who will use it, on the team or outside it, and what should only some of them see or change?" | Whether everyone gets the same screens, and whether customers get in at all |
-| What it remembers | "Does what you have now need to come along, or can you start with an empty list?" | Whether old records have to be moved in |
-| What it must never do | "When someone changes a line, do you need to see who did it and what it said before?" | Whether it keeps a history |
-| Who it's for | "When someone leaves the team, who makes sure they can't get in anymore?" | Who can add and remove people |
+| Topic | One way to ask | It decides | Your pick |
+|---|---|---|---|
+| What it must do first | "Which part of how you do this today goes wrong most often?" | The one job that the first version has to do better | They know |
+| Who it's for | "Who will use it, on the team or outside it?" | Whether customers get in at all | They know |
+| Who it's for | "What should only some of them be able to see or change?" | Whether everyone gets the same screens | Keep it back |
+| What it must do first | "Who puts in the changes during the day?" | Whether the list is right at the moment that someone needs it | They know |
+| What it remembers | "Does what you have now need to come along, or can you start with an empty list?" | Whether old records have to be moved in | Give it |
+| What it must never do | "When someone changes a line, do you need to see what it said before?" | Whether it keeps a history, which can't be added for the past | Keep it back |
+| Who it's for | "When someone leaves the team, who makes sure they can't get in anymore?" | Who can add and remove people | Give it |
 
 ## Leave out
 

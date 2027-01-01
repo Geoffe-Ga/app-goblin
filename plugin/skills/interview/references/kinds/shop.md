@@ -4,13 +4,15 @@ People pick something and pay for it: clothes, prints, downloads, cakes made to 
 
 ## Ask
 
-| Topic | One way to ask | It decides |
-|---|---|---|
-| What it must do first | "What happens after someone pays: do you post it and where to, do they collect it, or do they download it?" | Whether it needs addresses, countries and delivery prices |
-| What it must do first | "Do you have a set number of each thing, or do you make them when someone orders?" | Whether it has to count what's left |
-| What it must never do | "If someone changes their mind after paying, do they get their money back, and until when?" | Whether refunds go through the app, and what the page promises |
-| What it remembers | "Can people buy without signing up, or should they be able to come back and see past orders?" | Whether customers need a sign-in at all |
-| Who it's for | "Who adds new things to sell and packs the orders: only you, or other people too?" | Which pages there are behind the counter, and who gets in |
+| Topic | One way to ask | It decides | Your pick |
+|---|---|---|---|
+| What it must do first | "How does someone get what they paid for: by post, by picking it up, or as a download?" | Whether it needs addresses, countries and delivery prices | They know |
+| What it must do first | "Do you have a set number of each thing, or do you make them when someone orders?" | Whether it has to count what's left | They know |
+| What it must never do | "When does a thing stop being for sale to everyone else: in the basket, at the till, or once it's paid?" | Whether two people can buy the last one | Give it |
+| What it must never do | "If someone changes their mind after paying, until when do they get their money back?" | Whether refunds go through the app, and what the page promises | Give it |
+| What it must do first | "Where else do you sell the same things?" | Whether the count can be trusted, and what has to be taken off by hand | They know |
+| What it remembers | "Can people buy without signing up, or do they make an account first?" | Whether customers need a sign-in at all | Keep it back |
+| Who it's for | "Who adds new things to sell and packs the orders?" | Which pages there are behind the counter, and who gets in | They know |
 
 ## Leave out
 

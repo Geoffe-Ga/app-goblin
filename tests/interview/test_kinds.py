@@ -7,7 +7,7 @@ import pytest
 from goblin.interview.answers import TOPICS
 from goblin.interview.progress import MOST_QUESTIONS
 
-from tests.interview.questions import JARGON, LONGEST_QUESTION, rows
+from tests.interview.questions import JARGON, LONGEST_QUESTION, PICKS, rows
 
 REFERENCES = (
     Path(__file__).parents[2] / "plugin" / "skills" / "interview" / "references"
@@ -20,6 +20,10 @@ KINDS = (
     "content",
     "game",
     "assistant",
+)
+# A second question that hangs on to the first one.
+SECOND_QUESTION = re.compile(
+    r",? and (?:who|what|how|when|where|which|is|are|does|do|could|should) [^,]*\?",
 )
 # The names that the page on sensitive data gives its four kinds.
 SENSITIVE_KINDS = ("health", "children", "money", "identity")
@@ -36,7 +40,7 @@ def part(page: str, heading: str) -> str:
 
 
 def questions(kind: str) -> list[list[str]]:
-    """Return a kind's questions, each with its topic and what it decides."""
+    """Return a kind's questions: topic, question, what it decides and the pick."""
     return rows(part(read(f"kinds/{kind}.md"), "Ask"))
 
 
@@ -57,25 +61,57 @@ def test_a_kind_leaves_room_for_the_other_topics(kind: str) -> None:
     table = questions(kind)
 
     assert 3 <= len(table) <= MOST_QUESTIONS - len(TOPICS)
-    assert {topic for topic, _, _ in table} <= {*TOPICS}
-    assert all(decides for _, _, decides in table)
+    assert {topic for topic, *_ in table} <= {*TOPICS}
+    assert all(decides for _, _, decides, _ in table)
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_kinds_questions_are_in_plain_words(kind: str) -> None:
     """Nobody should have to look a word up, or read a question twice."""
-    asked = [question for _, question, _ in questions(kind)]
+    asked = [question for _, question, *_ in questions(kind)]
 
     assert all(re.fullmatch(r'"[^"?]+\?"', text) for text in asked)
     assert [text for text in asked if JARGON.search(text)] == []
     assert [text for text in asked if len(text.split()) > LONGEST_QUESTION] == []
 
 
+@pytest.mark.parametrize("kind", KINDS)
+def test_each_question_asks_one_thing(kind: str) -> None:
+    """Two in one sentence get one answer, and the other half gets lost."""
+    asked = [question for _, question, *_ in questions(kind)]
+
+    assert [text for text in asked if SECOND_QUESTION.search(text)] == []
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_each_question_says_what_to_do_with_the_pick(kind: str) -> None:
+    """Without it, a pick could come with a choice that's hard to undo."""
+    picks = {pick for *_, pick in questions(kind)}
+
+    assert picks <= {*PICKS}
+    assert {"Give it", "They know"} <= picks
+
+
+def test_who_gets_in_and_who_sees_what_come_without_a_pick() -> None:
+    """Everyone who has joined would have to start again."""
+    access = re.compile(r"who gets in|guards|a stranger|a sign-in|same screens")
+    picks = {
+        decides: pick
+        for kind in KINDS
+        for _, _, decides, pick in questions(kind)
+        if access.search(decides)
+    }
+
+    assert len(picks) >= len(KINDS)
+    # Who it is can be a fact about their life. It's never the goblin's to suggest.
+    assert "Give it" not in picks.values()
+
+
 def test_a_shop_is_asked_about_refunds_and_a_game_isnt() -> None:
     """The kind has to change what gets asked."""
     refund = re.compile(r"\brefund|\bmoney back\b", re.IGNORECASE)
     asked = {
-        kind: any(refund.search(question) for _, question, _ in questions(kind))
+        kind: any(refund.search(question) for _, question, *_ in questions(kind))
         for kind in KINDS
     }
 
@@ -94,7 +130,7 @@ def test_someone_is_asked_who_pays_for_the_ai() -> None:
 
 def test_no_question_belongs_to_two_kinds() -> None:
     """One that suits every kind belongs on the page they share."""
-    asked = [question for kind in KINDS for _, question, _ in questions(kind)]
+    asked = [question for kind in KINDS for _, question, *_ in questions(kind)]
 
     assert len(asked) == len({*asked})
 
