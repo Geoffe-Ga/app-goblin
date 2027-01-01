@@ -1,30 +1,28 @@
 # The Workshop page
 
-Words and a picture for App Goblin's page on [the owner's Workshop](https://geoffe-gallinger.com/workshop). **Nothing here is published.** The owner puts it up when they want to, and #292 checks its links afterwards.
+App Goblin's page on the owner's Workshop is live at [geoffe-gallinger.com/workshop/app-goblin](https://geoffe-gallinger.com/workshop/app-goblin/). It went up on December 31, 2026, and this file is a copy of its words. The site is the original.
 
-It has the same parts, in the same order, as the pages of the other goblins, read on December 27, 2026. It says what [the front page](../../README.md) says, only shorter. If the front page changes, change this too.
+The page says what people can install today, which is version 0.2.2. [The front page](../../README.md) may already describe the next version. When a release changes what's true, change the site first and then this copy.
 
 ## In the list
 
-- **Picture:** [the goblin](../../plugin/brand/goblin.svg), as an SVG file. The other pages have their one picture here, and none on the page itself.
+- **Picture:** [the goblin on its blue background](../../plugin/brand/icon.svg), with square corners. A yellow goblin on the list's pale cards would be hard to see without one.
 - **Name:** App Goblin
 - **Line:** Takes your idea for an app from an interview to a plan, and builds web apps in small, tested steps.
-- **Stage:** Yellow, like the goblin. The owner decides, because the colors have a meaning of their own on that site.
-- **Status:** Beta. The page below says what hasn't been proven.
+- **Stage:** Yellow, the owner's pick
+- **Status:** Beta
 - **Price:** Free
 - **Agents:** MCP server
 
-<img src="../../plugin/brand/goblin.svg" alt="App Goblin, a yellow goblin with a lightbulb on its hat" width="140">
-
 ## The page
 
-Everything between the two lines below is the page's own text.
+Everything between the two lines below is the page's own text. The goblin's head peeks over a laptop at the top, drawn for the site like the other goblins' scenes.
 
 ---
 
 # App Goblin
 
-Bring an idea for an app. App Goblin interviews you, helps you choose and writes the plan. It builds web apps in small, tested steps, and you make the decisions.
+Takes your idea for an app from an interview to a plan, and builds web apps in small, tested steps.
 
 **Button:** Get started
 
@@ -32,52 +30,78 @@ Bring an idea for an app. App Goblin interviews you, helps you choose and writes
 
 ### Asks before it builds
 
-An interview about your idea, by text or voice, in your own words.
+An interview about your idea, by text or voice.
 
 ### Shows you the choices
 
-Each one comes with a recommendation, the reason and the case against it.
+Each with a recommendation, the reason and the case against it.
 
 ### Builds and checks
 
-Every change is a small step that's tested and reviewed before it goes in.
+Small steps, each tested and reviewed.
+
+**In a box:** It's early: no app has gone from idea to live with it yet. It plans any kind of app, and builds web apps only.
 
 ## Get started
 
 ### 1. Add it to Claude
 
-Open [Claude's plugins page](https://claude.ai/customize/plugins), choose **Add**, then **Add marketplace**, and enter `Geoffe-Ga/app-goblin`. Select **App Goblin**, then **Add**.
+On Claude's plugins page, choose Add, then Add marketplace. Enter the name below, select App Goblin, then Add.
+
+`Geoffe-Ga/app-goblin`
+
+**Button:** [Plugins page](https://claude.ai/customize/plugins)
 
 ### 2. Start a new chat
 
-Use Claude Duet or Claude Code. In a Claude chat it can only plan.
+In Claude Duet or Claude Code. Claude chat can only plan.
 
 ### 3. Say what you want
 
-You can start with a sentence. It asks for the rest.
+One sentence is enough to start.
 
 **Then try saying:** "Build me an app where neighbors can borrow each other's tools."
 
-**Link:** [What to do when something goes wrong](https://github.com/Geoffe-Ga/app-goblin/blob/main/docs/help/what-went-wrong.md)
-
 ## Privacy
 
-Your ideas, plans and code go to services you use, like Claude and GitHub. None of it is sent to App Goblin's owner. A small server counts how often it's asked for the newest version or the next step, and not who asked. [What it keeps](https://github.com/Geoffe-Ga/app-goblin/blob/main/docs/privacy.md).
+Your ideas, plans and code go to services you use, like Claude and GitHub, and none of it to App Goblin's maker. A small server counts its calls, and not who made them.
 
 ## More about App Goblin
 
-**Who it's for:** junior engineers who want to become senior ones, people with a job to automate that no AI product was made for, and people with a half-built app.
+This part is closed until somebody opens it.
 
-**How far it is:** planning works for any kind of app, and building is for web apps only. No app has gone from idea to live link with it yet. It isn't in Claude's plugin directory.
+**Who it's for:** Junior engineers who want to become senior ones, people with a job to automate that no AI product was made for, and people with a half-built app.
 
-**What it costs:** App Goblin is free. Building needs a paid Claude plan, from $20 a month (read on December 27, 2026). An app that's online costs from $5 a month at Railway, the company that hosts it (read on December 24, 2026).
+App Goblin is a plugin for Claude. You bring an idea for an app. It interviews you, helps you choose, writes the plan and builds it in small, tested steps. You make the decisions.
 
-**For developers:** it's a Claude plugin with an MCP server beside it. The plugin works without the server. The code is [on GitHub](https://github.com/Geoffe-Ga/app-goblin), and the server is at `https://geoffe-gallinger.com/workshop/app-goblin/mcp`.
+**How far it is:** planning works for any kind of app, and building is for web apps only. Rescuing a half-built app has only been tried on a made-up one. It isn't in Claude's plugin directory, so Anthropic hasn't checked it.
+
+**What it costs:** App Goblin is free to install and use. All other rights are reserved. Building needs a paid Claude plan, from $20 a month (read on December 31, 2026). An app that's online costs from $5 a month at Railway, the company that hosts it (read on December 24, 2026).
+
+**If something goes wrong:** see [the ten most likely problems](https://github.com/Geoffe-Ga/app-goblin/blob/main/docs/help/what-went-wrong.md). There's also a page on [what it keeps](https://github.com/Geoffe-Ga/app-goblin/blob/main/docs/privacy.md).
+
+## For developers
+
+This part is closed until somebody opens it.
+
+App Goblin is a Claude plugin with a small MCP server beside it. The plugin works without the server. Its address: `https://geoffe-gallinger.com/workshop/app-goblin/mcp`
+
+**Link:** [Source on GitHub](https://github.com/Geoffe-Ga/app-goblin)
 
 ---
 
-## Before it goes up
+## What was checked
 
-- Read the front page again. If "How far it is" has changed there, change it here.
-- Look at the two prices again if they're more than 90 days old.
+On December 31, 2026, on the live site, at the width of a phone and of a desktop:
+
+- Both parts open, and the two copy buttons under Get started say "Copied."
+- The list shows App Goblin under Yellow, and its name opens the page.
+- The links to GitHub open the right pages.
+- The dashboard and the server, which share the page's address, still answer.
+- **Not opened:** Claude's plugins page, because the browser used for the check can't open claude.ai. The address is the one in [the install steps](../install.md).
+
+## When to change it
+
+- After each release, read "How far it is" and the box again.
+- Look at the two prices again once they're more than 90 days old.
 - Once [the example of a real build](https://github.com/Geoffe-Ga/app-goblin/issues/290) is written, link to it.
