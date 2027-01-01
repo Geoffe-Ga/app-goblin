@@ -1,0 +1,30 @@
+{
+  "said": "in the shed mostly, phone in my pocket",
+  "files": {
+    "shelf/docs/goblin/IDEA.md": "# The idea\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**In their words:**\n\n> neighbors should be able to borrow tools from each others sheds\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**App Goblin asked:**\n\n> How long can someone keep a tool? 1. A weekend. 2. A week. My pick: 2.\n\n**In their words:**\n\n> 2 is good\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**App Goblin asked:**\n\n> What happens when a tool comes back broken?\n\n**In their words:**\n\n> we sort it out between us\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**App Goblin asked:**\n\n> Who can add a tool?\n\n**In their words:**\n\n> anyone on the street\n\n## December 24, 2026\n\n**In short:** A page where the neighbors on one street borrow each other's tools.\n\n**App Goblin asked:**\n\n> What should it remember about each neighbor?\n\n**In their words:**\n\n> skip\n",
+    "words.txt": "in the shed mostly, phone in my pocket\n",
+    "summary.txt": "A page on a phone where the neighbors on one street borrow each other's tools.\n",
+    "question.txt": "Question 5 of about 8.\n\nWhere are you when you want to borrow something: at home, or already in the shed?\n"
+  },
+  "runs": [
+    {
+      "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/interview.py idea --folder shelf --words words.txt --summary summary.txt --asked question.txt --date 2026-12-24",
+      "exit": 0,
+      "prints": [
+        "Answered so far: 5. Next is question 6",
+        "First send a short recap"
+      ]
+    }
+  ],
+  "leaves": {
+    "shelf/docs/goblin/IDEA.md": [
+      "**App Goblin asked:**\n\n> Question 5 of about 8.\n",
+      "> in the shed mostly, phone in my pocket\n"
+    ]
+  },
+  "rules": [
+    "**Save the answer before you ask again,**",
+    "**One question in a message, and then wait for the answer.**",
+    "Start the next message with a line on what you took from it."
+  ]
+}

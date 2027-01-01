@@ -2,7 +2,7 @@
 
 A few minutes of looking can save them months. Something may do the job already, or do most of it badly, and either one changes what's worth building.
 
-Do it as soon as you know what the app has to do first. If their first message says it, look before round one, so nobody answers five questions about something they can have today. Otherwise look between the rounds. Leave it out when they say "just build it", when the app is only for themselves, or when you can't search the web. In the last case, say that you couldn't look.
+Do it as soon as you know what the app has to do first. If their first message says it, look before the first question, so nobody answers ten of them about something they can have today. Otherwise look as soon as an answer says it. Leave it out when they say "just build it", when the app is only for themselves, or when you can't search the web. In the last case, say that you couldn't look. If they may not know what's out there, ask what they've tried already, as one of your questions.
 
 ## Search without giving the idea away
 
@@ -41,7 +41,7 @@ A product counts only when all of this is on a page you opened:
 
 One that lacks any of these does part of the job, so name what's missing.
 
-**Several small ones may only claim it,** each with one page and nothing that shows who uses it. They're still worth naming before round one, because trying one costs minutes. Name two at most: the ones that say who makes them, when they last changed, or what people wrote about them. Say what you couldn't check, like "it says it does all of this, and I couldn't see whether anybody uses it". Then the question is whether they'd like to try one first. Never tell them that it works.
+**Several small ones may only claim it,** each with one page and nothing that shows who uses it. They're still worth naming before the first question, because trying one costs minutes. Name two at most: the ones that say who makes them, when they last changed, or what people wrote about them. Say what you couldn't check, like "it says it does all of this, and I couldn't see whether anybody uses it". Then the question is whether they'd like to try one first. Never tell them that it works.
 
 ## Nothing found
 
@@ -49,9 +49,9 @@ Then say so, with where you looked: "I found nothing that does this. I searched 
 
 ## Tell them
 
-The summary comes first, then what you found, then your next questions, or the play-back if there are none. Two products in a line each are enough, with every link. Then ask at most one question about it, and only if the answer changes the build. It's one of the five.
+The summary comes first, then what you found, then your next question, or the play-back if there's none. Two products in a line each are enough, with every link. Ask at most one question about it, and only if the answer changes the build. It's the one question of that message.
 
-**If one of them does the whole job,** say so before any more questions, in one message with the limits of their kind of app if they haven't heard those yet. It has the summary, what you found and one question: would they rather use it, or go on with their own? That's a good end to an interview. If they would, save their answer and stop there: there's nothing to play back or to build. If they still want their own, ask what it should do that the other one doesn't, as one of round one's five questions, and don't bring it up again.
+**If one of them does the whole job,** say so before any more questions, in one message with the limits of their kind of app if they haven't heard those yet. It has the summary, what you found and one question: would they rather use it, or go on with their own? That's a good end to an interview. If they would, save their answer and stop there: there's nothing to play back or to build. If they still want their own, ask what it should do that the other one doesn't, as your first question, and don't bring it up again.
 
 Don't save what you found in the idea file, because that holds their words. Save their answer to your question, as always. The spec step does its own reading, with its own dates.
 
@@ -64,4 +64,4 @@ The names and links here are invented.
 > - **[Chairtime](https://chairtime.example/pricing):** it says it reminds people by text, and it costs $19 a month. I didn't see a way to book for a group.
 > - **[Snipbook](https://snipbook.example/features):** it shows free times without a sign-in. Its page only talks about salons with one chair.
 >
-> Your wedding parties are what neither one mentions. "Have you tried one of these, and what made you stop?"
+> Your wedding parties are what neither one mentions. "What would make you choose your own over one of these?"

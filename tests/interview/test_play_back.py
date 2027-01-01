@@ -10,6 +10,7 @@ import pytest
 from goblin.approvals import store
 from goblin.approvals.source import ApprovalError
 from goblin.interview.answers import ANSWERED, TOPICS
+from goblin.interview.progress import PENDING
 from goblin.state.look import WAITING, look_in_folder
 
 IDEA = "# The idea\n\n## December 24, 2026\n\n**In their words:**\n\n> I wnat a page\n"
@@ -91,12 +92,14 @@ def test_a_long_play_back_shows_the_guesses_and_attaches_the_rest(
 
     said = capsys.readouterr().out
     first, others = said.split("\nFor you, and not for the message:\n\n")
-    assert first.startswith("All 8 lines are too long for one message. Show these 2 ")
-    assert "Attach IDEA.md, say that the other 6 are in there" in first
+    assert first.startswith("All 8 lines are too long for one message. Show these 4 ")
+    assert "Attach IDEA.md, say that the other 4 are in there" in first
     assert "their yes covers every line" in first
     assert "- **A7. Reminders:** One a day. *(App Goblin's guess)*\n" in first
     assert f"- **A8. Sensitive data:** Health. Advice: not yet.{MARK}\n" in first
-    assert others.count("- **A") == len(TOPICS)
+    assert "- **A2. What it must do first:**" in first
+    assert "- **A3. What it must never do:**" in first
+    assert others.count("- **A") == len(TOPICS) - 2
 
 
 def test_seven_lines_are_shown_whole(
@@ -416,3 +419,13 @@ def test_a_loose_plan_moves_first(
 
     assert "Move its files to docs/goblin" in capsys.readouterr().err
     assert (app / "IDEA.md").read_text(encoding="utf-8") == IDEA
+
+
+def test_a_play_back_leaves_no_question_waiting(app: Path) -> None:
+    """After "just build it", the last one was never answered."""
+    waiting = idea_in(app).with_name(PENDING)
+    waiting.write_bytes(b"Who can add one?")
+
+    play_back(app, every_topic())
+
+    assert not waiting.exists()

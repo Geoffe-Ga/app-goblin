@@ -1,6 +1,7 @@
 """Keep what a person says about their app, and what they agreed to.
 
     idea      add their words and a short summary to IDEA.md
+    question  keep the one you're about to ask, or say where the questions stand
     playback  put the answers in IDEA.md, for the person to check
     yes       store which message agreed to them, and open the next step
     advice    say whether real people's data may go in, before the app goes live
@@ -39,6 +40,12 @@ from goblin.interview.documents import (
     read_document,
     show,
 )
+from goblin.interview.progress import (
+    drop_question,
+    find_question,
+    keep_question,
+    say_what_comes_next,
+)
 from goblin.interview.sources import (
     WRITTEN,
     Kind,
@@ -55,10 +62,13 @@ STEP = "interview"
 
 # Six topics and the sensitive data still fit on a phone.
 MOST_LINES = 7
+# What a yes rests on most, so it's shown however long the list gets.
+CORE = ("What it must do first", "What it must never do")
 AS_THEY_ARE = "Show the person these lines as they are. Then wait."
 TOO_LONG = (
     "All {all} lines are too long for one message. Show these {shown} as they are: "
-    "the guesses, and the sensitive data if there is any. Attach IDEA.md, say that "
+    "what it does first and never does, the guesses, and the sensitive data if "
+    "there is any. Attach IDEA.md, say that "
     "the other {rest} are in there under the last heading, and that their yes covers "
     "every line. Then wait."
 )
@@ -90,10 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     idea = commands.add_parser("idea", help="add their words to IDEA.md")
+    question = commands.add_parser("question", help="keep one, or find the next")
     playback = commands.add_parser("playback", help="write the answers to check")
     agreed = commands.add_parser("yes", help="store which message said yes")
     advice = commands.add_parser("advice", help="ask before the app goes live")
-    for command in (idea, playback, agreed, advice):
+    for command in (idea, question, playback, agreed, advice):
         command.add_argument(
             "--folder", type=Path, required=True, help="the app's folder"
         )
@@ -104,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--summary", type=Path, required=True, help="a file with a sentence or two"
     )
     idea.add_argument(
-        "--asked", type=Path, help="a file with the questions these words answer"
+        "--asked", type=Path, help="a file with the question these words answer"
     )
     idea.add_argument(
         "--from",
@@ -121,6 +132,9 @@ def build_parser() -> argparse.ArgumentParser:
         type=date.fromisoformat,
         required=True,
         help="the day they said it, like 2026-12-24",
+    )
+    question.add_argument(
+        "--send", type=Path, help="a file with the question you're about to ask"
     )
     playback.add_argument(
         "--answers", type=Path, required=True, help="a JSON file with every answer"
@@ -237,7 +251,18 @@ def add_words(options: argparse.Namespace) -> str:
         write_idea(path, waiting)
         added += "\nThe answers in it wait for a yes again. Play them back."
     add_to(path, entry(words, summary, options.date, asked, above))
+    if asked:
+        drop_question(path)
+        added += f"\n{say_what_comes_next(read_idea(path))}"
     return added
+
+
+def handle_a_question(options: argparse.Namespace) -> str:
+    """Keep the question that goes out now, or say where the questions stand."""
+    path = plan_file(options.folder)
+    if options.send:
+        return keep_question(path, read_idea(path), read_input(options.send))
+    return find_question(path, read_idea(path))
 
 
 def plan_file(folder: Path) -> Path:
@@ -294,6 +319,7 @@ def play_answers_back(options: argparse.Namespace) -> str:
     ask_about_clashes(rest_on)
     idea, lines = play_back(held, answers)
     write_idea(path, idea)
+    drop_question(path)
     ask(options.folder, STEP)
     return write_play_back(lines)
 
@@ -301,12 +327,19 @@ def play_answers_back(options: argparse.Namespace) -> str:
 def write_play_back(lines: str) -> str:
     """Say what to show: every line, or what needs their eyes most when it's long."""
     every = lines.splitlines()
-    first = [line for line in every if GUESS in line or SENSITIVE.match(line)]
-    if len(every) <= MOST_LINES or not first:
+    guesses = any(GUESS in line or SENSITIVE.match(line) for line in every)
+    if len(every) <= MOST_LINES or not guesses:
         return f"{AS_THEY_ARE}\n\n{lines}"
+    first = [line for line in every if _needs_their_eyes(line)]
     rest = [line for line in every if line not in first]
     told = TOO_LONG.format(all=len(every), shown=len(first), rest=len(rest))
     return "\n".join((told, "", *first, KEEP_BACK, "", *rest))
+
+
+def _needs_their_eyes(line: str) -> bool:
+    """Say whether a line holds the core of the app, a guess or a risk."""
+    core = any(f". {topic}:**" in line for topic in CORE)
+    return core or GUESS in line or bool(SENSITIVE.match(line))
 
 
 def store_the_yes(options: argparse.Namespace) -> str:
@@ -374,6 +407,7 @@ def use_a_transcript(options: argparse.Namespace) -> str:
 
 COMMANDS = {
     "idea": add_words,
+    "question": handle_a_question,
     "playback": play_answers_back,
     "yes": store_the_yes,
     "advice": ask_for_advice,

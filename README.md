@@ -25,7 +25,7 @@ Version 0.2.1 is early, so this is what has been seen to work, as of December 27
 
 | Step | What App Goblin does | What you do |
 |---|---|---|
-| Idea and interview | Writes your idea down in your words, then asks up to two rounds of questions | Answer, by text or voice |
+| Idea and interview | Writes your idea down in your words, then asks one question at a time. Each one says what it decides, and most come with a recommendation and the case against it | Answer, by text or voice |
 | Decide | Makes a page of choices, with the trade-offs of each | Pick |
 | Plan and size | Writes the plan wide on purpose, with a slider for every feature | Cut it down to a first version |
 | Repo | Sets up a GitHub repo where every change is tested | Open the accounts, merge the first change, and connect Claude's reviewer, which takes a computer |

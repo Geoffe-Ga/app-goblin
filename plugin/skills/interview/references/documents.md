@@ -30,7 +30,7 @@ python3 "PLUGIN_FOLDER/scripts/interview.py" document --file plan.txt --name pla
 
 ## Tell them what you took
 
-Name it in a sentence or two at the top of your questions, with the place, and ask whether it still holds: "Your plan says about 10 customers a day (line 3). Is that still right?" It doesn't count as one of the five questions. For a PDF or a Word file, give the page and the words, because they can't see your line numbers.
+Name it in a sentence or two above your next question, with the place, and say that they can correct it: "Your plan says about 10 customers a day (line 3). Tell me if that has changed." It's no question of its own, so it doesn't count as one. For a PDF or a Word file, give the page and the words, because they can't see your line numbers.
 
 - **Don't ask again** what the document settled. Ask about what it leaves open.
 - **If it disagrees with something they said,** ask which one holds, in one question. A newer document doesn't win, and neither does the person's first message.

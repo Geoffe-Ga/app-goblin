@@ -121,7 +121,7 @@ These are cut on purpose. Nobody adds one back without your yes.
 | Step | What happens | The person's part | What it leaves behind |
 |---|---|---|---|
 | 1. Idea | Write it down in their words | Says it | IDEA.md |
-| 2. Interview | Up to two rounds of questions | Answers, then a yes | Answers in IDEA.md |
+| 2. Interview | One question at a time, with what each answer would cost | Answers, then a yes | Answers in IDEA.md |
 | 3. Decide | An interactive decision sheet | Picks, then a yes | DECISIONS.md and the sheet |
 | 4. Spec | The full, wide version | Nothing yet | SPEC.md |
 | 5. Scope | A slider for every feature | Sets the stops, then a yes | SCOPE.md |
@@ -256,7 +256,9 @@ These are cut on purpose. Nobody adds one back without your yes.
 **Bloated, 13 issues.** Asked for. "Have AI interview me about it"
 
 - Captures the idea in the person's own words and keeps them unchanged beside the summary.
-- Asks up to five questions at a time, for two rounds at most, and only where the answer would change what gets built.
+- Asks one question at a time, and only where the answer would change what gets built. Each one says what it decides and gives the real options. Most ideas take eight to twelve questions, and fifteen is the most. The owner asked for this on December 31, 2026, in place of two rounds of up to five.
+- Recommends an answer where that's fair, with the case against it. Where the choice is hard to undo, it keeps its pick back until the person has answered.
+- Saves each answer before the next question, and carries on at the first open one after a break.
 - Covers who it's for, what the first version must do, what it must never do, what data it holds, where it runs and what done looks like.
 - Asks about the person's app in plain words: "Who can see a customer's record?"
 - Flags sensitive data early: health, children, money, identity. Those lead to the professional-help rule before any design.

@@ -130,7 +130,8 @@ _PATH: tuple[tuple[Callable[[Found], bool], Step], ...] = (
             2,
             "Interview",
             "IDEA.md has no interview answers yet.",
-            "Ask up to two rounds of questions, then play the answers back for a yes.",
+            "Ask the first question that's still open, one at a time, then play the "
+            "answers back for a yes.",
             "interview",
         ),
     ),
