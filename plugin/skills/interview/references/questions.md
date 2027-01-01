@@ -99,9 +99,9 @@ People say yes to a guess without thinking, and that's why the hard ones come wi
 
 ## When they ask back or push back
 
-That's the interview working, so give it room. None of it counts as a new question. Save their words once they've settled it.
+That's the interview working, so give it room. None of it counts as a new question, and the question stays open until they've settled it. So save nothing in between. When they have, save it once: everything they said about it, and the question with your replies under it.
 
-- **"Why?",** or a question of their own: answer in a few sentences, with a case from their app. Then ask the same question again, in one line. Add your reply to the file with the question, so it's saved with what they agreed to.
+- **"Why?",** or a question of their own: answer in a few sentences, with a case from their app. Then ask the same question again, in one line.
 - **They argue against your pick and choose nothing:** take the argument seriously. Say whether it changes your mind and why, which option fits now and what still speaks against that one. Then ask whether that's it. Change your pick for a good reason, and never only to be polite.
 - **"I don't know":** if it's yours to guess, guess. If someone else would know, like the person who'll run it, give them the one question to take along and go on with a guess. The play-back says that it waits for that person.
 
