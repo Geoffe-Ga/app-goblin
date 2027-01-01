@@ -8,9 +8,9 @@ It's made for [Claude Duet](https://support.claude.com/en/articles/17631495-get-
 
 ## How far it is
 
-Version 0.2.1 is early, so this is what has been seen to work, as of December 27, 2026:
+Version 0.3.0 is early, so this is what has been seen to work, as of January 1, 2027:
 
-- **Planning has been used for real.** Its owner took one idea from the first interview to a plan with every feature sized.
+- **Planning has been used for real.** Its owner took one idea from the first interview to a plan with every feature sized. The interview has changed since then, and no real person has tried the new one yet.
 - **Building hasn't been proven from start to end.** The steps to a live web app are all there, and their scripts are tested, but no app has gone all the way yet.
 - **Rescuing a half-built app has only been tried on a made-up one.** [What happened](docs/proof/rescue-sample.md).
 - **It isn't in Claude's plugin directory,** so you add it from this repo.
