@@ -2,6 +2,19 @@
 
 What changed for people who use App Goblin, newest first. `scripts/release.sh` writes each entry.
 
+## 0.3.0 (2027-01-01)
+
+A longer interview that gives you more to weigh, one question at a time.
+
+- Changed: the interview asks one question in each message. Each one says what it decides and gives you the real options with what each costs. Most come with a recommendation and the best case against it
+- Changed: where a choice is hard to undo, like what your app keeps about people, you answer before you hear App Goblin's pick
+- Changed: expect eight to twelve questions, and fifteen at most, with a short recap after every fifth answer. You can ask "why?", say "you choose" or stop with "just build it"
+- Changed: the questions for each kind of app ask one thing each, and a few are new
+- Changed: when a list of answers is too long for one message, you also see what the app does first and what it must never do, beside the guesses
+- Added: if the interview is broken off, the question you hadn't answered comes back whole, also in a new chat
+- Changed: you may install and use App Goblin for free, and all other rights are reserved. The settings said MIT before
+- Fixed: once your plan is settled, App Goblin files its issues before it writes any code. It could skip that step
+
 ## 0.2.2 (2026-12-28)
 
 Fixes and a few new things, most of them found by planning a third real app with it.

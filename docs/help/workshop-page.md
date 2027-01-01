@@ -2,7 +2,7 @@
 
 App Goblin's page on the owner's Workshop is live at [geoffe-gallinger.com/workshop/app-goblin](https://geoffe-gallinger.com/workshop/app-goblin/). It went up on December 31, 2026, and this file is a copy of its words. The site is the original.
 
-The page says what people can install today, which is version 0.2.2. [The front page](../../README.md) may already describe the next version. When a release changes what's true, change the site first and then this copy.
+The page says what people can install today, which is version 0.3.0. [The front page](../../README.md) may already describe the next version. When a release changes what's true, change the site first and then this copy.
 
 ## In the list
 
