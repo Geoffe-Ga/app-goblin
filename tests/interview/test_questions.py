@@ -198,6 +198,7 @@ def test_pushing_back_is_part_of_the_interview(parts: dict[str, str]) -> None:
     """Someone who argues is weighing it, and shouldn't lose their turn for it."""
     rule = parts["When they ask back or push back"]
 
-    assert "None of it counts as a new question." in rule
+    assert "None of it counts as a new question, and the question stays open" in rule
+    assert "So save nothing in between." in rule
     assert '**"Why?",**' in rule
     assert "never only to be polite" in rule
